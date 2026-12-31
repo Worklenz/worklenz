@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Tabs } from '@/shared/antd-imports';
@@ -9,15 +9,21 @@ import {
 import { CreateIssueModal } from '@/components/projects/create-issue/create-issue-modal';
 import { ProjectSetupBanner } from '@/components/projects/project-setup-banner/project-setup-banner';
 import { SprintHealthBar } from '@/components/projects/sprint-health-bar/sprint-health-bar';
-import { selectSavedViews } from '@/features/projects/singleProject/saved-views/saved-views.slice';
+import { toRoadmapViewTabKey } from '@/features/projects/singleProject/saved-views/saved-view-config';
+import {
+  selectRoadmapViews,
+  selectSavedViews,
+} from '@/features/projects/singleProject/saved-views/saved-views.slice';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAuthService } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
+import { useProjectPermissions } from '@/hooks/useProjectPermissions';
 import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
 import { useTimerInitialization } from '@/hooks/useTimerInitialization';
 import { DEFAULT_PRIMARY_TABS, SOFTWARE_PRIMARY_TABS } from '@/lib/project/project-view-constants';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import type { RoadmapActor } from '@/utils/roadmap-layout-permissions';
 import { MoreTabsTrigger } from './components/MoreTabsTrigger';
 import ProjectViewHeader from './components/ProjectViewHeader';
 import { ProjectViewPortals } from './components/ProjectViewPortals';
@@ -46,6 +52,7 @@ const ProjectView = React.memo(() => {
   const projectLoading = useAppSelector(state => state.projectReducer.projectLoading);
   const showTaskDrawer = useAppSelector(state => state.taskDrawerReducer.showTaskDrawer);
   const savedViews = useAppSelector(selectSavedViews);
+  const roadmapViews = useAppSelector(selectRoadmapViews);
   const savedViewsLoaded = useAppSelector(state => state.savedViewsReducer.loaded);
   const activeSavedViewId = useAppSelector(state => state.savedViewsReducer.activeViewId);
 
@@ -60,7 +67,20 @@ const ProjectView = React.memo(() => {
   // Initialize timer state from backend when project view loads
   useTimerInitialization();
 
+  const { isProjectManager } = useProjectPermissions(projectId);
+  const isOwnerOrAdmin = authService.isOwnerOrAdmin();
+  const roadmapActor = useMemo<RoadmapActor>(
+    () => ({
+      userId: currentSession?.id,
+      isGuest: selectedProject?.is_guest === true,
+      isOwnerOrAdmin,
+      isProjectManager,
+    }),
+    [currentSession?.id, selectedProject?.is_guest, isOwnerOrAdmin, isProjectManager]
+  );
+
   useProjectSocketEvents({
+    currentSession,
     projectId,
     currentUserId: currentSession?.id,
   });
@@ -72,6 +92,7 @@ const ProjectView = React.memo(() => {
       canCreateTask,
       savedViews,
       savedViewsLoaded,
+      roadmapViews,
     });
 
   const translationsReady = useTabLabels();
@@ -103,6 +124,7 @@ const ProjectView = React.memo(() => {
     showTaskDrawer,
     savedViews,
     activeSavedViewId,
+    roadmapViews,
   });
 
   const handleSavedViewDeleted = useSavedViewSync({
@@ -113,6 +135,14 @@ const ProjectView = React.memo(() => {
     activeSavedViewId,
     handleTabChange,
   });
+
+  // Deleting the open Roadmap tab falls back to the built-in Roadmap tab.
+  const handleRoadmapViewDeleted = useCallback(
+    (viewId: string) => {
+      if (activeTab === toRoadmapViewTabKey(viewId)) handleTabChange('roadmap');
+    },
+    [activeTab, handleTabChange]
+  );
 
   const isSoftwareProject = isSoftwareProjectType(selectedProject?.project_type);
   const primaryTabKeys = isSoftwareProject ? SOFTWARE_PRIMARY_TABS : DEFAULT_PRIMARY_TABS;
@@ -138,6 +168,9 @@ const ProjectView = React.memo(() => {
     pinToDefaultTab,
     savedViews,
     handleSavedViewDeleted,
+    roadmapViews,
+    roadmapActor,
+    handleRoadmapViewDeleted,
   });
 
   const moreTabsMenu = useMoreTabsMenu({
@@ -153,6 +186,7 @@ const ProjectView = React.memo(() => {
     activeTab,
     handleTabChange,
     handleOpenProjectSettings,
+    roadmapViews,
   });
 
   // Show skeleton while project is being fetched or translations are loading

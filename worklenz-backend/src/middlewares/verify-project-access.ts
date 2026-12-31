@@ -169,6 +169,8 @@ export default function verifyProjectAccess(
               if (req.user) {
                 req.user.team_id = projectTeamId;
               }
+              // Plan fields on req.user still belong to the previous team (see gates.ts).
+              req.switchedWorkspace = true;
               // Continue with the request - user is now in the correct team
               return next();
             } catch (switchError) {

@@ -22,6 +22,8 @@ export interface IWorkLenzRequest extends Request {
   projectFileMeta?: IProjectFileMeta;
   /** Per-request cache for getProjectAccessForRequest (keyed by project id). */
   projectAccessCache?: Map<string, IProjectAccess>;
+  /** Set by verifyProjectAccess when it moved this request to the project's workspace. */
+  switchedWorkspace?: boolean;
   /**
    * Set for guests on Planner routes who lack "View all projects".
    * Team-wide Planner responses must omit every other project.

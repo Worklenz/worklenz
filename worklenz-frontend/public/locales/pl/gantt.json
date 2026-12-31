@@ -2,6 +2,8 @@
   "backlogGroupName": "Zaległości",
   "task": {
     "open": "Otwórz",
+    "dependencyHiddenTask": "Powiązane z zadaniem, które nie jest wyświetlane: {{name}}",
+    "unknownTask": "nieznane zadanie",
     "clickViewPhaseDetails": "Kliknij, aby wyświetlić szczegóły fazy",
     "clickNavigateTimeline": "Kliknij, aby przejść do zadania na osi czasu",
     "clickTimelineSetDates": "Kliknij oś czasu, aby ustawić daty tego zadania",
@@ -38,7 +40,9 @@
     "taskAddedToRoadmap": "Zadanie dodane do planu działania na najbliższe 5 dni.",
     "failedToAddTaskToRoadmap": "Nie udało się dodać zadania do planu działania.",
     "unscheduledTaskNotFound": "Nie można znaleźć wybranego zadania.",
-    "undatedTaskReadOnly": "Zadanie bez dat (tylko do odczytu dla gości)"
+    "undatedTaskReadOnly": "Zadanie bez dat (tylko do odczytu dla gości)",
+    "tooltipStatus": "Status: {{status}}",
+    "tooltipPriority": "Priorytet: {{priority}}"
   },
   "common": {
     "noStart": "Bez początku",
@@ -92,7 +96,11 @@
     "addNewStatus": "Dodaj nowy status",
     "noTasksAvailable": "Brak dostępnych zadań",
     "setDates": "Ustal daty",
-    "clickToEditDates": "Kliknij, aby edytować daty"
+    "clickToEditDates": "Kliknij, aby edytować daty",
+    "assigneeColumn": "Przypisany",
+    "startDateColumn": "Data rozpoczęcia",
+    "durationColumn": "Czas trwania",
+    "columns": "Kolumny"
   },
   "roadmap": {
     "phasesAndTasks": "Fazy i zadania",
@@ -102,5 +110,50 @@
   },
   "unscheduledTasksTitle": "Niezaplanowane zadania",
   "noUnscheduledTasks": "Brak dostępnych niezaplanowanych zadań.",
-  "statusReorderSameCategory": "Kolejność statusów można zmieniać tylko w ramach tej samej kategorii."
+  "statusReorderSameCategory": "Kolejność statusów można zmieniać tylko w ramach tej samej kategorii.",
+  "projectDateMarkers": {
+    "start": "Start projektu – {{date}}",
+    "end": "Koniec projektu – {{date}}"
+  },
+  "layout": {
+    "button": "Układ",
+    "buttonHint": "Zmień wygląd tej mapy drogowej",
+    "title": "Opcje układu",
+    "taskColor": {
+      "label": "Kolor zadania",
+      "default": "Domyślny Worklenz",
+      "phase": "Faza",
+      "status": "Status",
+      "priority": "Priorytet",
+      "none": "Bez koloru"
+    },
+    "previewNote": "Zmiany są podglądem do czasu ich zapisania.",
+    "lockedTitle": "Wymagany plan Business",
+    "lockedDescription": "Opcje układu mapy drogowej są dostępne w planie Business.",
+    "upgradeToBusiness": "Przejdź na Business",
+    "saved": "Układ zapisany",
+    "saveFailed": "Nie udało się zapisać układu",
+    "undone": "Ostatni zapis cofnięty",
+    "undoFailed": "Nie udało się cofnąć ostatniego zapisu",
+    "previewOnly": "Możesz tu podejrzeć zmiany, ale zapisać je może tylko właściciel karty lub kierownik projektu. Podgląd zostanie odrzucony po opuszczeniu tej karty.",
+    "save": "Zapisz",
+    "undo": "Cofnij ostatni zapis",
+    "undoHint": "Przywróć poprzednio zapisany układ dla wszystkich",
+    "builtInTabName": "Roadmap",
+    "saveAsNew": {
+      "button": "Zapisz jako nową kartę",
+      "title": "Zapisz jako nową kartę",
+      "ok": "Utwórz kartę",
+      "cancel": "Cancel",
+      "sharedNote": "Ta karta będzie widoczna dla całego projektu.",
+      "personalNote": "Tę kartę zobaczysz tylko ty.",
+      "nameLabel": "Nazwa karty",
+      "namePlaceholder": "np. Wg priorytetu",
+      "nameRequired": "Wpisz nazwę karty.",
+      "nameTooLong": "Nazwa może mieć maksymalnie {{max}} znaków.",
+      "nameTaken": "Masz już kartę Roadmap o tej nazwie.",
+      "failed": "Nie udało się utworzyć karty.",
+      "created": "Karta utworzona"
+    }
+  }
 }

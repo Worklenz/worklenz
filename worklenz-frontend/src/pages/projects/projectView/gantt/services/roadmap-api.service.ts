@@ -1,8 +1,11 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi, fetchBaseQuery, FetchBaseQueryMeta } from '@reduxjs/toolkit/query/react';
 import { API_BASE_URL } from '@/shared/constants';
 import { IServerResponse } from '@/types/common.types';
 import { getCsrfToken, refreshCsrfToken } from '@/api/api-client';
 import config from '@/config/env';
+import { derivePhaseDates } from '../utils/phase-dates';
+import { applyPendingDateOverrides, nextRequestStamp } from '../utils/pending-task-dates';
+import { parseRoadmapDate } from '../utils/date-utils';
 import { GanttTask, GanttPhase, GanttGroupingMode, PhaseSortMode } from '../types/gantt-types';
 
 const rootUrl = '/roadmap';
@@ -48,7 +51,9 @@ export interface RoadmapTasksResponse {
     parent_task_id: string;
     phase_id?: string | null; // Keep this for subtasks compatibility
     status_name?: string | null;
+    status_color?: string | null;
     priority_name?: string | null;
+    priority_color?: string | null;
     assignees?: Array<{
       team_member_id: string;
       assignee_name: string;
@@ -134,25 +139,34 @@ export interface ReorderPhasesRequest {
   }>;
 }
 
+const rawBaseQuery = fetchBaseQuery({
+  baseUrl: `${config.apiUrl}${API_BASE_URL}`,
+  prepareHeaders: async headers => {
+    // Get CSRF token, refresh if needed
+    let token = getCsrfToken();
+    if (!token) {
+      token = await refreshCsrfToken();
+    }
+
+    if (token) {
+      headers.set('X-CSRF-Token', token);
+    }
+    headers.set('Content-Type', 'application/json');
+    return headers;
+  },
+  credentials: 'include',
+});
+
+// Each response carries the stamp of when it was asked for (see pending-task-dates.ts).
+const stampedBaseQuery: typeof rawBaseQuery = async (args, api, extraOptions) => {
+  const stamp = nextRequestStamp();
+  const result = await rawBaseQuery(args, api, extraOptions);
+  return { ...result, meta: { ...result.meta, stamp } as FetchBaseQueryMeta };
+};
+
 export const roadmapApi = createApi({
   reducerPath: 'roadmapApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: `${config.apiUrl}${API_BASE_URL}`,
-    prepareHeaders: async headers => {
-      // Get CSRF token, refresh if needed
-      let token = getCsrfToken();
-      if (!token) {
-        token = await refreshCsrfToken();
-      }
-
-      if (token) {
-        headers.set('X-CSRF-Token', token);
-      }
-      headers.set('Content-Type', 'application/json');
-      return headers;
-    },
-    credentials: 'include',
-  }),
+  baseQuery: stampedBaseQuery,
   tagTypes: ['RoadmapTasks', 'ProjectPhases'],
   endpoints: builder => ({
     getRoadmapTasks: builder.query<
@@ -166,6 +180,15 @@ export const roadmapApi = createApi({
         });
         return `${rootUrl}/roadmap-tasks?${params.toString()}`;
       },
+      // Dates the user just edited but the server hasn't confirmed yet win over whatever
+      // this response says, so a late/stale response can't move a bar that was dropped.
+      transformResponse: (
+        response: IServerResponse<RoadmapTasksResponse[]>,
+        meta?: FetchBaseQueryMeta & { stamp?: number }
+      ) =>
+        response?.body
+          ? { ...response, body: applyPendingDateOverrides(response.body, meta?.stamp) }
+          : response,
       providesTags: (_result, _error, { projectId }) => [
         { type: 'RoadmapTasks', id: projectId },
       ],
@@ -281,40 +304,9 @@ export const transformToGanttTasks = (
   apiPhases.forEach(phase => {
     const phaseTasks = tasksByPhase.get(phase.id) || [];
 
-    // Use phase dates if provided, they are independent of child task dates
-    let phaseStartDate = phase.start_date ? new Date(phase.start_date) : null;
-    let phaseEndDate = phase.end_date ? new Date(phase.end_date) : null;
-
-    // Only calculate from child tasks if phase has no dates AND we want to show something
-    // This is optional - phases without dates can remain without dates
-    if (!phaseStartDate && !phaseEndDate && phaseTasks.length > 0) {
-      // Optional: Calculate from child tasks as a visual helper
-      const taskDates = phaseTasks
-        .filter(task => task.start_date && task.end_date)
-        .map(task => ({
-          start: new Date(task.start_date!),
-          end: new Date(task.end_date!),
-        }));
-
-      console.log(`Phase ${phase.name} has no dates, optionally calculating from child tasks:`, {
-        taskCount: phaseTasks.length,
-        tasksWithDates: taskDates.length,
-        taskDates,
-      });
-
-      // Only set calculated dates if we have tasks with dates
-      // This is optional behavior - can be disabled if phases should only show their own dates
-      if (taskDates.length > 0) {
-        phaseStartDate = new Date(Math.min(...taskDates.map(d => d.start.getTime())));
-        phaseEndDate = new Date(Math.max(...taskDates.map(d => d.end.getTime())));
-        console.log(`Optional calculated dates - start: ${phaseStartDate}, end: ${phaseEndDate}`);
-      }
-    } else if (phase.start_date || phase.end_date) {
-      console.log(`Phase ${phase.name} using its own dates:`, {
-        start_date: phaseStartDate,
-        end_date: phaseEndDate,
-      });
-    }
+    // The phase span follows its tasks (earliest start to latest end, subtasks included), so it
+    // moves when a task is moved. A phase with no dated task falls back to its own saved dates.
+    const { start: phaseStartDate, end: phaseEndDate } = derivePhaseDates(phaseTasks, phase);
 
     // Create phase milestone
     const phaseMilestone: GanttTask = {
@@ -343,13 +335,6 @@ export const transformToGanttTasks = (
       // their phase — the timeline bar handles the missing-dates case on its own.
       children: phaseTasks.map(task => transformTask(task, 1, projectColor)),
     };
-
-    console.log(`Final phase milestone:`, {
-      name: phaseMilestone.name,
-      start_date: phaseMilestone.start_date,
-      end_date: phaseMilestone.end_date,
-      childrenCount: phaseMilestone.children?.length || 0,
-    });
 
     result.push(phaseMilestone);
   });
@@ -453,8 +438,8 @@ export const transformToGanttTasksByStatus = (
       const taskDates = statusTasks
         .filter(task => task.start_date && task.end_date)
         .map(task => ({
-          start: new Date(task.start_date!),
-          end: new Date(task.end_date!),
+          start: parseRoadmapDate(task.start_date!),
+          end: parseRoadmapDate(task.end_date!),
         }));
 
       if (taskDates.length > 0) {
@@ -528,8 +513,8 @@ export const transformToGanttTasksByPriority = (
       const taskDates = priorityTasks
         .filter(task => task.start_date && task.end_date)
         .map(task => ({
-          start: new Date(task.start_date!),
-          end: new Date(task.end_date!),
+          start: parseRoadmapDate(task.start_date!),
+          end: parseRoadmapDate(task.end_date!),
         }));
 
       if (taskDates.length > 0) {
@@ -578,12 +563,13 @@ export const transformToGanttTasksByPriority = (
  */
 const transformTask = (task: RoadmapTasksResponse, level: number = 0, projectColor?: string): GanttTask => {
   const taskPhaseId = task.phases.length > 0 ? task.phases[0].phase_id : null;
+  const taskPhaseColor = task.phases.length > 0 ? task.phases[0].phase_color || null : null;
 
   return {
     id: task.id,
     name: task.name,
-    start_date: task.start_date ? new Date(task.start_date) : null,
-    end_date: task.end_date ? new Date(task.end_date) : null,
+    start_date: task.start_date ? parseRoadmapDate(task.start_date) : null,
+    end_date: task.end_date ? parseRoadmapDate(task.end_date) : null,
     // Normalize completion: if backend marks task as done, force 100% progress
     progress: task.done ? 100 : task.progress,
     dependencies: task.dependencies.map(dep => dep.related_task_id),
@@ -600,8 +586,8 @@ const transformTask = (task: RoadmapTasksResponse, level: number = 0, projectCol
       return {
         id: subtask.id,
         name: subtask.name,
-        start_date: subtask.start_date ? new Date(subtask.start_date) : null,
-        end_date: subtask.end_date ? new Date(subtask.end_date) : null,
+        start_date: subtask.start_date ? parseRoadmapDate(subtask.start_date) : null,
+        end_date: subtask.end_date ? parseRoadmapDate(subtask.end_date) : null,
         // Normalize completion for subtasks as well
         progress: subtask.done ? 100 : subtask.progress,
         parent_id: subtask.parent_task_id,
@@ -610,6 +596,10 @@ const transformTask = (task: RoadmapTasksResponse, level: number = 0, projectCol
         phase_id: subtaskPhaseId,
         status: subtask.status_name || undefined,
         priority: subtask.priority_name || undefined,
+        status_color: subtask.status_color || null,
+        priority_color: subtask.priority_color || null,
+        // Subtasks sit under their parent's phase, so they take its colour.
+        phase_color: taskPhaseColor,
         assignees: (subtask.assignees || []).map(assignee => ({
           team_member_id: assignee.team_member_id,
           assignee_name: assignee.assignee_name,
@@ -627,6 +617,9 @@ const transformTask = (task: RoadmapTasksResponse, level: number = 0, projectCol
     })),
     priority: task.priority_name,
     status: task.status_name,
+    status_color: task.status_color || null,
+    priority_color: task.priority_color || null,
+    phase_color: taskPhaseColor,
     phase_id: taskPhaseId,
     is_milestone: false,
     type: 'task',

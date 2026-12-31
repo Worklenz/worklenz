@@ -1,3 +1,4 @@
+import { deletePersonalRoadmapViewsInTeam } from "../../shared/roadmap-layouts";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 
@@ -448,7 +449,20 @@ export default class AdminCenterTeamsController extends WorklenzControllerBase {
     }
 
     const q = `SELECT remove_team_member($1, $2, $3) AS member;`;
-    const result = await db.query(q, [id, req.user?.id, teamId]);
+    const client = await db.pool.connect();
+    let result;
+    try {
+      await client.query("BEGIN");
+      result = await client.query(q, [id, req.user?.id, teamId]);
+      // After the removal, in the same transaction: their personal Roadmap tabs go with them.
+      await deletePersonalRoadmapViewsInTeam(result.rows[0]?.member?.user_id, teamId, client);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
     const [data] = result.rows;
 
     if (data?.member?.user_id) {
