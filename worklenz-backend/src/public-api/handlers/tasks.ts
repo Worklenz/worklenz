@@ -20,7 +20,6 @@ import {
 } from "../../services/task-status-change.service";
 import {
   buildMultiProjectAssigneeScopeClause,
-  canUserEditTask,
   emitToTaskVisibleProjectMembers,
   isAssigneeScopeSessionExempt,
 } from "../../shared/assignee-task-scope";
@@ -45,7 +44,7 @@ import { assertStoredLength, MAX_TASK_NAME_LENGTH, createTaskBodySchema,
   taskIdParamSchema,
   updateTaskBodySchema,
 } from "../validation";
-import { assertWritableMember, getProjectArchiveState, getTaskWriteContext } from "./guards";
+import { assertTaskEditable, assertWritableMember, getProjectArchiveState, getTaskWriteContext } from "./guards";
 import { canViewProject, canViewTask, getAccessibleProjectIds } from "./visibility";
 
 interface IAssigneeJson {
@@ -673,13 +672,7 @@ export const updateTask = async (req: IWorkLenzRequest, res: Response): Promise<
     );
   }
 
-  if (!(await canUserEditTask(user.id, taskId, user))) {
-    throw new PublicApiError(
-      403,
-      "forbidden",
-      "This task is read-only. You can view it for context but cannot edit it."
-    );
-  }
+  await assertTaskEditable(user, taskId);
 
   let sanitizedName: string | undefined;
   if (body.name !== undefined) {

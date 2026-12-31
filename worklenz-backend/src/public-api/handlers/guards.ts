@@ -1,6 +1,7 @@
 import db from "../../config/db";
 import { IPassportSession } from "../../interfaces/passport-session";
 import { isRestrictedInTeam } from "../../middlewares/read-only-member-middleware";
+import { canUserEditTask } from "../../shared/assignee-task-scope";
 import { isSelfHostedDeployment } from "../../shared/deployment-mode";
 import { isTeamAdmin, isTeamOwner } from "../../shared/team-permissions";
 import { PublicApiError } from "../errors";
@@ -26,6 +27,20 @@ export const assertWritableMember = async (
   const restricted = await isRestrictedInTeam(userId, teamId, owner, admin);
   if (restricted) {
     throw new PublicApiError(403, "forbidden", "Your access is read-only — ask your admin.");
+  }
+};
+
+/**
+ * With projects.restrict_tasks_to_assignee on, a member can see the parent of their own subtask
+ * but not change it. The app's verifyTaskAccess refuses every write there, comments and time logs too.
+ */
+export const assertTaskEditable = async (user: IPassportSession, taskId: string): Promise<void> => {
+  if (!(await canUserEditTask(user.id, taskId, user))) {
+    throw new PublicApiError(
+      403,
+      "forbidden",
+      "This task is read-only. You can view it for context but cannot edit it."
+    );
   }
 };
 

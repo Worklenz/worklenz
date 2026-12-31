@@ -765,6 +765,57 @@ integration("Public API (/v1) real PostgreSQL isolation and concurrency", () => 
     }
   });
 
+  it("refuses comments, time logs and edits on a parent task the member only sees for context", async () => {
+    const projectId = (await pool.query(
+      `INSERT INTO projects (name, key, team_id, owner_id, status_id, restrict_tasks_to_assignee)
+       SELECT 'Alpha Assignee Only', 'AAO', team_id, owner_id, status_id, TRUE FROM projects WHERE id = $1
+       RETURNING id`,
+      [projectA1Id]
+    )).rows[0].id;
+    await pool.query(
+      `INSERT INTO project_members (project_id, team_member_id, role_id, project_access_level_id)
+       SELECT $1, pm.team_member_id, pm.role_id, pm.project_access_level_id
+         FROM project_members pm
+         JOIN team_members tm ON tm.id = pm.team_member_id
+        WHERE pm.project_id = $2 AND tm.user_id = $3`,
+      [projectId, projectA1Id, memberId]
+    );
+    const statusId = (await pool.query(
+      `INSERT INTO task_statuses (name, project_id, team_id, category_id, sort_order)
+       SELECT name, $1, team_id, category_id, 0 FROM task_statuses WHERE id = $2 RETURNING id`,
+      [projectId, statusA1Id]
+    )).rows[0].id;
+    const addTask = async (name: string, taskNo: number, parentId: string | null): Promise<string> =>
+      (await pool.query(
+        `INSERT INTO tasks (name, task_no, project_id, status_id, priority_id, reporter_id, parent_task_id, sort_order)
+         SELECT $1, $2::INT, $3, $4, priority_id, reporter_id, $5, $2::INT FROM tasks WHERE id = $6 RETURNING id`,
+        [name, taskNo, projectId, statusId, parentId, taskA1Id]
+      )).rows[0].id;
+    const parentId = await addTask("Parent", 1, null);
+    const subtaskId = await addTask("Subtask", 2, parentId);
+    await pool.query(
+      `INSERT INTO tasks_assignees (task_id, project_member_id, team_member_id, assigned_by)
+       SELECT $1, pm.id, pm.team_member_id, $3 FROM project_members pm WHERE pm.project_id = $2`,
+      [subtaskId, projectId, ownerId]
+    );
+    const writesOn = async (taskId: string) => (await pool.query(
+      `SELECT (SELECT COUNT(*)::INT FROM task_comments WHERE task_id = $1) AS comments,
+              (SELECT COUNT(*)::INT FROM task_work_log WHERE task_id = $1) AS logs`,
+      [taskId]
+    )).rows[0];
+
+    // 403, not 404: the member does see the parent.
+    expect((await sendJson("POST", `/v1/tasks/${parentId}/comments`, memberWriteKeyA, { content: "No" })).status).toBe(403);
+    expect((await sendJson("POST", `/v1/tasks/${parentId}/time-logs`, memberWriteKeyA, { seconds: 60 })).status).toBe(403);
+    expect((await sendJson("PATCH", `/v1/tasks/${parentId}`, memberWriteKeyA, { name: "No" })).status).toBe(403);
+    expect(await writesOn(parentId)).toEqual({ comments: 0, logs: 0 });
+
+    expect((await sendJson("POST", `/v1/tasks/${subtaskId}/comments`, memberWriteKeyA, { content: "Yes" })).status).toBe(201);
+    expect((await sendJson("POST", `/v1/tasks/${subtaskId}/time-logs`, memberWriteKeyA, { seconds: 60 })).status).toBe(201);
+    expect(await writesOn(subtaskId)).toEqual({ comments: 1, logs: 1 });
+    expect((await sendJson("POST", `/v1/tasks/${parentId}/comments`, ownerWriteKeyA, { content: "Owner" })).status).toBe(201);
+  });
+
   it("creates tasks idempotently, updates atomically, sets completion on done, writes activity logs, escapes comments, creates template projects, and logs time", async () => {
     // 1. Create task from limited member key with Idempotency-Key (duplicate creates exactly one!)
     const idemHeaders = { "idempotency-key": "create-task-iso-1" };

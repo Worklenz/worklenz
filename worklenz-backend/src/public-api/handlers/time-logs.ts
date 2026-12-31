@@ -20,7 +20,7 @@ import {
   parseOrThrow,
   taskIdParamSchema,
 } from "../validation";
-import { assertWritableMember, getTaskWriteContext } from "./guards";
+import { assertTaskEditable, assertWritableMember, getTaskWriteContext } from "./guards";
 import { canViewProject, canViewTask, getAccessibleProjectIds } from "./visibility";
 
 const TIME_LOG_SORT_KEY = "created_at_desc";
@@ -230,6 +230,8 @@ export const createTaskTimeLog = async (
   if (taskCtx.project_archived || taskCtx.archived) {
     throw new PublicApiError(403, "forbidden", "Cannot log time on an archived task or project.");
   }
+
+  await assertTaskEditable(user, taskId);
 
   const loggedAtIso = (() => {
     if (!body.logged_at) return new Date().toISOString();

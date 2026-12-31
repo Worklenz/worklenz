@@ -14,7 +14,7 @@ import { markPublicApiCommitted } from "../idempotency";
 import { toIsoUtc } from "../pagination";
 import { plainText, toStoredText } from "../text";
 import { assertStoredLength, createTaskCommentBodySchema, MAX_COMMENT_LENGTH, parseOrThrow, taskIdParamSchema } from "../validation";
-import { assertWritableMember, getTaskWriteContext } from "./guards";
+import { assertTaskEditable, assertWritableMember, getTaskWriteContext } from "./guards";
 import { canViewTask } from "./visibility";
 
 export interface IPublicApiComment {
@@ -91,6 +91,8 @@ export const createTaskComment = async (
   if (!perm.allowed) {
     throw new PublicApiError(403, "forbidden", "You do not have permission to comment on this task.");
   }
+
+  await assertTaskEditable(user, taskId);
 
   const sanitizedContent = toStoredText(body.content);
   if (!sanitizedContent) {
