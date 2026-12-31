@@ -3,10 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { CrownOutlined } from '@ant-design/icons';
 import { Flex, SettingOutlined } from '@/shared/antd-imports';
 import type { MenuProps } from '@/shared/antd-imports';
-import { toSavedViewTabKey } from '@/features/projects/singleProject/saved-views/saved-view-config';
+import {
+  toRoadmapViewTabKey,
+  toSavedViewTabKey,
+} from '@/features/projects/singleProject/saved-views/saved-view-config';
 import { getFilteredTabItems } from '@/lib/project/project-view-constants';
 import type { ILocalSession } from '@/types/auth/local-session.types';
-import type { IProjectSavedView } from '@/types/project/project-saved-views.types';
+import type {
+  IProjectSavedView,
+  IRoadmapSavedView,
+} from '@/types/project/project-saved-views.types';
 import type { IProjectViewModel } from '@/types/project/projectViewModel.types';
 import { HeaderPinButton } from '../components/HeaderPinButton';
 import { PROJECT_SETTINGS_MENU_KEY } from '../constants';
@@ -24,7 +30,10 @@ export interface UseMoreTabsMenuParams {
   activeTab: string;
   handleTabChange: (key: string) => void;
   handleOpenProjectSettings: () => void;
+  roadmapViews?: IRoadmapSavedView[];
 }
+
+const NO_ROADMAP_VIEWS: IRoadmapSavedView[] = [];
 
 export const useMoreTabsMenu = ({
   translationsReady,
@@ -39,6 +48,7 @@ export const useMoreTabsMenu = ({
   activeTab,
   handleTabChange,
   handleOpenProjectSettings,
+  roadmapViews = NO_ROADMAP_VIEWS,
 }: UseMoreTabsMenuParams): MenuProps | null => {
   const { t } = useTranslation('project-view');
 
@@ -53,12 +63,27 @@ export const useMoreTabsMenu = ({
         ? savedViews.map(view => ({ key: toSavedViewTabKey(view.id), name: view.name }))
         : [];
 
+    const roadmapTab = getFilteredTabItems(currentSession, selectedProject, canCreateTask).find(
+      item => item.key === 'roadmap'
+    );
+    const roadmapViewTabs =
+      roadmapTab && !roadmapTab.disabled
+        ? roadmapViews.map(view => ({ key: toRoadmapViewTabKey(view.id), name: view.name }))
+        : [];
+
     const overflowTabs = getFilteredTabItems(currentSession, selectedProject, canCreateTask).filter(
       item => !primaryTabKeys.includes(item.key)
     );
     // Regular projects already expose settings in the header, so no "More" dropdown
     // is needed when nothing overflows.
-    if (!isSoftwareProject && overflowTabs.length === 0 && savedViewTabs.length === 0) return null;
+    if (
+      !isSoftwareProject &&
+      overflowTabs.length === 0 &&
+      savedViewTabs.length === 0 &&
+      roadmapViewTabs.length === 0
+    ) {
+      return null;
+    }
     const isGuest = selectedProject?.is_guest === true;
     const items: MenuProps['items'] = overflowTabs.map(item => {
       const isPinnedToHeader = headerPinnedTabs.includes(item.key);
@@ -76,13 +101,18 @@ export const useMoreTabsMenu = ({
         ),
       };
     });
-    if (savedViewTabs.length) {
+    const pushViewGroup = (
+      groupKey: string,
+      groupLabel: string,
+      viewTabs: { key: string; name: string }[]
+    ) => {
+      if (!viewTabs.length) return;
       if (items.length) items.push({ type: 'divider' });
       items.push({
         type: 'group',
-        key: '__saved_views__',
-        label: t('savedViews', { defaultValue: 'Saved views' }),
-        children: savedViewTabs.map(({ key, name }) => {
+        key: groupKey,
+        label: groupLabel,
+        children: viewTabs.map(({ key, name }) => {
           const isPinnedToHeader = headerPinnedTabs.includes(key);
           return {
             key,
@@ -98,7 +128,17 @@ export const useMoreTabsMenu = ({
           };
         }),
       });
-    }
+    };
+    pushViewGroup(
+      '__roadmap_views__',
+      t('roadmapTabs', { defaultValue: 'Roadmap tabs' }),
+      roadmapViewTabs
+    );
+    pushViewGroup(
+      '__saved_views__',
+      t('savedViews', { defaultValue: 'Saved views' }),
+      savedViewTabs
+    );
     if (isSoftwareProject && !isGuest) {
       if (items.length) items.push({ type: 'divider' });
       items.push({
@@ -113,7 +153,8 @@ export const useMoreTabsMenu = ({
       selectable: true,
       selectedKeys:
         overflowTabs.some(item => item.key === activeTab) ||
-        savedViewTabs.some(view => view.key === activeTab)
+        savedViewTabs.some(view => view.key === activeTab) ||
+        roadmapViewTabs.some(view => view.key === activeTab)
           ? [activeTab]
           : [],
       onClick: ({ key }) => {
@@ -133,6 +174,7 @@ export const useMoreTabsMenu = ({
     headerPinnedTabs,
     isSoftwareProject,
     primaryTabKeys,
+    roadmapViews,
     savedViews,
     selectedProject,
     t,

@@ -2,12 +2,18 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
-import { parseSavedViewTabKey } from '@/features/projects/singleProject/saved-views/saved-view-config';
+import {
+  parseRoadmapViewTabKey,
+  parseSavedViewTabKey,
+} from '@/features/projects/singleProject/saved-views/saved-view-config';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { getFilteredTabItems } from '@/lib/project/project-view-constants';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
 import type { ILocalSession } from '@/types/auth/local-session.types';
-import type { IProjectSavedView } from '@/types/project/project-saved-views.types';
+import type {
+  IProjectSavedView,
+  IRoadmapSavedView,
+} from '@/types/project/project-saved-views.types';
 import type { IProjectViewModel } from '@/types/project/projectViewModel.types';
 
 export interface UseProjectViewUrlStateOptions {
@@ -16,6 +22,7 @@ export interface UseProjectViewUrlStateOptions {
   canCreateTask: boolean;
   savedViews: IProjectSavedView[];
   savedViewsLoaded: boolean;
+  roadmapViews?: IRoadmapSavedView[];
 }
 
 export interface ProjectViewUrlParams {
@@ -34,12 +41,15 @@ export interface UseProjectViewUrlStateResult {
   resetPinnedTabInitialized: () => void;
 }
 
+const NO_ROADMAP_VIEWS: IRoadmapSavedView[] = [];
+
 export const useProjectViewUrlState = ({
   currentSession,
   selectedProject,
   canCreateTask,
   savedViews,
   savedViewsLoaded,
+  roadmapViews = NO_ROADMAP_VIEWS,
 }: UseProjectViewUrlStateOptions): UseProjectViewUrlStateResult => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -80,7 +90,34 @@ export const useProjectViewUrlState = ({
     const projectReady = !!selectedProject;
     const requestedSavedViewId = parseSavedViewTabKey(urlParams.tab);
 
-    if (requestedSavedViewId) {
+    const requestedRoadmapViewId = parseRoadmapViewTabKey(urlParams.tab);
+
+    if (requestedRoadmapViewId) {
+      const roadmapTab = filteredTabItems.find(item => item.key === 'roadmap');
+      const isUnavailable =
+        projectReady &&
+        savedViewsLoaded &&
+        (!roadmapTab ||
+          roadmapTab.disabled ||
+          !roadmapViews.some(view => view.id === requestedRoadmapViewId));
+      if (!isUnavailable) {
+        setActiveTab(urlParams.tab);
+      } else {
+        // The Roadmap tab was deleted, is someone else's personal tab, or Roadmap is unavailable.
+        const fallbackTab =
+          (roadmapTab && !roadmapTab.disabled ? roadmapTab : undefined) ??
+          filteredTabItems.find(item => !item.disabled);
+        if (fallbackTab) {
+          setActiveTab(fallbackTab.key);
+          const nextParams = new URLSearchParams(searchParams);
+          nextParams.set('tab', fallbackTab.key);
+          navigate(
+            { pathname: location.pathname, search: nextParams.toString() },
+            { replace: true }
+          );
+        }
+      }
+    } else if (requestedSavedViewId) {
       const isUnavailable =
         projectReady &&
         savedViewsLoaded &&
@@ -150,6 +187,7 @@ export const useProjectViewUrlState = ({
     navigate,
     location.pathname,
     savedViews,
+    roadmapViews,
     savedViewsLoaded,
   ]);
 

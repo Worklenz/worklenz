@@ -8,9 +8,20 @@ import { IO } from "../shared/io";
 import { logAuditEvent, actorFromSessionUser } from "../services/audit-log.service";
 import { AUDIT_EVENT_TYPE } from "../shared/audit-log-constants";
 
-jest.mock("../config/db", () => ({
-  query: jest.fn(),
-}));
+// The removal runs in a transaction: its client shares the query mock, so queued results still
+// apply, while the transaction statements and the Roadmap tab cleanup answer on their own.
+jest.mock("../config/db", () => {
+  const query = jest.fn();
+  const clientQuery = jest.fn((sql: string, params?: unknown[]) =>
+    /^(BEGIN|COMMIT|ROLLBACK)$|DELETE FROM project_saved_views/.test(sql.trim())
+      ? Promise.resolve({ rows: [] })
+      : query(sql, params)
+  );
+  return {
+    query,
+    pool: { connect: jest.fn(async () => ({ query: clientQuery, release: jest.fn() })) },
+  };
+});
 
 jest.mock("../shared/paddle-utils", () => ({
   checkTeamSubscriptionStatus: jest.fn(),

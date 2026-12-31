@@ -6,6 +6,7 @@ import { ServerResponse } from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { getColor } from "../shared/utils";
+import { emitProjectPhasesUpdated, phaseEditAction } from "../shared/project-phase-events";
 import moment from "moment";
 import {
   buildAssigneeScopeFilter,
@@ -498,6 +499,9 @@ export default class GanttController extends WorklenzControllerBase {
       nextSortIndex
     ]);
 
+    // Autocommit INSERT: committed already.
+    emitProjectPhasesUpdated(project_id, "created", result.rows[0]?.id);
+
     return res.status(200).send(new ServerResponse(true, result.rows[0]));
   }
 
@@ -551,6 +555,17 @@ export default class GanttController extends WorklenzControllerBase {
       return res.status(404).send(new ServerResponse(false, null, "Phase not found"));
     }
 
+    // Autocommit UPDATE: committed already. One event per request, however many fields changed.
+    emitProjectPhasesUpdated(
+      project_id,
+      phaseEditAction({
+        name: name !== undefined,
+        color: color_code !== undefined,
+        dates: start_date !== undefined || end_date !== undefined,
+      }),
+      phase_id
+    );
+
     return res.status(200).send(new ServerResponse(true, result.rows[0]));
   }
 
@@ -572,6 +587,9 @@ export default class GanttController extends WorklenzControllerBase {
           [sort_index, phase_id, project_id]
         );
       }
+
+      // Each UPDATE above is autocommit, so the whole new order is committed here. Once per request.
+      emitProjectPhasesUpdated(project_id, "reordered");
 
       return res.status(200).send(new ServerResponse(true, { message: "Phases reordered successfully" }));
     } catch (error) {

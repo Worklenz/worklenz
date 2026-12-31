@@ -127,51 +127,63 @@ function withLightExportTheme<T>(chart: Chart, run: () => T): T {
 }
 
 /**
- * Export a Chart.js canvas as PNG with an opaque white background.
+ * Export Chart.js canvases, stacked top to bottom, as one PNG with an opaque white
+ * background. Returns null unless every chart is ready.
  * Axis/legend text is briefly switched to dark colours so dark-mode charts
  * stay readable in PDFs, without changing the on-screen report theme.
  */
-export function chartToPngDataUrl(
-  chart: Chart | null | undefined,
+export function chartsToPngDataUrl(
+  charts: Array<Chart | null | undefined>,
   backgroundColor: string = DEFAULT_EXPORT_BG
 ): string | null {
-  const source = chart?.canvas;
-  if (!chart || !source || source.width === 0 || source.height === 0) return null;
+  const ready = charts.filter(
+    (chart): chart is Chart => !!chart?.canvas && chart.canvas.width > 0 && chart.canvas.height > 0
+  );
+  if (ready.length === 0 || ready.length !== charts.length) return null;
 
-  const bg = backgroundColor || DEFAULT_EXPORT_BG;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(...ready.map(chart => chart.canvas.width));
+  canvas.height = ready.reduce((total, chart) => total + chart.canvas.height, 0);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
 
-  return withLightExportTheme(chart, () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = source.width;
-    canvas.height = source.height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
+  // Keep pixel-perfect chart text when drawing the export canvas.
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = backgroundColor || DEFAULT_EXPORT_BG;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Keep pixel-perfect chart text when drawing the export canvas.
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(source, 0, 0);
-
-    try {
-      return canvas.toDataURL('image/png', 1);
-    } catch {
-      return null;
-    }
+  let y = 0;
+  ready.forEach(chart => {
+    withLightExportTheme(chart, () => ctx.drawImage(chart.canvas, 0, y));
+    y += chart.canvas.height;
   });
+
+  try {
+    return canvas.toDataURL('image/png', 1);
+  } catch {
+    return null;
+  }
 }
 
-/** SVG wrapper around the opaque PNG export (same visibility fix). */
-export function chartToSvgMarkup(
+export const chartToPngDataUrl = (
   chart: Chart | null | undefined,
+  backgroundColor: string = DEFAULT_EXPORT_BG
+): string | null => chartsToPngDataUrl([chart], backgroundColor);
+
+/** SVG wrapper around the opaque PNG export (same visibility fix). */
+export function chartsToSvgMarkup(
+  charts: Array<Chart | null | undefined>,
   title: string,
   backgroundColor: string = DEFAULT_EXPORT_BG
 ): string | null {
-  const png = chartToPngDataUrl(chart, backgroundColor);
+  const png = chartsToPngDataUrl(charts, backgroundColor);
   if (!png) return null;
 
-  const width = chart?.width || chart?.canvas.width || 800;
-  const height = chart?.height || chart?.canvas.height || 400;
+  const width = Math.max(...charts.map(chart => chart?.width || chart?.canvas.width || 800));
+  const height = charts.reduce(
+    (total, chart) => total + (chart?.height || chart?.canvas.height || 400),
+    0
+  );
   const bg = backgroundColor || DEFAULT_EXPORT_BG;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -181,3 +193,9 @@ export function chartToSvgMarkup(
   <image href="${png}" width="${width}" height="${height}" />
 </svg>`;
 }
+
+export const chartToSvgMarkup = (
+  chart: Chart | null | undefined,
+  title: string,
+  backgroundColor: string = DEFAULT_EXPORT_BG
+): string | null => chartsToSvgMarkup([chart], title, backgroundColor);

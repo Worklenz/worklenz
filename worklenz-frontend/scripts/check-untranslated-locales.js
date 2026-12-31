@@ -227,16 +227,16 @@ const LANGUAGE_SOURCE_VALUES = {
   ]),
   // Color names and loanwords that are identical in these languages.
   alb: new Set(['Magenta', 'Standard']),
-  de: new Set(['Portal', 'Portfolio', 'Link', 'Cyan', 'Orange', 'Magenta', 'Format', 'Standard', 'Desktop', '(optional)']),
+  de: new Set(['Portal', 'Portfolio', 'Link', 'Cyan', 'Orange', 'Magenta', 'Format', 'Standard', 'Desktop', '(optional)', 'Layout']),
   es: new Set(['Portal', 'Magenta', 'Personal']),
-  pt: new Set(['Portal', 'Link', 'Magenta']),
+  pt: new Set(['Portal', 'Link', 'Magenta', 'Layout']),
   pl: new Set(['Link', 'Magenta', 'Portfolio', 'Format']),
   // Product names, technical terms and example names also used in Italian.
   it: new Set([
     'Password', 'Jane', 'Jane Doe', 'Dashboard', 'Zoom', 'Rev {{revision}}',
     'File', 'File: {{label}}', 'File: {{name}}', 'Link', 'Magenta', 'Backlog',
     '{{count}} story point', 'Home', 'Account', 'AppSumo Expansion', 'KPI',
-    '{{metric}} per sprint', 'WIP', 'Budget',
+    '{{metric}} per sprint', 'WIP', 'Budget', 'Layout',
     'Standard', 'Desktop', 'Milestone',
   ]),
 };

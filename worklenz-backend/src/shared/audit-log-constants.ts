@@ -1,12 +1,20 @@
 /**
  * Audit Log event taxonomy — Audit log spec, task 1.4.
  *
- * Single source of truth for the 4 event categories and their concrete event types used by
+ * Single source of truth for the event categories and their concrete event types used by
  * Admin Center > Security > Audit Log. The `id` values here are the literal strings persisted
  * in `audit_events.category` / `audit_events.event_type`
- * (see database/pg-migrations/1791193625587_create-audit-events-table.js) — treat them as a
+ * (see database/pg-migrations/1791193625587_create-audit-events-table.js and
+ * database/pg-migrations/1797830000000_add-task-category-to-audit-events.js) — treat them as a
  * public contract: add new entries freely, never rename or remove an existing `id` once it may
  * have been written to a row.
+ *
+ * Task & File Activity (ticket 1121): task created/updated/deleted, time logged/updated/deleted,
+ * and project file uploads are mirrored here from the per-task Activity Log
+ * (`task_activity_logs`) and Projects > Files, so they show up in the compliance-facing Audit Log
+ * too. The per-task Activity Log in each task drawer remains the authoritative, field-by-field
+ * history for collaborators. Comments remain out of scope for the Audit Log (see
+ * task-field-audit.service.ts).
  *
  * `worklenz-backend` and `worklenz-frontend` are separate deployable apps with no shared
  * package between them, so this module is intentionally duplicated (not imported) at
@@ -47,6 +55,12 @@ export const AUDIT_EVENT_CATEGORY = {
     i18nKey: "categoryLifecycle",
     defaultLabel: "Project & Workspace Lifecycle",
     color: "red",
+  },
+  TASK: {
+    id: "task",
+    i18nKey: "categoryTask",
+    defaultLabel: "Task & File Activity",
+    color: "purple",
   },
 } as const;
 
@@ -256,6 +270,50 @@ export const AUDIT_EVENT_TYPE = {
     i18nKey: "eventWorkspaceDeleted",
     defaultLabel: "Workspace deleted",
   }),
+
+  // --- Task & File Activity ----------------------------------------------------------------
+  TASK_CREATED: defineEventType({
+    id: "task_created",
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: "eventTaskCreated",
+    defaultLabel: "Task created",
+  }),
+  TASK_UPDATED: defineEventType({
+    id: "task_updated",
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: "eventTaskUpdated",
+    defaultLabel: "Task updated",
+  }),
+  TASK_DELETED: defineEventType({
+    id: "task_deleted",
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: "eventTaskDeleted",
+    defaultLabel: "Task deleted",
+  }),
+  PROJECT_FILE_UPLOADED: defineEventType({
+    id: "project_file_uploaded",
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: "eventProjectFileUploaded",
+    defaultLabel: "File uploaded to project",
+  }),
+  TIME_LOG_ADDED: defineEventType({
+    id: "time_log_added",
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: "eventTimeLogAdded",
+    defaultLabel: "Time logged",
+  }),
+  TIME_LOG_UPDATED: defineEventType({
+    id: "time_log_updated",
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: "eventTimeLogUpdated",
+    defaultLabel: "Time log updated",
+  }),
+  TIME_LOG_DELETED: defineEventType({
+    id: "time_log_deleted",
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: "eventTimeLogDeleted",
+    defaultLabel: "Time log deleted",
+  }),
 } as const;
 
 export type AuditEventTypeId =
@@ -276,6 +334,14 @@ export function isValidAuditEventType(value: string): value is AuditEventTypeId 
 /** True if `value` is one of the 4 known audit event category ids. */
 export function isValidAuditEventCategory(value: string): value is AuditEventCategoryId {
   return value in CATEGORY_BY_ID;
+}
+
+/** Retired spelling of the Task category. Rows carrying it stay as written (append-only table). */
+export const LEGACY_TASK_CATEGORY_ID = "tasks";
+
+/** Maps a stored `audit_events.category` value to the category id the app uses. */
+export function normalizeAuditEventCategory(category: string): string {
+  return category === LEGACY_TASK_CATEGORY_ID ? AUDIT_EVENT_CATEGORY.TASK.id : category;
 }
 
 /** Looks up the category id a given event type belongs to; throws on an unknown event type. */
