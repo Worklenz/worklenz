@@ -3,6 +3,7 @@ import { Button, Flex, Select, Typography, message, theme } from '@/shared/antd-
 import { useGetPortalStaffQuery } from '@/api/client-portal/portal-access-api';
 import { useSetAccountOwnerMutation } from '@/api/client-portal/portal-board-api';
 import { getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { HUB_NS } from './hub-helpers';
 import type { BoardRowQuery } from './types';
@@ -12,11 +13,12 @@ interface AccountOwnerPickerProps {
   boardQuery: BoardRowQuery;
 }
 
-/** The team member who looks after this client. Picking or clearing saves at once. */
+/** The team member who looks after this client. Owners and Admins pick or clear it; saves at once. */
 export const AccountOwnerPicker = ({ organizationId, boardQuery }: AccountOwnerPickerProps) => {
   const { t } = useTranslation(HUB_NS);
   const { token } = theme.useToken();
-  const staffQuery = useGetPortalStaffQuery();
+  const isAdmin = useIsPortalAdmin();
+  const staffQuery = useGetPortalStaffQuery(undefined, { skip: !isAdmin });
   const [setOwner, { isLoading: isSaving }] = useSetAccountOwnerMutation();
   const row = boardQuery.currentData?.body;
   const owner = row?.account_owner;
@@ -72,6 +74,10 @@ export const AccountOwnerPicker = ({ organizationId, boardQuery }: AccountOwnerP
             {t('retry', { defaultValue: 'Retry' })}
           </Button>
         </>
+      ) : !isAdmin ? (
+        <span>
+          {options[0]?.label ?? (row ? t('owner.none', { defaultValue: 'Not assigned' }) : '…')}
+        </span>
       ) : (
         <Select<string>
           size="small"

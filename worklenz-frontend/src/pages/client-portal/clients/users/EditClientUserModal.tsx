@@ -5,7 +5,8 @@ import { useUpdatePortalClientUserMutation } from '@/api/client-portal/portal-ac
 import { getPortalErrorCode, getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';
 import { ConfirmEffectModal, ROLE_LABEL_COPY } from '@/components/client-portal/v2';
 import type { ClientUser } from '@/types/client-portal/v2';
-import { ClientAccessControl } from '../../share/ClientAccessControl';
+import { useAuthStatus } from '@/hooks/useAuthStatus';
+import { ClientAccessControl, OwnerAdminOnlyNote } from '../../share/ClientAccessControl';
 import { effectiveAccessFlags, type AccessFlagsValue } from '../../share/share-helpers';
 
 interface EditClientUserModalProps {
@@ -28,6 +29,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const EditClientUserModal = ({ user, onClose }: EditClientUserModalProps) => {
   const { t } = useTranslation('client-portal-v2-clients');
   const { t: tShared } = useTranslation('client-portal-v2');
+  const { isAdmin } = useAuthStatus();
   const [form] = Form.useForm<EditFormValues>();
   const [access, setAccess] = useState<AccessFlagsValue>(() =>
     effectiveAccessFlags(
@@ -157,7 +159,11 @@ export const EditClientUserModal = ({ user, onClose }: EditClientUserModalProps)
               },
             ]}
           >
-            <Input type="email" autoComplete="off" />
+            <Input
+              type="email"
+              autoComplete="off"
+              disabled={!isAdmin && Boolean(user.can_approve || user.sees_billing)}
+            />
           </Form.Item>
           <Form.Item name="phone" label={t('fields.phone', { defaultValue: 'Phone (optional)' })}>
             <Input autoComplete="off" maxLength={40} />
@@ -167,7 +173,18 @@ export const EditClientUserModal = ({ user, onClose }: EditClientUserModalProps)
         <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
           {t('fields.role', { defaultValue: 'Role' })}
         </Typography.Text>
-        <ClientAccessControl variant="cards" value={access} onChange={setAccess} />
+        <ClientAccessControl
+          variant="cards"
+          value={access}
+          onChange={setAccess}
+          lockRole={!isAdmin}
+          lockPermissions={!isAdmin}
+        />
+        {!isAdmin && (
+          <div style={{ marginTop: 8 }}>
+            <OwnerAdminOnlyNote />
+          </div>
+        )}
         {roleChanged && (
           <Alert
             type="info"

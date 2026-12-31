@@ -256,6 +256,64 @@ describe('InboxPage', () => {
     expect(screen.queryByRole('button', { name: /Done$/ })).not.toBeInTheDocument();
   });
 
+  it('replaces the Done bar when switching between message items so Done acts on the open item', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    state.markDone.mockResolvedValue({ done: true });
+    state.items = [
+      makeItem({
+        id: 'th-1',
+        type: 'message',
+        side: 'you',
+        reason: 'needs_reply',
+        title: 'First conversation',
+        client_id: 'org-1',
+        client_name: 'Org One',
+        last_message_id: 'm-1',
+      }),
+      makeItem({
+        id: 'th-2',
+        type: 'message',
+        side: 'you',
+        reason: 'needs_reply',
+        title: 'Second conversation',
+        client_id: 'org-2',
+        client_name: 'Org Two',
+        last_message_id: 'm-2',
+      }),
+      makeItem({
+        id: 'a-1',
+        type: 'approval',
+        side: 'client',
+        reason: 'awaiting_decision',
+        title: 'Homepage design',
+      }),
+    ];
+
+    renderPage('?item=message:th-1');
+    expect(screen.getAllByRole('button', { name: /Done$/ })).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole('button', { name: /Second conversation/ }));
+    expect(url()).toContain('item=message:th-2');
+    expect(screen.getAllByRole('button', { name: /Done$/ })).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole('button', { name: /Homepage design/ }));
+    expect(screen.queryByRole('button', { name: /Done$/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /First conversation/ }));
+    expect(screen.getAllByRole('button', { name: /Done$/ })).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole('button', { name: /Second conversation/ }));
+    const doneButtons = screen.getAllByRole('button', { name: /Done$/ });
+    expect(doneButtons).toHaveLength(1);
+
+    await userEvent.click(doneButtons[0]);
+    expect(state.markDone).toHaveBeenCalledTimes(1);
+    expect(state.markDone).toHaveBeenCalledWith({ threadId: 'th-2', messageId: 'm-2' });
+    await waitFor(() => expect(url()).not.toContain('item=message:th-2'));
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
   it('searches clients on the server and names a chosen client outside the loaded page', async () => {
     renderPage('?client_id=org-101');
     expect(screen.getByText('Zenith')).toBeInTheDocument();

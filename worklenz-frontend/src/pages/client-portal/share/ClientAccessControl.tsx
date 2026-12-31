@@ -18,6 +18,10 @@ interface ClientAccessControlProps {
   /** `cards` for full modals (Edit user), `compact` for rows inside the Share dialog. */
   variant?: 'cards' | 'compact';
   ariaLabel?: string;
+  /** The role can't be changed. */
+  lockRole?: boolean;
+  /** "Can approve" and "Sees billing" can't be changed, and nobody can be made a Client admin, who has both. */
+  lockPermissions?: boolean;
 }
 
 const ROLE_OPTIONS: Array<{
@@ -65,12 +69,17 @@ export const ClientAccessControl = ({
   disabled = false,
   variant = 'compact',
   ariaLabel,
+  lockRole = false,
+  lockPermissions = false,
 }: ClientAccessControlProps) => {
   const { t } = useTranslation(SHARE_NS);
   const { token } = theme.useToken();
   const effective = effectiveAccessFlags(value.role, value.can_approve, value.sees_billing);
   const isAdmin = effective.role === 'admin';
   const isViewer = effective.role === 'viewer';
+  const roleOptions = ROLE_OPTIONS.filter(
+    option => !lockPermissions || option.role !== 'admin' || isAdmin
+  );
 
   const handleRoleChange = (nextRole: ClientRole) => {
     onChange(applyRoleChange(nextRole, effective));
@@ -90,14 +99,14 @@ export const ClientAccessControl = ({
     <Flex gap={12} wrap="wrap" align="center">
       <Checkbox
         checked={effective.can_approve}
-        disabled={disabled || isAdmin || isViewer}
+        disabled={disabled || lockPermissions || isAdmin || isViewer}
         onChange={event => handleApproveChange(event.target.checked)}
       >
         {t('access.canApprove', { defaultValue: 'Can approve' })}
       </Checkbox>
       <Checkbox
         checked={effective.sees_billing}
-        disabled={disabled || isAdmin}
+        disabled={disabled || lockPermissions || isAdmin}
         onChange={event => handleBillingChange(event.target.checked)}
       >
         {t('access.seesBilling', { defaultValue: 'Sees billing' })}
@@ -111,11 +120,11 @@ export const ClientAccessControl = ({
         <Select<ClientRole>
           size="small"
           value={effective.role}
-          disabled={disabled}
+          disabled={disabled || lockRole}
           onChange={handleRoleChange}
           aria-label={ariaLabel ?? t('access.roleLabel', { defaultValue: 'Access level' })}
           style={{ width: '100%', maxWidth: 180 }}
-          options={ROLE_OPTIONS.map(option => ({
+          options={roleOptions.map(option => ({
             value: option.role,
             label: t(option.labelKey, { defaultValue: option.defaultLabel }),
           }))}
@@ -130,11 +139,11 @@ export const ClientAccessControl = ({
       <Radio.Group
         value={effective.role}
         onChange={event => handleRoleChange(event.target.value as ClientRole)}
-        disabled={disabled}
+        disabled={disabled || lockRole}
         aria-label={ariaLabel ?? t('access.roleLabel', { defaultValue: 'Access level' })}
         style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}
       >
-        {ROLE_OPTIONS.map(option => {
+        {roleOptions.map(option => {
           const selected = effective.role === option.role;
           return (
             <Radio
@@ -196,6 +205,19 @@ export const ClientAccessControl = ({
         )}
       </div>
     </Flex>
+  );
+};
+
+/** Tells an account owner why the role and permissions can't be changed. */
+export const OwnerAdminOnlyNote = () => {
+  const { t } = useTranslation(SHARE_NS);
+  return (
+    <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
+      {t('access.ownerAdminOnlyNote', {
+        defaultValue:
+          'Only a workspace owner or admin can change roles, add a Client admin, or change who can approve or see billing.',
+      })}
+    </Typography.Text>
   );
 };
 

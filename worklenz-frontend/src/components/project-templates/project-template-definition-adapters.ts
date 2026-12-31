@@ -7,6 +7,9 @@ import type { IProjectTemplate } from '@/types/project-templates/project-templat
 
 export type ProjectTemplateDefinitionMode = 'edit' | 'copy-from-builtin';
 
+/** Matches the team_labels_name_check constraint; longer names fail the whole save. */
+export const TEMPLATE_LABEL_NAME_MAX_LENGTH = 40;
+
 export interface EditablePhase {
   key: string;
   name: string;
@@ -24,6 +27,8 @@ export interface EditableLabel {
   key: string;
   name: string;
   color_code: string;
+  /** Name when the template was loaded; lets task labels follow a rename. */
+  source_name?: string;
 }
 
 export interface EditableTask {
@@ -35,6 +40,8 @@ export interface EditableTask {
   parent_key: string | null;
   description: string;
   total_minutes: number;
+  /** Labels on the task. Not edited per task; kept in sync with the template's labels on save. */
+  label_names?: string[];
   /** Pass-through fields preserved on save (assignees, deps, recurrence, offsets, …). */
   extras?: Record<string, unknown>;
 }
@@ -166,6 +173,7 @@ export const templateDetailToDefinitionState = (
     key: createKey(),
     name: label.name || '',
     color_code: stripColorAlpha(label.color_code),
+    source_name: label.name || '',
   }));
 
   const rawTasks = (detail.tasks || []) as TemplateTaskLike[];
@@ -214,6 +222,11 @@ export const templateDetailToDefinitionState = (
       description: typeof task.description === 'string' ? task.description : '',
       total_minutes:
         typeof task.total_minutes === 'number' ? task.total_minutes : Number(task.total_minutes) || 0,
+      label_names: Array.isArray(task.labels)
+        ? task.labels
+            .map(label => (typeof label?.name === 'string' ? label.name : ''))
+            .filter(name => name.trim())
+        : [],
       extras: Object.keys(extras).length ? extras : undefined,
     };
   });
@@ -243,6 +256,31 @@ export const definitionStateToPayload = (
     keyToId.set(task.key, task.key);
   });
 
+  // Task labels refer to labels by the name they had when the template loaded.
+  // Match only those loaded names (exactly), so task labels follow a rename and are
+  // dropped when their label is removed, even if another label now uses that name
+  // or a name that differs only by case.
+  const namedLabels = state.labels.filter(label => label.name.trim());
+  const currentLabelNameBySourceName = new Map<string, string>();
+  namedLabels.forEach(label => {
+    const sourceName = label.source_name?.trim();
+    if (sourceName && !currentLabelNameBySourceName.has(sourceName)) {
+      currentLabelNameBySourceName.set(sourceName, label.name.trim());
+    }
+  });
+
+  const toTaskLabels = (labelNames: string[] = []) => {
+    const seen = new Set<string>();
+    return labelNames.reduce<{ name: string }[]>((acc, labelName) => {
+      const current = currentLabelNameBySourceName.get(labelName.trim());
+      if (current && !seen.has(current)) {
+        seen.add(current);
+        acc.push({ name: current });
+      }
+      return acc;
+    }, []);
+  };
+
   return {
     name: state.name.trim(),
     phase_label: state.phase_label.trim() || 'Phase',
@@ -261,12 +299,10 @@ export const definitionStateToPayload = (
         category_id: status.category_id || undefined,
         sort_order: status.sort_order ?? index,
       })),
-    labels: state.labels
-      .filter(label => label.name.trim())
-      .map(label => ({
-        name: label.name.trim(),
-        color_code: label.color_code || '#13c2c2',
-      })),
+    labels: namedLabels.map(label => ({
+      name: label.name.trim(),
+      color_code: label.color_code || '#13c2c2',
+    })),
     tasks: state.tasks
       .filter(task => task.name.trim())
       .map((task, index) => {
@@ -294,6 +330,7 @@ export const definitionStateToPayload = (
           parent_task_id: parentId || null,
           description: task.description || null,
           total_minutes: task.total_minutes || 0,
+          labels: toTaskLabels(task.label_names),
           task_no: index + 1,
           sort_order: index,
           status_sort_order: index,

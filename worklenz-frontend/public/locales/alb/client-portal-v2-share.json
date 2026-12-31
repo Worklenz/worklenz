@@ -17,7 +17,8 @@
     "seesBilling": "Sheh faturimin",
     "adminLockedNote": "Administratorët e klientit mund të miratojnë dhe të shohin faturimin gjithmonë.",
     "viewerLockedNote": "Përdoruesit vetëm për lexim nuk mund të miratojnë.",
-    "firstPersonAdminNote": "Kontakti i shtuar gjatë krijimit të një klienti të ri është gjithmonë një Admin i klientit që mund të miratojë dhe të shohë faturimin."
+    "firstPersonAdminNote": "Kontakti i shtuar gjatë krijimit të një klienti të ri është gjithmonë një Admin i klientit që mund të miratojë dhe të shohë faturimin.",
+    "ownerAdminOnlyNote": "Vetëm pronari ose administratori i hapësirës së punës mund të ndryshojë rolet, të shtojë një Admin të klientit ose të ndryshojë kush mund të miratojë ose e sheh faturimin."
   },
   "share": {
     "button": "Ndaj",

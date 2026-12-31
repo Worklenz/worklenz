@@ -13,10 +13,19 @@ jest.mock("../shared/project-access", () => {
   };
 });
 
+jest.mock("../services/client-portal-v2/discussion-access", () => ({
+  resolveDiscussionScope: jest.fn(async () => ({})),
+}));
+
+jest.mock("../services/client-portal-v2/staff-access", () => ({
+  isAccountOwnerOf: jest.fn(),
+}));
+
 import { NextFunction } from "express";
 
 import db from "../config/db";
 import canViewClientTeamValidator from "../middlewares/validators/can-view-client-team-validator";
+import { isAccountOwnerOf } from "../services/client-portal-v2/staff-access";
 import { IPassportSession } from "../interfaces/passport-session";
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
@@ -31,6 +40,8 @@ const mockedDb = db as jest.Mocked<typeof db>;
 const mockedGetProjectAccess = getProjectAccessForRequest as jest.MockedFunction<
   typeof getProjectAccessForRequest
 >;
+
+const mockedIsAccountOwnerOf = isAccountOwnerOf as jest.MockedFunction<typeof isAccountOwnerOf>;
 
 const PROJECT_ID = "085e8300-6949-49a4-9016-0688927446d0";
 const TEAM_ID = "11111111-1111-1111-1111-111111111111";
@@ -79,6 +90,7 @@ describe("canViewClientTeamValidator", () => {
   beforeEach(() => {
     (mockedDb.query as jest.Mock).mockReset();
     mockedGetProjectAccess.mockReset();
+    mockedIsAccountOwnerOf.mockReset().mockResolvedValue(false);
     next = jest.fn();
   });
 
@@ -135,5 +147,18 @@ describe("canViewClientTeamValidator", () => {
     expect(next).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(403);
     expect(mockedDb.query).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("allows the client's account owner with the setting off (project member: %s)", async isProjectMember => {
+    mockedGetProjectAccess.mockResolvedValueOnce(memberAccess({ isProjectMember }));
+    (mockedDb.query as jest.Mock).mockResolvedValue({ rows: [{ members_can_view_client_team: false }] });
+    mockedIsAccountOwnerOf.mockResolvedValue(true);
+
+    const res = makeRes();
+    await canViewClientTeamValidator(makeReq(), res, next);
+
+    expect(next).toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled();
+    expect(mockedIsAccountOwnerOf).toHaveBeenCalledWith(mockedDb, {}, "project", PROJECT_ID);
   });
 });

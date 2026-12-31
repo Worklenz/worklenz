@@ -865,6 +865,7 @@ const ProjectViewMembers = () => {
               clientName={currentProject?.client_name}
               searchQuery={clientSearchQuery}
               canManageAccess={isOwnerOrAdmin}
+              canManageVisibility={isOwnerOrAdmin || isProjectManager}
             />
           )
         )}

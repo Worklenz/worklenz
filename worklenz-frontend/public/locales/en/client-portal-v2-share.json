@@ -17,7 +17,8 @@
     "seesBilling": "Sees billing",
     "adminLockedNote": "Client admins always can approve and see billing.",
     "viewerLockedNote": "Read-only users cannot approve.",
-    "firstPersonAdminNote": "The contact added while creating a new client is always a Client admin who can approve and see billing."
+    "firstPersonAdminNote": "The contact added while creating a new client is always a Client admin who can approve and see billing.",
+    "ownerAdminOnlyNote": "Only a workspace owner or admin can change roles, add a Client admin, or change who can approve or see billing."
   },
   "share": {
     "button": "Share",

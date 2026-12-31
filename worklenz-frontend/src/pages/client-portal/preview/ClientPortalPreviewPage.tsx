@@ -29,6 +29,7 @@ import { useGetProjectAccessQuery } from '@/api/client-portal/portal-projects-ap
 import { useGetPreviewQuery, useGetPreviewUsersQuery } from '@/api/client-portal/portal-workflow-api';
 import { openAddClientWizard } from '@/features/clients-portal/clients/clients-slice';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import { RoleTag, StatusTag, ROLE_LABEL_COPY } from '@/components/client-portal/v2';
 import { CLIENT_PORTAL_BRAND_COLORS, type IClientPortalSettings } from '@/types/settings/client-portal-settings.types';
 import type { ClientCapability, ClientRole, PreviewUser } from '@/types/client-portal/v2';
@@ -84,6 +85,7 @@ const usePortalBranding = () => {
  */
 const ClientPortalPreview = () => {
   const { t } = useTranslation('client-portal-v2-preview');
+  const isAdmin = useIsPortalAdmin();
   const { t: tShared } = useTranslation('client-portal-v2');
   const dispatch = useAppDispatch();
   const { token } = theme.useToken();
@@ -154,12 +156,14 @@ const ClientPortalPreview = () => {
           })}
         </Typography.Text>
       </div>
-      <Button
-        icon={<BgColorsOutlined aria-hidden />}
-        onClick={() => navigate('/worklenz/client-portal/settings?section=branding')}
-      >
-        {t('editBranding', { defaultValue: 'Edit branding' })}
-      </Button>
+      {isAdmin && (
+        <Button
+          icon={<BgColorsOutlined aria-hidden />}
+          onClick={() => navigate('/worklenz/client-portal/settings?section=branding')}
+        >
+          {t('editBranding', { defaultValue: 'Edit branding' })}
+        </Button>
+      )}
     </Flex>
   );
 
@@ -203,13 +207,15 @@ const ClientPortalPreview = () => {
           >
             {!hasClientUsers && (
               <Flex gap={8} justify="center" wrap="wrap">
-                <Button
-                  type="primary"
-                  icon={<PlusOutlined aria-hidden />}
-                  onClick={() => dispatch(openAddClientWizard('new_organization'))}
-                >
-                  {t('addClient', { defaultValue: 'Add client' })}
-                </Button>
+                {isAdmin && (
+                  <Button
+                    type="primary"
+                    icon={<PlusOutlined aria-hidden />}
+                    onClick={() => dispatch(openAddClientWizard('new_organization'))}
+                  >
+                    {t('addClient', { defaultValue: 'Add client' })}
+                  </Button>
+                )}
                 <Button
                   icon={<UserAddOutlined aria-hidden />}
                   onClick={() => dispatch(openAddClientWizard('existing_organization'))}

@@ -18,6 +18,7 @@ jest.mock("../shared/storage", () => ({
 jest.mock("../services/client-portal-v2/project-core", () => ({
   getProjectRef: jest.fn(async () => ({ id: "project-1", name: "Site", clientId: "client-1", clientName: "Brandbase" })),
   holdProjectClient: jest.fn(),
+  holdOwnProject: jest.fn(),
 }));
 jest.mock("../services/client-portal-v2/notify.service", () => ({ notifyStaff: jest.fn(), notifyClientUsers: jest.fn() }));
 

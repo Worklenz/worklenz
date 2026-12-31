@@ -4,6 +4,7 @@ jest.mock("../shared/email", () => ({ __esModule: true, sendEmail: jest.fn() }))
 jest.mock("../cron_jobs/helpers", () => ({ __esModule: true, getClientPortalBaseUrl: () => "https://portal.test" }));
 
 import db from "../config/db";
+import { IO } from "../shared/io";
 import { emitPortalDataUpdated } from "../services/client-portal-v2/notify.service";
 import { createQueryResult } from "./utils/db-mock";
 
@@ -19,10 +20,39 @@ describe("live updates to client contacts", () => {
     await emitPortalDataUpdated({
       teamId: "team-1", clientId: "client-1", projectId: "project-1", type, referenceId: "ref-1", source: "client",
     });
-    expect(mockedQuery).toHaveBeenCalledTimes(2); // that something changed, then which item
-    for (const [sql, params] of mockedQuery.mock.calls) {
+    const contactQueries = mockedQuery.mock.calls.filter(([sql]) => !sql.includes("account_owner_id"));
+    expect(contactQueries).toHaveLength(2); // that something changed, then which item
+    for (const [sql, params] of contactQueries) {
       expect(sql).toContain("$6::boolean IS NOT TRUE OR (cc.role = 'admin' OR cc.sees_billing)");
       expect(params[5]).toBe(billingOnly);
     }
+  });
+});
+
+describe("live updates to the account owner", () => {
+  const emitted = (IO.emit as jest.Mock);
+  const update = (type: string) => ({
+    teamId: "team-1", clientId: "client-1", projectId: null, type, referenceId: "ref-1", source: "staff" as const,
+  });
+
+  beforeEach(() => {
+    emitted.mockClear();
+    mockedQuery.mockReset().mockImplementation(async (sql: string) =>
+      createQueryResult(sql.includes("account_owner_id") ? [{ socket_id: "owner-socket" }] : [])
+    );
+  });
+
+  it("reaches them directly, once, also when they are already a notification recipient", async () => {
+    await emitPortalDataUpdated(update("change_request"));
+    expect(emitted.mock.calls.map(call => call[1])).toEqual(["owner-socket"]);
+
+    emitted.mockClear();
+    await emitPortalDataUpdated(update("change_request"), { staffSocketIds: ["admin-socket", "owner-socket"] });
+    expect(emitted.mock.calls.map(call => call[1])).toEqual(["admin-socket", "owner-socket"]);
+  });
+
+  it("leaves out invoices, which are Owner/Admin only", async () => {
+    await emitPortalDataUpdated(update("invoice"));
+    expect(emitted).not.toHaveBeenCalled();
   });
 });

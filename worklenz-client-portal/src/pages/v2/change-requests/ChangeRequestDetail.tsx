@@ -191,7 +191,7 @@ const ChangeRequestBody: React.FC<{ request: ClientChangeRequestDetailV2 }> = ({
                   <Tag
                     key={file.id}
                     icon={<PaperClipOutlined />}
-                    style={{ cursor: 'pointer', padding: '4px 10px' }}
+                    style={{ cursor: 'pointer', padding: '4px 10px', maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}
                     role="button"
                     tabIndex={0}
                     onClick={() => void openFile(file, 'download')}

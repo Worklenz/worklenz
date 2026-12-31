@@ -3,7 +3,7 @@ import { withTransaction } from "../client-contacts-service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
 import { badRequest, conflict, notFound } from "./errors";
 import { cleanPortalRichText } from "./rich-text";
-import { getProjectRef, holdProjectClient } from "./project-core";
+import { getProjectRef, holdOwnProject, holdProjectClient } from "./project-core";
 import { StaffRef, toStaffRef } from "./staff";
 import { PortalVisibility, Queryable, isPortalVisibility } from "./types";
 import { containsPattern } from "./list-params";
@@ -176,6 +176,10 @@ export async function updatePortalTask(input: {
   actor: AuditActor;
   userId: string;
   patch: UpdatePortalTaskInput;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
+  /** The project a project manager was let in for. The task may have moved to one they do not manage. */
+  managedProjectId?: string;
 }): Promise<PortalTaskView> {
   const { teamId, taskId, patch } = input;
 
@@ -185,6 +189,8 @@ export async function updatePortalTask(input: {
     await tx.query(`SELECT 1 FROM tasks WHERE id = $1 FOR NO KEY UPDATE`, [taskId]);
     await holdProjectClient(tx, (await getPortalTask(tx, teamId, taskId)).project_id);
     const current = await getPortalTask(tx, teamId, taskId);
+    await holdOwnProject(tx, teamId, current.project_id, input.clientIds);
+    if (input.managedProjectId && input.managedProjectId !== current.project_id) throw notFound("Task");
     if (patch.visibility === "client" && current.project_id !== seen.project_id) {
       throw conflict("This task was just moved to another project. Reload and try again.", "TASK_MOVED");
     }

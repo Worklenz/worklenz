@@ -27,6 +27,6 @@ describe("preview users", () => {
     expect(gate).toContain("con.id = u.id");
     expect(gate).not.toMatch(/\$2|\$3/);
     expect(selection?.[0]).toContain(`EXISTS (${gate})`);
-    expect(selection?.[1]).toEqual(["team"]);
+    expect(selection?.[1]).toEqual(["team", null]);
   });
 });

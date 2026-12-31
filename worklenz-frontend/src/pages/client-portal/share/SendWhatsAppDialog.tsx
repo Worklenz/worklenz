@@ -28,6 +28,7 @@ import {
   useGetShareLinkRecipientsQuery,
 } from '@/api/client-portal/portal-share-api';
 import { PortalLoader } from '@/components/client-portal/v2';
+import { useAuthStatus } from '@/hooks/useAuthStatus';
 import type {
   ShareLinkRecipient,
   ShareLinkTargetType,
@@ -74,6 +75,7 @@ const copyText = async (value: string): Promise<boolean> => {
 /**
  * Manual WhatsApp hand-off dialog: prepares a message from workspace templates, creates a
  * single-use sign-in link only on click, and opens `wa.me` safely with popup-blocker fallback.
+ * An account owner sends the message without a link, because the link signs whoever opens it in as the client.
  */
 export const SendWhatsAppDialog = ({
   open,
@@ -89,6 +91,7 @@ export const SendWhatsAppDialog = ({
 }: SendWhatsAppDialogProps) => {
   const { t } = useTranslation(SHARE_NS);
   const { token } = theme.useToken();
+  const { isAdmin: canShareLink } = useAuthStatus();
 
   const recipientsQuery = useGetShareLinkRecipientsQuery(
     {
@@ -116,7 +119,8 @@ export const SendWhatsAppDialog = ({
   const [templateChoice, setTemplateChoice] = useState<TemplateChoice>(() =>
     defaultTemplateForTarget(targetType, preferInviteTemplate)
   );
-  const [includeLink, setIncludeLink] = useState(true);
+  const [isLinkWanted, setIsLinkWanted] = useState(true);
+  const includeLink = canShareLink && isLinkWanted;
   const [draftMessage, setDraftMessage] = useState('');
   const [hasEditedMessage, setHasEditedMessage] = useState(false);
 
@@ -150,7 +154,7 @@ export const SendWhatsAppDialog = ({
     setIsSubmittingLink(false);
     if (!open) return;
     setTemplateChoice(defaultTemplateForTarget(targetType, preferInviteTemplate));
-    setIncludeLink(true);
+    setIsLinkWanted(true);
     setHasEditedMessage(false);
     setErrorMessage(null);
     setLastResult(null);
@@ -215,7 +219,7 @@ export const SendWhatsAppDialog = ({
   };
 
   const handleIncludeLinkChange = (checked: boolean) => {
-    setIncludeLink(checked);
+    setIsLinkWanted(checked);
     setLastResult(null);
     if (!hasEditedMessage && recipient) {
       setDraftMessage(buildRenderedDraft(templateChoice, recipient, checked));
@@ -410,14 +414,16 @@ export const SendWhatsAppDialog = ({
         recipients.length === 0 ? (
           <Button onClick={onClose}>{t('common.close', { defaultValue: 'Close' })}</Button>
         ) : (
-          <Flex gap={8} justify="space-between" wrap="wrap">
-            <Button
-              icon={<LinkOutlined />}
-              disabled={!recipient || isBusy || isSavingPhone}
-              onClick={() => void handleCopyLink()}
-            >
-              {t('share.copyLink', { defaultValue: 'Copy link' })}
-            </Button>
+          <Flex gap={8} justify={canShareLink ? 'space-between' : 'flex-end'} wrap="wrap">
+            {canShareLink && (
+              <Button
+                icon={<LinkOutlined />}
+                disabled={!recipient || isBusy || isSavingPhone}
+                onClick={() => void handleCopyLink()}
+              >
+                {t('share.copyLink', { defaultValue: 'Copy link' })}
+              </Button>
+            )}
             <Flex gap={8} wrap="wrap">
               <Button disabled={isBusy} onClick={onClose}>
                 {t('common.cancel', { defaultValue: 'Cancel' })}
@@ -565,7 +571,7 @@ export const SendWhatsAppDialog = ({
             )}
           </div>
 
-          {recipient?.sign_in_required && (
+          {canShareLink && recipient?.sign_in_required && (
             <Alert
               type="warning"
               showIcon
@@ -648,43 +654,47 @@ export const SendWhatsAppDialog = ({
             )}
           </div>
 
-          {/* Include link toggle */}
-          <Flex justify="space-between" align="center" gap={12}>
-            <div style={{ minWidth: 0 }}>
-              <Typography.Text strong style={{ display: 'block' }}>
-                {t('whatsapp.includeLink', { defaultValue: 'Include a sign-in link' })}
-              </Typography.Text>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                {t('whatsapp.includeLinkHint', {
-                  defaultValue: 'Works once, within 24 hours.',
-                })}
-              </Typography.Text>
-            </div>
-            <Switch
-              checked={includeLink}
-              disabled={isBusy}
-              onChange={handleIncludeLinkChange}
-              aria-label={t('whatsapp.includeLink', { defaultValue: 'Include a sign-in link' })}
-            />
-          </Flex>
+          {canShareLink && (
+            <>
+              {/* Include link toggle */}
+              <Flex justify="space-between" align="center" gap={12}>
+                <div style={{ minWidth: 0 }}>
+                  <Typography.Text strong style={{ display: 'block' }}>
+                    {t('whatsapp.includeLink', { defaultValue: 'Include a sign-in link' })}
+                  </Typography.Text>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {t('whatsapp.includeLinkHint', {
+                      defaultValue: 'Works once, within 24 hours.',
+                    })}
+                  </Typography.Text>
+                </div>
+                <Switch
+                  checked={includeLink}
+                  disabled={isBusy}
+                  onChange={handleIncludeLinkChange}
+                  aria-label={t('whatsapp.includeLink', { defaultValue: 'Include a sign-in link' })}
+                />
+              </Flex>
 
-          {/* Staff security note */}
-          <div
-            style={{
-              padding: '8px 12px',
-              borderRadius: 6,
-              background: token.colorFillQuaternary,
-              border: `1px solid ${token.colorBorderSecondary}`,
-              fontSize: 12,
-              color: token.colorTextSecondary,
-            }}
-          >
-            {t('whatsapp.securityNote', {
-              name: firstName || t('whatsapp.thisPerson', { defaultValue: 'this person' }),
-              defaultValue:
-                'Whoever opens the link first is signed in as {{name}}, and that device stays signed in for 30 days. Payments and account changes still need an email code.',
-            })}
-          </div>
+              {/* Staff security note */}
+              <div
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: 6,
+                  background: token.colorFillQuaternary,
+                  border: `1px solid ${token.colorBorderSecondary}`,
+                  fontSize: 12,
+                  color: token.colorTextSecondary,
+                }}
+              >
+                {t('whatsapp.securityNote', {
+                  name: firstName || t('whatsapp.thisPerson', { defaultValue: 'this person' }),
+                  defaultValue:
+                    'Whoever opens the link first is signed in as {{name}}, and that device stays signed in for 30 days. Payments and account changes still need an email code.',
+                })}
+              </div>
+            </>
+          )}
 
           {/* Popup-blocker fallback & copy message shown after generating */}
           {lastResult && (
