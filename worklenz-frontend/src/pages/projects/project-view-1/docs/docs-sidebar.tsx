@@ -37,6 +37,7 @@ import {
   IProjectDocumentSummary,
   IReorderDocumentItem,
 } from '@/types/project/project-documents.types';
+import { decodeHtmlEntities } from '@/utils/html-entities';
 
 import {
   buildDocumentTree,
@@ -213,7 +214,7 @@ const DocsSidebar = ({
       return {
         projectId,
         projectName: projectId
-          ? groupPages[0]?.project_name || projectId
+          ? decodeHtmlEntities(groupPages[0]?.project_name ?? undefined) || projectId
           : t('standaloneGroup', { defaultValue: 'Not in a project' }),
         projectColor: groupPages[0]?.project_color || null,
         pages: groupPages,
@@ -317,7 +318,7 @@ const DocsSidebar = ({
                       </span>
                       {groupByProject && page.project_name ? (
                         <span className="block truncate text-xs" style={{ color: token.colorTextSecondary }}>
-                          {page.project_name}
+                          {decodeHtmlEntities(page.project_name)}
                         </span>
                       ) : null}
                     </span>
@@ -460,7 +461,7 @@ const SearchResults = ({ searching, results, onSelect }: SearchResultsProps) => 
           </div>
           {result.project_name ? (
             <div className="truncate text-xs" style={{ color: token.colorTextSecondary }}>
-              {result.project_name}
+              {decodeHtmlEntities(result.project_name)}
             </div>
           ) : null}
           <div className="truncate text-xs" style={{ color: token.colorTextSecondary }}>

@@ -22,6 +22,7 @@ import {
 import type { ProjectAccessUser } from '@/types/client-portal/v2';
 import { portalPaths } from '@/pages/client-portal/portal-paths';
 import TablePagination from '@/components/TablePagination';
+import { ClientVisibilityBar } from './ClientVisibilityBar';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/shared/constants';
 
 interface ProjectClientPortalMembersProps {
@@ -31,6 +32,8 @@ interface ProjectClientPortalMembersProps {
   searchQuery?: string;
   /** Owner/Admin only — assignment stays in Client Portal admin routes. */
   canManageAccess?: boolean;
+  /** Owner, Admin or manager of this project — they decide what the client sees. */
+  canManageVisibility?: boolean;
 }
 
 /**
@@ -43,6 +46,7 @@ export const ProjectClientPortalMembers = ({
   clientName,
   searchQuery = '',
   canManageAccess = false,
+  canManageVisibility = false,
 }: ProjectClientPortalMembersProps) => {
   const { t, i18n } = useTranslation('project-view-members');
   const { token } = theme.useToken();
@@ -194,6 +198,7 @@ export const ProjectClientPortalMembers = ({
 
   return (
     <>
+      {canManageVisibility && <ClientVisibilityBar projectId={projectId} />}
       <Table<ProjectAccessUser>
         aria-label={t('clientPortal.tableLabel', {
           defaultValue: 'Client portal users with access to this project',

@@ -215,6 +215,57 @@ describe("demoting an admin approver to a member without project access", () => 
   });
 });
 
+describe("an account owner edits a client user", () => {
+  const person = {
+    id: "alex", name: "Alex", email: "a@b.co", client_id: "client-1", organization_name: "Brandbase",
+    role: "member", can_approve: false, sees_billing: false, status_key: "invited", has_login: false, login_id: null,
+  };
+  const edit = (over: Partial<typeof person>, patch: Parameters<typeof updateClientUser>[0]["patch"], asAccountOwner = true) => {
+    const user = { ...person, ...over };
+    stub([
+      [
+        /FROM clients\s+WHERE id = \$1 AND team_id = \$2\s+FOR UPDATE/,
+        createQueryResult([{ id: "client-1", name: "Brandbase", display_name: "Brandbase", status: "active", deleted_at: null }]),
+      ],
+      [/JOIN client_contacts cc ON cc\.id = u\.id/, createQueryResult([user])],
+    ]);
+    mockedQuery.mockResolvedValue(createQueryResult([user]));
+    return updateClientUser({ teamId: TEAM, userId: "alex", actor: staff, asAccountOwner, patch });
+  };
+  const admin = { role: "admin", can_approve: true, sees_billing: true };
+
+  it.each([
+    ["make a Client Admin", {}, { role: "admin" }],
+    ["change a role", {}, { role: "viewer" }],
+    ["demote a Client Admin", admin, { role: "member", confirm_last_admin: true }],
+    ["turn billing on", {}, { sees_billing: true }],
+    ["turn billing off", { sees_billing: true }, { sees_billing: false }],
+    ["let somebody approve", {}, { can_approve: true }],
+    ["stop somebody approving", { can_approve: true }, { can_approve: false }],
+    ["take over the email of an approver", { can_approve: true }, { email: "me@b.co" }],
+    ["take over the email of an invited Client Admin", admin, { email: "me@b.co" }],
+    ["take over the email of somebody who sees billing", { sees_billing: true }, { email: "me@b.co" }],
+  ])("cannot %s", async (_what, over, patch) => {
+    await expect(edit(over, patch)).rejects.toMatchObject({ status: 403, code: "ADMIN_ONLY" });
+    expect(ran(/UPDATE client_contacts SET/)).toBe(false);
+  });
+
+  it("can save the other details when the form sends the role and billing as they are", async () => {
+    await edit(admin, { name: "Alexa", email: "A@b.co", role: "admin", can_approve: true, sees_billing: true });
+    expect(ran(/UPDATE client_contacts SET/)).toBe(true);
+  });
+
+  it("can correct the email of somebody who neither approves nor sees billing", async () => {
+    await edit({}, { email: "alex@b.co", role: "member", can_approve: false, sees_billing: false });
+    expect(ran(/UPDATE client_contacts SET/)).toBe(true);
+  });
+
+  it("does not limit Owners and Admins", async () => {
+    await edit({}, { role: "admin" }, false);
+    expect(ran(/UPDATE client_contacts SET/)).toBe(true);
+  });
+});
+
 describe("resubmitApproval checks approver eligibility read-only", () => {
   const decided = {
     id: "ap1", ref_no: "AP-000010", client_id: "client-1", project_id: "project-1", title: "Approve",

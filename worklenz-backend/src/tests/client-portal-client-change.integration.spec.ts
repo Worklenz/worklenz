@@ -11,19 +11,29 @@ jest.mock("../services/client-portal-v2/notify.service", () => ({
   notifyStaff: jest.fn(),
 }));
 
-jest.mock("../shared/storage", () => ({ ...jest.requireActual("../shared/storage"), finishDirectUpload: jest.fn(async () => 10) }));
+jest.mock("../shared/storage", () => ({ ...jest.requireActual("../shared/storage"), finishDirectUpload: jest.fn(async () => 10), createPendingUploadUrl: jest.fn(async () => "https://storage.test/upload"), objectExists: jest.fn(async () => true), createPresignedUrlWithClient: jest.fn(async () => "https://storage.test/download") }));
 
 import pool from "../config/db";
+import PortalProjectsController from "../controllers/client-portal/v2/portal-projects-controller";
+import PortalWorkflowController from "../controllers/client-portal/v2/portal-workflow-controller";
+import clientPortalStaffAccess from "../middlewares/client-portal-staff-access";
 
 import { listClientProjects, listRecentActivity } from "../services/client-portal-v2/client-read.service";
-import { activeProjectContacts, ensureThread } from "../services/client-portal-v2/discussions.service";
-import { confirmPortalFile } from "../services/client-portal-v2/files.service";
+import type { DiscussionScope } from "../services/client-portal-v2/discussion-access";
+import { activeProjectContacts, ensureThread, getContextOptions, getMentionOptions } from "../services/client-portal-v2/discussions.service";
+import { confirmFileVersion, confirmPortalFile, presignPortalFile, updatePortalFile } from "../services/client-portal-v2/files.service";
 import { linkProjectToClient, PROJECT_HAS_SAVED_SHARING_SQL } from "../services/client-portal-v2/project-core";
 import { withTransaction } from "../services/client-contacts-service";
-import { getProjectOverview, publishProjectUpdate, updateProjectOverview } from "../services/client-portal-v2/projects.service";
+import { createApproval, resubmitApproval, sendApproval } from "../services/client-portal-v2/approvals.service";
+import { convertChangeRequestToWork } from "../services/client-portal-v2/change-requests.service";
+import { notifyStaff } from "../services/client-portal-v2/notify.service";
+import { addClient } from "../services/client-portal-v2/onboard.service";
+import { getPortalProjectStats, getProjectOverview, publishProjectUpdate, setProjectPortal, updateProjectOverview } from "../services/client-portal-v2/projects.service";
+import { completeMilestone, createMilestone, deleteMilestone, updateMilestone } from "../services/client-portal-v2/milestones.service";
 import { updatePortalTask } from "../services/client-portal-v2/tasks.service";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "../services/client-portal-v2/scope";
 import type { ClientSubject } from "../services/client-portal-v2/subject";
+import { createPresignedUrlWithClient } from "../shared/storage";
 
 // Needs a disposable database with the base schema and every migration applied, named client_move_test_*.
 // Each test runs in a transaction that is rolled back, except the ones that need a second connection.
@@ -204,6 +214,14 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     beforeEach(() => db.query("COMMIT"));
     const actor = { side: "internal" as const, name: "Sam Staff" };
 
+    it("saves one of the project's own phases as the current phase, whatever its name", async () => {
+      await db.query("INSERT INTO project_phases (name, color_code, project_id) VALUES ('Übergabe & Go-live', '#70a6f3', $1)", [project]);
+      const save = async (phase: string | null) => (await updateProjectOverview({ teamId: team, projectId: project, patch: { phase } })).phase;
+      expect(await save("Übergabe & Go-live")).toBe("Übergabe & Go-live");
+      await expect(save("Discovery")).rejects.toMatchObject({ status: 400 });
+      expect(await save(null)).toBeNull();
+    });
+
     it("does not write the old sharing back when a task is edited while the client changes", async () => {
       await db.query("BEGIN");
       await moveTo(clientB);
@@ -269,8 +287,274 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
         uploader: { side: "client", contactId: adminA, clientId: clientA, name: "Ann" },
       } as never);
       expect(uploaded.visibility).toBe("internal");
+      expect((notifyStaff as jest.Mock).mock.calls.at(-1)[0]).toMatchObject({
+        clientId: clientA, projectId: null, body: "brief.pdf", url: `/worklenz/client-portal/clients/${clientA}`,
+      });
       expect(await one("SELECT client_id, client_name FROM client_portal_audit_events WHERE target_id = $1", [pending]))
         .toEqual({ client_id: clientA, client_name: "Alpha Ltd" });
+    });
+
+    it("names the client an email belongs to only to somebody who may see that client", async () => {
+      const { email } = await one("SELECT email FROM client_contacts WHERE id = $1", [adminA]);
+      const add = (clientIds: string[] | null) =>
+        addClient({
+          teamId: team, invitedBy: user, actor: { ...actor, userId: user }, clientIds,
+          body: { method: "existing_organization", organization_id: clientB, first_name: "Ann", email, role: "admin", project_ids: [] },
+        } as never);
+      const hidden = await add([clientB]).then(() => null, error => error);
+      expect(hidden).toMatchObject({ code: "EMAIL_TAKEN", status: 409 });
+      expect(JSON.stringify([hidden.message, hidden.details])).not.toMatch(new RegExp(`Alpha|${clientA}|${adminA}`));
+      await expect(add([clientA, clientB])).rejects.toMatchObject({ code: "EMAIL_TAKEN", details: { clientId: clientA } });
+      await expect(add(null)).rejects.toThrow(/Alpha/);
+    });
+
+    it("refuses an account owner whose project moved after the request was let in", async () => {
+      const own = [clientA];
+      const read = () => getProjectOverview(pool as never, team, project, own);
+      const save = () => updateProjectOverview({ teamId: team, projectId: project, clientIds: own, patch: { client_summary: "From Alpha" } });
+      const publish = () =>
+        publishProjectUpdate({ teamId: team, projectId: project, authorUserId: user, authorName: "Sam", body: "From Alpha", clientIds: own });
+      expect((await read()).client_id).toBe(clientA);
+
+      const waiting = async () => {
+        await db.query("BEGIN");
+        await moveTo(clientB);
+        const pending = save().then(() => null, error => error);
+        await pause(); // it is now waiting for the change of client
+        await db.query("COMMIT");
+        return pending;
+      };
+      expect(await waiting()).toMatchObject({ status: 404 });
+      await turnPortalOn();
+      await expect(read()).rejects.toMatchObject({ status: 404 });
+      await expect(publish()).rejects.toMatchObject({ status: 404 });
+      expect((await sharing()).client_summary).toBe("");
+      expect((await one("SELECT COUNT(*)::int AS n FROM project_client_updates WHERE project_id = $1", [project])).n).toBe(1);
+    });
+
+    it("refuses every change an account owner makes to a project that moved meanwhile", async () => {
+      const milestone = (await one("SELECT id FROM client_portal_milestones WHERE project_id = $1", [project])).id;
+      const version = await id(
+        `INSERT INTO project_file_versions (file_id, version_no, storage_key, size, type, status, uploaded_by, uploaded_by_name)
+         VALUES ($1, 2, 'key', 10, 'pdf', 'pending', $2, 'Sam')`,
+        [file, user]
+      );
+      const staff = { teamId: team, userId: user, actor: { ...actor, userId: user }, clientIds: [clientA] };
+      const changes: Record<string, () => Promise<unknown>> = {
+        task: () => updatePortalTask({ ...staff, taskId: task, patch: { client_title: "From Alpha" } }),
+        createMilestone: () => createMilestone({ ...staff, projectId: project, body: { name: "From Alpha", target_date: "2027-01-01" } }),
+        updateMilestone: () => updateMilestone({ ...staff, milestoneId: milestone, body: { name: "From Alpha" } }),
+        completeMilestone: () => completeMilestone({ ...staff, milestoneId: milestone }),
+        deleteMilestone: () => deleteMilestone({ ...staff, milestoneId: milestone }),
+        file: () => updatePortalFile({ ...staff, fileId: file, patch: { visibility: "client" } }),
+        version: () => confirmFileVersion({ ...staff, fileId: file, versionId: version }),
+        upload: () =>
+          presignPortalFile({
+            ...staff, projectId: project, uploader: { side: "team", userId: user, name: "Sam" },
+            body: { filename: "a.pdf", size: 1, mime_type: "application/pdf" },
+          }),
+        portalOn: () => setProjectPortal({ ...staff, projectId: project, enabled: true }),
+        portalOff: () => setProjectPortal({ ...staff, projectId: project, enabled: false }),
+        approval: () =>
+          createApproval({
+            ...staff,
+            body: { project_id: project, title: "From Alpha", approver_ids: [adminB], linked_item: { type: "freeform", name: "Item" } } as never,
+          }),
+      };
+
+      await db.query("UPDATE project_client_settings SET milestone_source = 'manual' WHERE project_id = $1", [project]);
+      // Every request waits for the change of client, as if it was let in just before.
+      await turnPortalOn();
+      await db.query("BEGIN");
+      await db.query("SELECT 1 FROM projects WHERE id = $1 FOR UPDATE", [project]);
+      const pending = Object.entries(changes).map(async ([name, change]) => [name, await change().then(() => "done", error => error.status ?? error)]);
+      await pause();
+      await moveTo(clientB);
+      await db.query("COMMIT");
+      const results = Object.fromEntries(await Promise.all(pending));
+      expect(results).toEqual(Object.fromEntries(Object.keys(changes).map(name => [name, expect.any(Number)])));
+      for (const status of Object.values(results)) expect([404, 409]).toContain(status);
+
+      await turnPortalOn();
+      const later: Record<string, unknown> = {};
+      for (const [name, change] of Object.entries(changes)) later[name] = await change().then(() => "done", error => error.status ?? error);
+      expect(later).toEqual(Object.fromEntries(Object.keys(changes).map(name => [name, 404])));
+
+      expect(await sharing()).toMatchObject({ portal_enabled: true, task: "internal", file: "internal" });
+      expect(await one("SELECT name, status FROM client_portal_milestones WHERE project_id = $1", [project])).toEqual({ name: "Launch", status: "upcoming" });
+      expect((await one("SELECT COUNT(*)::int AS n FROM client_portal_approvals WHERE project_id = $1", [project])).n).toBe(0);
+    });
+
+    it("sends an account owner no data that was read after the project moved", async () => {
+      const milestone = (await one("SELECT id FROM client_portal_milestones WHERE project_id = $1", [project])).id;
+      const role = await id("INSERT INTO roles (name, team_id, default_role) VALUES ('Member', $1, TRUE)", [team]);
+      const login = await id("INSERT INTO users (name, email, timezone_id) SELECT 'Olly Owner', $1, id FROM timezones LIMIT 1", [`${randomUUID()}@example.com`]);
+      const member = await id("INSERT INTO team_members (team_id, user_id, role_id, active) VALUES ($1, $2, $3, TRUE)", [team, login, role]);
+      await db.query("UPDATE clients SET account_owner_id = $1 WHERE id = $2", [member, clientA]);
+
+      type Handler = (req: never, res: never) => Promise<unknown>;
+      interface Call { method?: string; path: string; params: Record<string, string>; body?: unknown; handler: Handler; open?: boolean }
+      // Runs the request as the account owner. The project moves right before the answer goes out, or before the handler starts.
+      const send = (call: Call, move: "never" | "before the handler" | "before the answer") =>
+        new Promise<{ status: number; body: unknown }>((resolve, reject) => {
+          const req = {
+            method: call.method ?? "GET", path: call.path, params: call.params, query: {}, body: call.body ?? {},
+            user: { id: login, team_id: team, team_member_id: member, name: "Olly Owner", role_name: "Member" },
+          };
+          const res: any = { statusCode: 200, removeHeader: () => undefined };
+          res.status = (code: number) => { res.statusCode = code; return res; };
+          res.json = (answer: { body: unknown }) => { resolve({ status: res.statusCode, body: answer.body }); return res; };
+          res.send = res.json;
+          const run = async () => {
+            if (move === "before the handler") await moveTo(clientB);
+            const answer = res.json;
+            if (move === "before the answer") res.json = (value: unknown) => { void moveTo(clientB).then(() => answer(value), reject); return res; };
+            await call.handler(req as never, res as never);
+          };
+          (call.open ? run() : clientPortalStaffAccess(req as never, res, () => void run().catch(reject))).catch(reject);
+        });
+
+      const inProject = { projectId: project };
+      const P = PortalProjectsController as unknown as Record<string, Handler>;
+      const W = PortalWorkflowController as unknown as Record<string, Handler>;
+      const calls: Record<string, Call> = {
+        project: { path: `/v2/projects/${project}`, params: inProject, handler: P.get },
+        milestones: { path: `/v2/projects/${project}/milestones`, params: inProject, handler: P.milestones },
+        tasks: { path: `/v2/projects/${project}/tasks`, params: inProject, handler: P.tasks },
+        files: { path: `/v2/projects/${project}/files`, params: inProject, handler: P.files },
+        versions: { path: `/v2/files/${file}/versions`, params: { fileId: file }, handler: P.versions },
+        "approval options": { path: `/v2/projects/${project}/approval-options`, params: inProject, handler: W.approvalOptions },
+        "save a milestone": { method: "PUT", path: `/v2/milestones/${milestone}`, params: { milestoneId: milestone }, body: { name: "Kickoff" }, handler: P.updateMilestone },
+        "save a file": { method: "PUT", path: `/v2/files/${file}`, params: { fileId: file }, body: { visibility: "internal" }, handler: P.updateFile },
+        "save a task": { method: "PUT", path: `/v2/tasks/${task}`, params: { taskId: task }, body: { client_title: "Hi" }, handler: P.updateTask },
+        // These routes are not behind the gate and check access themselves.
+        "client team": { path: "", params: inProject, handler: P.access, open: true },
+        "discussion options": { path: "", params: inProject, handler: W.threadOptions, open: true },
+        download: { path: "", params: { fileId: file }, handler: P.download, open: true },
+      };
+      await db.query("UPDATE project_client_settings SET milestone_source = 'manual' WHERE project_id = $1", [project]);
+
+      const statuses: Record<string, unknown> = {};
+      for (const [name, call] of Object.entries(calls)) {
+        await moveTo(clientA);
+        const allowed = await send(call, "never");
+        const refused = await send(call, call.open ? "before the handler" : "before the answer");
+        await moveTo(clientA);
+        const refusedEarly = await send(call, "before the handler");
+        // A change that was already saved is answered as done, but without data.
+        statuses[name] = [allowed.status, refused.status === 200 && refused.body === null ? "done, no data" : refused.status, refusedEarly.status];
+      }
+      expect(statuses).toEqual(
+        Object.fromEntries(Object.entries(calls).map(([name, call]) => [name, [200, call.method ? "done, no data" : 404, 404]]))
+      );
+
+      // Every read passed its own check before the move, so only the last check can refuse this.
+      await moveTo(clientA);
+      const query = pool.query as (sql: string, params?: unknown[]) => Promise<unknown>;
+      let answers = 0;
+      const spy = jest.spyOn(pool, "query").mockImplementation((async (sql: string, params?: unknown[]) => {
+        const result = await query(sql, params);
+        if (!sql.includes("SELECT DISTINCT u.id, u.name, th.context_task_id")) return result;
+        answers++;
+        await pause(); // the other reads finish meanwhile
+        await moveTo(clientB);
+        return result;
+      }) as never);
+      const options = await send(calls["discussion options"], "never").finally(() => spy.mockRestore());
+      expect([answers, options.status]).toEqual([1, 404]);
+
+      // The link is made for whatever version is current at that moment.
+      await moveTo(clientA);
+      (createPresignedUrlWithClient as jest.Mock).mockImplementationOnce(async () => { await moveTo(clientB); return "https://storage.test/next-client"; });
+      expect(await send(calls.download, "never")).toMatchObject({ status: 404 });
+    });
+
+    it("lets a project manager switch visibility only while they manage the item's project", async () => {
+      const milestone = (await one("SELECT id FROM client_portal_milestones WHERE project_id = $1", [project])).id;
+      await db.query("UPDATE project_client_settings SET milestone_source = 'manual' WHERE project_id = $1", [project]);
+      const role = await id("INSERT INTO roles (name, team_id, default_role) VALUES ('Member', $1, TRUE)", [team]);
+      const login = await id("INSERT INTO users (name, email, timezone_id) SELECT 'Mia Manager', $1, id FROM timezones LIMIT 1", [`${randomUUID()}@example.com`]);
+      const member = await id("INSERT INTO team_members (team_id, user_id, role_id, active) VALUES ($1, $2, $3, TRUE)", [team, login, role]);
+      const level = (key: string) =>
+        db.query("UPDATE project_members SET project_access_level_id = (SELECT id FROM project_access_levels WHERE key = $1) WHERE team_member_id = $2", [key, member]);
+      await db.query(
+        `INSERT INTO project_members (team_member_id, project_access_level_id, project_id, role_id)
+         SELECT $1, id, $2, $3 FROM project_access_levels WHERE key = 'PROJECT_MANAGER'`,
+        [member, project, role]
+      );
+
+      const P = PortalProjectsController as unknown as Record<string, (req: never, res: never) => Promise<unknown>>;
+      const send = (method: string, path: string, handler: string, body: unknown = {}, meanwhile?: () => Promise<unknown>) =>
+        new Promise<number>((resolve, reject) => {
+          const item = path.split("/")[2];
+          const req = {
+            method, path: `/v2${path}`, query: {}, body, params: { projectId: item, taskId: item, milestoneId: item, fileId: item },
+            user: { id: login, team_id: team, team_member_id: member, name: "Mia Manager", role_name: "Member" },
+          };
+          const res: any = { statusCode: 200, removeHeader: () => undefined };
+          res.status = (code: number) => { res.statusCode = code; return res; };
+          res.json = () => { resolve(res.statusCode); return res; };
+          res.send = res.json;
+          const run = async () => { await meanwhile?.(); await P[handler](req as never, res as never); };
+          clientPortalStaffAccess(req as never, res, () => void run().catch(reject)).catch(reject);
+        });
+      const shareTask = (visibility: string, meanwhile?: () => Promise<unknown>) => send("PUT", `/tasks/${task}`, "updateTask", { visibility }, meanwhile);
+
+      for (const [path, handler] of [["", "get"], ["/tasks", "tasks"], ["/milestones", "milestones"], ["/files", "files"]]) {
+        expect(await send("GET", `/projects/${project}${path}`, handler)).toBe(200);
+      }
+      expect(await shareTask("internal")).toBe(200);
+      expect(await send("PUT", `/milestones/${milestone}`, "updateMilestone", { visibility: "internal" })).toBe(200);
+      expect(await send("PUT", `/files/${file}`, "updateFile", { visibility: "internal" })).toBe(200);
+      expect(await send("PUT", `/projects/${project}/portal`, "setPortal", { enabled: false })).toBe(200);
+      expect(await sharing()).toMatchObject({ portal_enabled: false, task: "internal", milestone: "internal", file: "internal" });
+      const events = await db.query("SELECT DISTINCT actor_name FROM client_portal_audit_events WHERE project_id = $1", [project]);
+      expect(events.rows).toEqual([{ actor_name: "Mia Manager" }]);
+
+      // Wording is not theirs to change, and an ordinary member switches nothing.
+      expect(await send("PUT", `/tasks/${task}`, "updateTask", { visibility: "client", client_title: "Hi" })).toBe(403);
+      await level("MEMBER");
+      expect(await shareTask("client")).toBe(401);
+      await level("PROJECT_MANAGER");
+
+      // The project, or only the task, moves after the request was let in.
+      expect(await send("PUT", `/projects/${project}/portal`, "setPortal", { enabled: true }, () => moveTo(clientB))).toBe(404);
+      await moveTo(clientA);
+      const elsewhere = await anotherProject(clientA, "ELSE");
+      const status = await statusIn(elsewhere);
+      expect(await shareTask("client", () => db.query(MOVE_TASK, [elsewhere, status, task]))).toBe(404);
+      expect(await shareTask("client")).toBe(401);
+      expect(await sharing()).toMatchObject({ portal_enabled: false, task: "internal" });
+
+      // Without a client there is nobody to show anything to.
+      await moveTo(null);
+      expect(await send("GET", `/projects/${project}`, "get")).toBe(401);
+    });
+
+    it("does not name the next client's item when an account owner sends an old approval", async () => {
+      const approval = (status: string, no: string) => id(
+        `INSERT INTO client_portal_approvals
+           (ref_no, organization_team_id, client_id, project_id, title, linked_type, linked_task_id, item_name, approver_contact_id, approver_name, status, created_by_name)
+         VALUES ($1, $2, $3, $4, 'Sign off', 'task', $5, 'Shared title', $6, 'Ann', $7, 'Sam')`,
+        [no, team, clientA, project, task, adminA, status]
+      );
+      const draft = await approval("draft", "AP-1");
+      const approved = await approval("approved", "AP-2");
+      const request = await id(
+        `INSERT INTO client_portal_change_requests (cr_no, organization_team_id, client_id, project_id, title, description, requester_name, status)
+         VALUES ('CR-1', $1, $2, $3, 'Change', 'Text', 'Ann', 'approved')`,
+        [team, clientA, project]
+      );
+      await moveTo(clientB);
+
+      const staff = { teamId: team, actor: { ...actor, userId: user }, clientIds: [clientA] };
+      const refused = { code: "PROJECT_CLIENT_CHANGED", message: expect.not.stringContaining("Secret task") };
+      await expect(sendApproval({ ...staff, approvalId: draft })).rejects.toMatchObject(refused);
+      await expect(resubmitApproval({ ...staff, approvalId: approved })).rejects.toMatchObject(refused);
+      await expect(sendApproval({ ...staff, clientIds: null, approvalId: draft })).rejects.toThrow(/Secret task/); // Owner or Admin
+      await expect(
+        convertChangeRequestToWork({ ...staff, id: request, userId: user, body: { mode: "link", task_id: task } } as never)
+      ).rejects.toMatchObject({ status: 404 });
     });
 
     it("publishes an update to the current client only", async () => {
@@ -336,6 +620,89 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     expect(seen).toMatchObject({ id: project, summary: "", latest_update: null, shared_counts: { tasks: 0, files: 0 } });
     expect(await listRecentActivity(db, subject(clientB, adminB), [project])).toEqual([]);
     expect(await listClientProjects(db, subject(clientA, adminA))).toHaveLength(0);
+  });
+
+  it("shows the new client's account owner nothing that was written for the previous client", async () => {
+    const role = await id("INSERT INTO roles (name, team_id, default_role) VALUES ('Member', $1, TRUE)", [team]);
+    const member = await id("INSERT INTO team_members (team_id, user_id, role_id, active) VALUES ($1, $2, $3, TRUE)", [team, user, role]);
+    await db.query("UPDATE clients SET account_owner_id = $1 WHERE id = $2", [member, clientB]);
+    const scope = (isAdmin: boolean): DiscussionScope => ({
+      isAdmin, isActiveMember: true, isGuest: false, teamId: team, userId: user, teamMemberId: member, kind: "member",
+    });
+    const approve = (clientId: string, refNo: string) =>
+      db.query(
+        `INSERT INTO client_portal_approvals (ref_no, organization_team_id, client_id, project_id, title, linked_type, item_name, approver_name, status, created_by_name)
+         VALUES ($1, $2, $3, $4, $1, 'freeform', 'Item', 'Someone', 'awaiting', 'Sam')`,
+        [refNo, team, clientId, project]
+      );
+    const request = (clientId: string, no: string) =>
+      db.query(
+        `INSERT INTO client_portal_change_requests (cr_no, organization_team_id, client_id, project_id, title, description, requester_name)
+         VALUES ($1, $2, $3, $4, 'Change', 'Text', 'Someone')`,
+        [no, team, clientId, project]
+      );
+    await approve(clientA, "AP-A");
+    await request(clientA, "CR-A");
+    await moveTo(clientB);
+    await turnPortalOn();
+    await approve(clientB, "AP-B");
+    await request(clientB, "CR-B");
+
+    const labels = async (isAdmin: boolean) => (await getContextOptions(db, scope(isAdmin), project)).approvals.map(option => option.label);
+    expect(await labels(false)).toEqual(["AP-B · AP-B"]);
+    expect((await labels(true)).sort()).toEqual(["AP-A · AP-A", "AP-B · AP-B"]);
+
+    expect(await getPortalProjectStats(db, team, [clientB])).toMatchObject({ total: 1, awaiting_client_approval: 1, open_change_requests: 1 });
+    expect(await getPortalProjectStats(db, team)).toMatchObject({ awaiting_client_approval: 2, open_change_requests: 2 });
+
+    expect((await getProjectOverview(db, team, project, [clientB])).updates).toEqual([]);
+    expect((await getProjectOverview(db, team, project)).updates).toMatchObject([{ body: "For Alpha only" }]);
+  });
+
+  it("offers an account owner nothing of the next client when the project moves while the options load", async () => {
+    const role = await id("INSERT INTO roles (name, team_id, default_role) VALUES ('Member', $1, TRUE)", [team]);
+    const member = await id("INSERT INTO team_members (team_id, user_id, role_id, active) VALUES ($1, $2, $3, TRUE)", [team, user, role]);
+    await db.query("UPDATE clients SET account_owner_id = $1 WHERE id = $2", [member, clientA]);
+    const scope: DiscussionScope = {
+      isAdmin: false, isActiveMember: true, isGuest: false, teamId: team, userId: user, teamMemberId: member, kind: "member",
+    };
+    const shareWithBeta = async () => {
+      await moveTo(clientB);
+      await turnPortalOn();
+      await db.query("UPDATE client_portal_task_settings SET visibility = 'client', client_title = 'For Beta' WHERE task_id = $1", [task]);
+      await db.query("UPDATE project_files SET portal_visibility = 'client', first_shared_version = 1, name = 'For Beta' WHERE id = $1", [file]);
+      await db.query("UPDATE client_contacts SET name = 'For Beta' WHERE client_id = $1", [clientB]);
+    };
+    // Moves the project just before the given query of the request, and counts the queries.
+    const movingBefore = (step: number) => {
+      const state = { count: 0 };
+      const query = async (sql: string, params?: unknown[]) => {
+        const current = state.count++;
+        if (current === step) await shareWithBeta();
+        return db.query(sql, params);
+      };
+      return { state, q: { query } as unknown as typeof db };
+    };
+
+    for (const load of [
+      async (q: typeof db) => {
+        const { tasks, files, approvals } = await getContextOptions(q, scope, project);
+        return [...tasks, ...files, ...approvals].map(option => option.label);
+      },
+      async (q: typeof db) => (await getMentionOptions(q, scope, project)).map(option => option.name),
+    ]) {
+      const unmoved = movingBefore(-1);
+      expect((await load(unmoved.q)).length).toBeGreaterThan(0);
+      for (let step = 0; step < unmoved.state.count; step++) {
+        await db.query("SAVEPOINT move");
+        const seen = await load(movingBefore(step).q).catch(error => {
+          expect(error).toMatchObject({ status: 404 });
+          return [];
+        });
+        expect({ step, leaked: seen.filter(label => label.includes("For Beta")) }).toEqual({ step, leaked: [] });
+        await db.query("ROLLBACK TO move");
+      }
+    }
   });
 
   it("fills in the client of an update that an older backend publishes", async () => {

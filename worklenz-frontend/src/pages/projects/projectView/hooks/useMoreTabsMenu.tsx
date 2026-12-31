@@ -14,7 +14,7 @@ import type {
   IRoadmapSavedView,
 } from '@/types/project/project-saved-views.types';
 import type { IProjectViewModel } from '@/types/project/projectViewModel.types';
-import { HeaderPinCheckbox } from '../components/HeaderPinCheckbox';
+import { HeaderPinButton } from '../components/HeaderPinButton';
 import { PROJECT_SETTINGS_MENU_KEY } from '../constants';
 
 export interface UseMoreTabsMenuParams {
@@ -91,7 +91,7 @@ export const useMoreTabsMenu = ({
         key: item.key,
         label: (
           <Flex align="center" gap={8}>
-            <HeaderPinCheckbox
+            <HeaderPinButton
               isPinned={isPinnedToHeader}
               onChange={pinned => toggleHeaderPinnedTab(item.key, pinned)}
             />
@@ -118,7 +118,7 @@ export const useMoreTabsMenu = ({
             key,
             label: (
               <Flex align="center" gap={8}>
-                <HeaderPinCheckbox
+                <HeaderPinButton
                   isPinned={isPinnedToHeader}
                   onChange={pinned => toggleHeaderPinnedTab(key, pinned)}
                 />

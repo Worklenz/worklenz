@@ -208,7 +208,8 @@ describe("resolveDiscussionScope and buildThreadAccessSql", () => {
 
     const memberParams: unknown[] = [TEAM, USER_MEMBER];
     const sql = buildThreadAccessSql(memberScope, memberParams);
-    expect(sql).toContain("th.context_type = 'client'");
+    // The account owner opens every kind of thread of their client.
+    expect(sql).not.toContain("th.context_type = 'client'");
     expect(sql).toContain("c.account_owner_id = $3::uuid");
     expect(sql).toContain("th.context_type IN ('project', 'task', 'file')");
     expect(sql).toContain("p.client_id IS NOT DISTINCT FROM th.client_id");
@@ -244,7 +245,7 @@ describe("member restrictions on discussions", () => {
 
   it("returns empty approvals array in thread-options for a non-admin project member", async () => {
     mockedQuery.mockImplementation(async (sql: string) => {
-      if (/FROM projects p\s+JOIN project_members pm/.test(sql)) return createQueryResult([{ "?column?": 1 }]);
+      if (/FROM projects p\s+WHERE/.test(sql)) return createQueryResult([{ "?column?": 1 }]);
       if (/FROM projects p\s+LEFT JOIN clients c/.test(sql)) return createQueryResult([{ id: PROJECT, name: "Web", client_id: CLIENT, client_name: "Alpha" }]);
       if (/restrict_on/.test(sql)) return createQueryResult([{ restrict_on: false, team_member_id: TM_MEMBER }]);
       if (/FROM client_portal_approvals/.test(sql)) throw new Error("approvals should not be queried for non-admin");

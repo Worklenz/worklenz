@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import CustomAvatar from '@/components/CustomAvatar';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { store } from '@/app/store';
 import { JobRoleType, RatecardType } from '@/types/project/ratecard.types';
 import { IJobTitle } from '@/types/job.types';
 import CreateJobTitleModal from '@/components/common/create-job-title-modal/CreateJobTitleModal';
@@ -35,6 +36,21 @@ import { IProjectMemberViewModel } from '@/types/projectMember.types';
 import { useAuthService } from '@/hooks/useAuth';
 import { canEditRateCard, canAddMembersToRateCard } from '@/utils/finance-permissions';
 import RateCardAssigneeSelector from '../../project-ratecard/RateCardAssigneeSelector';
+import {
+  fetchProjectFinancesSilent,
+  fetchSubTasks,
+} from '@/features/projects/finance/project-finance.slice';
+import { IProjectFinanceTask } from '@/types/project/project-finance.types';
+
+const collectExpandedParentIds = (tasks: IProjectFinanceTask[]): string[] => {
+  const expandedIds: string[] = [];
+  for (const task of tasks) {
+    if (task.show_sub_tasks && task.sub_tasks && task.sub_tasks.length > 0) {
+      expandedIds.push(task.id);
+    }
+  }
+  return expandedIds;
+};
 
 const RateCardTable: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -53,6 +69,11 @@ const RateCardTable: React.FC = () => {
   // Get calculation method from project finance data
   const calculationMethod = financeProject?.calculation_method || 'hourly';
   const rateInputRefs = React.useRef<Array<HTMLInputElement | null>>([]);
+
+  const projectIdRef = React.useRef(projectId);
+  useEffect(() => {
+    projectIdRef.current = projectId;
+  }, [projectId]);
 
   // Auth and permissions
   const auth = useAuthService();
@@ -140,7 +161,61 @@ const RateCardTable: React.FC = () => {
       setFocusRateIndex(null);
     }
   }, [roles, focusRateIndex]);
+  const refreshFinanceData = (targetProjectId: string) => {
+    const currentProjectId = projectIdRef.current;
+    if (!currentProjectId || currentProjectId !== targetProjectId) return;
 
+    const {
+      activeGroup: currentGroup,
+      billableFilter: currentBillableFilter,
+      taskGroups: currentTaskGroups,
+      latestSubTaskRequestIds: currentInFlightSubTaskIds,
+    } = store.getState().projectFinancesReducer;
+
+    const expandedParentIds = Array.from(
+      new Set([
+        ...currentTaskGroups.flatMap(group => collectExpandedParentIds(group.tasks)),
+        ...Object.keys(currentInFlightSubTaskIds),
+      ])
+    );
+
+    void dispatch(
+      fetchProjectFinancesSilent({
+        projectId: currentProjectId,
+        groupBy: currentGroup,
+        billableFilter: currentBillableFilter,
+        resetExpansions: false,
+      })
+    ).then(action => {
+      if (!fetchProjectFinancesSilent.fulfilled.match(action)) return;
+      const latest = store.getState().projectFinancesReducer;
+      if (
+        projectIdRef.current !== currentProjectId ||
+        latest.activeGroup !== currentGroup ||
+        latest.billableFilter !== currentBillableFilter
+      ) {
+        return;
+      }
+
+      const refreshedExpandableIds = new Set(
+        (action.payload.groups ?? []).flatMap(group =>
+          group.tasks.filter(task => task.sub_tasks_count > 0).map(task => task.id)
+        )
+      );
+
+      expandedParentIds.forEach(parentTaskId => {
+        if (refreshedExpandableIds.has(parentTaskId)) {
+          void dispatch(
+            fetchSubTasks({
+              projectId: currentProjectId,
+              parentTaskId,
+              billableFilter: currentBillableFilter,
+            })
+          );
+        }
+      });
+    });
+  };
   // Add new role row
   const handleAddRole = () => {
     setAddingRow(true);
@@ -200,11 +275,11 @@ const RateCardTable: React.FC = () => {
       prev.map((role, idx) =>
         idx === index
           ? {
-              ...role,
-              ...(calculationMethod === 'man_days'
-                ? { man_day_rate: Number(value) }
-                : { rate: Number(value) }),
-            }
+            ...role,
+            ...(calculationMethod === 'man_days'
+              ? { man_day_rate: Number(value) }
+              : { rate: Number(value) }),
+          }
           : role
       )
     );
@@ -221,7 +296,8 @@ const RateCardTable: React.FC = () => {
 
   // Handle member change
   const handleMemberChange = async (memberId: string, rowIndex: number, record: JobRoleType) => {
-    if (!projectId || !record.id) return; // Ensure required IDs are present
+    if (!projectId || !record.id) return;
+
     try {
       const resultAction = await dispatch(
         assignMemberToRateCardRole({
@@ -230,47 +306,58 @@ const RateCardTable: React.FC = () => {
           project_rate_card_role_id: record.id,
         })
       );
+
       if (assignMemberToRateCardRole.fulfilled.match(resultAction)) {
-        const updatedMembers = resultAction.payload; // Array of member IDs
+        const updatedMembers = resultAction.payload;
+
         setRoles(prev =>
-          prev.map((role, idx) => {
-            if (idx !== rowIndex) return role;
-            return { ...role, members: updatedMembers?.members || [] };
-          })
+          prev.map((role, idx) =>
+            idx === rowIndex
+              ? { ...role, members: updatedMembers?.members || [] }
+              : role
+          )
         );
+
+        refreshFinanceData(projectId);
       }
     } catch (error) {
       console.error('Error assigning member:', error);
     }
   };
   // Separate function for updating rate if changed
-  const handleRateBlur = (value: string, index: number) => {
+  const handleRateBlur = async (value: string, index: number) => {
     const isManDays = calculationMethod === 'man_days';
-    // Compare with Redux value, convert both to numbers for proper comparison
     const reduxRole = rolesRedux[index];
+
     const reduxValue = isManDays
       ? Number(reduxRole?.man_day_rate ?? 0)
       : Number(reduxRole?.rate ?? 0);
+
     const inputValue = Number(value) || 0;
 
     if (inputValue !== reduxValue) {
+      const targetProjectId = projectId;
       const payload = {
         id: roles[index].id!,
         body: {
           job_title_id: String(roles[index].job_title_id),
-          // Only update the field that corresponds to the current calculation method
           ...(isManDays
             ? {
-                rate: String(reduxRole?.rate ?? 0), // Keep existing rate value
-                man_day_rate: String(inputValue), // Update man_day_rate with new value
-              }
+              rate: String(reduxRole?.rate ?? 0),
+              man_day_rate: String(inputValue),
+            }
             : {
-                rate: String(inputValue), // Update rate with new value
-                man_day_rate: String(reduxRole?.man_day_rate ?? 0), // Keep existing man_day_rate value
-              }),
+              rate: String(inputValue),
+              man_day_rate: String(reduxRole?.man_day_rate ?? 0),
+            }),
         },
       };
-      dispatch(updateProjectRateCardRoleById(payload));
+
+      const resultAction = await dispatch(updateProjectRateCardRoleById(payload));
+
+      if (updateProjectRateCardRoleById.fulfilled.match(resultAction) && targetProjectId) {
+        refreshFinanceData(targetProjectId);
+      }
     }
   };
 
@@ -439,59 +526,59 @@ const RateCardTable: React.FC = () => {
     },
   ];
 
-    return (
-      <>
-        <Table
-          dataSource={
-            addingRow
-              ? [
-                  ...roles,
-                  {
-                    job_title_id: '',
-                    jobtitle: '',
-                    rate: 0,
-                    members: [],
-                  },
-                ]
-              : roles
-          }
-          columns={columns}
-          rowKey={(record, idx) => record.id || record.job_title_id || String(idx)}
-          pagination={false}
-          loading={isLoading || isLoadingMembers}
-          footer={() => (
-            <Flex gap={0}>
-              {hasEditPermission && (
-                <Button type="dashed" onClick={handleAddRole} style={{ width: 'fit-content' }}>
-                  {t('addRoleButton')}
-                </Button>
-              )}
-            </Flex>
-          )}
-        />
-        <CreateJobTitleModal
-          open={isCreateModalOpen && canCreateJobTitle}
-          initialName={jobTitleSearchText}
-          onClose={() => {
-            setIsCreateModalOpen(false);
-            setJobTitleSearchText('');
-          }}
-          onCancel={() => {
-            setAddingRow(false);
-          }}
-          onSuccess={async (newJobTitle: IJobTitle) => {
-            if (!newJobTitle?.id) return;
-            setJobTitles(prev => {
-              if (prev.some(j => j.id === newJobTitle.id)) return prev;
-              return [...prev, newJobTitle as RatecardType];
-            });
-            setIsCreateModalOpen(false);
-            setJobTitleSearchText('');
-            await handleSelectJobTitle(newJobTitle.id, newJobTitle);
-          }}
-        />
-      </>
-    );
+  return (
+    <>
+      <Table
+        dataSource={
+          addingRow
+            ? [
+              ...roles,
+              {
+                job_title_id: '',
+                jobtitle: '',
+                rate: 0,
+                members: [],
+              },
+            ]
+            : roles
+        }
+        columns={columns}
+        rowKey={(record, idx) => record.id || record.job_title_id || String(idx)}
+        pagination={false}
+        loading={isLoading || isLoadingMembers}
+        footer={() => (
+          <Flex gap={0}>
+            {hasEditPermission && (
+              <Button type="dashed" onClick={handleAddRole} style={{ width: 'fit-content' }}>
+                {t('addRoleButton')}
+              </Button>
+            )}
+          </Flex>
+        )}
+      />
+      <CreateJobTitleModal
+        open={isCreateModalOpen && canCreateJobTitle}
+        initialName={jobTitleSearchText}
+        onClose={() => {
+          setIsCreateModalOpen(false);
+          setJobTitleSearchText('');
+        }}
+        onCancel={() => {
+          setAddingRow(false);
+        }}
+        onSuccess={async (newJobTitle: IJobTitle) => {
+          if (!newJobTitle?.id) return;
+          setJobTitles(prev => {
+            if (prev.some(j => j.id === newJobTitle.id)) return prev;
+            return [...prev, newJobTitle as RatecardType];
+          });
+          setIsCreateModalOpen(false);
+          setJobTitleSearchText('');
+          await handleSelectJobTitle(newJobTitle.id, newJobTitle);
+        }}
+      />
+    </>
+  );
 };
 
 export default RateCardTable;

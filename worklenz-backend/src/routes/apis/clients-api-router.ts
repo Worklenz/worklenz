@@ -6,6 +6,7 @@ import ClientPortalQuotesController from "../../controllers/client-portal/client
 import ClientPortalCompanyUsersController from "../../controllers/client-portal/client-portal-company-users-controller";
 import ClientPortalOnboardingController from "../../controllers/client-portal/client-portal-onboarding-controller";
 import clientPortalV2AdminRouter from "./client-portal-v2-admin-router";
+import clientPortalStaffAccess from "../../middlewares/client-portal-staff-access";
 
 import clientsBodyValidator from "../../middlewares/validators/clients-body-validator";
 import idParamValidator from "../../middlewares/validators/id-param-validator";
@@ -25,6 +26,7 @@ const clientsApiRouter = express.Router();
 // Exact method + path pairs under /portal that non-admin team members may reach.
 // Everything else under /portal stays Owner/Admin only. requireFeature("client_portal") still applies.
 export const PORTAL_NON_ADMIN_ROUTES: ReadonlyArray<{ method: string; pattern: RegExp }> = [
+  { method: "GET", pattern: /^\/v2\/me\/?$/ },
   { method: "GET", pattern: /^\/v2\/projects\/[^/]+\/access\/?$/ },
   { method: "GET", pattern: /^\/v2\/threads\/?$/ },
   { method: "POST", pattern: /^\/v2\/threads\/?$/ },
@@ -52,7 +54,9 @@ export const isPortalNonAdminAllowed = (method: string, path: string): boolean =
 clientsApiRouter.use("/portal", (req, res, next) => {
   if (req.path.startsWith("/chats")) return next();
   if (isPortalNonAdminAllowed(req.method, req.path)) return next();
-  return teamOwnerOrAdminValidator(req, res, next);
+  // A client's account owner works with their own clients, and a project manager switches what the client sees of
+  // their projects; every other route stays Owner/Admin only.
+  return clientPortalStaffAccess(req, res, next);
 });
 
 /**

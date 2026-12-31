@@ -84,6 +84,7 @@
     "noMatches": "No clients match “{{search}}” in this view.",
     "clearSearch": "Clear search",
     "noClients": "No clients yet. Add your first client to get started.",
+    "noOwnClients": "You are not the account owner of any client right now.",
     "noAttention": "Nothing needs your attention right now.",
     "noActive": "No clients with active work right now.",
     "showAll": "Show all {{count}}"

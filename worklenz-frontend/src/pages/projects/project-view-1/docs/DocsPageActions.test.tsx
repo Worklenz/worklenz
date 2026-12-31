@@ -9,8 +9,10 @@ import { useDocsPageActions } from './DocsPageActions';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (_key: string, options: { defaultValue: string; status?: string }) =>
-      options.status ? options.defaultValue.replace('{{status}}', options.status) : options.defaultValue,
+    t: (_key: string, options: { defaultValue: string; status?: string; projectName?: string }) =>
+      options.defaultValue
+        .replace('{{status}}', options.status ?? '{{status}}')
+        .replace('{{projectName}}', options.projectName ?? '{{projectName}}'),
   }),
 }));
 
@@ -116,6 +118,29 @@ describe('useDocsPageActions', () => {
     expect(container.querySelector('.docs-share-dot')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Connect to project' })).toBeInTheDocument();
     expect(screen.getByTestId('menu-count')).toHaveTextContent('1');
+  });
+
+  it('decodes the project name in the header chip and share dialog', async () => {
+    vi.mocked(teamDocumentsApiService.getShare).mockResolvedValue({
+      done: true,
+      body: { enabled: false, token: null, permission: 'view', expires_at: null },
+    });
+    render(
+      <Harness
+        document={{ ...baseDocument, project_id: 'proj-1' }}
+        projectName="Design &amp; Creation"
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Change project' })).toHaveTextContent(
+      'Design & Creation'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Share, currently Not shared' }));
+    expect(
+      await screen.findByText(
+        'Public link is off. Only people with access to Design & Creation (except guests) can view this page, and members with edit access can edit it.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/&amp;/)).not.toBeInTheDocument();
   });
 
   it('shows the inline green dot when shared and displays project name chip for project docs', () => {

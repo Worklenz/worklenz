@@ -366,4 +366,116 @@ describe('Mobile card field visibility', () => {
       localStorage.clear();
     }
   });
+
+  it('scrolls editor and nudge into view and focuses the comment editor on first phone tap', async () => {
+    setWidth(360);
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    const scrollIntoViewSpy = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoViewSpy;
+
+    try {
+      approval('ap123');
+      await userEvent.click(await screen.findByRole('button', { name: 'Request changes' }));
+      expect(await screen.findByText(/Tell your team what to change/)).toBeInTheDocument();
+
+      await waitFor(() => {
+        expect(scrollIntoViewSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'nearest' });
+        expect(screen.getByRole('textbox', { name: 'Decision comment' })).toHaveFocus();
+      });
+    } finally {
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
+
+  it('scrolls a scrollable modal body so editor and nudge clear the sticky footer on phone', async () => {
+    setWidth(360);
+    const scrollBySpy = vi.fn();
+
+    try {
+      approval('ap123');
+      const requestBtn = await screen.findByRole('button', { name: 'Request changes' });
+      const modalBody = document.querySelector('.ant-modal-body') as HTMLElement;
+      const textbox = screen.getByRole('textbox', { name: 'Decision comment' });
+      const fieldWrapper = textbox.parentElement as HTMLElement;
+      const stickyFooter = requestBtn.closest('div[style*="position: sticky"]') as HTMLElement;
+
+      Object.defineProperty(modalBody, 'scrollHeight', { configurable: true, value: 1200 });
+      Object.defineProperty(modalBody, 'clientHeight', { configurable: true, value: 668 });
+      modalBody.style.overflowY = 'auto';
+      modalBody.scrollBy = scrollBySpy;
+      modalBody.getBoundingClientRect = () => ({ top: 72, bottom: 740, left: 0, right: 360, width: 360, height: 668, x: 0, y: 72, toJSON: () => {} });
+      stickyFooter.getBoundingClientRect = () => ({ top: 630, bottom: 740, left: 0, right: 360, width: 360, height: 110, x: 0, y: 630, toJSON: () => {} });
+      fieldWrapper.getBoundingClientRect = () => ({ top: 540, bottom: 720, left: 24, right: 336, width: 312, height: 180, x: 24, y: 540, toJSON: () => {} });
+
+      await userEvent.click(requestBtn);
+      await waitFor(() => {
+        expect(scrollBySpy).toHaveBeenCalledWith({ top: 102, behavior: 'smooth' });
+      });
+    } finally {
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
+
+  it('guards against quick double tap on phone Request changes, wraps footer, and allows a later deliberate tap', async () => {
+    setWidth(360);
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = vi.fn();
+
+    try {
+      approval('ap123');
+      const requestBtn = await screen.findByRole('button', { name: 'Request changes' });
+
+      // Quick double tap must nudge once and NOT submit without a comment.
+      await userEvent.dblClick(requestBtn);
+      expect(await screen.findByText(/Tell your team what to change/)).toBeInTheDocument();
+      expect(screen.queryByText(/Changes requested by/)).not.toBeInTheDocument();
+
+      const confirmBtn = screen.getByRole('button', { name: 'Request changes without a comment' });
+      expect(confirmBtn).toBeDisabled();
+      expect(confirmBtn).toHaveStyle({ whiteSpace: 'normal', maxWidth: '100%' });
+
+      // Once cooldown passes, a later deliberate tap submits.
+      await waitFor(() => expect(confirmBtn).toBeEnabled(), { timeout: 1500 });
+      await userEvent.click(confirmBtn);
+      expect(await screen.findByText(/Changes requested by Alex Chen/)).toBeInTheDocument();
+    } finally {
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
+
+  it('respects prefers-reduced-motion when scrolling the comment editor into view on phone', async () => {
+    setWidth(360);
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    const originalMatchMedia = window.matchMedia;
+    const scrollIntoViewSpy = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoViewSpy;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+
+    try {
+      approval('ap123');
+      await userEvent.click(await screen.findByRole('button', { name: 'Request changes' }));
+      await waitFor(() => {
+        expect(scrollIntoViewSpy).toHaveBeenCalledWith({ behavior: 'auto', block: 'nearest' });
+      });
+    } finally {
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+      window.matchMedia = originalMatchMedia;
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
 });

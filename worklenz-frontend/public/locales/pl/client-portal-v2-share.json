@@ -17,7 +17,8 @@
     "seesBilling": "Widzi rozliczenia",
     "adminLockedNote": "Administratorzy klienta zawsze mogą zatwierdzać i widzieć rozliczenia.",
     "viewerLockedNote": "Użytkownicy tylko do odczytu nie mogą zatwierdzać.",
-    "firstPersonAdminNote": "Kontakt dodany podczas tworzenia nowego klienta jest zawsze Adminem klienta, który może zatwierdzać i widzi rozliczenia."
+    "firstPersonAdminNote": "Kontakt dodany podczas tworzenia nowego klienta jest zawsze Adminem klienta, który może zatwierdzać i widzi rozliczenia.",
+    "ownerAdminOnlyNote": "Tylko właściciel lub administrator obszaru roboczego może zmieniać role, dodać Admina klienta lub zmienić, kto może zatwierdzać lub widzi rozliczenia."
   },
   "share": {
     "button": "Udostępnij",

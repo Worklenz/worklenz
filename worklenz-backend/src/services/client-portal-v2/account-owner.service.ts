@@ -3,8 +3,8 @@ import { badRequest, notFound } from "./errors";
 import { Queryable } from "./types";
 
 /**
- * A client's account owner: the team member who looks after it. It is informational only and grants
- * no permission.
+ * A client's account owner: the team member who looks after it. It lets them work with this client in
+ * the Client Portal section (see staff-access.ts).
  */
 
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

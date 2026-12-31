@@ -12,10 +12,11 @@ type ClientAccess = 'hidden' | 'view';
 
 interface ProjectAccessControlProps {
   project: Pick<PortalProject, 'id' | 'name' | 'portal_enabled' | 'active_client_users'>;
+  onChanged?: (isVisible: boolean) => void;
 }
 
 /** What the client gets of one project: nothing, or a view in their portal. Hiding asks first. */
-export const ProjectAccessControl = ({ project }: ProjectAccessControlProps) => {
+export const ProjectAccessControl = ({ project, onChanged }: ProjectAccessControlProps) => {
   const { t } = useTranslation(HUB_NS);
   const [isConfirming, setIsConfirming] = useState(false);
   const [setPortal, { isLoading }] = useSetPortalProjectPortalMutation();
@@ -24,6 +25,7 @@ export const ProjectAccessControl = ({ project }: ProjectAccessControlProps) => 
   const apply = async (enabled: boolean) => {
     try {
       await setPortal({ projectId: project.id, enabled }).unwrap();
+      onChanged?.(enabled);
       message.success(
         enabled
           ? t('access.shown', {

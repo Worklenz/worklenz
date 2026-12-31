@@ -18,6 +18,13 @@ import clientPortalAPI from "@/services/api";
 import { UnavailableState } from "@/components/v2/UnavailableState";
 import { isBillingForbiddenResponse } from "@/utils/stepUp";
 import { useResponsive } from "@/hooks/useResponsive";
+import {
+  formatInvoiceCurrency,
+  getInvoiceDisplayStatus,
+  getInvoiceStatusColor,
+  getInvoiceStatusText,
+  getPartialPaymentSummary,
+} from "@/utils/invoiceStatus";
 import { ClientInvoice } from "@/types";
 import type { TableProps } from "antd/lib";
 
@@ -80,37 +87,7 @@ const InvoicesPage: React.FC = () => {
   }, [fetchInvoices]);
 
   const formatAmount = (invoice: ClientInvoice) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency: invoice.currency || "USD" }).format(invoice.amount);
-
-  const getStatusColor = (status: string) => {
-    switch (status?.toLowerCase()) {
-      case "paid":
-        return "success";
-      case "pending":
-        return "warning";
-      case "overdue":
-        return "error";
-      case "cancelled":
-        return "default";
-      default:
-        return "default";
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status?.toLowerCase()) {
-      case "paid":
-        return t('invoices.paid');
-      case "pending":
-        return t('invoices.pending');
-      case "overdue":
-        return t('invoices.overdue');
-      case "cancelled":
-        return t('invoices.cancelled');
-      default:
-        return status;
-    }
-  };
+    formatInvoiceCurrency(invoice.amount, invoice.currency);
 
   // Handle loading state
   if (isLoading) {
@@ -171,6 +148,25 @@ const InvoicesPage: React.FC = () => {
     onChange: (page: number, limit: number) => setPaging({ page, limit }),
   };
 
+  const renderPartialSummary = (invoice: ClientInvoice) => {
+    const partialSummary = getPartialPaymentSummary(invoice);
+    if (!partialSummary) return null;
+    return (
+      <Text type="secondary" style={{ fontSize: 12 }}>
+        {partialSummary.remaining !== null
+          ? t("invoices.paidAndRemaining", {
+              paid: formatInvoiceCurrency(partialSummary.paid, invoice.currency),
+              remaining: formatInvoiceCurrency(partialSummary.remaining, invoice.currency),
+              defaultValue: "{{paid}} paid · {{remaining}} remaining",
+            })
+          : t("invoices.paidAmount", {
+              amount: formatInvoiceCurrency(partialSummary.paid, invoice.currency),
+              defaultValue: "{{amount}} paid",
+            })}
+      </Text>
+    );
+  };
+
   const columns: TableProps["columns"] = [
     {
       key: "invoiceNumber",
@@ -191,22 +187,24 @@ const InvoicesPage: React.FC = () => {
     {
       key: "amount",
       title: t('invoices.amount'),
-      render: (record) => (
-        <Text strong>
-          {formatAmount(record)}
-        </Text>
+      render: (record: ClientInvoice) => (
+        <Flex vertical gap={2}>
+          <Text strong>{formatAmount(record)}</Text>
+          {renderPartialSummary(record)}
+        </Flex>
       ),
       onCell: () => ({
-        style: { minWidth: 130 },
+        style: { minWidth: 160 },
       }),
     },
     {
       key: "status",
       title: t('invoices.status'),
-      render: (record) => (
-        <Tag color={getStatusColor(record.status)}>{getStatusText(record.status)}</Tag>
-      ),
-      width: 120,
+      render: (record: ClientInvoice) => {
+        const displayStatus = getInvoiceDisplayStatus(record);
+        return <Tag color={getInvoiceStatusColor(displayStatus)}>{getInvoiceStatusText(displayStatus, t)}</Tag>;
+      },
+      width: 140,
     },
     {
       key: "dueDate",
@@ -233,38 +231,44 @@ const InvoicesPage: React.FC = () => {
 
       {isMobile ? (
         <Flex vertical gap={10}>
-          {invoices.map(invoice => (
-            <Card key={invoice.id} size="small" styles={{ body: { padding: 0 } }} style={{ overflow: "hidden" }}>
-              <button
-                type="button"
-                onClick={() => navigate(`/invoices/${invoice.id}`)}
-                className="portal-brand-hover"
-                style={{
-                  width: "100%",
-                  padding: "12px 14px",
-                  border: "none",
-                  background: "transparent",
-                  color: token.colorText,
-                  textAlign: "start",
-                  cursor: "pointer",
-                }}
-              >
-                <Flex justify="space-between" gap={12}>
-                  <Text strong style={{ overflowWrap: "anywhere" }}>{invoice.invoiceNumber}</Text>
-                  <Text strong>{formatAmount(invoice)}</Text>
-                </Flex>
-                <Flex justify="space-between" align="center" gap={12} style={{ marginTop: 6 }}>
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    {t("invoices.dueDate", { defaultValue: "Due Date" })}:{" "}
-                    {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : "-"}
-                  </Text>
-                  <Tag color={getStatusColor(invoice.status)} style={{ marginInlineEnd: 0 }}>
-                    {getStatusText(invoice.status)}
-                  </Tag>
-                </Flex>
-              </button>
-            </Card>
-          ))}
+          {invoices.map(invoice => {
+            const displayStatus = getInvoiceDisplayStatus(invoice);
+            return (
+              <Card key={invoice.id} size="small" styles={{ body: { padding: 0 } }} style={{ overflow: "hidden" }}>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/invoices/${invoice.id}`)}
+                  className="portal-brand-hover"
+                  style={{
+                    width: "100%",
+                    padding: "12px 14px",
+                    border: "none",
+                    background: "transparent",
+                    color: token.colorText,
+                    textAlign: "start",
+                    cursor: "pointer",
+                  }}
+                >
+                  <Flex justify="space-between" gap={12}>
+                    <Text strong style={{ overflowWrap: "anywhere" }}>{invoice.invoiceNumber}</Text>
+                    <Flex vertical align="end" gap={2}>
+                      <Text strong>{formatAmount(invoice)}</Text>
+                      {renderPartialSummary(invoice)}
+                    </Flex>
+                  </Flex>
+                  <Flex justify="space-between" align="center" gap={12} style={{ marginTop: 6 }}>
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                      {t("invoices.dueDate", { defaultValue: "Due Date" })}:{" "}
+                      {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : "-"}
+                    </Text>
+                    <Tag color={getInvoiceStatusColor(displayStatus)} style={{ marginInlineEnd: 0 }}>
+                      {getInvoiceStatusText(displayStatus, t)}
+                    </Tag>
+                  </Flex>
+                </button>
+              </Card>
+            );
+          })}
           {totalInvoices > paging.limit && <Pagination {...pagination} simple align="center" />}
         </Flex>
       ) : (

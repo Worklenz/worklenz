@@ -1,5 +1,6 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PortalAdminContext } from '@/components/client-portal/v2/portal-staff-access';
 import { useClientPortalRealtimeSync } from './useClientPortalRealtimeSync';
 import { CLIENT_PORTAL_SOCKET } from '@/shared/client-portal-socket';
 import { SocketEvents } from '@/shared/socket-events';
@@ -46,5 +47,26 @@ describe('client portal realtime sync', () => {
       vi.advanceTimersByTime(200);
     });
     expect(mocks.invalidate).toHaveBeenCalledWith(expect.arrayContaining(['PortalClientUsers']));
+  });
+
+  it('joins the team room for an admin only; an account owner still refreshes from notifications', () => {
+    renderHook(() => useClientPortalRealtimeSync()).unmount();
+    expect(mocks.socket.emit).toHaveBeenCalledWith(CLIENT_PORTAL_SOCKET.JOIN_ROOM, { type: 'join' });
+    mocks.socket.emit.mockClear();
+
+    const { unmount } = renderHook(() => useClientPortalRealtimeSync(), {
+      wrapper: ({ children }) => (
+        <PortalAdminContext.Provider value={false}>{children}</PortalAdminContext.Provider>
+      ),
+    });
+    act(() => {
+      mocks.handlers.get(SocketEvents.NOTIFICATIONS_UPDATE.toString())?.({
+        notification_type_key: 'CLIENT_PORTAL_APPROVAL',
+      } as never);
+      vi.advanceTimersByTime(200);
+    });
+    expect(mocks.invalidate).toHaveBeenCalledWith(expect.arrayContaining(['Approvals']));
+    unmount();
+    expect(mocks.socket.emit).not.toHaveBeenCalled();
   });
 });

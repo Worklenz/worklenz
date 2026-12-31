@@ -16,6 +16,7 @@ import safeControllerFunction from "../../shared/safe-controller-function";
 const router = express.Router();
 
 // ── Roles, settings, counts ──
+router.get("/me", safeControllerFunction(PortalAccessController.me));
 router.get("/counts", safeControllerFunction(PortalAccessController.counts));
 router.get("/roles", safeControllerFunction(PortalAccessController.roles));
 router.get("/staff", safeControllerFunction(PortalAccessController.staff));

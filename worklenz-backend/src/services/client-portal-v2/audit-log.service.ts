@@ -37,9 +37,10 @@ const AUDIT_SELECT = `
    WHERE e.team_id = $1
 `;
 
-function buildFilters(teamId: string, params: AuditParams): { where: string; values: unknown[] } {
+function buildFilters(teamId: string, params: AuditParams, clientIds: string[] | null): { where: string; values: unknown[] } {
   const filters: string[] = [];
   const values: unknown[] = [teamId];
+  if (clientIds) filters.push(`e.client_id = ANY($${values.push(clientIds)}::uuid[])`);
 
   const search = (params.search ?? "").trim();
   if (search) {
@@ -70,10 +71,10 @@ function buildFilters(teamId: string, params: AuditParams): { where: string; val
   return { where: filters.length ? `AND ${filters.join(" AND ")}` : "", values };
 }
 
-export async function listAuditEvents(teamId: string, params: AuditParams) {
+export async function listAuditEvents(teamId: string, params: AuditParams, clientIds: string[] | null = null) {
   const page = Math.max(Number(params.page) || 1, 1);
   const limit = Math.min(Math.max(Number(params.limit) || 10, 1), 100);
-  const { where, values } = buildFilters(teamId, params);
+  const { where, values } = buildFilters(teamId, params, clientIds);
   const limitParam = values.push(limit);
   const offsetParam = values.push((page - 1) * limit);
 
@@ -118,8 +119,12 @@ export function csvCell(value: unknown): string {
 }
 
 /** The current filtered view as CSV, newest first, capped at EXPORT_ROW_LIMIT rows. */
-export async function exportAuditCsv(teamId: string, params: AuditParams): Promise<string> {
-  const { where, values } = buildFilters(teamId, params);
+export async function exportAuditCsv(
+  teamId: string,
+  params: AuditParams,
+  clientIds: string[] | null = null
+): Promise<string> {
+  const { where, values } = buildFilters(teamId, params, clientIds);
   const limitParam = values.push(EXPORT_ROW_LIMIT);
 
   const result = await db.query(
