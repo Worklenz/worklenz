@@ -243,7 +243,11 @@
     "errorLoadingDetails": "Impossible de charger les détails de la facture",
     "errorLoadingDetailsDescription": "Impossible de charger les détails de la facture. Veuillez réessayer plus tard.",
     "reattachPaymentProof": "Veuillez joindre à nouveau votre justificatif de paiement avant d’envoyer.",
-    "continueWithoutFile": "Continuer sans fichier"
+    "continueWithoutFile": "Continuer sans fichier",
+    "partiallyPaid": "Partiellement payé",
+    "paidAmount": "{{amount}} payé",
+    "remainingAmount": "{{amount}} restant",
+    "paidAndRemaining": "{{paid}} payé · {{remaining}} restant"
   },
   "chats": {
     "title": "Discussions",

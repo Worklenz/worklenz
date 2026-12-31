@@ -337,7 +337,15 @@
     "errorLoadingDetails": "Ngarkimi i detajeve të faturës dështoi",
     "errorLoadingDetailsDescription": "Ngarkimi i detajeve të faturës dështoi. Ju lutemi provoni përsëri më vonë.",
     "reattachPaymentProof": "Ju lutemi bashkëngjisni përsëri skedarin e provës së pagesës përpara se ta dërgoni.",
-    "continueWithoutFile": "Vazhdo pa skedar"
+    "continueWithoutFile": "Vazhdo pa skedar",
+    "paid": "Paguar",
+    "partiallyPaid": "Paguar pjesërisht",
+    "pending": "Në pritje",
+    "overdue": "Me vonesë",
+    "cancelled": "Anuluar",
+    "paidAmount": "{{amount}} paguar",
+    "remainingAmount": "{{amount}} mbetur",
+    "paidAndRemaining": "{{paid}} paguar · {{remaining}} mbetur"
   },
   "goLink": {
     "loading": "Duke kontrolluar lidhjen tuaj...",

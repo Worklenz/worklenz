@@ -452,7 +452,11 @@
     "errorLoadingDetails": "Impossibile caricare i dettagli della fattura",
     "errorLoadingDetailsDescription": "Impossibile caricare i dettagli della fattura. Riprova più tardi.",
     "reattachPaymentProof": "Allega nuovamente la prova di pagamento prima di inviare.",
-    "continueWithoutFile": "Continua senza file"
+    "continueWithoutFile": "Continua senza file",
+    "partiallyPaid": "Parzialmente pagato",
+    "paidAmount": "{{amount}} pagato",
+    "remainingAmount": "{{amount}} rimanente",
+    "paidAndRemaining": "{{paid}} pagato · {{remaining}} rimanente"
   },
   "chats": {
     "title": "Chat",
