@@ -198,9 +198,9 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     expect((await audit()).map(event => event.metadata.summary_moved)).toEqual([true]);
   });
 
-  it("lists the project's phases in order, but only when they are its milestones", async () => {
+  it("lists the project's phases in the staff order (highest sort_index first), but only when they are its milestones", async () => {
     await db.query(
-      "INSERT INTO project_phases (name, color_code, project_id, sort_index) VALUES ('Build', '#70a6f3', $1, 2), ('Kickoff', '#70a6f3', $1, 1)",
+      "INSERT INTO project_phases (name, color_code, project_id, sort_index) VALUES ('Build', '#70a6f3', $1, 1), ('Kickoff', '#70a6f3', $1, 2)",
       [project]
     );
     const phases = async () => (await listClientProjects(db, subject(clientA, adminA)))[0].phases;

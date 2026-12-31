@@ -60,7 +60,7 @@ export async function listClientProjects(q: Queryable, subject: ClientSubject): 
             CASE WHEN pcs.milestone_source = 'worklenz' THEN ARRAY(
               SELECT ph.name FROM project_phases ph
                WHERE ph.project_id = p.id
-               ORDER BY ph.sort_index, ph.created_at, ph.name
+               ORDER BY ph.sort_index DESC, ph.created_at, ph.name
             ) END AS phases,
             CASE WHEN pcs.progress_source = 'manual' THEN pcs.manual_progress ELSE ${WORKLENZ_PROGRESS_SQL} END AS progress,
             -- Dates follow the progress source: the WorkLenz project's own, or the ones set by hand.
