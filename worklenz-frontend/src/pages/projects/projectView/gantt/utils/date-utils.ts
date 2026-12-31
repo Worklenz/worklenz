@@ -9,3 +9,19 @@ export const formatDateLocal = (date: Date): string => {
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 };
+
+// A stored calendar day: "2026-01-07", or that day at exactly UTC midnight, which is what the
+// server returns for a date saved without a time.
+const CALENDAR_DAY = /^(\d{4})-(\d{2})-(\d{2})(?:T00:00:00(?:\.0+)?(?:Z|\+00(?::?00)?))?$/;
+
+/**
+ * Parses a task date from the roadmap API. `new Date('2026-01-07')` is UTC midnight, which shows
+ * as January 6 west of UTC, so a calendar day is read as that day in local time. Values with a
+ * time of day are instants and are left alone.
+ */
+export const parseRoadmapDate = (value: string): Date => {
+  const match = CALENDAR_DAY.exec(value);
+  return match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    : new Date(value);
+};

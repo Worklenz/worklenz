@@ -70,6 +70,11 @@ export {
   updateTimeLog,
   deleteTimeLog,
 } from "../services/task-work-log.service";
+/** Time log functions queue their audit entries on the client: flush after COMMIT, discard otherwise. */
+export {
+  discardPendingAuditMirrors,
+  flushPendingAuditMirrors,
+} from "../services/activity-logs/activity-logs.service";
 export { createProjectFromCustomTemplate } from "../services/create-project-from-template.service";
 export { canUseFeature, type FeatureKey } from "../shared/entitlements";
 export { teamCanUseFeature } from "../shared/entitlements/gates";

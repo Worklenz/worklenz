@@ -75,7 +75,18 @@
     "searchPlaceholder": "Kërko përdoruesit e klientit",
     "searchEmpty": "Asnjë përdorues klienti nuk përputhet me kërkimin tuaj.",
     "noClientLinked": "Ky projekt nuk është ende i lidhur me një klient. Caktoni një klient në Portalin e Klientit për të menaxhuar këtu qasjen e ekipit të klientit.",
-    "goToClientPortal": "Shko te Portali i Klientit"
+    "goToClientPortal": "Shko te Portali i Klientit",
+    "visibility": {
+      "label": "Qasja e klientit",
+      "viewHint": "Klienti e sheh këtë projekt, vetëm me elementet që ju i bëni të dukshme.",
+      "hiddenHint": "Klienti nuk e sheh këtë projekt.",
+      "choose": "Zgjidhni çfarë sheh klienti",
+      "title": "Çfarë sheh klienti",
+      "hiddenNotice": "Ky projekt është i fshehur nga klienti. Zgjedhjet tuaja vlejnë sapo ta vendosni në “Shiko”.",
+      "phasesHint": "Këto janë fazat e projektit. Klienti i sheh të gjitha për sa kohë projekti është i dukshëm.",
+      "noMilestones": "Ky projekt nuk ka ende pika kyçe për klientin.",
+      "loadFailed": "Qasja e klientit në këtë projekt nuk u ngarkua."
+    }
   },
   "assigneeReadOnly": "Anëtarët vetëm për lexim nuk mund të marrin detyra të reja."
 }

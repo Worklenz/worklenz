@@ -17,7 +17,8 @@ import { SocketEvents } from "../socket.io/events";
 import { getBaseUrl } from "../cron_jobs/helpers";
 import { syncProjectCommentLinks, deleteCommentLinks } from "../shared/url-extractor";
 import { isValidUuid } from "../shared/validation-helpers";
-import { uploadBase64, getProjectCommentAttachmentKey, getPublicUrl } from "../shared/storage";
+import { uploadBase64, getProjectCommentAttachmentKey } from "../shared/storage";
+import { isProjectCommentAttachmentKey, signAttachment } from "../shared/attachment-links";
 import { getFreePlanSettings, getUsedStorage } from "../shared/paddle-utils";
 
 const ALLOWED_ATTACHMENT_TYPES = [
@@ -138,15 +139,15 @@ export default class ProjectCommentsController extends WorklenzControllerBase {
     const attachmentId = randomUUID();
     const ext = fileName.includes(".") ? fileName.split(".").pop() : "bin";
     const key = getProjectCommentAttachmentKey(teamId as string, project_id, attachmentId, ext);
-    const url = await uploadBase64(fileData, key);
+    const uploaded = await uploadBase64(fileData, key);
 
-    if (!url) {
+    if (!uploaded) {
       return res.status(500).send(new ServerResponse(false, null, "Attachment upload failed"));
     }
 
     return res.status(200).send(new ServerResponse(true, {
       name: fileName,
-      url,
+      url: await signAttachment(key, fileName),
       key,
       type: fileType || null,
       size: fileSizeBytes,
@@ -159,6 +160,12 @@ export default class ProjectCommentsController extends WorklenzControllerBase {
     const mentions: IMention[] = req.body.mentions || [];
     const projectId = req.body.project_id;
     const teamId = req.user?.team_id;
+
+    const attachments = ((req.body.attachments || []) as { name: string; key: string; type?: string; size?: number }[])
+      .filter(attachment => attachment?.key && attachment?.name);
+    if (attachments.some(attachment => !isProjectCommentAttachmentKey(attachment.key, teamId as string, projectId))) {
+      return res.status(400).send(new ServerResponse(false, null, "An attachment does not belong to this project"));
+    }
 
     // Sanitize content to prevent XSS attacks
     let commentContent = sanitizeCommentContent(req.body.content || '');
@@ -199,12 +206,9 @@ export default class ProjectCommentsController extends WorklenzControllerBase {
 
     // Attachments are uploaded beforehand (POST /project-comments/attachment/upload);
     // this just persists the metadata against the comment that was just created.
-    // Only the storage `key` is persisted (see getPublicUrl) so the URL stays
-    // reconstructible if the storage bucket/provider ever changes.
-    const attachments: { name: string; key: string; type?: string; size?: number }[] = req.body.attachments || [];
+    // Only the storage `key` is persisted: readers get a signed link made from it.
     const savedAttachments = [];
     for (const attachment of attachments) {
-      if (!attachment?.key || !attachment?.name) continue;
       const attachmentResult = await db.query(
         `INSERT INTO project_comment_attachments (name, type, size, key, comment_id, project_id, team_id, uploaded_by)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -212,7 +216,7 @@ export default class ProjectCommentsController extends WorklenzControllerBase {
         [attachment.name, attachment.type || null, attachment.size || null, attachment.key, data.comment.id, projectId, teamId, userId]
       );
       const { key: savedKey, ...saved } = attachmentResult.rows[0];
-      savedAttachments.push({ ...saved, url: getPublicUrl(savedKey) });
+      savedAttachments.push({ ...saved, url: await signAttachment(savedKey, saved.name) });
     }
     data.comment.attachments = savedAttachments;
 
@@ -404,7 +408,7 @@ export default class ProjectCommentsController extends WorklenzControllerBase {
         pc.pinned_by,
         (SELECT name FROM users WHERE id = pc.pinned_by) AS pinned_by_name,
         (SELECT COALESCE(JSON_AGG(rec3 ORDER BY rec3.created_at), '[]'::JSON)
-        FROM (SELECT id, name, type, size, key, created_at
+        FROM (SELECT id, name, type, size, key, created_at, team_id, project_id
               FROM project_comment_attachments
               WHERE comment_id = pc.id) rec3) AS attachments
       FROM project_comments pc
@@ -435,10 +439,14 @@ export default class ProjectCommentsController extends WorklenzControllerBase {
       }
 
       if (comment.attachments?.length) {
-        comment.attachments = comment.attachments.map((attachment: { key: string; [k: string]: unknown }) => {
-          const { key, ...rest } = attachment;
-          return { ...rest, url: getPublicUrl(key) };
-        });
+        comment.attachments = await Promise.all(
+          comment.attachments.map(async (attachment: Record<string, any>) => {
+            const { key, team_id, project_id, ...rest } = attachment;
+            // Older messages were saved with whatever key the browser sent.
+            const url = isProjectCommentAttachmentKey(key, team_id, project_id) ? await signAttachment(key, rest.name) : null;
+            return { ...rest, url };
+          })
+        );
       }
 
       const { mentions } = comment;

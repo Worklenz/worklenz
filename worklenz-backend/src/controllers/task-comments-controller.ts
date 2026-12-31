@@ -7,11 +7,12 @@ import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { NotificationsService } from "../services/notifications/notifications.service";
 import { decodeHtmlEntities, escapeRegExp, htmlToPlainText, humanFileSize, log_error, megabytesToBytes, sanitizeCommentContent, sanitizePlainText, toActivityLogPlainText } from "../shared/utils";
-import { HTML_TAG_REGEXP, S3_URL } from "../shared/constants";
+import { HTML_TAG_REGEXP } from "../shared/constants";
 import { getBaseUrl } from "../cron_jobs/helpers";
 import { ICommentEmailNotification } from "../interfaces/comment-email-notification";
 import { sendTaskComment } from "../shared/email-notifications";
-import { getRootDir, uploadBase64, deleteObject, getKey, getTaskAttachmentKey, createPresignedUrlWithClient } from "../shared/s3";
+import { getRootDir, uploadBase64, deleteObject, getKey, getTaskAttachmentKey, createPresignedUrlWithClient } from "../shared/storage";
+import { addAttachmentLinks } from "../shared/attachment-links";
 import { getFreePlanSettings, getUsedStorage } from "../shared/paddle-utils";
 import { ExternalNotificationsService } from "../services/external-notifications.service";
 import { syncCommentLinks, deleteCommentLinks } from "../shared/url-extractor";
@@ -630,8 +631,6 @@ export default class TaskCommentsController extends WorklenzControllerBase {
   }
 
   private static async getTaskComments(taskId: string) {
-    const url = `${S3_URL}/${getRootDir()}`;
-
     const q = `SELECT task_comments.id,
                     tc.text_content AS content,
                     task_comments.user_id,
@@ -670,7 +669,7 @@ export default class TaskCommentsController extends WorklenzControllerBase {
                       ) reactions
                     ) AS reactions,
                     (SELECT COALESCE(JSON_AGG(rec), '[]'::JSON)
-                      FROM (SELECT id, created_at, name, size, type, (CONCAT('/', team_id, '/', project_id, '/', task_id, '/', comment_id, '/', id, '.', type)) AS url
+                      FROM (SELECT id, created_at, name, size, type, (CONCAT($2::TEXT, '/', team_id, '/', project_id, '/', task_id, '/', comment_id, '/', id, '.', type)) AS key
                             FROM task_comment_attachments tca
                             WHERE tca.comment_id = task_comments.id) rec) AS attachments
               FROM task_comments
@@ -679,7 +678,7 @@ export default class TaskCommentsController extends WorklenzControllerBase {
                       LEFT JOIN users u ON tm.user_id = u.id
               WHERE task_comments.task_id = $1
               ORDER BY task_comments.created_at;`;
-    const result = await db.query(q, [taskId]);
+    const result = await db.query(q, [taskId, getRootDir()]);
 
     for (const comment of result.rows) {
       if (!comment.content) comment.content = "";
@@ -712,8 +711,8 @@ export default class TaskCommentsController extends WorklenzControllerBase {
 
       for (const attachment of comment.attachments) {
         attachment.size = humanFileSize(attachment.size);
-        attachment.url = url + attachment.url;
       }
+      await addAttachmentLinks(comment.attachments);
     }
 
     return result;
@@ -911,15 +910,22 @@ export default class TaskCommentsController extends WorklenzControllerBase {
   @HandleExceptions()
   public static async updateReaction(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const { id } = req.params;
-    const { reaction_type, task_id } = req.query;
+    const { reaction_type } = req.query;
 
     const validReactionTypes = ['like', 'love', 'celebrate', 'support', 'insightful', 'curious'];
     if (!validReactionTypes.includes(reaction_type as string)) {
       return res.status(400).send(new ServerResponse(false, null, "Invalid reaction type"));
     }
 
+    // Access was checked for the comment, so its task is the only one whose comments may be returned.
+    const taskResult = await db.query(
+      `SELECT t.id, t.project_id FROM task_comments tc JOIN tasks t ON t.id = tc.task_id WHERE tc.id = $1`,
+      [id]
+    );
+    const [task] = taskResult.rows;
+    if (!task) return res.status(404).send(new ServerResponse(false, null, "Comment not found"));
+
     const existingReaction = await this.checkIfAlreadyExists(id, req.user?.team_member_id, reaction_type as string);
-    let projectId: string | undefined;
 
     if (existingReaction === reaction_type) {
       const deleteQ = `DELETE FROM task_comment_reactions WHERE comment_id = $1 AND team_member_id = $2;`;
@@ -932,7 +938,6 @@ export default class TaskCommentsController extends WorklenzControllerBase {
       const safeReactorName = sanitizePlainText(getTaskCommentData.reactor_name || "Unknown User");
       const commentMessage = `<b>${safeReactorName}</b> reacted to your comment on <b>${getTaskCommentData.task_name}</b> (${getTaskCommentData.team_name})`;
 
-      projectId = getTaskCommentData?.project_id;
       if (getTaskCommentData && getTaskCommentData.user_id !== req.user?.id) {
         void NotificationsService.createNotification({
           userId: getTaskCommentData.user_id,
@@ -951,7 +956,6 @@ export default class TaskCommentsController extends WorklenzControllerBase {
       const safeReactorName = sanitizePlainText(getTaskCommentData.reactor_name || "Unknown User");
       const commentMessage = `<b>${safeReactorName}</b> reacted to your comment on <b>${getTaskCommentData.task_name}</b> (${getTaskCommentData.team_name})`;
 
-      projectId = getTaskCommentData?.project_id;
       if (getTaskCommentData && getTaskCommentData.user_id !== req.user?.id) {
         void NotificationsService.createNotification({
           userId: getTaskCommentData.user_id,
@@ -964,12 +968,8 @@ export default class TaskCommentsController extends WorklenzControllerBase {
       }
     }
 
-    const result = await TaskCommentsController.getTaskComments(task_id as string);
-    if (!projectId && task_id) {
-      const projectResult = await db.query(`SELECT project_id FROM tasks WHERE id = $1`, [task_id]);
-      projectId = projectResult.rows[0]?.project_id;
-    }
-    this.emitTaskCommentsUpdated(projectId, task_id as string);
+    const result = await TaskCommentsController.getTaskComments(task.id);
+    this.emitTaskCommentsUpdated(task.project_id, task.id);
     return res.status(200).send(new ServerResponse(true, result.rows));
   }
 

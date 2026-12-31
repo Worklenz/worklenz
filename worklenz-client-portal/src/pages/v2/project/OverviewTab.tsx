@@ -26,7 +26,8 @@ import { ActionRow, KeyValueList, RichTextView, StatusTag } from '@/components/v
 import type { ClientProjectV2 } from '@/types/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
-const PROJECT_PHASES = ['Discovery', 'Design', 'Development', 'UAT', 'Deployment'] as const;
+/** More steps than this do not fit next to each other. */
+const MAX_PHASES_IN_A_ROW = 5;
 
 /** Summary, progress and phase, latest update, key dates, contact and quick links. */
 export const OverviewTab: React.FC<{ project: ClientProjectV2 }> = ({ project }) => {
@@ -37,7 +38,8 @@ export const OverviewTab: React.FC<{ project: ClientProjectV2 }> = ({ project })
   const { isMobile } = useResponsive();
   const { data: threads } = useGetThreadsQuery({ projectId: project.id });
 
-  const phaseIndex = PROJECT_PHASES.findIndex(phase => phase === project.phase);
+  const phases = project.phases ?? [];
+  const phaseIndex = project.phase === null ? -1 : phases.indexOf(project.phase);
   const base = `/projects/${project.id}`;
   const links = [
     { label: t('projects.tabs.milestones', { defaultValue: 'Milestones' }), count: project.shared_counts.milestones, path: `${base}/milestones`, icon: <FlagOutlined /> },
@@ -62,9 +64,9 @@ export const OverviewTab: React.FC<{ project: ClientProjectV2 }> = ({ project })
           {phaseIndex >= 0 && (
             <Steps
               size="small"
-              direction={isMobile ? 'vertical' : 'horizontal'}
+              direction={isMobile || phases.length > MAX_PHASES_IN_A_ROW ? 'vertical' : 'horizontal'}
               current={phaseIndex}
-              items={PROJECT_PHASES.map(phase => ({ title: t(`projects.phases.${phase}`, { defaultValue: phase }) }))}
+              items={phases.map(phase => ({ title: decodeHtmlEntities(phase) }))}
             />
           )}
         </Card>

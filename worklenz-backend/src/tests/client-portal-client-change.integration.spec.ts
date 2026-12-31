@@ -198,6 +198,20 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     expect((await audit()).map(event => event.metadata.summary_moved)).toEqual([true]);
   });
 
+  it("lists the project's phases in the staff order (highest sort_index first), but only when they are its milestones", async () => {
+    await db.query(
+      "INSERT INTO project_phases (name, color_code, project_id, sort_index) VALUES ('Build', '#70a6f3', $1, 1), ('Kickoff', '#70a6f3', $1, 2)",
+      [project]
+    );
+    const phases = async () => (await listClientProjects(db, subject(clientA, adminA)))[0].phases;
+    const milestonesFrom = (source: string) =>
+      db.query("UPDATE project_client_settings SET milestone_source = $1 WHERE project_id = $2", [source, project]);
+    await milestonesFrom("worklenz");
+    expect(await phases()).toEqual(["Kickoff", "Build"]);
+    await milestonesFrom("manual");
+    expect(await phases()).toEqual([]);
+  });
+
   it("does not show phases as milestones to the new client until staff choose them again", async () => {
     await db.query(
       "INSERT INTO project_phases (name, color_code, project_id, start_date, end_date) VALUES ('Phase for Alpha', '#70a6f3', $1, NOW(), NOW())",
@@ -213,6 +227,14 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
   describe("with another request in progress", () => {
     beforeEach(() => db.query("COMMIT"));
     const actor = { side: "internal" as const, name: "Sam Staff" };
+
+    it("saves one of the project's own phases as the current phase, whatever its name", async () => {
+      await db.query("INSERT INTO project_phases (name, color_code, project_id) VALUES ('Übergabe & Go-live', '#70a6f3', $1)", [project]);
+      const save = async (phase: string | null) => (await updateProjectOverview({ teamId: team, projectId: project, patch: { phase } })).phase;
+      expect(await save("Übergabe & Go-live")).toBe("Übergabe & Go-live");
+      await expect(save("Discovery")).rejects.toMatchObject({ status: 400 });
+      expect(await save(null)).toBeNull();
+    });
 
     it("does not write the old sharing back when a task is edited while the client changes", async () => {
       await db.query("BEGIN");
@@ -459,6 +481,68 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
       await moveTo(clientA);
       (createPresignedUrlWithClient as jest.Mock).mockImplementationOnce(async () => { await moveTo(clientB); return "https://storage.test/next-client"; });
       expect(await send(calls.download, "never")).toMatchObject({ status: 404 });
+    });
+
+    it("lets a project manager switch visibility only while they manage the item's project", async () => {
+      const milestone = (await one("SELECT id FROM client_portal_milestones WHERE project_id = $1", [project])).id;
+      await db.query("UPDATE project_client_settings SET milestone_source = 'manual' WHERE project_id = $1", [project]);
+      const role = await id("INSERT INTO roles (name, team_id, default_role) VALUES ('Member', $1, TRUE)", [team]);
+      const login = await id("INSERT INTO users (name, email, timezone_id) SELECT 'Mia Manager', $1, id FROM timezones LIMIT 1", [`${randomUUID()}@example.com`]);
+      const member = await id("INSERT INTO team_members (team_id, user_id, role_id, active) VALUES ($1, $2, $3, TRUE)", [team, login, role]);
+      const level = (key: string) =>
+        db.query("UPDATE project_members SET project_access_level_id = (SELECT id FROM project_access_levels WHERE key = $1) WHERE team_member_id = $2", [key, member]);
+      await db.query(
+        `INSERT INTO project_members (team_member_id, project_access_level_id, project_id, role_id)
+         SELECT $1, id, $2, $3 FROM project_access_levels WHERE key = 'PROJECT_MANAGER'`,
+        [member, project, role]
+      );
+
+      const P = PortalProjectsController as unknown as Record<string, (req: never, res: never) => Promise<unknown>>;
+      const send = (method: string, path: string, handler: string, body: unknown = {}, meanwhile?: () => Promise<unknown>) =>
+        new Promise<number>((resolve, reject) => {
+          const item = path.split("/")[2];
+          const req = {
+            method, path: `/v2${path}`, query: {}, body, params: { projectId: item, taskId: item, milestoneId: item, fileId: item },
+            user: { id: login, team_id: team, team_member_id: member, name: "Mia Manager", role_name: "Member" },
+          };
+          const res: any = { statusCode: 200, removeHeader: () => undefined };
+          res.status = (code: number) => { res.statusCode = code; return res; };
+          res.json = () => { resolve(res.statusCode); return res; };
+          res.send = res.json;
+          const run = async () => { await meanwhile?.(); await P[handler](req as never, res as never); };
+          clientPortalStaffAccess(req as never, res, () => void run().catch(reject)).catch(reject);
+        });
+      const shareTask = (visibility: string, meanwhile?: () => Promise<unknown>) => send("PUT", `/tasks/${task}`, "updateTask", { visibility }, meanwhile);
+
+      for (const [path, handler] of [["", "get"], ["/tasks", "tasks"], ["/milestones", "milestones"], ["/files", "files"]]) {
+        expect(await send("GET", `/projects/${project}${path}`, handler)).toBe(200);
+      }
+      expect(await shareTask("internal")).toBe(200);
+      expect(await send("PUT", `/milestones/${milestone}`, "updateMilestone", { visibility: "internal" })).toBe(200);
+      expect(await send("PUT", `/files/${file}`, "updateFile", { visibility: "internal" })).toBe(200);
+      expect(await send("PUT", `/projects/${project}/portal`, "setPortal", { enabled: false })).toBe(200);
+      expect(await sharing()).toMatchObject({ portal_enabled: false, task: "internal", milestone: "internal", file: "internal" });
+      const events = await db.query("SELECT DISTINCT actor_name FROM client_portal_audit_events WHERE project_id = $1", [project]);
+      expect(events.rows).toEqual([{ actor_name: "Mia Manager" }]);
+
+      // Wording is not theirs to change, and an ordinary member switches nothing.
+      expect(await send("PUT", `/tasks/${task}`, "updateTask", { visibility: "client", client_title: "Hi" })).toBe(403);
+      await level("MEMBER");
+      expect(await shareTask("client")).toBe(401);
+      await level("PROJECT_MANAGER");
+
+      // The project, or only the task, moves after the request was let in.
+      expect(await send("PUT", `/projects/${project}/portal`, "setPortal", { enabled: true }, () => moveTo(clientB))).toBe(404);
+      await moveTo(clientA);
+      const elsewhere = await anotherProject(clientA, "ELSE");
+      const status = await statusIn(elsewhere);
+      expect(await shareTask("client", () => db.query(MOVE_TASK, [elsewhere, status, task]))).toBe(404);
+      expect(await shareTask("client")).toBe(401);
+      expect(await sharing()).toMatchObject({ portal_enabled: false, task: "internal" });
+
+      // Without a client there is nobody to show anything to.
+      await moveTo(null);
+      expect(await send("GET", `/projects/${project}`, "get")).toBe(401);
     });
 
     it("does not name the next client's item when an account owner sends an old approval", async () => {

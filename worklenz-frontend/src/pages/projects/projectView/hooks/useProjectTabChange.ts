@@ -2,7 +2,10 @@ import { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { setProjectView } from '@/features/project/project.slice';
-import { parseSavedViewTabKey } from '@/features/projects/singleProject/saved-views/saved-view-config';
+import {
+  parseRoadmapViewTabKey,
+  parseSavedViewTabKey,
+} from '@/features/projects/singleProject/saved-views/saved-view-config';
 import { exitSavedView } from '@/features/projects/singleProject/saved-views/saved-views.slice';
 import { setShowTaskDrawer } from '@/features/task-drawer/task-drawer.slice';
 import { fetchTasksV3 } from '@/features/task-management/task-management.slice';
@@ -11,7 +14,10 @@ import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { getFilteredTabItems } from '@/lib/project/project-view-constants';
 import { releaseDocsEditors } from '@/pages/projects/project-view-1/docs/docs-editor-release';
 import type { ILocalSession } from '@/types/auth/local-session.types';
-import type { IProjectSavedView } from '@/types/project/project-saved-views.types';
+import type {
+  IProjectSavedView,
+  IRoadmapSavedView,
+} from '@/types/project/project-saved-views.types';
 import type { IProjectViewModel } from '@/types/project/projectViewModel.types';
 import { hasFinanceViewPermission } from '@/utils/finance-permissions';
 import { hasBusinessFeatureAccess } from '@/utils/subscription-utils';
@@ -27,7 +33,10 @@ export interface UseProjectTabChangeParams {
   showTaskDrawer: boolean;
   savedViews: IProjectSavedView[];
   activeSavedViewId: string | null;
+  roadmapViews?: IRoadmapSavedView[];
 }
+
+const NO_ROADMAP_VIEWS: IRoadmapSavedView[] = [];
 
 export const useProjectTabChange = ({
   projectId,
@@ -40,6 +49,7 @@ export const useProjectTabChange = ({
   showTaskDrawer,
   savedViews,
   activeSavedViewId,
+  roadmapViews = NO_ROADMAP_VIEWS,
 }: UseProjectTabChangeParams) => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
@@ -52,13 +62,17 @@ export const useProjectTabChange = ({
       // Find the tab item to check if it's disabled
       const filteredTabItems = getFilteredTabItems(currentSession, selectedProject, canCreateTask);
       const targetSavedViewId = parseSavedViewTabKey(key);
+      const targetRoadmapViewId = parseRoadmapViewTabKey(key);
       const tabItem = targetSavedViewId
         ? filteredTabItems.find(item => item.key === 'tasks-list')
-        : filteredTabItems.find(item => item.key === key);
+        : targetRoadmapViewId
+          ? filteredTabItems.find(item => item.key === 'roadmap')
+          : filteredTabItems.find(item => item.key === key);
 
       if (
         !tabItem ||
-        (targetSavedViewId && !savedViews.some(view => view.id === targetSavedViewId))
+        (targetSavedViewId && !savedViews.some(view => view.id === targetSavedViewId)) ||
+        (targetRoadmapViewId && !roadmapViews.some(view => view.id === targetRoadmapViewId))
       ) {
         return;
       }
@@ -133,6 +147,7 @@ export const useProjectTabChange = ({
       showTaskDrawer,
       activeTab,
       savedViews,
+      roadmapViews,
       activeSavedViewId,
       setActiveTab,
     ]

@@ -1,6 +1,6 @@
 import type { BudgetTrackingSeriesResponse } from '@/types/reporting/analytics-budget-tracking.types';
 
-const round2 = (value: number): number => Math.round(value * 100) / 100;
+export const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 /** True when at least one project uses a currency other than the base currency. */
 export const needsCurrencyConversion = (
@@ -67,6 +67,22 @@ export const convertBudgetTrackingSeries = (
   };
 };
 
+/** One group per currency (sorted), so amounts in different currencies never share an axis. */
+export const groupByCurrency = <T extends { currency?: string | null }>(
+  rows: T[]
+): Array<{ currency: string; rows: T[] }> => {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const currency = (row.currency || 'USD').toUpperCase();
+    const group = groups.get(currency);
+    if (group) group.push(row);
+    else groups.set(currency, [row]);
+  }
+  return Array.from(groups.keys())
+    .sort()
+    .map(currency => ({ currency, rows: groups.get(currency)! }));
+};
+
 const csvText = (value: string): string => {
   const safeValue = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return `"${safeValue.replace(/"/g, '""')}"`;
@@ -93,7 +109,7 @@ export const buildBudgetTrackingCurrencyCsv = (
       [
         csvText(project.project_name),
         csvText(project.client_name || ''),
-        csvText(baseCurrency.toUpperCase()),
+        csvText((project.currency || baseCurrency).toUpperCase()),
         String(project.budget),
         String(project.spent),
         String(project.remaining),

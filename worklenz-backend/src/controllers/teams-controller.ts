@@ -4,6 +4,7 @@ import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import db from "../config/db";
 import { reevaluateDowngradeAfterInvitationAccepted } from "../services/plan-downgrade-service";
 import { ServerResponse } from "../models/server-response";
+import { isInviteFirstSignupEnabled } from "../shared/registration-context";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 
@@ -13,7 +14,8 @@ export default class TeamsController extends WorklenzControllerBase {
     const { name } = req.body;
 
     const checkAvailabilityq = `SELECT * from teams WHERE user_id = $2 AND name = $1`;
-    const check = await db.query(checkAvailabilityq, [name, req.user?.id]);
+    // The team is created under the active team's owner, which differs from the caller for members.
+    const check = await db.query(checkAvailabilityq, [name, req.user?.owner_id ?? req.user?.id]);
 
     if (check.rows.length) return res.status(200).send(new ServerResponse(false, null, "Team name already exist. Try anothor!"));
 
@@ -67,17 +69,41 @@ export default class TeamsController extends WorklenzControllerBase {
       FROM teams
       LEFT JOIN organizations
         ON organizations.id = teams.organization_id
-      WHERE teams.user_id = $1
+      WHERE (teams.user_id = $1
          OR teams.id IN (
            SELECT team_members.team_id
            FROM team_members
            WHERE team_members.user_id = $1
              AND team_members.active IS TRUE
-         )
+         ))
+      -- Hide an unused personal team (a "shadow" workspace) once the user belongs to someone
+      -- else's team: the only team they own, not active, no projects, nobody else in it, no
+      -- pending invitations and no claimed domain. A team an owner adds next to their own is never hidden, however empty.
+      -- Read-side only; nothing is deleted. Applies with invite-first signup only.
+      AND NOT (
+        $3::BOOLEAN
+        AND teams.user_id = $1
+        AND teams.id IS DISTINCT FROM $2
+        AND NOT EXISTS (SELECT 1 FROM projects WHERE projects.team_id = teams.id)
+        AND NOT EXISTS (
+          SELECT 1 FROM team_members tm
+          WHERE tm.team_id = teams.id AND tm.user_id IS DISTINCT FROM $1
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM teams owned WHERE owned.user_id = $1 AND owned.id <> teams.id
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM organization_domains d WHERE d.organization_id = teams.organization_id
+        )
+        AND EXISTS (
+          SELECT 1 FROM team_members other
+          WHERE other.user_id = $1 AND other.team_id <> teams.id AND other.active IS TRUE
+        )
+      )
       ORDER BY teams.name;
     `;
 
-    const result = await db.query(q, [req.user?.id, req.user?.team_id ?? null]);
+    const result = await db.query(q, [req.user?.id, req.user?.team_id ?? null, isInviteFirstSignupEnabled()]);
     return res.status(200).send(new ServerResponse(true, result.rows));
   }
 

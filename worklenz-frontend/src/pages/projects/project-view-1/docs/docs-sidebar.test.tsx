@@ -139,4 +139,45 @@ describe('create actions', () => {
     expect(screen.getByRole('group', { name: 'Beta' })).toBeInTheDocument();
     expect(within(screen.getByRole('group', { name: 'Beta' })).getByText('Notes')).toBeInTheDocument();
   });
+
+  it('decodes project names in group headings, favorites, and search results', () => {
+    const encoded = pages.map(page => ({
+      ...page,
+      project_name: 'Design &amp; Creation',
+      project_color: '#1890ff',
+    }));
+    const { rerender } = render(
+      <ConfigProvider theme={{ algorithm: theme.defaultAlgorithm }}>
+        <DocsSidebar {...props()} pages={encoded} groupByProject canCreate={false} />
+      </ConfigProvider>
+    );
+    expect(screen.getByRole('group', { name: 'Design & Creation' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('navigation', { name: 'Favorites' })).getByText('Design & Creation')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/&amp;/)).not.toBeInTheDocument();
+
+    rerender(
+      <ConfigProvider theme={{ algorithm: theme.defaultAlgorithm }}>
+        <DocsSidebar
+          {...props()}
+          pages={encoded}
+          searchQuery="des"
+          searchResults={[
+            {
+              id: 'result',
+              parent_id: null,
+              title: 'Design notes',
+              snippet: 'A page about the design',
+              updated_at: '',
+              project_id: 'project',
+              project_name: 'R&amp;D &lt;2027&gt;',
+            },
+          ]}
+        />
+      </ConfigProvider>
+    );
+    expect(screen.getByText('R&D <2027>')).toBeInTheDocument();
+    expect(screen.queryByText(/&amp;|&lt;|&gt;/)).not.toBeInTheDocument();
+  });
 });

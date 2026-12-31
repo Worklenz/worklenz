@@ -68,6 +68,18 @@ const mocks = vi.hoisted(() => ({
   ),
 }));
 
+vi.mock('@/features/projects/singleProject/saved-views/saved-views.slice', () => ({
+  fetchSavedViews: (projectId: string) => ({ type: 'savedViews/fetch', payload: projectId }),
+}));
+
+vi.mock('@/features/roadmap/roadmap-layout.slice', () => ({
+  fetchRoadmapLayout: (projectId: string) => ({ type: 'roadmapLayout/fetch', payload: projectId }),
+}));
+
+vi.mock('@/utils/subscription-utils', () => ({
+  canUseFeature: (session: unknown) => !!session,
+}));
+
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key,
@@ -242,5 +254,24 @@ describe('useProjectSocketEvents', () => {
       'proj-1',
       expect.any(Function)
     );
+  });
+
+  it('refetches Roadmap layout and tabs when they change, for this project only', () => {
+    renderHook(() =>
+      useProjectSocketEvents({
+        projectId: 'proj-1',
+        currentUserId: 'user-1',
+        currentSession: { id: 'user-1' },
+      })
+    );
+    const event = SocketEvents.ROADMAP_LAYOUT_CHANGED.toString();
+
+    mocks.socket!.trigger(event, { project_id: 'other', kind: 'layout' });
+    expect(mocks.dispatch).not.toHaveBeenCalled();
+
+    mocks.socket!.trigger(event, { project_id: 'proj-1', kind: 'view' });
+    expect(mocks.dispatch.mock.calls).toEqual([
+      [{ type: 'savedViews/fetch', payload: 'proj-1' }],
+    ]);
   });
 });

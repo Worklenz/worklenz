@@ -306,13 +306,6 @@
     "openItems": "Elementi aperti",
     "pending": "{{count}} in sospeso",
     "phase": "Fase",
-    "phases": {
-      "Deployment": "Distribuzione",
-      "Design": "Progettazione",
-      "Development": "Sviluppo",
-      "Discovery": "Scoperta",
-      "UAT": "UAT"
-    },
     "project": "Progetto",
     "quickLinks": "Collegamenti rapidi",
     "start": "Inizia",

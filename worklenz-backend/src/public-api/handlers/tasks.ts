@@ -3,11 +3,16 @@ import type { PoolClient } from "pg";
 import db from "../../config/db";
 import TasksControllerV2 from "../../controllers/tasks-controller-v2";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
-import { insertToActivityLogs } from "../../services/activity-logs/activity-logs.service";
+import {
+  discardPendingAuditMirrors,
+  flushPendingAuditMirrors,
+  insertToActivityLogs,
+} from "../../services/activity-logs/activity-logs.service";
 import {
   IActivityLogAttributeTypes,
   IActivityLogChangeType,
 } from "../../services/activity-logs/interfaces";
+import { actorFromSessionUser, logAuditEvent } from "../../services/audit-log.service";
 import { NotificationsService } from "../../services/notifications/notifications.service";
 import {
   applyTaskStatusChange,
@@ -19,6 +24,7 @@ import {
   emitToTaskVisibleProjectMembers,
   isAssigneeScopeSessionExempt,
 } from "../../shared/assignee-task-scope";
+import { AUDIT_EVENT_TYPE } from "../../shared/audit-log-constants";
 import { TASK_STATUS_COLOR_ALPHA } from "../../shared/constants";
 import { IO } from "../../shared/io";
 import { PROJECT_ROLE_PERMISSIONS } from "../../shared/organization-permissions";
@@ -546,6 +552,14 @@ export const createTask = async (req: IWorkLenzRequest, res: Response): Promise<
     client.release();
   }
 
+  logAuditEvent({
+    organizationId: auth.organizationId,
+    teamId: auth.teamId,
+    actor: actorFromSessionUser(user),
+    eventType: AUDIT_EVENT_TYPE.TASK_CREATED.id,
+    description: `Created task "${sanitizedName}"`,
+  });
+
   // Post-commit best-effort notifications, link extraction, and socket updates.
   try {
     for (const member of assignedMembers) {
@@ -1013,6 +1027,7 @@ export const updateTask = async (req: IWorkLenzRequest, res: Response): Promise<
 
     await client.query("COMMIT");
     transactionStarted = false;
+    flushPendingAuditMirrors(client);
     markPublicApiCommitted(res);
   } catch (error) {
     if (transactionStarted) {
@@ -1020,6 +1035,7 @@ export const updateTask = async (req: IWorkLenzRequest, res: Response): Promise<
     }
     throw error;
   } finally {
+    discardPendingAuditMirrors(client);
     client.release();
   }
 

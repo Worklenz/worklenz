@@ -23,7 +23,6 @@ import { Queryable } from "./types";
 import { USER_VIEW_SQL } from "./users.service";
 
 export const CLIENT_PROJECT_STATUSES = ["on_track", "at_risk", "on_hold", "completed"] as const;
-export const PROJECT_PHASES = ["Discovery", "Design", "Development", "UAT", "Deployment"] as const;
 export type ClientProjectStatus = (typeof CLIENT_PROJECT_STATUSES)[number];
 export type ProjectPhase = string;
 export type ProgressSource = "worklenz" | "manual";

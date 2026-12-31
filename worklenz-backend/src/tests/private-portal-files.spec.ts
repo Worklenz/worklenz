@@ -117,6 +117,9 @@ describe("blockPrivateFiles", () => {
     "/storage/secure/team-1/projects/project-1/files/file-1.pdf",
     "/storage/secure/team-1/projects/project-1/task-exports/job-1.zip",
     "/storage/secure/organizations/team-1/audit-log-exports/job-1.csv",
+    "/storage/secure/0b8f4c1e-1111-4111-8111-111111111111/project-1/task-attachment.png",
+    "/storage/secure/0B8F4C1E-1111-4111-8111-111111111111/project-1/task-1/comment-1/a.png",
+    "/storage/secure/0b8f4c1e-1111-4111-8111-111111111111/project-1/comments/a.pdf",
   ])("refuses %s", async path => {
     await expect(status(path)).resolves.toBe(404);
   });
@@ -127,7 +130,9 @@ describe("blockPrivateFiles", () => {
 
   it.each([
     "/storage/avatars/prod/user.png",
+    "/storage/avatars/secure/0b8f4c1e-1111-4111-8111-111111111111.png",
     "/storage/client-portal-logos/prod/team.png",
+    "/storage/organization-logos/secure/0b8f4c1e-1111-4111-8111-111111111111.png",
     "/storage/prod/organizations/team-1/client-portal/service-images/a.png",
     "/storage/prod/organizations/team-1/client-portal/avatars/client-1/a.png",
   ])("still serves %s", async path => {

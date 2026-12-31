@@ -100,6 +100,13 @@ describe("McpOAuthController", () => {
       }
     );
 
+    it("passes on the session's access epoch and redirects nowhere when it was revoked", async () => {
+      mockedCreateCode.mockResolvedValue(null);
+      const res = await call("approve", { body: { ...authorizeParams(), team_id: "t-1" }, u: user({ access_epoch: 0 }) });
+      expect(mockedCreateCode).toHaveBeenCalledWith(expect.objectContaining({ accessEpoch: 0 }));
+      expect(res.body).toMatchObject({ done: false, body: null });
+    });
+
     it("defaults to read-only when no scopes are chosen", async () => {
       await call("approve", { body: { ...authorizeParams(), team_id: "t-1" } });
       expect(mockedCreateCode).toHaveBeenCalledWith(expect.objectContaining({ scopes: ["read"] }));

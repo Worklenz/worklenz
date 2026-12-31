@@ -1,5 +1,5 @@
 import db from "../config/db";
-import { getMemberOverage, reevaluateDowngradeAfterInvitationAccepted } from "../services/plan-downgrade-service";
+import { getMemberOverage, reevaluateDowngradeAfterInvitationAccepted, reevaluateDowngradeAfterInvitedSignup } from "../services/plan-downgrade-service";
 
 jest.mock("../config/db", () => ({
   query: jest.fn(),
@@ -119,6 +119,21 @@ describe("member overage seat count", () => {
       await reevaluateDowngradeAfterInvitationAccepted("team-1");
 
       expect(mockDbQuery.mock.calls.some(c => String(c[0]).startsWith("DELETE"))).toBe(false);
+    });
+  });
+
+  describe("reevaluateDowngradeAfterInvitedSignup", () => {
+    it("re-evaluates every team the new user joined", async () => {
+      mockDbQuery
+        .mockResolvedValueOnce({ rows: [{ team_id: "team-1" }, { team_id: "team-2" }] })
+        .mockResolvedValue({ rows: [] });
+      await reevaluateDowngradeAfterInvitedSignup("user-1");
+      expect(mockDbQuery.mock.calls.map(c => c[1])).toEqual([["user-1"], ["team-1", "user-1"], ["team-2", "user-1"]]);
+    });
+
+    it("never throws when the lookup fails", async () => {
+      mockDbQuery.mockRejectedValueOnce(new Error("db down"));
+      await expect(reevaluateDowngradeAfterInvitedSignup("user-1")).resolves.toBeUndefined();
     });
   });
 });

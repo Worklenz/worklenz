@@ -54,7 +54,8 @@ export const isPortalNonAdminAllowed = (method: string, path: string): boolean =
 clientsApiRouter.use("/portal", (req, res, next) => {
   if (req.path.startsWith("/chats")) return next();
   if (isPortalNonAdminAllowed(req.method, req.path)) return next();
-  // A client's account owner works with their own clients; every other route stays Owner/Admin only.
+  // A client's account owner works with their own clients, and a project manager switches what the client sees of
+  // their projects; every other route stays Owner/Admin only.
   return clientPortalStaffAccess(req, res, next);
 });
 

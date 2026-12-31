@@ -5893,6 +5893,12 @@ BEGIN
     SELECT user_id FROM team_members WHERE id = _team_member_id INTO _member_user_id;
     DELETE FROM project_members WHERE id = _id;
     DELETE FROM project_member_allocations WHERE project_id = _project_id AND team_member_id = _team_member_id;
+    -- A removed member's personal Roadmap tabs go with them (same transaction as the removal).
+    DELETE FROM project_saved_views
+    WHERE created_by = _member_user_id
+      AND project_id = _project_id
+      AND base_view = 'roadmap'
+      AND visibility = 'personal';
 
     IF (_member_user_id != _user_id)
     THEN

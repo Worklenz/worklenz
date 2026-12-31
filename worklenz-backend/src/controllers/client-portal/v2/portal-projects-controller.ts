@@ -272,6 +272,7 @@ export default class PortalProjectsController {
       actor,
       userId,
       clientIds: visibleClientIds(req),
+      managedProjectId: req.portalManagedProjectId,
       patch: {
         visibility: asString(body.visibility),
         client_title: asString(body.client_title),

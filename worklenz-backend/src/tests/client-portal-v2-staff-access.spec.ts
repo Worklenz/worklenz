@@ -18,7 +18,7 @@ import portalAdminRouter from "../routes/apis/client-portal-v2-admin-router";
 import { isPortalNonAdminAllowed } from "../routes/apis/clients-api-router";
 import { buildThreadAccessSql, DiscussionScope } from "../services/client-portal-v2/discussion-access";
 import { getStaffRecipients } from "../services/client-portal-v2/notify.service";
-import { ACCOUNT_OWNER_RULES } from "../services/client-portal-v2/staff-access";
+import { ACCOUNT_OWNER_RULES, PROJECT_MANAGER_RULES } from "../services/client-portal-v2/staff-access";
 import { createQueryResult } from "./utils/db-mock";
 
 const query = db.query as jest.Mock;
@@ -28,6 +28,8 @@ const USER = "22222222-2222-4222-8222-222222222222";
 const MEMBER = "33333333-3333-4333-8333-333333333333";
 const OWN = "44444444-4444-4444-8444-444444444444";
 const OTHER = "55555555-5555-4555-8555-555555555555";
+const MANAGED = "66666666-6666-4666-8666-666666666666";
+const CLIENT = "77777777-7777-4777-8777-777777777777";
 
 /** Routes only a workspace Owner or Admin may use. A new route must be added here or to the rules. */
 const ADMIN_ONLY = [
@@ -54,15 +56,20 @@ interface World {
   isActive?: boolean;
   /** Ids the ownership lookups find. */
   ownedIds?: string[];
+  /** Items in a project this member manages, and the project they are in. */
+  manages?: Record<string, string>;
 }
 
-const setWorld = ({ owns = [OWN], isGuest = false, isActive = true, ownedIds = [OWN] }: World = {}) => {
+const setWorld = ({ owns = [OWN], isGuest = false, isActive = true, ownedIds = [OWN], manages = {} }: World = {}) => {
   query.mockReset();
   query.mockImplementation(async (sql: string, values: any[]) => {
     if (/FROM teams t\s+LEFT JOIN team_members/.test(sql)) {
       return createQueryResult([
         { team_member_id: MEMBER, is_active: isActive, is_guest: isGuest, is_owner: false, role_name: "Member", is_team_owner: false },
       ]);
+    }
+    if (/pal\.key = 'PROJECT_MANAGER'/.test(sql)) {
+      return createQueryResult(manages[values[0]] ? [{ project_id: manages[values[0]], client_id: CLIENT }] : []);
     }
     if (/SELECT id FROM clients WHERE team_id/.test(sql)) return createQueryResult(owns.map(id => ({ id })));
     return createQueryResult(ownedIds.includes(values[0]) ? [{ ok: 1 }] : []);
@@ -347,6 +354,57 @@ describe("account owners", () => {
     const result = await call("GET", "/board");
     expect(result.passed).toBe(false);
     expect(result.status).toBe(500);
+  });
+});
+
+describe("project managers", () => {
+  const manager: World = { owns: [], manages: { [MANAGED]: MANAGED } };
+  const SWITCHES: Array<[string, string, Record<string, unknown>]> = [
+    ["PUT", "/projects/:id/portal", { enabled: true }],
+    ["PUT", "/tasks/:id", { visibility: "client" }],
+    ["PUT", "/milestones/:id", { visibility: "client" }],
+    ["PUT", "/files/:id", { visibility: "internal" }],
+  ];
+  const LISTS = ["/projects/:id", "/projects/:id/tasks", "/projects/:id/milestones", "/projects/:id/files"];
+  beforeEach(() => setWorld(manager));
+
+  it("can use the visibility switches and their lists, and no other route", async () => {
+    const passed: string[] = [];
+    for (const { method, path } of routes) {
+      const example = fill(path, MANAGED);
+      if (!isPortalNonAdminAllowed(method, `/v2${example}`) && (await call(method, example)).passed) {
+        passed.push(`${method} ${path.replace(/:[A-Za-z]+/g, ":id")}`);
+      }
+    }
+    expect(passed.sort()).toEqual([...LISTS.map(path => `GET ${path}`), ...SWITCHES.map(([method, path]) => `${method} ${path}`)].sort());
+    expect(PROJECT_MANAGER_RULES).toHaveLength(passed.length);
+  });
+
+  it.each(SWITCHES)("can only switch the visibility with %s %s", async (method, path, body) => {
+    const own = await call(method, fill(path, MANAGED), { body });
+    expect(own.passed).toBe(true);
+    // The client and project are what the write checks again once it holds the project.
+    expect(visibleClientIds(own.req)).toEqual([CLIENT]);
+    expect(own.req.portalManagedProjectId).toBe(MANAGED);
+
+    const more = await call(method, fill(path, MANAGED), { body: { ...body, client_title: "New wording" } });
+    expect([more.passed, more.status]).toEqual([false, 403]);
+    expect((await call(method, fill(path, OTHER), { body })).passed).toBe(false);
+  });
+
+  it.each([["a guest", { isGuest: true }], ["a deactivated member", { isActive: false }]])("refuses %s", async (_name, world) => {
+    setWorld({ ...manager, ...world });
+    expect((await call("GET", `/projects/${MANAGED}`)).passed).toBe(false);
+  });
+
+  it("works next to being the account owner of another client", async () => {
+    setWorld({ ...manager, owns: [OWN] });
+    const managed = await call("PUT", `/tasks/${MANAGED}`, { body: { visibility: "client" } });
+    expect(managed.req.portalManagedProjectId).toBe(MANAGED);
+    const own = await call("PUT", `/tasks/${OWN}`, { body: { client_title: "New wording" } });
+    expect(own.passed).toBe(true);
+    expect(own.req.portalManagedProjectId).toBeUndefined();
+    expect((await call("PUT", `/tasks/${OTHER}`, { body: { visibility: "client" } })).status).toBe(404);
   });
 });
 

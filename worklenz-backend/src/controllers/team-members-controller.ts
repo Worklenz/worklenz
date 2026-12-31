@@ -1,3 +1,4 @@
+import { deletePersonalRoadmapViewsInTeam } from "../shared/roadmap-layouts";
 import { planLiftsLtdMemberLimit } from "../shared/entitlements/gates";
 import { revokeConnectionsForTeamMember, revokeConnectionsForUserInTeam } from "../mcp/connections";
 import moment from "moment";
@@ -1431,6 +1432,9 @@ export default class TeamMembersController extends WorklenzControllerBase {
           );
       }
 
+      // After the removal, so a tab being created right now is either refused or caught here.
+      await deletePersonalRoadmapViewsInTeam(removedMemberInfo?.user_id, req.user.team_id, client);
+
       if (removedMemberInfo?.user_id && req.user?.team_id) {
         await revokeConnectionsForUserInTeam(removedMemberInfo.user_id, req.user.team_id, req.user.id, client);
       }
@@ -2375,7 +2379,11 @@ export default class TeamMembersController extends WorklenzControllerBase {
         // Must run before the toggle: it only matches while the member is still active.
         if (status.active) {
           const updateQ1 = `UPDATE users
-                SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
+                SET active_team = COALESCE(
+                  (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1),
+                  (SELECT tm.team_id FROM team_members tm
+                   WHERE tm.user_id = users.id AND tm.active IS TRUE AND tm.id <> $1
+                   ORDER BY tm.created_at LIMIT 1))
                 WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
           await client.query(updateQ1, [req.params?.id]);
         }
@@ -2560,7 +2568,11 @@ export default class TeamMembersController extends WorklenzControllerBase {
         // Must run before the toggle: it only matches while the member is still active.
         if (status.active) {
           const updateQ1 = `UPDATE users
-                SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
+                SET active_team = COALESCE(
+                  (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1),
+                  (SELECT tm.team_id FROM team_members tm
+                   WHERE tm.user_id = users.id AND tm.active IS TRUE AND tm.id <> $1
+                   ORDER BY tm.created_at LIMIT 1))
                 WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
           await client.query(updateQ1, [req.params?.id]);
         }

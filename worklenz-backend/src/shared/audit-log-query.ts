@@ -10,7 +10,12 @@
 
 import moment from "moment-timezone";
 
-import { AUDIT_EVENT_TYPE, isValidAuditEventCategory } from "./audit-log-constants";
+import {
+  AUDIT_EVENT_CATEGORY,
+  AUDIT_EVENT_TYPE,
+  isValidAuditEventCategory,
+  LEGACY_TASK_CATEGORY_ID,
+} from "./audit-log-constants";
 import { isValidUuid } from "./validation-helpers";
 
 export interface AuditLogFilters {
@@ -125,7 +130,11 @@ export function buildAuditEventsWhereClause(
 
   if (filters.categories.length) {
     conditions.push(`category = ANY($${paramIndex}::TEXT[])`);
-    params.push(filters.categories);
+    params.push(
+      filters.categories.includes(AUDIT_EVENT_CATEGORY.TASK.id)
+        ? [...filters.categories, LEGACY_TASK_CATEGORY_ID]
+        : filters.categories
+    );
     paramIndex++;
   }
 

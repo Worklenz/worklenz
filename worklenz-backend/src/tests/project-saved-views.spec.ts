@@ -1,8 +1,11 @@
 import {
   SAVED_VIEW_CONFIG_VERSION,
   SAVED_VIEW_NAME_MAX_LENGTH,
+  ROADMAP_SAVED_VIEWS_PER_PROJECT_LIMIT,
+  validateRoadmapSavedViewConfig,
   validateSavedViewBaseView,
   validateSavedViewConfig,
+  validateSavedViewConfigForBaseView,
   validateSavedViewName,
 } from "../shared/project-saved-views";
 
@@ -94,5 +97,51 @@ describe("validateSavedViewConfig", () => {
     ["an unknown sort order", { ...validConfig(), sort_order: "UP" }],
   ])("rejects %s", (_label, raw) => {
     expect(validateSavedViewConfig(raw).ok).toBe(false);
+  });
+});
+
+describe("validateRoadmapSavedViewConfig", () => {
+  it("limits custom Roadmap tabs to 3 per project", () => {
+    expect(ROADMAP_SAVED_VIEWS_PER_PROJECT_LIMIT).toBe(3);
+  });
+
+  it.each(["default", "status", "priority", "none"])("accepts task_color %s", taskColor => {
+    const result = validateRoadmapSavedViewConfig({
+      version: SAVED_VIEW_CONFIG_VERSION,
+      task_color: taskColor,
+    });
+    expect(result).toEqual({
+      ok: true,
+      value: { version: SAVED_VIEW_CONFIG_VERSION, task_color: taskColor },
+    });
+  });
+
+  it("rejects unknown keys such as grouping or zoom", () => {
+    const base = { version: SAVED_VIEW_CONFIG_VERSION, task_color: "status" };
+    expect(validateRoadmapSavedViewConfig({ ...base, group: "phase" }).ok).toBe(false);
+    expect(validateRoadmapSavedViewConfig({ ...base, zoom: 2 }).ok).toBe(false);
+  });
+
+  it.each([undefined, null, "", "Status", "red", 1])("rejects task_color %p", taskColor => {
+    expect(
+      validateRoadmapSavedViewConfig({ version: SAVED_VIEW_CONFIG_VERSION, task_color: taskColor }).ok
+    ).toBe(false);
+  });
+
+  it.each([undefined, 0, 2, "1"])("rejects version %p", version => {
+    expect(validateRoadmapSavedViewConfig({ version, task_color: "default" }).ok).toBe(false);
+  });
+
+  it.each([undefined, null, [], "default"])("rejects non-object config %p", raw => {
+    expect(validateRoadmapSavedViewConfig(raw).ok).toBe(false);
+  });
+
+  it("is routed by base_view without changing the tasks-list validator", () => {
+    const roadmap = { version: SAVED_VIEW_CONFIG_VERSION, task_color: "none" };
+    expect(validateSavedViewConfigForBaseView("roadmap", roadmap).ok).toBe(true);
+    expect(validateSavedViewConfigForBaseView("tasks-list", roadmap).ok).toBe(false);
+    expect(validateSavedViewConfigForBaseView("roadmap", validConfig()).ok).toBe(false);
+    expect(validateSavedViewConfigForBaseView("tasks-list", validConfig()).ok).toBe(true);
+    expect(validateSavedViewBaseView("roadmap")).toEqual({ ok: true, value: "roadmap" });
   });
 });

@@ -93,6 +93,7 @@ export const FEATURE_REGISTRY = {
   planner_timeline: business(PLANNER_LTD),
   planner_workload: business(PLANNER_LTD),
   gantt_edit: business(),
+  roadmap_layout: business(),
 
   // Team management
   teams: free(),

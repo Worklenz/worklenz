@@ -20,6 +20,10 @@ export interface ILocalSession extends IUserType {
   build_v?: string;
   is_google?: boolean;
   has_password?: boolean;
+  email_verified?: boolean;
+  email_verification_enabled?: boolean;
+  /** The account was created by accepting an invitation, not by creating a workspace. */
+  signed_up_via_invitation?: boolean;
   setup_completed?: boolean;
   my_setup_completed?: boolean;
   timezone?: string;

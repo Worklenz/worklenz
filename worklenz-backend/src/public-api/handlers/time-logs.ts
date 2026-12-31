@@ -1,6 +1,7 @@
 import { Response } from "express";
 import db from "../../config/db";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
+import { discardPendingAuditMirrors, flushPendingAuditMirrors } from "../../services/activity-logs/activity-logs.service";
 import { createTimeLog, emitTaskTimeLogUpdated } from "../../services/task-work-log.service";
 import {
   buildTimeEntriesScopePredicate,
@@ -288,6 +289,7 @@ export const createTaskTimeLog = async (
     createdId = result.id;
     await client.query("COMMIT");
     transactionStarted = false;
+    flushPendingAuditMirrors(client);
     markPublicApiCommitted(res);
   } catch (error) {
     if (transactionStarted) {
@@ -295,6 +297,7 @@ export const createTaskTimeLog = async (
     }
     throw error;
   } finally {
+    discardPendingAuditMirrors(client);
     client.release();
   }
 

@@ -75,7 +75,18 @@
     "searchPlaceholder": "Rechercher des utilisateurs clients",
     "searchEmpty": "Aucun utilisateur client ne correspond à votre recherche.",
     "noClientLinked": "Ce projet n'est pas encore lié à un client. Assignez un client dans le Portail client pour gérer l'accès de l'équipe client ici.",
-    "goToClientPortal": "Aller au Portail client"
+    "goToClientPortal": "Aller au Portail client",
+    "visibility": {
+      "label": "Accès du client",
+      "viewHint": "Le client voit ce projet, avec uniquement les éléments que vous rendez visibles.",
+      "hiddenHint": "Le client ne voit pas ce projet.",
+      "choose": "Choisir ce que voit le client",
+      "title": "Ce que voit le client",
+      "hiddenNotice": "Ce projet est masqué pour le client. Vos choix s’appliqueront dès que vous le passerez sur « Consultation ».",
+      "phasesHint": "Ce sont les phases du projet. Le client les voit toutes tant que le projet est visible.",
+      "noMilestones": "Ce projet n’a pas encore de jalons pour le client.",
+      "loadFailed": "L’accès du client à ce projet n’a pas pu être chargé."
+    }
   },
   "assigneeReadOnly": "Les membres en lecture seule ne peuvent pas recevoir de nouvelles tâches."
 }

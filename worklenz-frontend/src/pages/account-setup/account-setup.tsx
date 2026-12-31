@@ -12,6 +12,8 @@ import { setCurrentStep } from '@/features/account-setup/account-setup.slice';
 import { OrganizationStep } from '@/components/account-setup/organization-step';
 import { ProjectStep } from '@/components/account-setup/project-step';
 import MembersStep from '@/components/account-setup/members-step';
+import { JoinOrganizationStep } from '@/components/account-setup/JoinOrganizationStep';
+import { EmailVerificationBanner } from '@/components/auth/EmailVerificationBanner';
 import {
   evt_account_setup_visit,
   evt_account_setup_complete,
@@ -76,6 +78,8 @@ const AccountSetup: React.FC = () => {
   const themeMode = useSelector((state: RootState) => state.themeReducer.mode);
 
   const [isSkipping, setIsSkipping] = React.useState(false);
+  // 'Join your team' card: shown instead of the wizard while there are invitations or colleagues' workspaces.
+  const [isJoinStepActive, setIsJoinStepActive] = React.useState(false);
 
   // Single loading flag guards ALL async nextStep paths, preventing double-clicks
   // on Continue from firing completeAccountSetupWithTemplate()/completeAccountSetup() twice.
@@ -136,9 +140,12 @@ const AccountSetup: React.FC = () => {
 
   useEffect(() => {
     trackMixpanelEvent(evt_account_setup_visit);
+    // Once the page is left, for example after joining a team, a late answer holds an outdated session.
+    let isCancelled = false;
     const verifyAuthStatus = async () => {
       try {
         const response = (await dispatch(verifyAuthentication()).unwrap()) as IAuthorizeResponse;
+        if (isCancelled) return;
         if (response?.authenticated) {
           setSession(response.user);
           dispatch(setUser(response.user));
@@ -152,6 +159,9 @@ const AccountSetup: React.FC = () => {
     };
 
     void verifyAuthStatus();
+    return () => {
+      isCancelled = true;
+    };
   }, [dispatch, navigate, trackMixpanelEvent]);
 
   const completeAccountSetup = async (skip = false) => {
@@ -174,6 +184,7 @@ const AccountSetup: React.FC = () => {
         trackMixpanelEvent(evt_signup_completed, {
           plan_type: currentUser?.subscription_type?.toLowerCase() || 'free',
           signup_method: 'email',
+          signup_path: 'created',
           template_used: false,
         });
 
@@ -240,6 +251,7 @@ const AccountSetup: React.FC = () => {
         trackMixpanelEvent(evt_signup_completed, {
           plan_type: currentUser?.subscription_type?.toLowerCase() || 'free',
           signup_method: 'email',
+          signup_path: 'created',
           template_used: true,
         });
 
@@ -512,10 +524,21 @@ const AccountSetup: React.FC = () => {
 
       {/* Body */}
       <div className="wiz-body">
-        <div className="wiz-page-wrap">{stepContent[currentStep]}</div>
+        <div className="wiz-page-wrap">
+          <EmailVerificationBanner />
+          <JoinOrganizationStep
+            isActive={isJoinStepActive}
+            onDiscovered={setIsJoinStepActive}
+            // Loads the new session, counts the signup and opens the joined team.
+            onJoined={() => navigate('/auth/authenticating', { replace: true, state: { justJoined: true } })}
+            onCreateOwn={() => setIsJoinStepActive(false)}
+          />
+          {!isJoinStepActive && stepContent[currentStep]}
+        </div>
       </div>
 
       {/* Footer */}
+      {!isJoinStepActive && (
       <div className="wiz-footer" style={{ borderTop: `1px solid ${token.colorBorder}` }}>
         <div className="wiz-page-wrap wiz-footer-inner">
           <div>
@@ -601,6 +624,7 @@ const AccountSetup: React.FC = () => {
           </Dropdown>
         </div>
       </div>
+      )}
     </div>
   );
 };

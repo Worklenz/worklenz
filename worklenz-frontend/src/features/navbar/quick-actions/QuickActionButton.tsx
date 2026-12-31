@@ -94,7 +94,7 @@ const QuickActionButton: React.FC<QuickActionButtonProps> = ({
   const MEMBER_ITEMS = useMemo<QuickActionItem[]>(() => [
     { key: 'new-task',      label: t('quickActions.task', { defaultValue: 'New Task' }),    icon: <CheckSquareOutlined /> },
     { key: 'log-time',      label: t('quickActions.logTime', { defaultValue: 'Log Time' }), icon: <ClockCircleOutlined /> },
-    { key: 'mark-time-off', label: t('quickActions.markTimeOff', { defaultValue: 'Mark Time Off' }), icon: <CalendarOutlined /> },
+    { key: 'mark-time-off', label: t('quickActions.requestTimeOff', { defaultValue: 'Request Time Off' }), icon: <CalendarOutlined /> },
   ], [t]);
 
   const PM_ITEMS = useMemo<QuickActionItem[]>(

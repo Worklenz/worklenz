@@ -35,6 +35,7 @@ import {
 } from '@/shared/worklenz-analytics-events';
 import { RootState } from '@/app/store';
 import { fetchHolidays, clearHolidaysCache } from '@/features/admin-center/admin-center.slice';
+import { scheduleApi } from '@/api/schedule/scheduleApi';
 import logger from '@/utils/errorLogger';
 import './holiday-calendar.css';
 
@@ -309,6 +310,7 @@ const HolidayCalendar: React.FC<HolidayCalendarProps> = ({ themeMode, workingDay
         setModalVisible(false);
         form.resetFields();
         fetchHolidaysForDateRange(true);
+        dispatch(scheduleApi.util.invalidateTags(['Settings']));
       }
     } catch (error: any) {
       // Fallback: catch duplicate date violation from the backend in case
@@ -357,6 +359,7 @@ const HolidayCalendar: React.FC<HolidayCalendarProps> = ({ themeMode, workingDay
         editForm.resetFields();
         setSelectedHoliday(null);
         fetchHolidaysForDateRange(true);
+        dispatch(scheduleApi.util.invalidateTags(['Settings']));
       }
     } catch (error) {
       logger.error('Error updating holiday', error);
@@ -374,6 +377,7 @@ const HolidayCalendar: React.FC<HolidayCalendarProps> = ({ themeMode, workingDay
         editForm.resetFields();
         setSelectedHoliday(null);
         fetchHolidaysForDateRange(true);
+        dispatch(scheduleApi.util.invalidateTags(['Settings']));
       }
     } catch (error) {
       logger.error('Error deleting holiday', error);

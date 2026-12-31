@@ -49,7 +49,7 @@ async function handleLogin(req: Request, email: string, password: string, done: 
     // Normalize email to lowercase for case-insensitive comparison
     const normalizedEmail = email.toLowerCase().trim();
     
-    const q = `SELECT id, email, name, google_id, password
+    const q = `SELECT id, email, name, google_id, password, access_epoch
                FROM users
                WHERE LOWER(email) = $1
                  AND is_deleted IS FALSE;`;
@@ -70,12 +70,12 @@ async function handleLogin(req: Request, email: string, password: string, done: 
 
       const { team_id, team_member_id } = req.body;
 
+      // Someone who was never in any team has not been deactivated: they signed up without a
+      // workspace and still have to finish account setup.
       const activeMembershipResult = await db.query(
         `SELECT 1
-         FROM team_members
-         WHERE user_id = $1
-           AND active = TRUE
-         LIMIT 1`,
+         WHERE EXISTS (SELECT 1 FROM team_members WHERE user_id = $1 AND active = TRUE)
+            OR NOT EXISTS (SELECT 1 FROM team_members WHERE user_id = $1)`,
         [data.id],
       );
 

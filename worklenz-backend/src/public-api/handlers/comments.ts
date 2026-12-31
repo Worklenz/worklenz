@@ -5,6 +5,7 @@ import {
   createTaskCommentInTx,
   publishTaskCommentCreatedEffects,
 } from "../../services/task-comment.service";
+import { discardPendingAuditMirrors, flushPendingAuditMirrors } from "../../services/activity-logs/activity-logs.service";
 import { PROJECT_ROLE_PERMISSIONS } from "../../shared/organization-permissions";
 import { checkProjectRolePermission } from "../../shared/project-role-permissions";
 import { log_error } from "../../shared/utils";
@@ -133,6 +134,7 @@ export const createTaskComment = async (
 
     await client.query("COMMIT");
     transactionStarted = false;
+    flushPendingAuditMirrors(client);
     markPublicApiCommitted(res);
   } catch (error) {
     if (transactionStarted) {
@@ -140,6 +142,7 @@ export const createTaskComment = async (
     }
     throw error;
   } finally {
+    discardPendingAuditMirrors(client);
     client.release();
   }
 

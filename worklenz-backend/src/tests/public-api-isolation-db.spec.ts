@@ -907,6 +907,21 @@ integration("Public API (/v1) real PostgreSQL isolation and concurrency", () => 
     );
     expect(timeActivity.rows[0].c).toBe(1);
 
+    // The workspace audit log is written after the commit, so wait for it.
+    const expectedAudit = ["task_created", "task_updated", "time_log_added"];
+    let auditTypes: string[] = [];
+    for (let attempt = 0; attempt < 50; attempt++) {
+      auditTypes = (
+        await pool.query(
+          `SELECT DISTINCT event_type FROM audit_events WHERE team_id = $1 AND event_type = ANY($2) ORDER BY event_type`,
+          [teamAId, expectedAudit]
+        )
+      ).rows.map((r: any) => r.event_type);
+      if (auditTypes.length === expectedAudit.length) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    expect(auditTypes).toEqual(expectedAudit);
+
     // 6. Regular project + Custom template project creation
     // Reset ownerWriteKeyA rate counter slot only if needed; we are well under 20 writes.
     const tplProjRes = await sendJson("POST", "/v1/projects", ownerWriteKeyA, {
