@@ -6,7 +6,7 @@ import { SocketEvents } from "../socket.io/events";
 
 import db from "../config/db";
 import { humanFileSize, log_error, smallId } from "../shared/utils";
-import { getStorageUrl } from "../shared/constants";
+import { addAttachmentLinks, signAttachment } from "../shared/attachment-links";
 import { ServerResponse } from "../models/server-response";
 import {
   createPresignedUrlWithClient,
@@ -76,7 +76,7 @@ export default class AttachmentController extends WorklenzControllerBase {
     const q = `
       INSERT INTO task_attachments (name, task_id, team_id, project_id, uploaded_by, size, type)
       VALUES ($1, $2, $3, $4, $5, $6, $7)
-      RETURNING id, name, size, type, created_at, CONCAT($8::TEXT, '/', team_id, '/', project_id, '/', id, '.', type) AS url;
+      RETURNING id, name, size, type, created_at;
     `;
 
     const result = await db.query(q, [
@@ -87,7 +87,6 @@ export default class AttachmentController extends WorklenzControllerBase {
       req.user?.id,
       size,
       type,
-      `${getStorageUrl()}/${getRootDir()}`,
     ]);
     const [data] = result.rows;
 
@@ -125,6 +124,10 @@ export default class AttachmentController extends WorklenzControllerBase {
     ]);
 
     data.size = humanFileSize(data.size);
+    data.url = await signAttachment(
+      getKey(req.user?.team_id as string, project_id, data.id, data.type),
+      data.name,
+    );
 
     // Emit event after DB updates and S3 upload are both fully completed
     AttachmentController.emitTaskAttachmentsUpdated(project_id, task_id);
@@ -483,7 +486,7 @@ export default class AttachmentController extends WorklenzControllerBase {
     AttachmentController.emitTaskAttachmentsUpdated(projectId, taskId);
   }
 
-  private static sendConfirmedAttachment(
+  private static async sendConfirmedAttachment(
     res: IWorkLenzResponse,
     attachment: {
       id: string;
@@ -494,8 +497,16 @@ export default class AttachmentController extends WorklenzControllerBase {
       project_id: string;
       created_at: string | Date;
     },
-  ): IWorkLenzResponse {
-    const url = `${getStorageUrl()}/${getRootDir()}/${attachment.team_id}/${attachment.project_id}/${attachment.id}.${attachment.type}`;
+  ): Promise<IWorkLenzResponse> {
+    const url = await signAttachment(
+      getKey(
+        attachment.team_id,
+        attachment.project_id,
+        attachment.id,
+        attachment.type,
+      ),
+      attachment.name,
+    );
 
     return res.status(200).send(
       new ServerResponse(true, {
@@ -603,7 +614,7 @@ export default class AttachmentController extends WorklenzControllerBase {
       SELECT id,
              name,
              size,
-             CONCAT($2::TEXT, '/', team_id, '/', project_id, '/', id, '.', type) AS url,
+             CONCAT($2::TEXT, '/', team_id, '/', project_id, '/', id, '.', type) AS key,
              type,
              created_at
       FROM task_attachments
@@ -612,10 +623,11 @@ export default class AttachmentController extends WorklenzControllerBase {
     `;
     const result = await db.query(q, [
       req.params.id,
-      `${getStorageUrl()}/${getRootDir()}`,
+      getRootDir(),
     ]);
 
     for (const item of result.rows) item.size = humanFileSize(item.size);
+    await addAttachmentLinks(result.rows);
 
     return res.status(200).send(new ServerResponse(true, result.rows));
   }
@@ -641,7 +653,7 @@ export default class AttachmentController extends WorklenzControllerBase {
                                         CONCAT((SELECT key FROM projects WHERE id = task_attachments.project_id), '-',
                                                 (SELECT task_no FROM tasks WHERE id = task_attachments.task_id)) AS task_key,
                                         size,
-                                        CONCAT($2::TEXT, '/', task_attachments.team_id, '/', task_attachments.project_id, '/',task_attachments.id,'.',type)                                                            AS url,
+                                        CONCAT($2::TEXT, '/', task_attachments.team_id, '/', task_attachments.project_id, '/',task_attachments.id,'.',type)                                                            AS key,
                                         task_attachments.type,
                                         task_attachments.created_at,
                                         t.name                                                                  AS task_name,
@@ -657,7 +669,7 @@ export default class AttachmentController extends WorklenzControllerBase {
     `;
     const result = await db.query(q, [
       req.params.id,
-      `${getStorageUrl()}/${getRootDir()}`,
+      getRootDir(),
       size,
       offset,
       ...filter.params,
@@ -666,6 +678,7 @@ export default class AttachmentController extends WorklenzControllerBase {
 
     for (const item of data?.attachments.data || [])
       item.size = humanFileSize(item.size);
+    await addAttachmentLinks(data?.attachments.data);
 
     return res
       .status(200)
