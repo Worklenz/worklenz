@@ -15,5 +15,10 @@
   "taskMarkedDone": "La tâche <strong>{{task}}</strong> a été marquée comme Terminée",
   "orgSwapped": "Votre organisation <strong>{{previousOrganization}}</strong> a été échangée avec <strong>{{organization}}</strong>. Vous en êtes maintenant le propriétaire.",
   "teamOwnershipChanged": "Votre propriété de <strong>{{team}}</strong> a changé.",
-  "mentionedInDocument": "<strong>{{user}}</strong> vous a mentionné dans un document"
+  "mentionedInDocument": "<strong>{{user}}</strong> vous a mentionné dans un document",
+  "timeOffRequested": "<b>{{name}}</b> congé demandé : {{range}}",
+  "timeOffApproved": "Votre congé ({{range}}) a été approuvé.{{note}}",
+  "timeOffRejected": "Votre congé ({{range}}) a été rejeté.{{note}}",
+  "timeOffCreatedForYou": "<b>{{name}}</b> a ajouté un congé pour vous : {{range}}",
+  "timeOffCancelled": "<b>{{name}}</b> a annulé votre congé : {{range}}"
 }

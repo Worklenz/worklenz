@@ -140,6 +140,7 @@ export async function loadTimeOff(teamMemberIds: string[], from: string, to: str
             TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date, is_full_day, hours_off
        FROM member_time_off
       WHERE team_member_id = ANY($1::uuid[])
+        AND status = 'approved'
         AND start_date::date <= $3::date
         AND end_date::date >= $2::date`,
     [teamMemberIds, from, to]

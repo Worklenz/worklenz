@@ -15,5 +15,10 @@
   "taskMarkedDone": "A tarefa <strong>{{task}}</strong> foi marcada como Concluída",
   "orgSwapped": "A sua organização <strong>{{previousOrganization}}</strong> foi trocada por <strong>{{organization}}</strong>. Agora é o respetivo proprietário.",
   "teamOwnershipChanged": "A sua propriedade de <strong>{{team}}</strong> foi alterada.",
-  "mentionedInDocument": "<strong>{{user}}</strong> mencionou você em um documento"
+  "mentionedInDocument": "<strong>{{user}}</strong> mencionou você em um documento",
+  "timeOffRequested": "<b>{{name}}</b> solicitou folga: {{range}}",
+  "timeOffApproved": "Sua folga ({{range}}) foi aprovada.{{note}}",
+  "timeOffRejected": "Sua folga ({{range}}) foi rejeitada.{{note}}",
+  "timeOffCreatedForYou": "<b>{{name}}</b> adicionou folga para você: {{range}}",
+  "timeOffCancelled": "<b>{{name}}</b> cancelou sua folga: {{range}}"
 }

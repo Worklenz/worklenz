@@ -215,6 +215,15 @@
   "timeLogged": "Koha e Regjistruar",
   "timeOff": "Pushim",
   "timeOffCreated": "Pushimi u krijua me sukses",
+  "timeOffRequested": "Kërkesa u dërgua. Një pronar ose administrator do ta menaxhojë atë.",
+  "timeOffWithdrawn": "Kërkesa u anulua",
+  "statusPending": "Në pritje",
+  "statusApproved": "E miratuar",
+  "cancelRequestConfirm": "Të anulohet kjo kërkesë?",
+  "cancelRequest": "Anulo kërkesën",
+  "timeOffRequests": "Kërkesat për pushim",
+  "requestTimeOff": "Kërkoni pushim",
+  "submitRequest": "Dërgo kërkesë",
   "timeOffDeleteError": "Dështoi fshirja e pushimit",
   "timeOffDeleted": "Pushimi u fshi me sukses",
   "timeOffError": "Dështoi ruajtja e pushimit",
@@ -308,5 +317,9 @@
   "selectMemberToViewTasks": "Zgjidhni një anëtar për të parë detyrat",
   "noTasksInGroup": "Nuk ka detyra në këtë grup",
   "noTasksInDateRange": "Nuk u gjet asnjë detyrë në këtë interval datash",
-  "selectProjectToViewTasks": "Zgjidhni një projekt për të parë detyrat"
+  "selectProjectToViewTasks": "Zgjidhni një projekt për të parë detyrat",
+  "pendingTimeOff": "{{count}} në pritje",
+  "pendingLeave": "Në pritje",
+  "leaveConflict": "Konflikti",
+  "timeOffConflicts": "Detyrat {{count}} mbivendosen këtë herë jashtë."
 }

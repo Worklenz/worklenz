@@ -15,5 +15,10 @@
   "taskMarkedDone": "Aufgabe <strong>{{task}}</strong> wurde als erledigt markiert",
   "orgSwapped": "Ihre Organisation <strong>{{previousOrganization}}</strong> wurde mit <strong>{{organization}}</strong> getauscht. Sie sind jetzt deren Eigentümer.",
   "teamOwnershipChanged": "Ihre Inhaberschaft für <strong>{{team}}</strong> hat sich geändert.",
-  "mentionedInDocument": "<strong>{{user}}</strong> hat dich in einem Dokument erwähnt"
+  "mentionedInDocument": "<strong>{{user}}</strong> hat dich in einem Dokument erwähnt",
+  "timeOffRequested": "<b>{{name}}</b> beantragte freie Zeit: {{range}}",
+  "timeOffApproved": "Ihre Abwesenheit ({{range}}) wurde genehmigt.{{note}}",
+  "timeOffRejected": "Ihre Freistellung ({{range}}) wurde abgelehnt.{{note}}",
+  "timeOffCreatedForYou": "<b>{{name}}</b> Freie Zeit für Sie hinzugefügt: {{range}}",
+  "timeOffCancelled": "<b>{{name}}</b> hat Ihren Urlaub storniert: {{range}}"
 }

@@ -65,6 +65,7 @@ import {
 import { isManageUsersAssignableRole } from '@/utils/update-member-permissions';
 import useProjectPermissions from '@/hooks/useProjectPermissions';
 import { useOrganizationPermission } from '@/hooks/useOrganizationPermission';
+import { useTimeOffRole } from '@/hooks/useTimeOffRole';
 import { ORGANIZATION_PERMISSIONS } from '@/types/admin-center/permission-schemes.types';
 
 type MembersTab = 'team' | 'guests' | 'client';
@@ -82,6 +83,7 @@ const ProjectViewMembers = () => {
   const { projectId } = useParams();
   const { t } = useTranslation('project-view-members');
   const auth = useAuthService();
+  const { isApprover: isTimeOffApprover } = useTimeOffRole();
   const user = auth.getCurrentSession();
   const isOwnerOrAdmin = auth.isOwnerOrAdmin();
   const isTeamLead = isTeamLeadRole(auth.role);
@@ -633,8 +635,8 @@ const ProjectViewMembers = () => {
           isManageUsersAssignableRole(record.access_level || record.access);
         const canChangeStatus =
           (canManage || manageUsersCanAct) && !isTargetOwner && !isCurrentUser;
-        const canManageMemberTimeOff =
-          (canManage || manageUsersCanAct || canManageProjectMembers) && !isTargetOwner;
+        // Time off for other people is Owner/Admin only; others request their own from My Team.
+        const canManageMemberTimeOff = isTimeOffApprover && !isTargetOwner;
 
         const hasAnyAction = canEdit || canManageMemberTimeOff || canChangeStatus || canRemove;
         if (!hasAnyAction) return null;

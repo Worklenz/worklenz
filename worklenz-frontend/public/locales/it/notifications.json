@@ -15,5 +15,10 @@
   "taskMarkedDone": "L'attività <strong>{{task}}</strong> è stata contrassegnata come Completata",
   "orgSwapped": "La tua organizzazione <strong>{{previousOrganization}}</strong> è stata sostituita con <strong>{{organization}}</strong>. Ora ne sei il proprietario.",
   "teamOwnershipChanged": "La proprietà di <strong>{{team}}</strong> è cambiata.",
-  "mentionedInDocument": "<strong>{{user}}</strong> ti ha menzionato in un documento"
+  "mentionedInDocument": "<strong>{{user}}</strong> ti ha menzionato in un documento",
+  "timeOffRequested": "<b>{{name}}</b> permesso richiesto: {{range}}",
+  "timeOffApproved": "Il tuo permesso ({{range}}) è stato approvato.{{note}}",
+  "timeOffRejected": "Il tuo permesso ({{range}}) è stato rifiutato.{{note}}",
+  "timeOffCreatedForYou": "<b>{{name}}</b> ha aggiunto del tempo libero per te: {{range}}",
+  "timeOffCancelled": "<b>{{name}}</b> ha annullato il tuo tempo libero: {{range}}"
 }

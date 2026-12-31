@@ -154,4 +154,10 @@ export enum SocketEvents {
   // A project phase was created, renamed, recoloured, reordered or deleted; open Roadmaps refetch.
   // Payload is ids and an action only (see shared/project-phase-events.ts).
   PROJECT_PHASES_UPDATED,
+
+  // Time off approval flow (append-only): a request was made / its state or tasks changed.
+  TIME_OFF_REQUESTED,
+  TIME_OFF_DECIDED,
+  // Payload-free invalidation for non-approver Planner viewers when approved leave changes shared capacity.
+  PLANNER_CAPACITY_UPDATED,
 }

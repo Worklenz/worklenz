@@ -15,5 +15,10 @@
   "taskMarkedDone": "Task <strong>{{task}}</strong> has been marked as Done",
   "orgSwapped": "Your organization <strong>{{previousOrganization}}</strong> was swapped with <strong>{{organization}}</strong>. You are now its owner.",
   "teamOwnershipChanged": "Your ownership of <strong>{{team}}</strong> has changed.",
-  "mentionedInDocument": "<strong>{{user}}</strong> mentioned you in a document"
+  "mentionedInDocument": "<strong>{{user}}</strong> mentioned you in a document",
+  "timeOffRequested": "<b>{{name}}</b> requested time off: {{range}}",
+  "timeOffApproved": "Your time off ({{range}}) was approved.{{note}}",
+  "timeOffRejected": "Your time off ({{range}}) was rejected.{{note}}",
+  "timeOffCreatedForYou": "<b>{{name}}</b> added time off for you: {{range}}",
+  "timeOffCancelled": "<b>{{name}}</b> cancelled your time off: {{range}}"
 }

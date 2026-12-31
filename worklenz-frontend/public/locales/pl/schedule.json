@@ -215,6 +215,15 @@
   "timeLogged": "Czas zarejestrowany",
   "timeOff": "Czas wolny",
   "timeOffCreated": "Pomyślnie utworzono urlop",
+  "timeOffRequested": "Zapytanie wysłane. Właściciel lub administrator sprawdzi to.",
+  "timeOffWithdrawn": "Żądanie anulowane",
+  "statusPending": "Oczekujące",
+  "statusApproved": "Zatwierdzony",
+  "cancelRequestConfirm": "Anulować tę prośbę?",
+  "cancelRequest": "Anuluj żądanie",
+  "timeOffRequests": "Wnioski o urlop",
+  "requestTimeOff": "Poproś o urlop",
+  "submitRequest": "Wyślij prośbę",
   "timeOffDeleteError": "Nie udało się usunąć urlopu",
   "timeOffDeleted": "Pomyślnie usunięto urlop",
   "timeOffError": "Nie udało się zapisać urlopu",
@@ -308,5 +317,9 @@
   "selectMemberToViewTasks": "Wybierz członka, aby wyświetlić zadania",
   "noTasksInGroup": "Brak zadań w tej grupie",
   "noTasksInDateRange": "Nie znaleziono zadań w tym zakresie dat",
-  "selectProjectToViewTasks": "Wybierz projekt, aby wyświetlić zadania"
+  "selectProjectToViewTasks": "Wybierz projekt, aby wyświetlić zadania",
+  "pendingTimeOff": "{{count}} w oczekiwaniu",
+  "pendingLeave": "Oczekujące",
+  "leaveConflict": "Konflikt",
+  "timeOffConflicts": "{{count}} zadania pokrywają się w tym czasie wolnym."
 }
