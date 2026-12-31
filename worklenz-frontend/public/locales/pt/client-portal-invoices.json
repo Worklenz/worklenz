@@ -204,5 +204,8 @@
   "openChangeRequest": "Abrir solicitação de alteração",
   "projectColumn": "Projeto",
   "downloadFailed": "Falha ao baixar o PDF. Tente novamente.",
-  "defaultInvoiceFooter": "Obrigado pela sua preferência. Se tiver alguma dúvida sobre esta fatura, entre em contacto connosco através dos dados acima."
+  "defaultInvoiceFooter": "Obrigado pela sua preferência. Se tiver alguma dúvida sobre esta fatura, entre em contacto connosco através dos dados acima.",
+  "accountingColumn": "Contabilidade",
+  "paymentLockedInAccounting": "Os pagamentos são registrados em {{name}}.",
+  "openInAccounting": "Abrir em {{name}}"
 }

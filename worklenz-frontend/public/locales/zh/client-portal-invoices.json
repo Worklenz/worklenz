@@ -204,5 +204,8 @@
   "openChangeRequest": "打开变更请求",
   "projectColumn": "项目",
   "downloadFailed": "下载 PDF 失败，请重试。",
-  "defaultInvoiceFooter": "感谢您的惠顾。如对本发票有任何疑问，请通过上方信息联系我们。"
+  "defaultInvoiceFooter": "感谢您的惠顾。如对本发票有任何疑问，请通过上方信息联系我们。",
+  "accountingColumn": "会计",
+  "paymentLockedInAccounting": "付款记录在 {{name}} 中。",
+  "openInAccounting": "在 {{name}} 中打开"
 }

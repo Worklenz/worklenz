@@ -203,5 +203,8 @@
   "linkedChangeRequest": "Richiesta di modifica collegata",
   "openChangeRequest": "Apri richiesta di modifica",
   "downloadFailed": "Impossibile scaricare il PDF. Per favore riprova.",
-  "defaultInvoiceFooter": "Grazie per il tuo lavoro. In caso di domande su questa fattura, contattaci utilizzando i dettagli sopra."
+  "defaultInvoiceFooter": "Grazie per il tuo lavoro. In caso di domande su questa fattura, contattaci utilizzando i dettagli sopra.",
+  "accountingColumn": "Contabilità",
+  "paymentLockedInAccounting": "I pagamenti vengono registrati in {{name}}.",
+  "openInAccounting": "Apri in {{name}}"
 }
