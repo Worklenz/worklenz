@@ -1069,7 +1069,8 @@
     "uploadedBy": "Uploaded by",
     "version": "Version",
     "versions": "{{count}} versions",
-    "you": "You"
+    "you": "You",
+    "popupBlocked": "Pop-up was blocked by your browser. Please allow pop-ups for this site to preview files."
   },
   "locked": {
     "changeRequest": "Client Viewers can't submit change requests.",

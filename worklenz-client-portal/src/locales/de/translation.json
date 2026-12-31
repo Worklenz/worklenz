@@ -547,5 +547,8 @@
       "otherStep2": "Wählen Sie App installieren oder Zum Startbildschirm hinzufügen.",
       "otherStep3": "Bestätigen Sie, um die Verknüpfung hinzuzufügen."
     }
+  },
+  "files": {
+    "popupBlocked": "Das Pop-up wurde von Ihrem Browser blockiert. Bitte erlauben Sie Pop-ups für diese Website, um Dateien anzuzeigen."
   }
 }

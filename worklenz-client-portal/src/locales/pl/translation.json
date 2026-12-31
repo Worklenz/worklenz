@@ -574,5 +574,8 @@
       "otherStep2": "Wybierz Zainstaluj aplikację lub Dodaj do ekranu głównego.",
       "otherStep3": "Potwierdź, aby dodać skrót."
     }
+  },
+  "files": {
+    "popupBlocked": "Wyskakujące okno zostało zablokowane przez przeglądarkę. Zezwól na wyskakujące okna dla tej witryny, aby wyświetlić podgląd plików."
   }
 }

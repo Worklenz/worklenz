@@ -547,5 +547,8 @@
       "otherStep2": "Escolha Instalar app ou Adicionar à tela inicial.",
       "otherStep3": "Confirme para adicionar o atalho."
     }
+  },
+  "files": {
+    "popupBlocked": "O pop-up foi bloqueado pelo seu navegador. Permita pop-ups para este site para visualizar arquivos."
   }
 }

@@ -441,5 +441,8 @@
       "statusAsc": "Statusi (A–Z)",
       "statusDesc": "Statusi (Z–A)"
     }
+  },
+  "files": {
+    "popupBlocked": "Dritarja kërcyese u bllokua nga shfletuesi juaj. Ju lutemi lejoni dritaret kërcyese për këtë faqe për të parashikuar skedarët."
   }
 }

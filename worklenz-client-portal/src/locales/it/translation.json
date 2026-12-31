@@ -1069,7 +1069,8 @@
     "uploadedBy": "Caricato da",
     "version": "Versione",
     "versions": "{{count}} versioni",
-    "you": "Tu"
+    "you": "Tu",
+    "popupBlocked": "Il popup è stato bloccato dal browser. Consenti i popup per questo sito per visualizzare l’anteprima dei file."
   },
   "locked": {
     "changeRequest": "I visualizzatori client non possono inviare richieste di modifica.",

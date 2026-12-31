@@ -1,3 +1,4 @@
+import { isSafeInlineFile } from "../../shared/local-file-headers";
 import { PORTAL_LINK_SECONDS } from "../../shared/private-portal-files";
 import db from "../../config/db";
 import { createPresignedUrlWithClient, getProjectFileStorageKey } from "../../shared/storage";
@@ -905,7 +906,8 @@ export async function accessClientFile(
   if (!Number.isInteger(version) || version < row.first_shared_version || version > row.current_version) throw notFound("File");
 
   const resolved = await resolveVersionObject(db, { teamId: subject.teamId, fileId: input.fileId, version });
-  const url = await createPresignedUrlWithClient(resolved.key, resolved.name, CLIENT_DOWNLOAD_TTL_SECONDS);
+  const inline = input.action === "preview" && isSafeInlineFile(resolved.key);
+  const url = await createPresignedUrlWithClient(resolved.key, resolved.name, CLIENT_DOWNLOAD_TTL_SECONDS, inline);
   if (!url) throw new PortalError(500, "Could not create a link to this file", "DOWNLOAD_FAILED");
 
   const project = await getProjectRef(db, subject.teamId, row.project_id);

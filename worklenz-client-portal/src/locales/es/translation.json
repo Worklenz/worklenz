@@ -547,5 +547,8 @@
       "otherStep2": "Elige Instalar aplicación o Añadir a la pantalla de inicio.",
       "otherStep3": "Confirma para añadir el acceso directo."
     }
+  },
+  "files": {
+    "popupBlocked": "El navegador bloqueó la ventana emergente. Permite las ventanas emergentes para este sitio para previsualizar archivos."
   }
 }
