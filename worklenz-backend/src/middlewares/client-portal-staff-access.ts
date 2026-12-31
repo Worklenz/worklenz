@@ -4,7 +4,7 @@ import db from "../config/db";
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import { ServerResponse } from "../models/server-response";
-import { decideAccountOwnerAccess } from "../services/client-portal-v2/staff-access";
+import { decideStaffAccess } from "../services/client-portal-v2/staff-access";
 import { getEffectiveTeamRole, TEAM_ROLE_NAMES } from "../shared/team-permissions";
 import { log_error } from "../shared/utils";
 import teamOwnerOrAdminValidator from "./validators/team-owner-or-admin-validator";
@@ -19,8 +19,8 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 
 /**
  * A project can move to another client, or a client to another account owner, while a request is being handled. The
- * answer would then hold data the caller may no longer see. So an account owner's answer goes out only if they would
- * still be let in, for the same clients, after it was read. Answers without data (a delete, an error) go out as they are.
+ * answer would then hold data the caller may no longer see. So the answer to an account owner or project manager goes out only if they would
+ * still be let in, for the same clients and project, after it was read. Answers without data (a delete, an error) go out as they are.
  *
  * A change is already saved by then. It is still answered as done, without its data: an error would make the caller
  * send it again.
@@ -57,7 +57,7 @@ function checkAgainBeforeAnswering(res: IWorkLenzResponse, isRead: boolean, stil
       return;
     }
     if (allowed) release(answer);
-    else withhold(404, "NOT_FOUND", "This no longer belongs to one of your clients.");
+    else withhold(404, "NOT_FOUND", "This no longer belongs to one of your clients or projects.");
   };
 
   res.json = (answer?: any) => {
@@ -76,7 +76,8 @@ function checkAgainBeforeAnswering(res: IWorkLenzResponse, isRead: boolean, stil
 /**
  * Gate of the Client Portal admin API (mounted at /portal). Owners and Admins pass. A client's account
  * owner passes for their own clients, and `req.portalClientIds` then tells the list handlers which ones.
- * Ownership is read from the database on every request, so losing a client takes effect at once.
+ * A project manager passes for the visibility switches of the projects they manage.
+ * Both are read from the database on every request, so losing a client or a project takes effect at once.
  */
 export default async function clientPortalStaffAccess(
   req: IWorkLenzRequest,
@@ -89,14 +90,19 @@ export default async function clientPortalStaffAccess(
 
   try {
     const request = { method: req.method, path: req.path, query: asRecord(req.query), body: asRecord(req.body) };
-    const decide = () => decideAccountOwnerAccess(db, teamId, userId, request);
+    const decide = () => decideStaffAccess(db, teamId, userId, request);
     const decision = await decide();
     switch (decision.kind) {
       case "allowed":
         req.portalClientIds = decision.clientIds;
+        req.portalManagedProjectId = decision.managedProjectId;
         checkAgainBeforeAnswering(res, req.method === "GET", async () => {
           const now = await decide();
-          return now.kind === "allowed" && decision.clientIds.every(id => now.clientIds.includes(id));
+          return (
+            now.kind === "allowed" &&
+            now.managedProjectId === decision.managedProjectId &&
+            decision.clientIds.every(id => now.clientIds.includes(id))
+          );
         });
         return next();
       case "not_found":
