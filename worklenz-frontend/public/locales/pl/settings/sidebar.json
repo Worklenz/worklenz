@@ -57,5 +57,7 @@
   "mobile-app": "Aplikacja mobilna",
   "mobile-app-search": "iOS telefon z systemem Android do pobrania na komórkę kod qr sklep z aplikacjami Google Play",
   "ai-assistants": "Asystenci AI",
-  "ai-assistants-search": "mcp claude cursor chatgpt asystenci ai połączone aplikacje oauth tokeny"
+  "ai-assistants-search": "mcp claude cursor chatgpt asystenci ai połączone aplikacje oauth tokeny",
+  "api-keys": "Klucze API",
+  "api-keys-search": "klucze api tokeny programista rest zapier połącz skrypty"
 }

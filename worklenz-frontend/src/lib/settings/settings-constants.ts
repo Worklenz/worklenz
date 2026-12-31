@@ -20,7 +20,7 @@ import {
   UsergroupAddOutlined,
   QuestionCircleOutlined,
 } from '@/shared/antd-imports';
-import { MobileOutlined, RobotOutlined, SwapOutlined } from '@ant-design/icons';
+import { KeyOutlined, MobileOutlined, RobotOutlined, SwapOutlined } from '@ant-design/icons';
 import { getAddonSlotItems } from '@/addons/addon-slots';
 import React, { ReactNode, lazy } from 'react';
 import { ILocalSession } from '@/types/auth/local-session.types';
@@ -68,6 +68,7 @@ const MobileAppSettings = lazy(
 const AiAssistantsSettings = lazy(
   () => import('@/pages/settings/ai-assistants/AiAssistantsSettings')
 );
+const ApiKeysSettings = lazy(() => import('@/pages/settings/api-keys/ApiKeysSettings'));
 const ConfigurationSettings = lazy(
   () => import('@/pages/settings/configuration/configuration-settings')
 );
@@ -184,6 +185,16 @@ export const settingsItems: SettingMenuItem[] = [
     groupDefaultValue: 'Account & Personal',
     icon: React.createElement(RobotOutlined),
     element: React.createElement(AiAssistantsSettings),
+  },
+  {
+    key: 'api-keys',
+    name: 'api-keys',
+    defaultValue: 'API Keys',
+    endpoint: 'api-keys',
+    groupKey: 'account-personal',
+    groupDefaultValue: 'Account & Personal',
+    icon: React.createElement(KeyOutlined),
+    element: React.createElement(ApiKeysSettings),
   },
   // Admin only items
   {

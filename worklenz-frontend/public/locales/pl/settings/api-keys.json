@@ -1,0 +1,76 @@
+{
+  "title": "Klucze API",
+  "subtitle": "Użyj klucza API, aby połączyć inne narzędzia i skrypty z tym zespołem.",
+  "guestAlert": "Goście nie mogą tworzyć kluczy API.",
+  "planAlert": {
+    "description": "Twój plan nie obejmuje dostępu do API."
+  },
+  "baseUrl": "Adres API",
+  "headerHint": "Wysyłaj klucz z każdym żądaniem w tym nagłówku:",
+  "copy": "Kopiuj",
+  "copied": "Skopiowano",
+  "cancel": "Anuluj",
+  "never": "Nigdy",
+  "readOnly": "Tylko odczyt",
+  "readWrite": "Odczyt i zapis",
+  "create": {
+    "title": "Utwórz klucz API",
+    "submit": "Utwórz klucz",
+    "name": "Nazwa",
+    "namePlaceholder": "Na przykład Zapier",
+    "nameRequired": "Wpisz nazwę.",
+    "accessHint": "Klucz może wyświetlać i zmieniać tylko to, co Ty w tym zespole.",
+    "in30Days": "Za 30 dni",
+    "in90Days": "Za 90 dni",
+    "in1Year": "Za 1 rok",
+    "onDate": "W wybranym dniu",
+    "date": "Data wygaśnięcia",
+    "dateRequired": "Wybierz datę.",
+    "neverWarning": "Ten klucz będzie działać, dopóki ktoś go nie unieważni."
+  },
+  "created": {
+    "title": "Skopiuj swój klucz API",
+    "warning": "Ten klucz widzisz tylko teraz. Skopiuj go i przechowuj w bezpiecznym miejscu.",
+    "keyLabel": "Klucz API",
+    "done": "Gotowe"
+  },
+  "tabs": {
+    "own": "Moje klucze",
+    "team": "Wszystkie klucze zespołu"
+  },
+  "table": {
+    "name": "Nazwa",
+    "member": "Członek",
+    "you": "Ty",
+    "access": "Dostęp",
+    "status": "Status",
+    "created": "Utworzono",
+    "lastUsed": "Ostatnie użycie",
+    "expires": "Wygasa",
+    "actions": "Akcje",
+    "revoke": "Unieważnij"
+  },
+  "status": {
+    "active": "Aktywny",
+    "expired": "Wygasł",
+    "revoked": "Unieważniony"
+  },
+  "revoke": {
+    "title": "Unieważnić ten klucz API?",
+    "description": "Wszystko, co używa tego klucza, przestanie działać. Tego nie można cofnąć."
+  },
+  "empty": {
+    "own": "Nie masz kluczy API w tym zespole.",
+    "team": "Nikt w tym zespole nie ma klucza API."
+  },
+  "messages": {
+    "revoked": "Klucz API unieważniony."
+  },
+  "errors": {
+    "loadFailed": "Nie udało się wczytać kluczy API.",
+    "retry": "Spróbuj ponownie",
+    "createFailed": "Nie udało się utworzyć klucza API. Spróbuj ponownie.",
+    "revokeFailed": "Nie udało się unieważnić klucza API. Spróbuj ponownie.",
+    "copyFailed": "Nie udało się skopiować. Zaznacz tekst i skopiuj go samodzielnie."
+  }
+}

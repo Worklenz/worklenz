@@ -1,0 +1,76 @@
+{
+  "title": "API-Schlüssel",
+  "subtitle": "Mit einem API-Schlüssel verbinden Sie andere Tools und Skripte mit diesem Team.",
+  "guestAlert": "Gäste können keine API-Schlüssel erstellen.",
+  "planAlert": {
+    "description": "Ihr Tarif enthält keinen API-Zugriff."
+  },
+  "baseUrl": "API-Adresse",
+  "headerHint": "Senden Sie den Schlüssel bei jeder Anfrage in diesem Header:",
+  "copy": "Kopieren",
+  "copied": "Kopiert",
+  "cancel": "Abbrechen",
+  "never": "Nie",
+  "readOnly": "Nur lesen",
+  "readWrite": "Lesen und schreiben",
+  "create": {
+    "title": "API-Schlüssel erstellen",
+    "submit": "Schlüssel erstellen",
+    "name": "Name",
+    "namePlaceholder": "Zum Beispiel Zapier",
+    "nameRequired": "Geben Sie einen Namen ein.",
+    "accessHint": "Der Schlüssel kann in diesem Team nur sehen und ändern, was Sie auch können.",
+    "in30Days": "In 30 Tagen",
+    "in90Days": "In 90 Tagen",
+    "in1Year": "In 1 Jahr",
+    "onDate": "An einem Datum",
+    "date": "Ablaufdatum",
+    "dateRequired": "Wählen Sie ein Datum.",
+    "neverWarning": "Dieser Schlüssel funktioniert, bis ihn jemand widerruft."
+  },
+  "created": {
+    "title": "API-Schlüssel kopieren",
+    "warning": "Sie sehen diesen Schlüssel nur jetzt. Kopieren Sie ihn und bewahren Sie ihn sicher auf.",
+    "keyLabel": "API-Schlüssel",
+    "done": "Fertig"
+  },
+  "tabs": {
+    "own": "Meine Schlüssel",
+    "team": "Alle Teamschlüssel"
+  },
+  "table": {
+    "name": "Name",
+    "member": "Mitglied",
+    "you": "Sie",
+    "access": "Zugriff",
+    "status": "Status",
+    "created": "Erstellt",
+    "lastUsed": "Zuletzt verwendet",
+    "expires": "Läuft ab",
+    "actions": "Aktionen",
+    "revoke": "Widerrufen"
+  },
+  "status": {
+    "active": "Aktiv",
+    "expired": "Abgelaufen",
+    "revoked": "Widerrufen"
+  },
+  "revoke": {
+    "title": "Diesen API-Schlüssel widerrufen?",
+    "description": "Alles, was diesen Schlüssel verwendet, funktioniert dann nicht mehr. Das kann nicht rückgängig gemacht werden."
+  },
+  "empty": {
+    "own": "Sie haben in diesem Team keine API-Schlüssel.",
+    "team": "Niemand in diesem Team hat einen API-Schlüssel."
+  },
+  "messages": {
+    "revoked": "API-Schlüssel widerrufen."
+  },
+  "errors": {
+    "loadFailed": "Die API-Schlüssel konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "createFailed": "Der API-Schlüssel konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+    "revokeFailed": "Der API-Schlüssel konnte nicht widerrufen werden. Bitte versuchen Sie es erneut.",
+    "copyFailed": "Kopieren nicht möglich. Bitte markieren Sie den Text und kopieren Sie ihn selbst."
+  }
+}

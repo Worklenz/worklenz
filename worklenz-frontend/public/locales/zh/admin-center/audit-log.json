@@ -38,6 +38,8 @@
   "eventProjectMemberRemoved": "已从项目中移除",
   "eventProjectSettingChanged": "项目设置已更改",
   "eventMemberPermissionChanged": "成员权限已更改",
+  "eventApiKeyCreated": "已创建 API 密钥",
+  "eventApiKeyRevoked": "已撤销 API 密钥",
   "statEvents": "事件（{{range}}）",
   "statFailedLogins": "登录失败次数",
   "statPermissionChanges": "权限变更",

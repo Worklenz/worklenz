@@ -38,6 +38,8 @@
   "eventProjectMemberRemoved": "U hoq nga projekti",
   "eventProjectSettingChanged": "Cilësimi i projektit u ndryshua",
   "eventMemberPermissionChanged": "Leja e anëtarit u ndryshua",
+  "eventApiKeyCreated": "Çelësi API u krijua",
+  "eventApiKeyRevoked": "Çelësi API u revokua",
   "statEvents": "Ngjarjet ({{range}})",
   "statFailedLogins": "Hyrje të dështuara",
   "statPermissionChanges": "Ndryshime të lejeve",

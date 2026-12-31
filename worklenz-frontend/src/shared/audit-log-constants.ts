@@ -218,6 +218,18 @@ export const AUDIT_EVENT_TYPE = {
     i18nKey: 'eventMemberPermissionChanged',
     defaultLabel: 'Member permission changed',
   }),
+  API_KEY_CREATED: defineEventType({
+    id: 'api_key_created',
+    category: AUDIT_EVENT_CATEGORY.ACCESS.id,
+    i18nKey: 'eventApiKeyCreated',
+    defaultLabel: 'API key created',
+  }),
+  API_KEY_REVOKED: defineEventType({
+    id: 'api_key_revoked',
+    category: AUDIT_EVENT_CATEGORY.ACCESS.id,
+    i18nKey: 'eventApiKeyRevoked',
+    defaultLabel: 'API key revoked',
+  }),
 
   // --- Project & Workspace Lifecycle -------------------------------------------------------
   PROJECT_CREATED: defineEventType({
