@@ -148,4 +148,6 @@ export enum SocketEvents {
   // Time off approval flow (append-only): a request was made / its state or tasks changed.
   TIME_OFF_REQUESTED,
   TIME_OFF_DECIDED,
+  // Payload-free invalidation for non-approver Planner viewers when approved leave changes shared capacity.
+  PLANNER_CAPACITY_UPDATED,
 }

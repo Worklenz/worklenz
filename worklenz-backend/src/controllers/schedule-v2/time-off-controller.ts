@@ -211,7 +211,8 @@ export default class TimeOffController extends WorklenzControllerBase {
         teamMemberId: string,
         startDate: string,
         endDate: string,
-        excludeId?: string
+        excludeId?: string,
+        client: Pick<PoolClient, "query"> = db as unknown as PoolClient
     ): Promise<boolean> {
         const params: unknown[] = [teamMemberId, startDate, endDate];
         let exclude = "";
@@ -220,7 +221,7 @@ export default class TimeOffController extends WorklenzControllerBase {
             exclude = " AND id <> $4";
         }
 
-        const result = await db.query(
+        const result = await client.query(
             `
             SELECT id FROM member_time_off
             WHERE team_member_id = $1
@@ -393,23 +394,6 @@ export default class TimeOffController extends WorklenzControllerBase {
             return res.status(403).send(new ServerResponse(false, null, "You do not have permission to create time-off for this member"));
         }
 
-        if (await TimeOffController.findOverlap(team_member_id, start_date, end_date)) {
-            return res.status(400).send(new ServerResponse(false, null, "Time-off period overlaps with an existing entry"));
-        }
-
-        // Each non-approver request notifies every Owner/Admin. Cancelled rows are kept, so the
-        // requests a user made recently can be counted to stop create/cancel loops from spamming them.
-        if (!caller.isApprover) {
-            const recent = await db.query(
-                `SELECT COUNT(*)::INT AS total FROM member_time_off
-                 WHERE requested_by = $1 AND created_at > NOW() - INTERVAL '1 hour'`,
-                [req.user?.id]
-            );
-            if ((recent.rows[0]?.total ?? 0) >= MAX_REQUESTS_PER_HOUR) {
-                return res.status(429).send(new ServerResponse(false, null, "Too many time-off requests. Try again later."));
-            }
-        }
-
         // Owner/Admin need no approval; everyone else waits for one.
         const status: TimeOffStatus = caller.isApprover ? "approved" : "pending";
 
@@ -425,21 +409,50 @@ export default class TimeOffController extends WorklenzControllerBase {
             RETURNING ${rowColumns()}, created_at
         `;
 
-        const result = await db.query(insertQuery, [
-            team_member_id,
-            caller.organizationId,
-            start_date,
-            end_date,
-            reason || null,
-            req.user?.id,
-            isFullDay,
-            isFullDay ? null : Number(hoursOff),
-            timezone,
-            type,
-            status,
-        ]);
+        // Serialize overlap check + insert per member so two concurrent requests cannot both pass.
+        const createOutcome = await withTransaction(async client => {
+            await client.query(`SELECT pg_advisory_xact_lock(hashtext($1::text))`, [team_member_id]);
+            if (await TimeOffController.findOverlap(team_member_id, start_date, end_date, undefined, client)) {
+                return { overlap: true as const };
+            }
 
-        const created = result.rows[0];
+            // Each non-approver request notifies every Owner/Admin. Cancelled rows are kept, so the
+            // requests a user made recently can be counted to stop create/cancel loops from spamming them.
+            if (!caller.isApprover) {
+                const recent = await client.query(
+                    `SELECT COUNT(*)::INT AS total FROM member_time_off
+                     WHERE requested_by = $1 AND created_at > NOW() - INTERVAL '1 hour'`,
+                    [req.user?.id]
+                );
+                if ((recent.rows[0]?.total ?? 0) >= MAX_REQUESTS_PER_HOUR) {
+                    return { rateLimited: true as const };
+                }
+            }
+
+            const result = await client.query(insertQuery, [
+                team_member_id,
+                caller.organizationId,
+                start_date,
+                end_date,
+                reason || null,
+                req.user?.id,
+                isFullDay,
+                isFullDay ? null : Number(hoursOff),
+                timezone,
+                type,
+                status,
+            ]);
+            return { created: result.rows[0] };
+        });
+
+        if ("overlap" in createOutcome) {
+            return res.status(400).send(new ServerResponse(false, null, "Time-off period overlaps with an existing entry"));
+        }
+        if ("rateLimited" in createOutcome) {
+            return res.status(429).send(new ServerResponse(false, null, "Too many time-off requests. Try again later."));
+        }
+
+        const created = createOutcome.created;
 
         if (status === "pending") {
             await TimeOffController.notifyAdminsOfRequest(req, caller, team_member_id, start_date, end_date);
@@ -570,10 +583,6 @@ export default class TimeOffController extends WorklenzControllerBase {
             return res.status(400).send(new ServerResponse(false, null, payloadError));
         }
 
-        if (await TimeOffController.findOverlap(existing.team_member_id, startDate, endDate, id)) {
-            return res.status(400).send(new ServerResponse(false, null, "Time-off period overlaps with an existing entry"));
-        }
-
         // Build dynamic update query
         const updates: string[] = [];
         const params: any[] = [];
@@ -646,6 +655,7 @@ export default class TimeOffController extends WorklenzControllerBase {
         // resolve also take: a resolve either sees the old dates and is retired with them, or waits and
         // sees the new dates. A failure rolls the edit back instead of acknowledging an unreconciled change.
         const outcome = await withTransaction(async client => {
+            await client.query(`SELECT pg_advisory_xact_lock(hashtext($1::text))`, [existing.team_member_id]);
             // Read the stored range under the lock: the copy read earlier may be stale.
             const locked = await client.query(
                 `SELECT status, TO_CHAR(start_date, 'YYYY-MM-DD') AS start_date, TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date
@@ -660,23 +670,38 @@ export default class TimeOffController extends WorklenzControllerBase {
             const lockedEnd: string = req.body.end_date !== undefined ? endDate : current.end_date;
             if (lockedEnd < lockedStart) return { invalidRange: true as const };
 
+            if (await TimeOffController.findOverlap(existing.team_member_id, lockedStart, lockedEnd, id, client)) {
+                return { overlap: true as const };
+            }
+
             const result = await client.query(updateQuery, params);
             if (result.rows.length === 0) return { conflict: true as const };
             const changed = lockedStart !== current.start_date || lockedEnd !== current.end_date;
+            let removalEvents: Awaited<ReturnType<typeof deactivateStaleResolutions>> = [];
             if (result.rows[0].status === "approved" && changed) {
-                await deactivateStaleResolutions(client, id, lockedStart, lockedEnd);
+                removalEvents = await deactivateStaleResolutions(client, id, lockedStart, lockedEnd, {
+                    userId: req.user?.id as string,
+                    session: req.user,
+                });
             }
-            return { row: result.rows[0], datesChanged: changed };
+            return { row: result.rows[0], datesChanged: changed, removalEvents };
         });
 
         if ("invalidRange" in outcome) {
             return res.status(400).send(new ServerResponse(false, null, "End date must be on or after start date"));
+        }
+        if ("overlap" in outcome) {
+            return res.status(400).send(new ServerResponse(false, null, "Time-off period overlaps with an existing entry"));
         }
         if ("conflict" in outcome) {
             return res.status(409).send(new ServerResponse(false, null, "This entry was decided while you were editing it. Reload and try again."));
         }
         const updated = outcome.row;
         const datesChanged = outcome.datesChanged;
+
+        if (outcome.removalEvents.length) {
+            await publishAssigneeChanges(outcome.removalEvents, req.user?.id as string);
+        }
 
         await publishTimeOffChange({ kind: "decided", timeOffId: id });
         if (updated.status === "approved" && datesChanged) {

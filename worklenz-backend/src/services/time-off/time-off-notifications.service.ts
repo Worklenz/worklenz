@@ -50,7 +50,28 @@ export async function getOrganizationApproverUserIds(organizationId: string): Pr
     [organizationId]
   );
 
-  return Array.from(new Set(result.rows.map((row: { user_id: string }) => row.user_id).filter(Boolean)));
+  return Array.from(new Set((result?.rows ?? []).map((row: { user_id: string }) => row.user_id).filter(Boolean)));
+}
+
+/**
+ * Active non-guest members of the organization who can view the shared Planner.
+ * Used to send a payload-free invalidation without exposing private leave details.
+ */
+async function getOrganizationPlannerViewerUserIds(organizationId: string): Promise<string[]> {
+  const result = await db.query(
+    `
+    SELECT DISTINCT tm.user_id
+    FROM team_members tm
+    JOIN teams t ON t.id = tm.team_id
+    WHERE t.organization_id = $1
+      AND tm.active = TRUE
+      AND tm.user_id IS NOT NULL
+      AND COALESCE(tm.is_guest, FALSE) = FALSE
+    `,
+    [organizationId]
+  );
+
+  return Array.from(new Set((result?.rows ?? []).map((row: { user_id: string }) => row.user_id).filter(Boolean)));
 }
 
 interface IRequestedNotification {
@@ -229,6 +250,17 @@ export async function publishTimeOffChange(change: ITimeOffChange): Promise<void
       status: row.status,
     };
     for (const userId of recipients) IO.emitToRoom(`user:${userId}`, event, payload);
+
+    // Other Planner viewers do not receive private leave details, only a payload-free
+    // invalidation so open Planner capacity/workload views stay fresh.
+    if (change.kind === "decided") {
+      const viewerIds = await getOrganizationPlannerViewerUserIds(row.organization_id);
+      for (const userId of viewerIds) {
+        if (!recipients.has(userId)) {
+          IO.emitToRoom(`user:${userId}`, SocketEvents.PLANNER_CAPACITY_UPDATED);
+        }
+      }
+    }
   } catch (error) {
     log_error(error);
   }

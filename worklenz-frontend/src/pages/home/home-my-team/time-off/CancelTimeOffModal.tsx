@@ -51,6 +51,13 @@ const CancelTimeOffModal: React.FC<Props> = ({ entry, isApprover, onClose }) => 
         note: note.trim() || undefined,
         remove_added_member_task_ids: needsPreview ? checked : undefined,
       }).unwrap();
+      if (!result?.done) {
+        message.error(
+          result?.message ||
+            t('myTeam.timeOff.cancelError', { defaultValue: 'Could not cancel this time off' })
+        );
+        return;
+      }
       const kept = result.body?.kept_members?.length ?? 0;
       message.success(t('myTeam.timeOff.cancelled', { defaultValue: 'Time off cancelled' }));
       if (kept) {

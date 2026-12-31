@@ -3,6 +3,7 @@ import {
   TaskHoursInput,
   WorkingCalendar,
   roundHours,
+  taskHoursByDay,
   taskHoursForMemberOnDay,
   taskWorkingDays,
 } from "../../shared/task-hours";
@@ -168,7 +169,8 @@ export function computeAffectedTasks(input: PlannerInput): AffectedTasksResult {
 
     const assigneeIds = task.hoursInput.assigneeIds;
     const coAssigneeIds = assigneeIds.filter(id => id !== memberId);
-    const share = (day: DayString) => taskHoursForMemberOnDay(task.hoursInput, memberId, day, calendar);
+    const memberHoursByDay = taskHoursByDay(task.hoursInput, memberId, start, end, calendar);
+    const share = (day: DayString) => memberHoursByDay[day] ?? 0;
     const neededOn = (day: DayString) => {
       const taskShare = share(day);
       if (leave.isFullDay) return taskShare;
@@ -188,7 +190,7 @@ export function computeAffectedTasks(input: PlannerInput): AffectedTasksResult {
         date,
         needed_hours: roundHours(needed),
         co_assignees: coAssignees,
-        coverable: needed > EPSILON && freeSum + EPSILON >= needed,
+        coverable: needed <= EPSILON || freeSum + EPSILON >= needed,
       };
     });
     const totalNeeded = taskLeaveDays.reduce((sum, day) => sum + neededOn(day), 0);
@@ -208,7 +210,7 @@ export function computeAffectedTasks(input: PlannerInput): AffectedTasksResult {
           avatar_url: input.members[id]?.avatarUrl ?? null,
           min_free_hours: roundHours(minFree),
           free_by_day: freeByDay,
-          enough: minFree + EPSILON >= totalNeeded,
+          enough: taskLeaveDays.every(day => freeOn(id, day) + EPSILON >= neededOn(day)),
         };
       })
       .sort((a, b) => b.min_free_hours - a.min_free_hours || a.name.localeCompare(b.name));
@@ -427,8 +429,8 @@ const splitProportionally = (amount: number, weights: number[]): number[] => {
   if (total <= 0) return weights.map(() => 0);
   let used = 0;
   return weights.map((weight, index) => {
-    if (index === weights.length - 1) return roundHours(amount - used);
-    const part = roundHours((amount * weight) / total);
+    if (index === weights.length - 1) return Math.max(0, roundHours(amount - used));
+    const part = Math.floor(((amount * weight) / total) * 100) / 100;
     used += part;
     return part;
   });
@@ -468,15 +470,17 @@ export function buildResolution(
             : `"${task.name}" has no hours to cover.`
         );
       }
-      const dayAllocations = task.days.map(day => {
-        const frees = day.co_assignees.map(co => co.free_hours);
-        const parts = splitProportionally(day.needed_hours, frees);
-        return {
-          date: day.date,
-          from_hours: day.needed_hours,
-          to: day.co_assignees.map((co, index) => ({ member_id: co.member_id, hours: parts[index] })),
-        };
-      });
+      const dayAllocations = task.days
+        .filter(day => day.needed_hours > 0)
+        .map(day => {
+          const frees = day.co_assignees.map(co => co.free_hours);
+          const parts = splitProportionally(day.needed_hours, frees);
+          return {
+            date: day.date,
+            from_hours: day.needed_hours,
+            to: day.co_assignees.map((co, index) => ({ member_id: co.member_id, hours: parts[index] })),
+          };
+        });
       return { ...none, hoursMoved: task.total_needed_hours, dayAllocations };
     }
 
@@ -488,11 +492,14 @@ export function buildResolution(
       const spreadDays = preview.per_day.map(day => day.date);
       const dayAllocations = task.days
         .filter(day => day.needed_hours > 0)
-        .map(day => ({
-          date: day.date,
-          from_hours: day.needed_hours,
-          spread: spreadDays.map(date => ({ date, hours: roundHours(day.needed_hours / spreadDays.length) })),
-        }));
+        .map(day => {
+          const spreadHours = splitProportionally(day.needed_hours, spreadDays.map(() => 1));
+          return {
+            date: day.date,
+            from_hours: day.needed_hours,
+            spread: spreadDays.map((date, index) => ({ date, hours: spreadHours[index] })),
+          };
+        });
       return { ...none, hoursMoved: task.total_needed_hours, dayAllocations };
     }
 
@@ -505,17 +512,21 @@ export function buildResolution(
       }
       // Fully on leave: the new member simply replaces the leave member (rule 1 of Q6). Otherwise the
       // new member only holds the leave days and the other days' split stays as it is (rule 2).
-      const workingDays = taskWorkingDays(
-        input.tasks.find(candidate => candidate.taskId === task.task_id)!.hoursInput,
-        input.calendar
-      );
+      const sourceTask = input.tasks.find(candidate => candidate.taskId === task.task_id)!;
+      const workingDays = taskWorkingDays(sourceTask.hoursInput, input.calendar);
       // Only a full-day leave replaces the member outright, and only when every working day of the task
-      // is a leave day that can still change. A partial-day leave leaves the member working part of each
-      // day, and past days keep their hours with the member, so both fall back to the leave-days-only split.
+      // is a leave day that can still change, and the leave member does not hold an active cover
+      // adjustment on this task. A partial-day leave leaves the member working part of each day, and
+      // past days keep their hours with the member, so both fall back to the leave-days-only split.
       const liveLeaveDays = new Set(input.leaveDays.filter(day => day >= input.today));
       const allOnLeave =
         input.leave.isFullDay && workingDays.length > 0 && workingDays.every(day => liveLeaveDays.has(day));
-      if (allOnLeave) {
+      const hasActiveCover = (sourceTask.hoursInput.adjustments ?? []).some(
+        adj =>
+          adj.memberId === input.leave.memberId ||
+          adj.dayAllocations.some(day => day.to?.some(to => to.memberId === input.leave.memberId))
+      );
+      if (allOnLeave && !hasActiveCover) {
         return { ...none, toMemberId: choice.toMemberId, toMemberScope: "full", hoursMoved: task.total_needed_hours, removeLeaveMember: true };
       }
       const dayAllocations = task.days

@@ -513,14 +513,45 @@ export async function countConflictingTasks(client: PoolClient, leave: LeaveReco
 
 /**
  * After an Owner/Admin changes the dates of an approved leave (Q18): the choices made for the old days
- * stop applying. Rows are kept for the record and marked inactive.
+ * stop applying. Rows are kept for the record and marked inactive. Any leave-days-only member added
+ * by a deactivated `reassign` is removed from the task in the same transaction (unless they logged
+ * time or the actor cannot edit the task).
  */
 export async function deactivateStaleResolutions(
   client: PoolClient,
   leaveId: string,
   newStart: DayString,
-  newEnd: DayString
-): Promise<void> {
+  newEnd: DayString,
+  actor?: { userId: string; session: Parameters<typeof canUserEditTask>[2] }
+): Promise<AssigneeChangeEvent[]> {
+  let events: AssigneeChangeEvent[] = [];
+  if (actor) {
+    const staleReassigns = await client.query(
+      `SELECT r.task_id
+       FROM time_off_task_resolutions r
+       WHERE r.time_off_id = $1
+         AND r.active = TRUE
+         AND r.action = 'reassign'
+         AND r.to_member_scope = 'leave_days'
+         AND jsonb_array_length(r.day_allocations) > 0
+         AND NOT EXISTS (
+           SELECT 1 FROM jsonb_array_elements(r.day_allocations) a
+           WHERE (a->>'date') >= $2 AND (a->>'date') <= $3
+         )`,
+      [leaveId, newStart, newEnd]
+    );
+    const taskIds = staleReassigns.rows.map((row: { task_id: string }) => row.task_id);
+    if (taskIds.length) {
+      const removal = await removeAddedMembers(client, {
+        leaveId,
+        taskIds,
+        actorUserId: actor.userId,
+        session: actor.session,
+      });
+      events = removal.events;
+    }
+  }
+
   await client.query(
     `UPDATE time_off_task_resolutions r
      SET active = FALSE
@@ -541,6 +572,8 @@ export async function deactivateStaleResolutions(
        )`,
     [leaveId, newStart, newEnd, ADJUSTING_ACTIONS]
   );
+
+  return events;
 }
 
 export interface ApplyResult {
@@ -786,6 +819,26 @@ export async function removeAddedMembers(
   client: PoolClient,
   params: { leaveId: string; taskIds?: string[]; actorUserId: string; session: Parameters<typeof canUserEditTask>[2] }
 ): Promise<{ events: AssigneeChangeEvent[]; kept: AddedMemberRow[] }> {
+  // Task rows first, then assignment rows: the same lock order used by applyResolutions so
+  // cancellation/date-change and resolution serialize instead of deadlocking.
+  const candidateTasks = await client.query(
+    `SELECT DISTINCT r.task_id
+     FROM time_off_task_resolutions r
+     WHERE r.time_off_id = $1
+       AND r.active = TRUE
+       AND r.action = 'reassign'
+       AND r.to_member_scope = 'leave_days'
+       AND r.assignment_created_at IS NOT NULL
+     ORDER BY r.task_id`,
+    [params.leaveId]
+  );
+  const lockTaskIds = candidateTasks.rows
+    .map((row: { task_id: string }) => row.task_id)
+    .filter((id: string) => !params.taskIds || params.taskIds.includes(id));
+  if (lockTaskIds.length) {
+    await client.query(`SELECT 1 FROM tasks WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE`, [lockTaskIds]);
+  }
+
   const added = await loadAddedMembers(client, params.leaveId, true);
   const wanted = params.taskIds ? new Set(params.taskIds) : null;
   const events: AssigneeChangeEvent[] = [];

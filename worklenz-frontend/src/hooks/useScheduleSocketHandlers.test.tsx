@@ -127,6 +127,18 @@ describe('useScheduleSocketHandlers', () => {
     );
   });
 
+  test('a payload-free planner capacity update refreshes capacity and planner without time-off lists', () => {
+    renderHook(() => useScheduleSocketHandlers());
+
+    fakeSocket.emit(SocketEvents.PLANNER_CAPACITY_UPDATED.toString());
+    vi.advanceTimersByTime(200);
+
+    const tags = dispatchMock.mock.calls[0][0].payload;
+    expect(tags).toEqual(expect.arrayContaining(['Capacity', 'TaskTimeline', 'Workload', 'Members']));
+    expect(tags).not.toContain('TimeOff');
+    expect(tags).not.toContain('TimeOffPending');
+  });
+
   test('cancels pending debounced invalidation on unmount', () => {
     const { unmount } = renderHook(() => useScheduleSocketHandlers());
 

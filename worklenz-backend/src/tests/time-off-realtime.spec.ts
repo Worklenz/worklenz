@@ -32,21 +32,24 @@ const snapshot = {
 beforeEach(() => jest.clearAllMocks());
 
 describe("publishTimeOffChange", () => {
-  it("tells the member, the requester and every approver once, with a small payload", async () => {
+  it("tells the member, the requester and every approver once, with a small payload, and invalidates other Planner viewers without payload", async () => {
     query.mockResolvedValueOnce({ rows: [snapshot] }); // snapshot
     query.mockResolvedValueOnce({ rows: [{ user_id: "u-admin" }, { user_id: "u-owner" }] }); // approvers
+    query.mockResolvedValueOnce({ rows: [{ user_id: "u-admin" }, { user_id: "u-coworker" }] }); // planner viewers
     await publishTimeOffChange({ kind: "decided", timeOffId: "l1" });
 
-    const rooms = emit.mock.calls.map(call => call[0]).sort();
-    expect(rooms).toEqual(["user:u-admin", "user:u-member", "user:u-owner"]);
-    expect(emit.mock.calls[0][1]).toBe(SocketEvents.TIME_OFF_DECIDED);
-    expect(emit.mock.calls[0][2]).toEqual({
+    const decidedCalls = emit.mock.calls.filter(call => call[1] === SocketEvents.TIME_OFF_DECIDED);
+    expect(decidedCalls.map(call => call[0]).sort()).toEqual(["user:u-admin", "user:u-member", "user:u-owner"]);
+    expect(decidedCalls[0][2]).toEqual({
       time_off_id: "l1",
       team_member_id: "tm1",
       start_date: "2026-03-02",
       end_date: "2026-03-03",
       status: "approved",
     });
+
+    const capacityCalls = emit.mock.calls.filter(call => call[1] === SocketEvents.PLANNER_CAPACITY_UPDATED);
+    expect(capacityCalls).toEqual([["user:u-coworker", SocketEvents.PLANNER_CAPACITY_UPDATED]]);
   });
 
   it("uses the requested event for a new request and a given snapshot for a deleted leave", async () => {

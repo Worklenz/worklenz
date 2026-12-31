@@ -246,7 +246,7 @@ describe("buildResolution", () => {
         spread: [
           { date: "2026-12-21", hours: 0.33 },
           { date: "2026-12-22", hours: 0.33 },
-          { date: "2026-12-24", hours: 0.33 },
+          { date: "2026-12-24", hours: 0.34 },
         ],
       },
     ]);

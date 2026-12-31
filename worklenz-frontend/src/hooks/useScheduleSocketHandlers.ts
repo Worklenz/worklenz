@@ -172,9 +172,16 @@ export const useScheduleSocketHandlers = () => {
       queueInvalidate(['TimeOff', 'TimeOffPending', 'Capacity', 'TaskTimeline', 'Workload', 'Members']);
     };
 
+    // Payload-free invalidation for other Planner viewers when approved leave changes shared capacity.
+    const handlePlannerCapacityUpdated = () => {
+      logger.info('Planner capacity updated, refreshing capacity and planner');
+      queueInvalidate(['Capacity', 'TaskTimeline', 'Workload', 'Members']);
+    };
+
     // Register socket event listeners
     socket.on(SocketEvents.TIME_OFF_REQUESTED.toString(), handleTimeOffRequested);
     socket.on(SocketEvents.TIME_OFF_DECIDED.toString(), handleTimeOffDecided);
+    socket.on(SocketEvents.PLANNER_CAPACITY_UPDATED.toString(), handlePlannerCapacityUpdated);
     socket.on(SocketEvents.TASK_BILLABLE_CHANGE.toString(), handleBillableChange);
     socket.on(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleTimeEstimationChange);
     socket.on(SocketEvents.TASK_ASSIGNEES_CHANGE.toString(), handleAssigneesChange);
@@ -196,6 +203,7 @@ export const useScheduleSocketHandlers = () => {
     return () => {
       socket.off(SocketEvents.TIME_OFF_REQUESTED.toString(), handleTimeOffRequested);
       socket.off(SocketEvents.TIME_OFF_DECIDED.toString(), handleTimeOffDecided);
+      socket.off(SocketEvents.PLANNER_CAPACITY_UPDATED.toString(), handlePlannerCapacityUpdated);
       socket.off(SocketEvents.TASK_BILLABLE_CHANGE.toString(), handleBillableChange);
       socket.off(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleTimeEstimationChange);
       socket.off(SocketEvents.TASK_ASSIGNEES_CHANGE.toString(), handleAssigneesChange);
