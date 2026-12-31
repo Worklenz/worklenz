@@ -49,6 +49,8 @@ import {
 import { getKey, getRootDir, uploadBase64 } from "../shared/storage";
 import { isRestrictedFromProPlanFeatures } from "../middlewares/subscription-middleware";
 import { isEnforceMode, teamCanUseFeature } from "../shared/entitlements/gates";
+import { actorFromSessionUser, logAuditEvent } from "../services/audit-log.service";
+import { AUDIT_EVENT_TYPE } from "../shared/audit-log-constants";
 
 export default class TasksController extends TasksControllerBase {
   private static async getTaskDrawerCustomColumns(projectId: string | null) {
@@ -303,6 +305,33 @@ export default class TasksController extends TasksControllerBase {
         member.user_id,
         member.team_id,
       );
+    }
+
+    if (data?.task?.task?.id) {
+      try {
+        const auditScopeResult = await db.query(
+          `SELECT p.team_id, o.id AS organization_id
+           FROM tasks t
+           INNER JOIN projects p ON p.id = t.project_id
+           INNER JOIN teams team ON team.id = p.team_id
+           LEFT JOIN organizations o ON o.user_id = team.user_id
+           WHERE t.id = $1;`,
+          [data.task.task.id],
+        );
+        const auditScope = auditScopeResult.rows[0];
+
+        if (auditScope?.organization_id && req.user) {
+          logAuditEvent({
+            organizationId: auditScope.organization_id,
+            teamId: auditScope.team_id || null,
+            actor: actorFromSessionUser(req.user),
+            eventType: AUDIT_EVENT_TYPE.TASK_CREATED.id,
+            description: `Created task "${req.body.name}"`,
+          });
+        }
+      } catch (auditError) {
+        log_error("Failed to determine task audit scope:", auditError);
+      }
     }
 
     return res.status(200).send(new ServerResponse(true, data.task));
@@ -967,9 +996,11 @@ export default class TasksController extends TasksControllerBase {
 
     // First, get task details before deletion to log the activity
     const taskDetailsQuery = `
-      SELECT t.id, t.project_id, p.team_id, t.name
+      SELECT t.id, t.project_id, p.team_id, o.id AS organization_id, t.name
       FROM tasks t
       INNER JOIN projects p ON t.project_id = p.id
+      INNER JOIN teams team ON team.id = p.team_id
+      LEFT JOIN organizations o ON o.user_id = team.user_id
       WHERE t.id = $1;
     `;
     const taskDetailsResult = await db.query(taskDetailsQuery, [taskId]);
@@ -997,10 +1028,27 @@ export default class TasksController extends TasksControllerBase {
     // Now delete the task
     const q = `DELETE
                FROM tasks
-               WHERE id = $1;`;
+               WHERE id = $1
+               RETURNING id;`;
     const result = await db.query(q, [taskId]);
 
+    // A concurrent request may have deleted the task since the SELECT above; only the request
+    // that removed the row records the deletion.
+    if (!result.rowCount) {
+      return res.status(200).send(new ServerResponse(true, []));
+    }
+
     await insertToActivityLogs(activityLog);
+
+    if (taskDetails.organization_id && req.user) {
+      logAuditEvent({
+        organizationId: taskDetails.organization_id,
+        teamId: taskDetails.team_id || null,
+        actor: actorFromSessionUser(req.user),
+        eventType: AUDIT_EVENT_TYPE.TASK_DELETED.id,
+        description: `Deleted task "${taskDetails.name}"`,
+      });
+    }
 
     TasksController.notifyProjectUpdates(
       req.user?.socket_id as string,
@@ -1008,7 +1056,7 @@ export default class TasksController extends TasksControllerBase {
       false,
     );
 
-    return res.status(200).send(new ServerResponse(true, result.rows));
+    return res.status(200).send(new ServerResponse(true, []));
   }
 
   @HandleExceptions()
@@ -1266,21 +1314,38 @@ export default class TasksController extends TasksControllerBase {
 
     // Step 1: fetch task details BEFORE deleting (task row won't exist after delete)
     const detailsQ = `
-      SELECT t.id, t.name, t.project_id, p.team_id
+      SELECT t.id, t.name, t.project_id, p.team_id, o.id AS organization_id
       FROM tasks t
       INNER JOIN projects p ON t.project_id = p.id
-      WHERE t.id = ANY($1::uuid[]);
+      INNER JOIN teams team ON team.id = p.team_id
+      LEFT JOIN organizations o ON o.user_id = team.user_id
+      WHERE t.id = ANY($1::uuid[])
+      ORDER BY t.id
+      FOR UPDATE OF t;
     `;
-    const detailsResult = await db.query(detailsQ, [taskIds]);
-    const taskDetailsList = detailsResult.rows;
-
     // Step 2: delete the tasks via Postgres function
     const bodyWithUser = {
       ...req.body,
       user_id: userId,
     };
     const q = `SELECT bulk_delete_tasks($1) AS task;`;
-    await db.query(q, [JSON.stringify(bodyWithUser)]);
+
+    // The row locks make the fetched list exactly the tasks this request deletes: a concurrent
+    // delete of the same task waits here and then finds nothing left to record.
+    let taskDetailsList: any[] = [];
+    const client = await db.connect();
+    try {
+      await client.query("BEGIN");
+      const detailsResult = await client.query(detailsQ, [taskIds]);
+      taskDetailsList = detailsResult.rows;
+      await client.query(q, [JSON.stringify(bodyWithUser)]);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
 
     // Step 3: write one activity log per task AFTER delete
     // task_id: undefined (NULL) so FK cascade cannot wipe these rows
@@ -1295,6 +1360,16 @@ export default class TasksController extends TasksControllerBase {
         old_value: task.name,
         new_value: null,
       });
+
+      if (task.organization_id && req.user) {
+        logAuditEvent({
+          organizationId: task.organization_id,
+          teamId: task.team_id || null,
+          actor: actorFromSessionUser(req.user),
+          eventType: AUDIT_EVENT_TYPE.TASK_DELETED.id,
+          description: `Deleted task "${task.name}"`,
+        });
+      }
     }
 
     TasksController.notifyProjectUpdates(

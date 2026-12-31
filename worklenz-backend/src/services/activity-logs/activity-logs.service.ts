@@ -7,6 +7,39 @@ import {
 import { log_error } from "../../shared/utils";
 import moment from "moment";
 import { getLoggedInUserIdFromSocket } from "../../socket.io/util";
+import {
+  captureTaskAuditContext,
+  mirrorTaskFieldChangeToAuditLog,
+  mirrorTimeLogToAuditLog,
+  TaskAuditContext,
+} from "./task-field-audit.service";
+
+interface PendingAuditMirror {
+  activityLog: IActivityLog;
+  context?: Promise<TaskAuditContext | null>;
+}
+
+const pendingAuditMirrors = new WeakMap<object, PendingAuditMirror[]>();
+
+function dispatchAuditMirror({ activityLog, context }: PendingAuditMirror) {
+  if (activityLog.attribute_type === IActivityLogAttributeTypes.TIME_LOG) {
+    mirrorTimeLogToAuditLog(activityLog, context);
+  } else {
+    mirrorTaskFieldChangeToAuditLog(activityLog, context);
+  }
+}
+
+/** Call right after the caller's transaction COMMITs to dispatch the deferred audit events. */
+export function flushPendingAuditMirrors(client: object) {
+  const pending = pendingAuditMirrors.get(client);
+  pendingAuditMirrors.delete(client);
+  pending?.forEach(dispatchAuditMirror);
+}
+
+/** Call when the caller's transaction ROLLBACKs to drop the deferred audit events. */
+export function discardPendingAuditMirrors(client: object) {
+  pendingAuditMirrors.delete(client);
+}
 
 export async function insertToActivityLogs(activityLog: IActivityLog) {
   try {
@@ -48,6 +81,21 @@ export async function insertToActivityLogs(activityLog: IActivityLog) {
       next_string,
       project_id,
     ]);
+
+    // Additive: mirrors Task Drawer field edits and time log entries into the workspace Audit
+    // Log (ticket 1121). Fire-and-forget and error-isolated — never affects this write or its
+    // caller. Inside a caller transaction the mirror is deferred until the caller commits
+    // (flushPendingAuditMirrors) so rolled-back work never reaches the Audit Log.
+    const context = captureTaskAuditContext(activityLog);
+    if (client) {
+      // Not awaited: waiting for a second pool connection while holding one can starve the pool.
+      const pending = pendingAuditMirrors.get(client) ?? [];
+      pending.push({ activityLog, context });
+      pendingAuditMirrors.set(client, pending);
+    } else {
+      await context;
+      dispatchAuditMirror({ activityLog, context });
+    }
   } catch (e) {
     log_error(e);
     // When participating in a caller transaction, fail the whole unit of work.
@@ -193,7 +241,8 @@ export async function logLabelsUpdate(activityLog: IActivityLog) {
   try {
     const { task_id, new_value, old_value } = activityLog;
 
-    const q = `SELECT EXISTS(SELECT task_id FROM task_labels WHERE task_id = $1 AND label_id = $2)`;
+    const q = `SELECT EXISTS(SELECT task_id FROM task_labels WHERE task_id = $1 AND label_id = $2),
+                      (SELECT name FROM team_labels WHERE id = $2) AS label_name`;
     const result = await db.query(q, [task_id, new_value]);
     const [data] = result.rows;
     activityLog.log_type = data.exists
@@ -204,6 +253,7 @@ export async function logLabelsUpdate(activityLog: IActivityLog) {
     if (old_value !== new_value) {
       activityLog.user_id = getLoggedInUserIdFromSocket(activityLog.socket);
       activityLog.attribute_type = IActivityLogAttributeTypes.LABEL;
+      activityLog.next_string = activityLog.next_string ?? data.label_name ?? null;
 
       insertToActivityLogs(activityLog);
     }
