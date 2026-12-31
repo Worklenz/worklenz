@@ -467,7 +467,7 @@ describe("verify-project-access middleware with MCP tokens", () => {
       user: { id: "u-1", team_id: "t-1", owner: true },
       params: { id: "p-1" },
     });
-    (req as any).mcpAuth = { teamId: "t-1" };
+    (req as any).tokenAuth = { kind: "mcp", teamId: "t-1", organizationId: "o-1", userId: "u-1", scopes: ["read"] };
     return req;
   };
 
@@ -497,5 +497,24 @@ describe("verify-project-access middleware with MCP tokens", () => {
     const [sql, params] = mockedDb.query.mock.calls[0] as unknown as [string, unknown[]];
     expect(sql).toContain("p.team_id = $3");
     expect(params).toEqual(["p-1", "u-1", "t-1"]);
+  });
+
+  it("also confines public_api tokenAuth to its own team without auto-switching", async () => {
+    mockedDb.query
+      .mockResolvedValueOnce(createQueryResult([{ ok: 1 }]))
+      .mockResolvedValueOnce(createQueryResult([{ team_id: "t-2" }]));
+    const req = createMockRequest({
+      user: { id: "u-1", team_id: "t-1", owner: true },
+      params: { id: "p-1" },
+    });
+    (req as any).tokenAuth = { kind: "public_api", teamId: "t-1", organizationId: "o-1", userId: "u-1", scopes: ["read"] };
+    const res = createMockResponse();
+    const next = jest.fn();
+
+    await verifyProjectAccess("params", "id")(req, res, next);
+
+    expect(res.statusCode).toBe(403);
+    expect(next).not.toHaveBeenCalled();
+    expect(mockedDb.query).toHaveBeenCalledTimes(2);
   });
 });

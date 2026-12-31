@@ -6,6 +6,7 @@ import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { ServerResponse } from "../models/server-response";
 import { findMcpRoute } from "../mcp/route-allowlist";
 import { ACCESS_TOKEN_PREFIX, hashToken, readBearerToken } from "../mcp/tokens";
+import { PUBLIC_API_KEY_PREFIX } from "../public-api/config";
 import { getResourceMetadataUrl, isMcpLoopbackRequest } from "../mcp/config";
 import { checkRateLimit } from "../mcp/rate-limit";
 import { recordToolCall } from "../mcp/audit";
@@ -42,7 +43,11 @@ const loadSessionUser = (userId: string, teamId?: string) =>
  */
 export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunction) => {
   const token = readBearerToken(req.headers.authorization);
-  if (!token || !token.startsWith(ACCESS_TOKEN_PREFIX)) return next();
+  if (!token) return next();
+  if (token.startsWith(PUBLIC_API_KEY_PREFIX)) {
+    return deny(res, 401, "API keys are only accepted on /v1 endpoints.", "invalid_token");
+  }
+  if (!token.startsWith(ACCESS_TOKEN_PREFIX)) return next();
 
   try {
     const result = await db.query(
@@ -97,6 +102,13 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
 
     (req as IWorkLenzRequest).user = user;
     (req as IWorkLenzRequest).mcpAuth = mcpAuth;
+    (req as IWorkLenzRequest).tokenAuth = {
+      kind: "mcp",
+      teamId: mcpAuth.teamId,
+      organizationId: mcpAuth.organizationId,
+      userId: mcpAuth.userId,
+      scopes: mcpAuth.scopes,
+    };
 
     // Direct /api/v1/* calls with an MCP bearer token (outside internal /mcp loopback) must
     // still enforce the per-token/per-workspace rate limits and write audit records.

@@ -31,6 +31,8 @@ import { mcpBearerAuth, skipForMcp } from "./middlewares/mcp-bearer-auth";
 import mcpOAuthRouter from "./mcp/oauth/oauth-router";
 import mcpRouter from "./mcp/mcp-router";
 import { isMcpLoopbackRequest } from "./mcp/config";
+import publicApiRouter from "./public-api/router";
+import { isPublicApiPath, sendPublicApiError } from "./public-api/errors";
 import safeControllerFunction from "./shared/safe-controller-function";
 import AwsSesController from "./controllers/aws-ses-controller";
 import { verifySnsNotification } from "./shared/sns-validator";
@@ -107,6 +109,13 @@ app.use(express.json({
   },
 }));
 app.use(express.urlencoded({ extended: false, limit: "50mb" }));
+// Return Public API (/v1) error envelope for malformed JSON before CORS/session/CSRF run.
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  if (isPublicApiPath(req.originalUrl || req.url) && err instanceof SyntaxError && (err as any).status === 400) {
+    return sendPublicApiError(req, res, 400, "invalid_json", "Malformed JSON request body.");
+  }
+  return next(err);
+});
 app.use(cookieParser(process.env.COOKIE_SECRET));
 app.use(globalRateLimiter);
 app.use(hpp());
@@ -197,6 +206,8 @@ allowedOrigins.push(
 // MCP OAuth endpoints are public and cookie-less: mounted before the global CORS, session and CSRF.
 app.use(mcpOAuthRouter);
 app.use("/mcp", mcpRouter);
+// Public API (/v1) uses Bearer API keys only, sends no CORS headers, and never touches session or CSRF.
+app.use("/v1", publicApiRouter);
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -760,10 +771,22 @@ app.get("*", (req: Request, res: Response, next: NextFunction) => {
 });
 
 // Global error handler
-app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
   const status = err.status || 500;
 
   if (res.headersSent) {
+    return;
+  }
+
+  if (isPublicApiPath(req.originalUrl || req.url)) {
+    const isJsonError = err instanceof SyntaxError && status === 400;
+    const code = isJsonError ? "invalid_json" : status === 404 ? "not_found" : "internal_error";
+    const message = isJsonError
+      ? "Malformed JSON request body."
+      : status === 404
+        ? "Endpoint not found."
+        : "Internal server error.";
+    sendPublicApiError(req, res, isJsonError ? 400 : status >= 500 ? 500 : status, code, message);
     return;
   }
 

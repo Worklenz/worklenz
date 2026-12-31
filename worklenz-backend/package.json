@@ -36,6 +36,7 @@
     "minify": "terser build/**/*.js --compress --mangle --output-dir build",
     "compress": "node scripts/compress.js",
     "swagger": "node ./cli/swagger",
+    "openapi:public-api": "ts-node --transpile-only scripts/generate-public-api-openapi.ts",
     "inline-queries": "node ./cli/inline-queries",
     "sonar": "sonar-scanner -Dproject.settings=sonar-project-dev.properties",
     "tsc": "tsc",

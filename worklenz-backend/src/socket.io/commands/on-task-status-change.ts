@@ -13,6 +13,7 @@ import {verifyNonGuestTaskAccessSocket, logUnauthorizedSocketAccess} from "../au
 import { checkPhaseCompletionGuard } from "../../shared/phase-completion-guard";
 import { autoAdvanceToNextPhase } from "../../shared/phase-auto-advance";
 import { recordTaskStatusHistory } from "../../services/reporting-analytics/task-status-history.service";
+import { applyTaskStatusChange } from "../../services/task-status-change.service";
 
 export async function on_task_status_change(_io: Server, socket: Socket, data?: string) {
   try {
@@ -58,51 +59,35 @@ export async function on_task_status_change(_io: Server, socket: Socket, data?: 
         phase_assignee_name: phaseGuard.blockerName,
       });
     }
-    const q2 = "SELECT handle_on_task_status_change($1, $2, $3) AS res;";
-    const results1 = await db.query(q2, [userId, body.task_id, body.status_id]);
-    const [d] = results1.rows;
-    const changeResponse = d.res;
+    const { changeResponse, previousProgress, progressUpdatedTo100 } =
+      await applyTaskStatusChange(db, {
+        userId: userId as string,
+        taskId: body.task_id,
+        newStatusId: body.status_id,
+      });
 
-    changeResponse.color_code = changeResponse.color_code + TASK_STATUS_COLOR_ALPHA;
+    changeResponse.color_code = (changeResponse.color_code || "") + TASK_STATUS_COLOR_ALPHA;
 
     // notify to all task members of the change
     for (const member of changeResponse.members || []) {
       if (member.user_id === userId) continue;
       NotificationsService.createNotification({
-        userId: member.user_id,
-        teamId: member.team_id,
-        socketId: member.socket_id,
-        message: changeResponse.message,
+        userId: member.user_id as string,
+        teamId: member.team_id as string,
+        socketId: member.socket_id as string,
+        message: changeResponse.message || "",
         taskId: body.task_id,
-        projectId: changeResponse.project_id
+        projectId: changeResponse.project_id as string
       });
     }
 
     // Check if the new status is in a "done" category
     if (changeResponse.status_category?.is_done) {
-      // Get current progress value
-      const progressResult = await db.query(`
-        SELECT progress_value, manual_progress
-        FROM tasks
-        WHERE id = $1
-      `, [body.task_id]);
-
-      const currentProgress = progressResult.rows[0]?.progress_value;
-      const isManualProgress = progressResult.rows[0]?.manual_progress;
-
-      // Only update if not already 100%
-      if (currentProgress !== 100) {
-        // Update progress to 100%
-        await db.query(`
-          UPDATE tasks
-          SET progress_value = 100, manual_progress = TRUE
-          WHERE id = $1
-        `, [body.task_id]);
-
+      if (progressUpdatedTo100) {
         // Log the progress change to activity logs
         await logProgressChange({
           task_id: body.task_id,
-          old_value: currentProgress !== null ? currentProgress.toString() : "0",
+          old_value: previousProgress !== null ? previousProgress.toString() : "0",
           new_value: "100",
           socket
         });
@@ -119,14 +104,6 @@ export async function on_task_status_change(_io: Server, socket: Socket, data?: 
       // NOTE: called AFTER the main TASK_STATUS_CHANGE emit below so the
       // Done confirmation reaches the client first, then the To Do reset arrives.
     } else {
-      // Task is moving from "done" to "todo" or "doing" - reset manual_progress to FALSE
-      // and clear progress_value so progress can be recalculated based on subtasks
-      await db.query(`
-        UPDATE tasks
-        SET manual_progress = FALSE, progress_value = NULL
-        WHERE id = $1
-      `, [body.task_id]);
-
       // If this is a subtask, update parent task progress
       if (body.parent_task) {
         setTimeout(() => {

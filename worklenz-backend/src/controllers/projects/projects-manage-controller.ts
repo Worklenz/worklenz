@@ -5,13 +5,11 @@ import HandleExceptions from "../../decorators/handle-exceptions";
 import db from "../../config/db";
 import WorklenzControllerBase from "../worklenz-controller-base";
 import { LOG_DESCRIPTIONS, LOG_I18N_KEYS } from "../../shared/constants";
-import { generateProjectKey } from "../../utils/generate-project-key";
 import { NotificationsService } from "../../services/notifications/notifications.service";
 import { IPassportSession } from "../../interfaces/passport-session";
 import { SocketEvents } from "../../socket.io/events";
 import { IO } from "../../shared/io";
 import { notifyProjectDateChanges } from "../../shared/project-date-notifications";
-import { getCurrentProjectsCount, getFreePlanSettings } from "../../shared/paddle-utils";
 import { isSelfHostedDeployment } from "../../shared/deployment-mode";
 import { ActivityLoggingService } from "../../services/activity-logging.service";
 import { canUseFeature } from "../../shared/entitlements/gates";
@@ -21,19 +19,10 @@ import { captureProjectSettings, logProjectSettingChanges } from "../../services
 import { AUDIT_EVENT_TYPE } from "../../shared/audit-log-constants";
 import { emitProjectPermissionChanged } from "../../shared/pm-lifecycle";
 import { getProjectManager, setProjectPriority } from "./projects-data";
+import { createProjectRecord, ProjectCreateError } from "../../services/project-create.service";
 
 /** Project lifecycle: create, update and delete. */
 export default class ProjectsManageController extends WorklenzControllerBase {
-  private static async getAllKeysByTeamId(teamId?: string) {
-    if (!teamId) return [];
-    try {
-      const result = await db.query("SELECT key FROM projects WHERE team_id = $1;", [teamId]);
-      return result.rows.map((project: any) => project.key).filter((key: any) => !!key);
-    } catch (error) {
-      return [];
-    }
-  }
-
   private static async notifyProjecManagertUpdates(projectId: string, user: IPassportSession, projectManagerTeamMemberId: string | null) {
 
     if (projectManagerTeamMemberId) {
@@ -73,33 +62,9 @@ export default class ProjectsManageController extends WorklenzControllerBase {
     }
   })
   public static async create(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    if (!isSelfHostedDeployment() && req.user?.subscription_status === "free" && req.user?.owner_id) {
-      const limits = await getFreePlanSettings();
-      const projectsCount = await getCurrentProjectsCount(req.user.owner_id);
-      const projectsLimit = parseInt(limits.projects_limit);
-
-      if (parseInt(projectsCount) >= projectsLimit) {
-        return res.status(200).send(new ServerResponse(false, [], `Sorry, the free plan cannot have more than ${projectsLimit} projects.`));
-      }
-    }
-
     if ((req.body.phase_assignees_enabled === true || req.body.phase_assignees_enabled === "true") && !canUseFeature(req.user, "phase_assignee")) {
       return res.status(403).send(new ServerResponse(false, null, "Phase assignees require a Pro plan"));
     }
-
-    const q = `SELECT create_project($1) AS project`;
-
-    req.body.team_id = req.user?.team_id || null;
-    req.body.user_id = req.user?.id || null;
-
-    req.body.folder_id = req.body.folder_id || null;
-    req.body.category_id = req.body.category_id?.trim() || null;
-    req.body.client_name = req.body.client_name?.trim() || null;
-    req.body.project_created_log = LOG_DESCRIPTIONS.PROJECT_CREATED;
-    req.body.project_member_added_log = LOG_DESCRIPTIONS.PROJECT_MEMBER_ADDED;
-    req.body.project_manager_id = req.body.project_manager ? req.body.project_manager.id : null;
-    req.body.priority_id = req.body.priority_id || null;
-    req.body.project_type = req.body.project_type === "software" ? "software" : "general";
 
     if (Object.prototype.hasOwnProperty.call(req.body, "members_can_view_client_team")) {
       if (typeof req.body.members_can_view_client_team !== "boolean") {
@@ -115,64 +80,43 @@ export default class ProjectsManageController extends WorklenzControllerBase {
       }
     }
 
-    // FIX: Format dates consistently like tasks - parse as date-only strings to avoid timezone issues
-    if (req.body.start_date) {
-      req.body.start_date = req.body.start_date.toString().split('T')[0]; // Ensure YYYY-MM-DD format
-    }
-    if (req.body.end_date) {
-      req.body.end_date = req.body.end_date.toString().split('T')[0]; // Ensure YYYY-MM-DD format
-    }
+    req.body.team_id = req.user?.team_id || null;
+    req.body.user_id = req.user?.id || null;
+    req.body.folder_id = req.body.folder_id || null;
+    req.body.category_id = req.body.category_id?.trim() || null;
+    req.body.client_name = req.body.client_name?.trim() || null;
+    req.body.project_created_log = LOG_DESCRIPTIONS.PROJECT_CREATED;
+    req.body.project_member_added_log = LOG_DESCRIPTIONS.PROJECT_MEMBER_ADDED;
+    req.body.project_manager_id = req.body.project_manager ? req.body.project_manager.id : null;
+    req.body.priority_id = req.body.priority_id || null;
+    req.body.project_type = req.body.project_type === "software" ? "software" : "general";
 
-    const keys = await this.getAllKeysByTeamId(req.user?.team_id as string);
-    req.body.key = generateProjectKey(req.body.name, keys) || null;
-
-    const result = await db.query(q, [JSON.stringify(req.body)]);
-    const [data] = result.rows;
-
-    // Log project creation after successful database operation
-    if (data.project?.id) {
-      await setProjectPriority(data.project.id, req.body.priority_id, req.user?.team_id || null);
-
-      if (data.project.project_type === "software") {
-        await this.createDefaultSprint(data.project.id);
+    try {
+      const { project } = await createProjectRecord({
+        teamId: req.user?.team_id as string,
+        userId: req.user?.id as string,
+        organizationId: req.user?.organization_id || null,
+        actor: req.user ? actorFromSessionUser(req.user) : null,
+        payload: req.body,
+        priorityId: req.body.priority_id,
+        freePlan: {
+          isFreePlan: !isSelfHostedDeployment() && req.user?.subscription_status === "free",
+          ownerId: req.user?.owner_id,
+        },
+      });
+      return res.status(200).send(new ServerResponse(true, project || {}));
+    } catch (error) {
+      if (error instanceof ProjectCreateError) {
+        if (error.code === "FREE_PLAN_LIMIT") {
+          return res.status(200).send(new ServerResponse(false, [], error.message));
+        }
+        if (error.code === "DUPLICATE_PROJECT_NAME") {
+          return res.status(200).send(new ServerResponse(false, null, error.message));
+        }
       }
-
-      await ActivityLoggingService.logProjectCreated(
-        req.user?.team_id || "",
-        data.project.id,
-        req.user?.id || "",
-        req.body.name
-      );
-
-      // additive alongside ActivityLoggingService above, which logs
-      // into the separate per-task activity_logs table and is out of scope per the spec's
-      // non-goals; this call targets audit_events only.
-      if (req.user?.organization_id) {
-        logAuditEvent({
-          organizationId: req.user.organization_id,
-          teamId: req.user.team_id || null,
-          actor: actorFromSessionUser(req.user),
-          eventType: AUDIT_EVENT_TYPE.PROJECT_CREATED.id,
-          description: `Created project "${req.body.name}"`,
-        });
-      }
+      throw error;
     }
-
-    return res.status(200).send(new ServerResponse(true, data.project || {}));
   }
-
-  /** New software projects start with a planned "Sprint 1" so the Backlog is ready for planning. */
-  private static async createDefaultSprint(projectId: string): Promise<void> {
-    const q = `
-      INSERT INTO project_phases (name, color_code, project_id, sort_index, sprint_status)
-      SELECT $2, $3, $1, 1, 'planned'
-      WHERE NOT EXISTS (SELECT 1 FROM project_phases WHERE project_id = $1);
-    `;
-    await db.query(q, [projectId, this.DEFAULT_SPRINT_NAME, this.DEFAULT_SPRINT_COLOR]);
-  }
-
-  private static readonly DEFAULT_SPRINT_NAME = "Sprint 1";
-  private static readonly DEFAULT_SPRINT_COLOR = "#fbc84c";
 
   @HandleExceptions({
     raisedExceptions: {

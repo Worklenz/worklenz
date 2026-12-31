@@ -24,6 +24,7 @@ import {
 import { sanitizeCsvValue } from "../shared/csv-export";
 import { DailyTimeEntry } from "../shared/daily-time-limit";
 import { checkDailyTimeLimit, getDailyTimeAllowance } from "../services/daily-time-limit.service";
+import { emitTaskTimeLogUpdated as broadcastTaskTimeLogUpdated } from "../services/task-work-log.service";
 import { logTimeLogActivity } from "../services/activity-logs/activity-logs.service";
 import { IActivityLogChangeType } from "../services/activity-logs/interfaces";
 import { checkProjectRolePermission } from "../shared/project-role-permissions";
@@ -185,18 +186,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
   // team_members instead of project_members since this data isn't
   // project-specific (e.g. Home's Focus Time stat spans all of a user's projects).
   private static async emitTaskTimeLogUpdated(teamId: string | undefined, taskId: string | undefined) {
-    if (!teamId || !taskId) return;
-    const membersQuery = `
-      SELECT DISTINCT u.socket_id
-      FROM team_members tm
-      INNER JOIN users u ON tm.user_id = u.id
-      WHERE tm.team_id = $1
-        AND u.socket_id IS NOT NULL
-    `;
-    const membersResult = await db.query(membersQuery, [teamId]);
-    for (const member of membersResult.rows) {
-      IO.emit(SocketEvents.TASK_TIME_LOG_UPDATED, member.socket_id, { task_id: taskId });
-    }
+    await broadcastTaskTimeLogUpdated(teamId, taskId);
   }
 
   @HandleExceptions()

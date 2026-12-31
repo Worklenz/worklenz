@@ -84,9 +84,16 @@ export default function verifyProjectAccess(
 
       const projectTeamId = projectTeamResult.rows[0].team_id;
 
-      // MCP tokens are bound to a single workspace and must never cross teams or auto-switch team.
-      if (req.mcpAuth && projectTeamId !== req.mcpAuth.teamId) {
-        logUnauthorizedAccess(userId, teamId, "project", projectId, req.path, "MCP_WORKSPACE_MISMATCH");
+      // Workspace-bound bearer tokens (MCP / Public API) must never cross teams or auto-switch team.
+      if (req.tokenAuth && projectTeamId !== req.tokenAuth.teamId) {
+        logUnauthorizedAccess(
+          userId,
+          teamId,
+          "project",
+          projectId,
+          req.path,
+          req.tokenAuth.kind === "mcp" ? "MCP_WORKSPACE_MISMATCH" : "TOKEN_WORKSPACE_MISMATCH",
+        );
         return res.status(403).send(
           new ServerResponse(false, null, "You do not have permission to access this project")
         );
@@ -282,8 +289,8 @@ export function verifyNonGuestProjectAccess(
 
     try {
       const params: unknown[] = [projectId, userId];
-      const mcpTeamFilter = req.mcpAuth ? "AND p.team_id = $3" : "";
-      if (req.mcpAuth) params.push(req.mcpAuth.teamId);
+      const tokenTeamFilter = req.tokenAuth ? "AND p.team_id = $3" : "";
+      if (req.tokenAuth) params.push(req.tokenAuth.teamId);
 
       const q = `
         SELECT 1
@@ -291,7 +298,7 @@ export function verifyNonGuestProjectAccess(
         ${NON_GUEST_ACCESS_JOIN('$2')}
         WHERE p.id = $1
           AND ${NON_GUEST_ACCESS_PREDICATE}
-          ${mcpTeamFilter}
+          ${tokenTeamFilter}
         LIMIT 1;
       `;
       const result = await db.query(q, params);

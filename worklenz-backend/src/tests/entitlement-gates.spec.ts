@@ -70,6 +70,36 @@ describe("Free plan feature restrictions", () => {
   );
 });
 
+describe("canUseFeature: integration features (enforced even in legacy mode)", () => {
+  it.each(["integration_accounting", "integration_crm", "integration_support"] as const)(
+    "%s is Business-only in legacy mode",
+    feature => {
+      expect(canUseFeature(free, feature)).toBe(false);
+      expect(canUseFeature(proClassic, feature)).toBe(false);
+      expect(canUseFeature(business, feature)).toBe(true);
+      expect(canUseFeature(customBusiness, feature)).toBe(true);
+    }
+  );
+
+  it.each(["integration_calendar", "integration_time_import"] as const)(
+    "%s is Pro and above in legacy mode",
+    feature => {
+      expect(canUseFeature(free, feature)).toBe(false);
+      expect(canUseFeature(proClassic, feature)).toBe(true);
+      expect(canUseFeature(business, feature)).toBe(true);
+    }
+  );
+
+  it.each(["integration_file_links", "public_api"] as const)(
+    "%s is available on Free, Pro and Business",
+    feature => {
+      expect(canUseFeature(free, feature)).toBe(true);
+      expect(canUseFeature(proClassic, feature)).toBe(true);
+      expect(canUseFeature(business, feature)).toBe(true);
+    }
+  );
+});
+
 describe("canUseFeature: client portal in self-hosted deployments", () => {
   afterEach(() => {
     process.env.WORKLENZ_DEPLOYMENT_MODE = "cloud";
