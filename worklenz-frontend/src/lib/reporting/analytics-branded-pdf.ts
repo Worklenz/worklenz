@@ -233,9 +233,33 @@ function drawKpiCards(
   const gap = 12;
   const available = PAGE.width - PAGE.marginX * 2;
   const cardW = (available - gap * (tiles.length - 1)) / tiles.length;
-  const cardH = 88;
+  const textMaxW = cardW - 28;
+  const lineHeightFactor = doc.getLineHeightFactor();
+  const valueLineH = 18 * lineHeightFactor;
+  const subLineH = 8 * lineHeightFactor;
 
-  tiles.forEach((kpi, index) => {
+  const layouts = tiles.map(kpi => {
+    doc.setFont(ANALYTICS_PDF_FONT_FAMILY, 'bold');
+    doc.setFontSize(18);
+    const valueLines = doc.splitTextToSize(String(kpi.value), textMaxW) as string[];
+    const extraValueH = Math.max(0, valueLines.length - 1) * valueLineH;
+
+    let subLines: string[] = [];
+    let extraSubH = 0;
+    if (kpi.sub) {
+      doc.setFont(ANALYTICS_PDF_FONT_FAMILY, 'normal');
+      doc.setFontSize(8);
+      subLines = doc.splitTextToSize(kpi.sub, textMaxW) as string[];
+      extraSubH = Math.max(0, subLines.length - 1) * subLineH;
+    }
+
+    const neededH = Math.ceil(88 + extraValueH + extraSubH);
+    return { kpi, valueLines, subLines, extraValueH, neededH };
+  });
+
+  const cardH = Math.max(88, ...layouts.map(layout => layout.neededH));
+
+  layouts.forEach(({ kpi, valueLines, subLines, extraValueH }, index) => {
     const x = PAGE.marginX + index * (cardW + gap);
     const tone = kpi.tone || TONES.primary;
     const [tr, tg, tb] = hexToRgb(tone);
@@ -253,13 +277,13 @@ function drawKpiCards(
     doc.setTextColor(tr, tg, tb);
     doc.setFont(ANALYTICS_PDF_FONT_FAMILY, 'bold');
     doc.setFontSize(18);
-    doc.text(String(kpi.value), x + 14, y + 48, { maxWidth: cardW - 28 });
+    doc.text(valueLines, x + 14, y + 48);
 
-    if (kpi.sub) {
+    if (subLines.length > 0) {
       doc.setTextColor(140, 140, 140);
       doc.setFont(ANALYTICS_PDF_FONT_FAMILY, 'normal');
       doc.setFontSize(8);
-      doc.text(kpi.sub, x + 14, y + 66, { maxWidth: cardW - 28 });
+      doc.text(subLines, x + 14, y + 66 + extraValueH);
     }
   });
 
