@@ -5,7 +5,7 @@ import { checkTeamSubscriptionStatus } from "../../shared/paddle-utils";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
-import { FEATURE_REGISTRY, FeatureKey } from "./feature-registry";
+import { FEATURE_REGISTRY, FeatureKey, IFeatureDef } from "./feature-registry";
 import { hasFeature, resolveEntitlements, tierAtLeast } from "./resolve-entitlements";
 
 /**
@@ -93,7 +93,10 @@ export async function teamCanUseFeature(
   legacy?: (subscriptionData: any) => boolean | Promise<boolean>,
 ): Promise<boolean> {
   if (!teamId) return false;
-  if (isSelfHostedDeployment()) return true;
+  if (isSelfHostedDeployment()) {
+    const def: IFeatureDef = FEATURE_REGISTRY[feature];
+    return !def.denySources?.includes("self_hosted");
+  }
   const subscriptionData = await checkTeamSubscriptionStatus(teamId);
   if (!subscriptionData) return false;
   if (!isEnforceMode() && legacy && !FEATURE_REGISTRY[feature].alwaysEnforce) return legacy(subscriptionData);

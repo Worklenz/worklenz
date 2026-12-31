@@ -10,7 +10,7 @@
   "returnLabel": "Dopo l'approvazione, verrai reindirizzato a",
   "accessLabel": "Livello di accesso",
   "readOnlyTitle": "Solo lettura",
-  "readOnlyDescription": "Visualizza progetti, attività, commenti, registrazioni di tempo, budget, cose da fare e notifiche a cui hai accesso. Nulla può essere modificato.",
+  "readOnlyDescription": "Visualizza progetti, attività, commenti, cose da fare e notifiche a cui hai accesso (oltre a registrazioni di tempo e budget se inclusi nel tuo piano). Nulla può essere modificato.",
   "readWriteTitle": "Lettura e scrittura",
   "readWriteDescription": "Tutto ciò che è in Sola lettura. Inoltre creare progetti; creare, modificare ed eliminare attività, fasi e sprint; avviare e completare sprint; registrare tempo; aggiungere commenti; e gestire le tue cose da fare.",
   "readOnlyFixed": "Questa app richiede l'accesso in sola lettura. Può vedere ciò che vedi tu, ma non può modificare nulla.",
@@ -23,8 +23,8 @@
   "openApp": "Apri {{client}}",
   "guestTitle": "Gli ospiti non possono connettere assistenti AI",
   "guestSubtitle": "Chiedi a un membro dello spazio di lavoro di connetterlo per te.",
-  "planTitle": "La connessione di un assistente AI richiede il piano Business",
-  "planSubtitle": "Con Business, il tuo assistente AI può preparare aggiornamenti per i clienti, sollecitare i fogli ore mancanti e verificare i budget con i tuoi dati Worklenz. Chiedi un upgrade a un proprietario o amministratore.",
+  "planTitle": "La connessione di un assistente AI non è disponibile per questo spazio di lavoro",
+  "planSubtitle": "L'accesso di base a MCP ospitato è disponibile nei piani cloud Free, Pro e Business (con limiti giornalieri di chiamate in base al piano), mentre gli strumenti per il budget del progetto richiedono Business. Chiedi aiuto a un proprietario o amministratore per il tuo piano o la tua distribuzione.",
   "viewBilling": "Visualizza opzioni di fatturazione",
   "writeWarning": "Consente all'assistente di eliminare definitivamente attività, fasi e sprint."
 }

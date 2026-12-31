@@ -25,7 +25,7 @@ const blockedReason = (user: NonNullable<IWorkLenzRequest["user"]>): BlockedReas
 
 const BLOCKED_MESSAGES: Record<Exclude<BlockedReason, null>, string> = {
   guest: "Guests cannot connect AI clients.",
-  plan_required: "Hosted MCP requires a Business plan.",
+  plan_required: "Hosted MCP is not available on this deployment.",
 };
 
 const loadRequest = async (source: Record<string, unknown>) => {

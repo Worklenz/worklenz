@@ -1,9 +1,11 @@
+import { FeatureKey } from "../shared/entitlements/feature-registry";
 import { McpScope } from "./types";
 
 interface IMcpRoute {
   method: string;
   pattern: RegExp;
   scope: McpScope;
+  feature?: FeatureKey;
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -53,7 +55,7 @@ const MCP_ROUTES: IMcpRoute[] = [
   { method: "GET", pattern: uuidPath("/api/v1/task-time-log/task/"),           scope: "read" },
 
   // get_project_budget
-  { method: "GET", pattern: uuidPath("/api/v1/project-finance/project/", "/tasks"), scope: "read" },
+  { method: "GET", pattern: uuidPath("/api/v1/project-finance/project/", "/tasks"), scope: "read", feature: "finance_module" },
 
   // get_my_notifications
   { method: "GET", pattern: /^\/api\/v1\/notifications$/,              scope: "read" },

@@ -466,10 +466,10 @@ export const AiAssistantsSettings: React.FC = () => {
         <Alert
           type="info"
           showIcon
-          message={t('planAlert.title', { defaultValue: 'Business Plan Required' })}
+          message={t('planAlert.title', { defaultValue: 'AI Assistants Unavailable' })}
           description={t('planAlert.description', {
             defaultValue:
-              'Connecting AI assistants via Hosted MCP requires a Business plan. Any existing connections listed below can still be reviewed or revoked.',
+              'Hosted MCP is not available for this workspace or deployment. Core MCP access is included on Free, Pro, and Business cloud plans. Any existing connections listed below can still be reviewed or revoked.',
           })}
         />
       ) : (
@@ -529,6 +529,18 @@ export const AiAssistantsSettings: React.FC = () => {
                   {t('connect', { defaultValue: 'Connect an assistant' })}
                 </Button>
               </Flex>
+              <Typography.Text
+                type="secondary"
+                style={{ fontSize: 12, lineHeight: 1.6, marginTop: 4 }}
+              >
+                {t('planLimits.summary', {
+                  defaultValue:
+                    'Included on Free, Pro, and Business cloud plans. Daily call limits: Free 200/day, Pro 1,000/day, Business 2,000/day.',
+                })}{' '}
+                {t('planLimits.budgetNote', {
+                  defaultValue: 'Project budget and finance details require the Business plan.',
+                })}
+              </Typography.Text>
             </Flex>
 
             {isLocalHttpUrl && (
@@ -545,7 +557,7 @@ export const AiAssistantsSettings: React.FC = () => {
         </Card>
       )}
 
-      {/* Also shown without the Business plan, so users can see what they would get. */}
+      {/* Also shown when unavailable on the current plan, so users can see what they would get. */}
       {!data.is_guest && <McpCapabilities />}
 
       <Card>

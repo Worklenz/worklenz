@@ -99,10 +99,10 @@
     "checkingStatus": "正在检查状态",
     "statusUnavailable": "状态不可用",
     "guestUnavailable": "访客无法使用",
-    "planRequired": "商业版",
+    "planRequired": "当前方案不可用",
     "connectionCount": "您的连接数：{{total}}",
     "notConnected": "未连接",
-    "planRequiredDescription": "连接 AI 助手需要商业版套餐。",
+    "planRequiredDescription": "此工作区或部署不支持托管 MCP。核心访问已包含在 Free、Pro 和 Business 云端方案中。",
     "viewPlans": "查看套餐",
     "manageConnections": "管理连接"
   },

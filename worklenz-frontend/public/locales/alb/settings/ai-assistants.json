@@ -10,8 +10,12 @@
     "copyFailed": "Nuk u kopjua. Ju lutemi kopjojeni manualisht."
   },
   "planAlert": {
-    "title": "Kërkohet plani Business",
-    "description": "Lidhja e asistentëve AI përmes MCP të hostuar kërkon një plan Business. Lidhjet ekzistuese të listuara më poshtë mund të rishikohen ose revokohen ende."
+    "title": "Asistentët AI nuk janë të disponueshëm",
+    "description": "MCP i hostuar nuk është i disponueshëm për këtë hapësirë pune ose vendosje. Qasja bazë MCP përfshihet në planet cloud Free, Pro dhe Business. Lidhjet ekzistuese të listuara më poshtë mund të rishikohen ose revokohen ende."
+  },
+  "planLimits": {
+    "summary": "Përfshihet në planet cloud Free, Pro dhe Business. Kufijtë ditorë të thirrjeve: Free 200/ditë, Pro 1.000/ditë, Business 2.000/ditë.",
+    "budgetNote": "Detajet e buxhetit dhe financave të projektit kërkojnë planin Business."
   },
   "guestAlert": {
     "title": "E padisponueshme për llogaritë mysafire",

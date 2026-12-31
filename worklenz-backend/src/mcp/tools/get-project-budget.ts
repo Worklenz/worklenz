@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { ApiError } from "../api-client";
+import { PlanRequiredError } from "./runner";
 import { defineTool, ToolInputError } from "./types";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PLAN_REQUIRED_MESSAGE_RE = /business plan|requires a \w+ plan|plan_required/i;
 
 interface IProjectDetail {
   id: string;
@@ -53,7 +55,11 @@ export const getProjectBudget = defineTool({
   inputSchema: {
     project_id: z.string().uuid().describe("The project's UUID, from list_projects."),
   },
-  run: async ({ api }, args) => {
+  run: async ({ api, auth }, args) => {
+    if (auth.planTier === "free" || auth.planTier === "pro") {
+      throw new PlanRequiredError("Project budgets and finance data require a Business plan.");
+    }
+
     const { project_id } = args;
     if (!UUID_RE.test(project_id)) throw new ToolInputError("project_id must be a valid UUID.");
 
@@ -79,8 +85,11 @@ export const getProjectBudget = defineTool({
         };
       }
     } catch (err) {
+      if (err instanceof ApiError && err.status === 403 && PLAN_REQUIRED_MESSAGE_RE.test(err.message)) {
+        throw new PlanRequiredError(err.message);
+      }
       if (!(err instanceof ApiError) || (err.status !== 403 && err.status !== 404)) throw err;
-      // Finance module not accessible — continue with plan-level data only.
+      // Finance module not accessible (e.g. missing project finance role on a Business plan) — continue with plan-level data only.
     }
 
     const estimatedHours = detail.man_days != null && detail.hours_per_day != null

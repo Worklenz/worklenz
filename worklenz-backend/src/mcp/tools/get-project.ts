@@ -34,7 +34,7 @@ export const getProject = defineTool({
   inputSchema: {
     project_id: z.string().uuid().describe("The project's UUID, from list_projects."),
   },
-  run: async ({ api }, args) => {
+  run: async ({ api, auth }, args) => {
     const id = args.project_id;
     if (!UUID_RE.test(id)) throw new ToolInputError("project_id must be a valid UUID.");
 
@@ -45,6 +45,7 @@ export const getProject = defineTool({
 
     if (!detail) throw new ToolInputError("Project not found, or you don't have access to it.");
 
+    const canViewBudget = auth.planTier === "business" || auth.planTier === "enterprise";
     const baseUrl = getBaseUrl();
     return {
       data: {
@@ -57,8 +58,7 @@ export const getProject = defineTool({
         category: detail.category_name ?? null,
         start_date: detail.start_date ?? null,
         end_date: detail.end_date ?? null,
-        budget: detail.budget ?? null,
-        currency: detail.currency ?? null,
+        ...(canViewBudget ? { budget: detail.budget ?? null, currency: detail.currency ?? null } : {}),
         notes: detail.notes ?? null,
         tasks: {
           done: Number(overview?.done_task_count ?? 0),

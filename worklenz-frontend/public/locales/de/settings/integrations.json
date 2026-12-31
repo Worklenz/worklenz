@@ -99,10 +99,10 @@
     "checkingStatus": "Status wird geprüft",
     "statusUnavailable": "Status nicht verfügbar",
     "guestUnavailable": "Für Gäste nicht verfügbar",
-    "planRequired": "Business-Tarif",
+    "planRequired": "In diesem Tarif nicht verfügbar",
     "connectionCount": "Ihre Verbindungen: {{total}}",
     "notConnected": "Nicht verbunden",
-    "planRequiredDescription": "Zum Verbinden von KI-Assistenten ist ein Business-Tarif erforderlich.",
+    "planRequiredDescription": "Hosted MCP ist für diesen Arbeitsbereich oder diese Bereitstellung nicht verfügbar. Der Basiszugriff ist in den Cloud-Tarifen Free, Pro und Business enthalten.",
     "viewPlans": "Tarife ansehen",
     "manageConnections": "Verbindungen verwalten"
   },

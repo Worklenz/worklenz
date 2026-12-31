@@ -11,6 +11,7 @@ import { checkRateLimit } from "../mcp/rate-limit";
 import { recordToolCall } from "../mcp/audit";
 import { IMcpAuth, McpScope } from "../mcp/types";
 import { canUseFeature } from "../shared/entitlements/gates";
+import { hasFeature, resolveEntitlements } from "../shared/entitlements/resolve-entitlements";
 import { log_error } from "../shared/utils";
 
 interface IConnectionRow {
@@ -82,8 +83,12 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
 
     if (user.is_guest) return deny(res, 403, "Guests cannot use MCP connections.", "guest_not_allowed");
 
+    const entitlements = resolveEntitlements(user);
     if (!canUseFeature(user, "mcp_hosted")) {
-      return deny(res, 403, "Hosted MCP requires a Business plan.", "plan_required");
+      return deny(res, 403, "Hosted MCP is not available on this deployment.", "plan_required");
+    }
+    if (route.feature && !hasFeature(entitlements, route.feature)) {
+      return deny(res, 403, "This feature requires a Business plan.", "plan_required");
     }
 
     const mcpAuth: IMcpAuth = {
@@ -93,6 +98,7 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
       organizationId: connection.organization_id,
       scopes: connection.scopes,
       clientName: connection.client_name,
+      planTier: entitlements.tier,
     };
 
     (req as IWorkLenzRequest).user = user;

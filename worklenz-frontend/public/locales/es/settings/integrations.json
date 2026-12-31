@@ -99,10 +99,10 @@
     "checkingStatus": "Comprobando estado",
     "statusUnavailable": "Estado no disponible",
     "guestUnavailable": "No disponible para invitados",
-    "planRequired": "Plan Business",
+    "planRequired": "No disponible en este plan",
     "connectionCount": "Sus conexiones: {{total}}",
     "notConnected": "No conectado",
-    "planRequiredDescription": "Para conectar asistentes de IA se requiere un plan Business.",
+    "planRequiredDescription": "MCP alojado no está disponible para este espacio de trabajo o implementación. El acceso básico está incluido en los planes en la nube Free, Pro y Business.",
     "viewPlans": "Ver planes",
     "manageConnections": "Gestionar conexiones"
   },

@@ -69,6 +69,35 @@ describe('AiAssistantsSettings', () => {
 
     expect(screen.getByText('Kept app')).toBeInTheDocument();
     expect(screen.getByText('BETA')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Included on Free, Pro, and Business cloud plans\. Daily call limits/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Project budget and finance details require the Business plan\./)
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Revoke Revoked app' })).not.toBeInTheDocument();
+  });
+
+  it('shows plan-unavailable copy without Business Plan Required when MCP is blocked', async () => {
+    vi.mocked(mcpConnectionsApiService.list).mockResolvedValueOnce({
+      done: true,
+      body: {
+        mcp_url: 'https://api.example.com/mcp',
+        can_use_mcp: false,
+        is_guest: false,
+        is_admin: false,
+        workspace_name: 'Acme',
+        my_connections: [],
+        workspace_connections: [],
+      },
+    } as never);
+
+    render(<AiAssistantsSettings />);
+
+    expect(await screen.findByText('AI Assistants Unavailable')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Core MCP access is included on Free, Pro, and Business cloud plans\./)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Business Plan Required/i)).not.toBeInTheDocument();
   });
 });

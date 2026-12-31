@@ -1,6 +1,6 @@
 import db from "../config/db";
 import { log_error } from "../shared/utils";
-import { RATE_LIMITS } from "./config";
+import { DAILY_LIMITS_BY_TIER, RATE_LIMITS } from "./config";
 import { IMcpAuth, McpScope } from "./types";
 
 export type RateLimitResult = { allowed: true; release: () => void } | { allowed: false; retryAfterSeconds: number; message: string };
@@ -51,7 +51,8 @@ export const checkRateLimit = async (auth: IMcpAuth, scope: McpScope, requested 
       [auth.organizationId]
     );
     const counted = await client.query(COUNT_CALLS, [auth.connectionId, auth.organizationId]);
-    const refusal = findRefusal(counted.rows[0], scope, requested);
+    const dailyLimit = auth.planTier ? DAILY_LIMITS_BY_TIER[auth.planTier] : RATE_LIMITS.perWorkspacePerDay;
+    const refusal = findRefusal(counted.rows[0], scope, requested, dailyLimit);
     if (refusal) {
       await client.query("COMMIT");
       return refusal;
@@ -79,11 +80,18 @@ interface IUsageRow {
   day_retry: number | null;
 }
 
-const findRefusal = (row: IUsageRow, scope: McpScope, requested: number): Refusal | null => {
+const findRefusal = (row: IUsageRow, scope: McpScope, requested: number, dailyLimit: number): Refusal | null => {
   const retry = (seconds: number | null) => Math.max(1, Number(seconds) || 1);
 
-  if (row.per_day + requested > RATE_LIMITS.perWorkspacePerDay) {
-    return { allowed: false, retryAfterSeconds: retry(row.day_retry), message: "This workspace has reached its daily limit for AI tool calls. Try again later." };
+  if (row.per_day + requested > dailyLimit) {
+    const upgradeHint = dailyLimit < RATE_LIMITS.perWorkspacePerDay
+      ? " Upgrade your plan for a higher daily limit or try again later."
+      : " Try again later.";
+    return {
+      allowed: false,
+      retryAfterSeconds: retry(row.day_retry),
+      message: `This workspace has reached its daily limit of ${dailyLimit} AI tool calls.${upgradeHint}`,
+    };
   }
   if (row.per_minute + requested > RATE_LIMITS.perTokenPerMinute) {
     return { allowed: false, retryAfterSeconds: retry(row.minute_retry), message: "Too many requests. Wait a moment and try again." };

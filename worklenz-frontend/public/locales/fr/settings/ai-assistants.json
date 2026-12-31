@@ -10,8 +10,12 @@
     "copyFailed": "Copie impossible. Veuillez copier manuellement."
   },
   "planAlert": {
-    "title": "Forfait Business requis",
-    "description": "La connexion d'assistants IA via MCP hébergé nécessite un forfait Business. Les connexions existantes listées ci-dessous peuvent toujours être consultées ou révoquées."
+    "title": "Assistants IA indisponibles",
+    "description": "MCP hébergé n'est pas disponible pour cet espace de travail ou ce déploiement. L'accès MCP de base est inclus dans les forfaits cloud Free, Pro et Business. Les connexions existantes listées ci-dessous peuvent toujours être consultées ou révoquées."
+  },
+  "planLimits": {
+    "summary": "Inclus dans les forfaits cloud Free, Pro et Business. Limites quotidiennes d'appels : Free 200/jour, Pro 1 000/jour, Business 2 000/jour.",
+    "budgetNote": "Les détails budgétaires et financiers du projet nécessitent le forfait Business."
   },
   "guestAlert": {
     "title": "Indisponible pour les comptes invités",

@@ -10,8 +10,12 @@
     "copyFailed": "Nie udało się skopiować. Skopiuj ręcznie."
   },
   "planAlert": {
-    "title": "Wymagany plan Business",
-    "description": "Łączenie asystentów AI przez hostowany MCP wymaga planu Business. Istniejące połączenia wymienione poniżej nadal można przeglądać lub odwoływać."
+    "title": "Asystenci AI niedostępni",
+    "description": "Hostowany MCP nie jest dostępny dla tego obszaru roboczego ani wdrożenia. Podstawowy dostęp MCP jest dostępny w planach chmurowych Free, Pro i Business. Istniejące połączenia wymienione poniżej nadal można przeglądać lub odwoływać."
+  },
+  "planLimits": {
+    "summary": "Dostępne w planach chmurowych Free, Pro i Business. Dzienne limity wywołań: Free 200/dzień, Pro 1000/dzień, Business 2000/dzień.",
+    "budgetNote": "Szczegóły budżetu i finansów projektu wymagają planu Business."
   },
   "guestAlert": {
     "title": "Niedostępne dla kont gości",

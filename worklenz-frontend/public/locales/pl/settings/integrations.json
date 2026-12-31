@@ -103,10 +103,10 @@
     "checkingStatus": "Sprawdzanie statusu",
     "statusUnavailable": "Status niedostępny",
     "guestUnavailable": "Niedostępne dla gości",
-    "planRequired": "Plan Business",
+    "planRequired": "Niedostępne w tym planie",
     "connectionCount": "Twoje połączenia: {{total}}",
     "notConnected": "Niepołączone",
-    "planRequiredDescription": "Łączenie asystentów AI wymaga planu Business.",
+    "planRequiredDescription": "Hostowany MCP nie jest dostępny dla tego obszaru roboczego ani wdrożenia. Podstawowy dostęp jest dostępny w planach chmurowych Free, Pro i Business.",
     "viewPlans": "Zobacz plany",
     "manageConnections": "Zarządzaj połączeniami"
   },

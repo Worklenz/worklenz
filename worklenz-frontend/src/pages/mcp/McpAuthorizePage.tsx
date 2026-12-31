@@ -366,7 +366,7 @@ const ConsentView: React.FC<ConsentViewProps> = ({
                 <Text type="secondary">
                   {t('readOnlyDescription', {
                     defaultValue:
-                      'See the projects, tasks, comments, time logs, budgets, to-dos and notifications you have access to. Nothing can be changed.',
+                      'See the projects, tasks, comments, to-dos, and notifications you have access to (plus time logs and budgets where included in your plan). Nothing can be changed.',
                   })}
                 </Text>
               </Radio>
@@ -448,14 +448,14 @@ const BlockedView: React.FC<BlockedViewProps> = ({
       title={
         isGuest
           ? t('guestTitle', { defaultValue: "Guests can't connect AI assistants" })
-          : t('planTitle', { defaultValue: 'Connecting an AI assistant needs the Business plan' })
+          : t('planTitle', { defaultValue: "Connecting an AI assistant isn't available for this workspace" })
       }
       subTitle={
         isGuest
           ? t('guestSubtitle', { defaultValue: 'Ask a workspace member to connect it for you.' })
           : t('planSubtitle', {
               defaultValue:
-                'With Business, your AI assistant can help prepare client updates, chase missing timesheets and check project budgets using your Worklenz data. Ask a workspace owner or administrator about upgrading.',
+                'Core Hosted MCP is available on Free, Pro, and Business cloud plans (with tiered daily call limits), while project budget tools require Business. Ask a workspace owner or administrator for help with your plan or deployment.',
             })
       }
       extra={[

@@ -1,3 +1,5 @@
+import { PlanTier } from "../shared/entitlements/types";
+
 export type McpScope = "read" | "write";
 
 export interface IMcpAuth {
@@ -7,4 +9,5 @@ export interface IMcpAuth {
   organizationId: string;
   scopes: McpScope[];
   clientName: string;
+  planTier?: PlanTier;
 }

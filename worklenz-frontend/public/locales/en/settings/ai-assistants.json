@@ -10,8 +10,12 @@
     "copyFailed": "Could not copy. Please copy it manually."
   },
   "planAlert": {
-    "title": "Business Plan Required",
-    "description": "Connecting AI assistants via Hosted MCP requires a Business plan. Any existing connections listed below can still be reviewed or revoked."
+    "title": "AI Assistants Unavailable",
+    "description": "Hosted MCP is not available for this workspace or deployment. Core MCP access is included on Free, Pro, and Business cloud plans. Any existing connections listed below can still be reviewed or revoked."
+  },
+  "planLimits": {
+    "summary": "Included on Free, Pro, and Business cloud plans. Daily call limits: Free 200/day, Pro 1,000/day, Business 2,000/day.",
+    "budgetNote": "Project budget and finance details require the Business plan."
   },
   "guestAlert": {
     "title": "Unavailable for Guest Accounts",

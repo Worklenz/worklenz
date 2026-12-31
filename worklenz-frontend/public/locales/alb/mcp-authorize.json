@@ -10,7 +10,7 @@
   "returnLabel": "Pasi të miratoni, do të ktheheni te",
   "accessLabel": "Niveli i aksesit",
   "readOnlyTitle": "Vetëm lexim",
-  "readOnlyDescription": "Shihni projektet, detyrat, komentet, regjistrimet e kohës, buxhetet, gjërat për t'u bërë dhe njoftimet ku keni akses. Asgjë nuk mund të ndryshohet.",
+  "readOnlyDescription": "Shihni projektet, detyrat, komentet, gjërat për t'u bërë dhe njoftimet ku keni akses (plus regjistrimet e kohës dhe buxhetet kur përfshihen në planin tuaj). Asgjë nuk mund të ndryshohet.",
   "readWriteTitle": "Lexim dhe shkrim",
   "readWriteDescription": "Gjithçka te Vetëm lexim. Gjithashtu krijoni projekte; krijoni, ndryshoni dhe fshini detyra, faza dhe sprinte; filloni dhe përfundoni sprinte; regjistroni kohë; shtoni komente; dhe menaxhoni gjërat për t'u bërë.",
   "readOnlyFixed": "Ky aplikacion po kërkon akses vetëm për lexim. Mund të shohë atë që shihni ju, por nuk mund të ndryshojë asgjë.",
@@ -23,8 +23,8 @@
   "openApp": "Hap {{client}}",
   "guestTitle": "Mysafirët nuk mund të lidhin asistentët AI",
   "guestSubtitle": "Kërkojini një anëtari të hapësirës së punës ta lidhë për ju.",
-  "planTitle": "Lidhja e një asistenti AI kërkon planin Business",
-  "planSubtitle": "Me planin Business, asistenti juaj AI mund të ndihmojë në përgatitjen e përditësimeve për klientët, ndjekjen e fletëve të kohës që mungojnë dhe kontrollin e buxheteve duke përdorur të dhënat tuaja në Worklenz. Pyesni një pronar ose administrator të hapësirës së punës për përmirësimin e planit.",
+  "planTitle": "Lidhja e një asistenti AI nuk është e disponueshme për këtë hapësirë pune",
+  "planSubtitle": "MCP bazë i hostuar është i disponueshëm në planet cloud Free, Pro dhe Business (me kufij ditorë thirrjesh sipas planit), ndërsa mjetet e buxhetit të projektit kërkojnë Business. Pyesni një pronar ose administrator të hapësirës së punës për ndihmë me planin ose vendosjen tuaj.",
   "viewBilling": "Shiko opsionet e faturimit",
   "writeWarning": "Kjo i lejon asistentit të fshijë përgjithmonë detyra, faza dhe sprinte."
 }

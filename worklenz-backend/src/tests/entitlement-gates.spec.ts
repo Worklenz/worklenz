@@ -106,6 +106,14 @@ describe("self-hosted plan features", () => {
     expect(status).not.toHaveBeenCalled();
     expect(await teamCanUseFeature(undefined, "phase_assignee")).toBe(false);
   });
+
+  it("denies self-hosted-excluded features like mcp_hosted without looking up a subscription record", async () => {
+    process.env.WORKLENZ_DEPLOYMENT_MODE = "self_hosted";
+    const status = jest.mocked(paddleUtils.checkTeamSubscriptionStatus);
+    status.mockClear();
+    expect(await teamCanUseFeature("team-id", "mcp_hosted")).toBe(false);
+    expect(status).not.toHaveBeenCalled();
+  });
 });
 
 describe("canUseFeature: enforce mode", () => {

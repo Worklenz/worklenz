@@ -10,7 +10,7 @@
   "returnLabel": "Após aprovar, você será redirecionado para",
   "accessLabel": "Nível de acesso",
   "readOnlyTitle": "Somente leitura",
-  "readOnlyDescription": "Ver os projetos, tarefas, comentários, registros de tempo, orçamentos, pendências e notificações aos quais você tem acesso. Nada pode ser alterado.",
+  "readOnlyDescription": "Ver os projetos, tarefas, comentários, pendências e notificações aos quais você tem acesso (além de registros de tempo e orçamentos quando incluídos no seu plano). Nada pode ser alterado.",
   "readWriteTitle": "Leitura e escrita",
   "readWriteDescription": "Tudo de Somente leitura. Além disso, criar projetos; criar, editar e excluir tarefas, fases e sprints; iniciar e concluir sprints; registrar tempo; adicionar comentários; e gerenciar suas pendências.",
   "readOnlyFixed": "Este aplicativo está solicitando acesso somente leitura. Ele pode ver o que você vê, mas não pode alterar nada.",
@@ -23,8 +23,8 @@
   "openApp": "Abrir {{client}}",
   "guestTitle": "Convidados não podem conectar assistentes de IA",
   "guestSubtitle": "Peça a um membro do espaço de trabalho para conectar por você.",
-  "planTitle": "Conectar um assistente de IA requer o plano Business",
-  "planSubtitle": "Com o plano Business, seu assistente de IA pode ajudar a preparar atualizações para clientes, cobrar planilhas de horas pendentes e conferir orçamentos usando seus dados do Worklenz. Peça o upgrade a um proprietário ou administrador.",
+  "planTitle": "Conectar um assistente de IA não está disponível para este espaço de trabalho",
+  "planSubtitle": "O MCP hospedado básico está disponível nos planos na nuvem Free, Pro e Business (com limites diários de chamadas por plano), enquanto as ferramentas de orçamento do projeto exigem Business. Peça ajuda a um proprietário ou administrador sobre seu plano ou implantação.",
   "viewBilling": "Ver opções de cobrança",
   "writeWarning": "Isso permite que o assistente exclua permanentemente tarefas, fases e sprints."
 }

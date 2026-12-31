@@ -127,12 +127,12 @@ export const FEATURE_REGISTRY = {
   priority_support: business(),
 
   // Hosted MCP and Business-data API access (MCP PRD). New features, so there is no legacy check
-  // to mirror: alwaysEnforce keeps them off for Pro and AppSumo-Pro accounts even while
-  // ENTITLEMENTS_ENFORCE is off. Because LTD plan sources are kept while a Business subscription
-  // is active, access ends on its own once the Business source is gone (the "return to lifetime").
+  // to mirror: alwaysEnforce keeps decisions coming from the registry even while
+  // ENTITLEMENTS_ENFORCE is off. Core Hosted MCP is available on Free/Pro/Business (cloud only);
+  // Business-only data (`finance_module`, `api_business_data`, budgets) stays gated separately.
   // Hosted MCP is a cloud product, so self-hosted installs do not get it from their bundled
   // Business entitlements (self-hosted MCP over stdio is a separate, later item).
-  mcp_hosted: business({ alwaysEnforce: true, denySources: ["self_hosted"] }),
+  mcp_hosted: free({ alwaysEnforce: true, denySources: ["self_hosted"] }),
   // Client Portal, project finance, budgets and invoicing data reached through the API.
   api_business_data: business({ alwaysEnforce: true }),
 

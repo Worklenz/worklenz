@@ -99,10 +99,10 @@
     "checkingStatus": "Vérification du statut",
     "statusUnavailable": "Statut indisponible",
     "guestUnavailable": "Non disponible pour les invités",
-    "planRequired": "Forfait Business",
+    "planRequired": "Indisponible avec ce forfait",
     "connectionCount": "Vos connexions : {{total}}",
     "notConnected": "Non connecté",
-    "planRequiredDescription": "La connexion d’assistants IA nécessite un forfait Business.",
+    "planRequiredDescription": "MCP hébergé n'est pas disponible pour cet espace de travail ou ce déploiement. L'accès de base est inclus dans les forfaits cloud Free, Pro et Business.",
     "viewPlans": "Voir les forfaits",
     "manageConnections": "Gérer les connexions"
   },
