@@ -128,7 +128,7 @@ export const ReviewGrid = ({ week }: { week: IApprovalDetail }) => {
             ...project.tasks.map(task => (
               <tr key={task.taskId}>
                 <th scope="row">
-                  <span className="text-xs font-semibold">{task.taskName}</span>
+                  <span className="week-grid-task-name" title={task.taskName}>{task.taskName}</span>
                 </th>
                 {week.days.map(item => (
                   <td key={item.date} title={fullLeaveDays.has(item.date) ? leaveNote : undefined}>

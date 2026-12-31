@@ -94,6 +94,19 @@
   font-weight: 600;
 }
 
+/* Long names, even without spaces, wrap inside the column and stop at two lines. */
+.week-grid-task-name {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
 .week-grid-weekday {
   font-size: 11px;
   font-weight: 600;

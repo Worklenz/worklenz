@@ -81,7 +81,7 @@ export const WeekGrid = ({ week, busy = false, showReadOnlyNotice = false, navig
     <tr key={task.taskId}>
       <th scope="row">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold">{task.taskName}</span>
+          <span className="week-grid-task-name" title={task.taskName}>{task.taskName}</span>
           {task.billable === true && (
             <Tag color="success" style={{ marginInlineEnd: 0 }}>
               {t('grid.billable', { defaultValue: 'Billable' })}
