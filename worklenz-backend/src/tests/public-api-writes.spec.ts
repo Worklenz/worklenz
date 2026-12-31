@@ -10,7 +10,7 @@ jest.mock("../shared/utils", () => ({
   log_error: jest.fn(),
   isLocalServer: () => false,
   isProduction: () => false,
-  sanitizePlainText: (s: string) => s.replace(/<[^>]*>/g, "").trim(),
+  sanitizePlainText: (s: string) => s.trim(),
   sanitizeRichTextDescription: (s: string) => s,
   toActivityLogPlainText: (s: string | null) => s,
 }));
