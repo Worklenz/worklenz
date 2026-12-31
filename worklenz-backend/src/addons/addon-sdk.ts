@@ -64,3 +64,18 @@ export {
   type ISignupEmailDomainPolicy,
   type IPrivateExtensionsRegistration,
 } from "../shared/private-extensions";
+export { applyInvoicePayment } from "../services/client-portal-v2/invoice-payment.service";
+export {
+  createTimeLog,
+  updateTimeLog,
+  deleteTimeLog,
+} from "../services/task-work-log.service";
+export { createProjectFromCustomTemplate } from "../services/create-project-from-template.service";
+export { canUseFeature, type FeatureKey } from "../shared/entitlements";
+export { teamCanUseFeature } from "../shared/entitlements/gates";
+export {
+  registerInvoicePaymentLockProvider,
+  type IInvoicePaymentLockProvider,
+  type InvoicePaymentLockInfo,
+} from "../shared/invoice-payment-lock";
+export { hasTeamAdminPrivileges } from "../shared/team-permissions";
