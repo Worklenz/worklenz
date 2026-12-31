@@ -16,6 +16,17 @@ interface ProjectFinanceState {
   activeGroup: GroupTypes;
   billableFilter: BillableFilterType;
   loading: boolean;
+  // Order in which task and sub-task requests were started. A response is applied
+  // unless a later-started one has already been applied, so a later request that
+  // fails doesn't discard an earlier one that succeeds.
+  requestSequence: number;
+  taskRequestSequences: Record<string, number>;
+  appliedTasksSequence: number;
+  // Project of the latest full (non-silent) fetch.
+  requestedProjectId: string | null;
+  subTaskRequestSequences: Record<string, number>;
+  latestLoadingRequestId: string | null;
+  latestSubTaskRequestIds: Record<string, string>;
   taskGroups: IProjectFinanceGroup[];
   projectRateCards: IProjectRateCard[];
   project: IProjectFinanceProject | null;
@@ -213,6 +224,13 @@ const initialState: ProjectFinanceState = {
   activeGroup: 'status',
   billableFilter: 'billable',
   loading: false,
+  requestSequence: 0,
+  taskRequestSequences: {},
+  appliedTasksSequence: 0,
+  requestedProjectId: null,
+  subTaskRequestSequences: {},
+  latestLoadingRequestId: null,
+  latestSubTaskRequestIds: {},
   taskGroups: [],
   projectRateCards: [],
   project: null,
@@ -345,6 +363,31 @@ const clearCalculationCache = () => {
   taskCalculationCache.clear();
 };
 
+const takeTaskRequestSequence = (state: ProjectFinanceState, requestId: string): number => {
+  const sequence = state.taskRequestSequences[requestId] ?? 0;
+  delete state.taskRequestSequences[requestId];
+  return sequence;
+};
+
+const isCurrentTasksResponse = (
+  state: ProjectFinanceState,
+  sequence: number,
+  arg: { projectId: string; groupBy: GroupTypes; billableFilter?: BillableFilterType }
+): boolean =>
+  sequence > state.appliedTasksSequence &&
+  arg.groupBy === state.activeGroup &&
+  (arg.billableFilter ?? 'billable') === state.billableFilter &&
+  (!state.requestedProjectId || arg.projectId === state.requestedProjectId);
+
+// Fresh parent data replaces children requested before it; later requests still apply.
+const discardSubTaskRequestsBefore = (state: ProjectFinanceState, sequence: number) => {
+  Object.keys(state.latestSubTaskRequestIds).forEach(parentTaskId => {
+    if ((state.subTaskRequestSequences[parentTaskId] ?? 0) < sequence) {
+      delete state.latestSubTaskRequestIds[parentTaskId];
+    }
+  });
+};
+
 export const projectFinancesSlice = createSlice({
   name: 'projectFinances',
   initialState,
@@ -353,10 +396,18 @@ export const projectFinancesSlice = createSlice({
       state.activeTab = action.payload;
     },
     setActiveGroup: (state, action: PayloadAction<GroupTypes>) => {
-      state.activeGroup = action.payload;
+      if (state.activeGroup !== action.payload) {
+        state.activeGroup = action.payload;
+        state.appliedTasksSequence = state.requestSequence;
+        state.latestSubTaskRequestIds = {};
+      }
     },
     setBillableFilter: (state, action: PayloadAction<BillableFilterType>) => {
-      state.billableFilter = action.payload;
+      if (state.billableFilter !== action.payload) {
+        state.billableFilter = action.payload;
+        state.appliedTasksSequence = state.requestSequence;
+        state.latestSubTaskRequestIds = {};
+      }
     },
     resetAllTaskExpansions: state => {
       // Recursive function to reset all expansion states
@@ -465,6 +516,14 @@ export const projectFinancesSlice = createSlice({
         state.project.currency = action.payload;
       }
     },
+    updateFinanceProjectCurrency: (
+      state,
+      action: PayloadAction<{ projectId: string; currency: string }>
+    ) => {
+      if (state.project?.id === action.payload.projectId) {
+        state.project.currency = action.payload.currency;
+      }
+    },
     updateProjectCalculationMethod: (
       state,
       action: PayloadAction<{ calculationMethod: 'hourly' | 'man_days'; hoursPerDay?: number }>
@@ -508,11 +567,20 @@ export const projectFinancesSlice = createSlice({
   },
   extraReducers: builder => {
     builder
-      .addCase(fetchProjectFinances.pending, state => {
+      .addCase(fetchProjectFinances.pending, (state, action) => {
         state.loading = true;
+        state.taskRequestSequences[action.meta.requestId] = ++state.requestSequence;
+        state.requestedProjectId = action.meta.arg.projectId;
+        state.latestLoadingRequestId = action.meta.requestId;
       })
       .addCase(fetchProjectFinances.fulfilled, (state, action) => {
-        state.loading = false;
+        if (state.latestLoadingRequestId === action.meta.requestId) {
+          state.loading = false;
+          state.latestLoadingRequestId = null;
+        }
+        const sequence = takeTaskRequestSequence(state, action.meta.requestId);
+        if (!isCurrentTasksResponse(state, sequence, action.meta.arg)) return;
+        state.appliedTasksSequence = sequence;
         // Apply hierarchy recalculation to ensure parent tasks show correct aggregated values
         const recalculatedGroups = action.payload.groups.map((group: IProjectFinanceGroup) => ({
           ...group,
@@ -521,13 +589,28 @@ export const projectFinancesSlice = createSlice({
         state.taskGroups = recalculatedGroups;
         state.projectRateCards = action.payload.project_rate_cards;
         state.project = action.payload.project;
+        discardSubTaskRequestsBefore(state, sequence);
         // Clear cache when fresh data is loaded
         clearCalculationCache();
       })
-      .addCase(fetchProjectFinances.rejected, state => {
-        state.loading = false;
+      .addCase(fetchProjectFinances.rejected, (state, action) => {
+        delete state.taskRequestSequences[action.meta.requestId];
+        if (state.latestLoadingRequestId === action.meta.requestId) {
+          state.loading = false;
+          state.latestLoadingRequestId = null;
+        }
+      })
+      .addCase(fetchProjectFinancesSilent.pending, (state, action) => {
+        state.taskRequestSequences[action.meta.requestId] = ++state.requestSequence;
+      })
+      .addCase(fetchProjectFinancesSilent.rejected, (state, action) => {
+        delete state.taskRequestSequences[action.meta.requestId];
       })
       .addCase(fetchProjectFinancesSilent.fulfilled, (state, action) => {
+        const sequence = takeTaskRequestSequence(state, action.meta.requestId);
+        if (!isCurrentTasksResponse(state, sequence, action.meta.arg)) return;
+        state.appliedTasksSequence = sequence;
+
         const { resetExpansions, ...payload } = action.payload;
 
         if (resetExpansions) {
@@ -538,7 +621,9 @@ export const projectFinancesSlice = createSlice({
           }));
           state.taskGroups = recalculatedGroups;
         } else {
-          // Helper function to preserve expansion state and sub_tasks during updates
+          // Helper function to preserve expansion state and sub_tasks during updates.
+          // Parent-only refresh responses omit sub_tasks; never turn loaded children into []
+          // because FinanceTable checks `!task.sub_tasks` before fetching children on expand.
           const preserveExpansionState = (
             existingTasks: IProjectFinanceTask[],
             newTasks: IProjectFinanceTask[]
@@ -546,15 +631,33 @@ export const projectFinancesSlice = createSlice({
             return newTasks.map(newTask => {
               const existingTask = existingTasks.find(t => t.id === newTask.id);
               if (existingTask) {
-                // Preserve expansion state and subtasks
-                const updatedTask = {
+                const hasIncomingSubTasks =
+                  Array.isArray(newTask.sub_tasks) && newTask.sub_tasks.length > 0;
+                if (hasIncomingSubTasks) {
+                  return {
+                    ...newTask,
+                    show_sub_tasks: existingTask.show_sub_tasks,
+                    sub_tasks: existingTask.sub_tasks
+                      ? preserveExpansionState(existingTask.sub_tasks, newTask.sub_tasks!)
+                      : newTask.sub_tasks,
+                  };
+                }
+
+                // Parent-only payload: keep sub_tasks undefined (never []) and collapse so
+                // parent totals reflect fresh backend values and re-expanding refetches children.
+                if (existingTask.sub_tasks && existingTask.sub_tasks.length > 0) {
+                  return {
+                    ...newTask,
+                    show_sub_tasks: false,
+                    sub_tasks: undefined,
+                  };
+                }
+
+                return {
                   ...newTask,
                   show_sub_tasks: existingTask.show_sub_tasks,
-                  sub_tasks: existingTask.sub_tasks
-                    ? preserveExpansionState(existingTask.sub_tasks, newTask.sub_tasks || [])
-                    : newTask.sub_tasks,
+                  sub_tasks: newTask.sub_tasks,
                 };
-                return updatedTask;
               }
               return newTask;
             });
@@ -584,6 +687,7 @@ export const projectFinancesSlice = createSlice({
         // Update data without changing loading state for silent refresh
         state.projectRateCards = payload.project_rate_cards;
         state.project = payload.project;
+        discardSubTaskRequestsBefore(state, sequence);
         // Clear cache when data is refreshed from backend
         clearCalculationCache();
       })
@@ -604,8 +708,30 @@ export const projectFinancesSlice = createSlice({
           }
         }
       })
+      .addCase(fetchSubTasks.pending, (state, action) => {
+        const { parentTaskId } = action.meta.arg;
+        state.latestSubTaskRequestIds[parentTaskId] = action.meta.requestId;
+        state.subTaskRequestSequences[parentTaskId] = ++state.requestSequence;
+      })
+      .addCase(fetchSubTasks.rejected, (state, action) => {
+        const { parentTaskId } = action.meta.arg;
+        if (state.latestSubTaskRequestIds[parentTaskId] === action.meta.requestId) {
+          delete state.latestSubTaskRequestIds[parentTaskId];
+        }
+      })
       .addCase(fetchSubTasks.fulfilled, (state, action) => {
         const { parentTaskId, subTasks } = action.payload;
+        if (state.latestSubTaskRequestIds[parentTaskId] !== action.meta.requestId) {
+          return;
+        }
+        delete state.latestSubTaskRequestIds[parentTaskId];
+        if (
+          (state.project && action.meta.arg.projectId !== state.project.id) ||
+          (action.meta.arg.billableFilter !== undefined &&
+            action.meta.arg.billableFilter !== state.billableFilter)
+        ) {
+          return;
+        }
 
         // Recursive function to find and update a task in the hierarchy
         const findAndUpdateTask = (tasks: IProjectFinanceTask[], targetId: string): boolean => {
@@ -683,6 +809,7 @@ export const {
   updateTaskTimeLogged,
   toggleTaskExpansion,
   updateProjectFinanceCurrency,
+  updateFinanceProjectCurrency,
   updateProjectCalculationMethod,
   updateTaskEstimatedManDays,
   updateRateCardManDayRate,

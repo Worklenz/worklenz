@@ -234,3 +234,90 @@ describe('InvoiceDetailsPage payment draft across step-up', () => {
     errorToastSpy.mockRestore();
   });
 });
+
+describe('InvoiceDetailsPage paymentStatus display and proof button', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    localStorage.clear();
+  });
+
+  it('shows Paid and hides Submit Payment Proof when status is sent but paymentStatus is paid', async () => {
+    savePaymentDraft({ invoiceId: 'inv-1', userId: 'u-alex', notes: 'Old draft', hadFile: false });
+    api.getInvoiceDetails.mockResolvedValue({
+      done: true,
+      body: { ...sampleInvoice, status: 'sent', paymentStatus: 'paid', paidAmount: 500 },
+    });
+
+    renderInvoice();
+
+    expect(await screen.findByText('Paid')).toBeInTheDocument();
+    expect(screen.queryByText('sent')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Submit Payment Proof/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Download Invoice/i })).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Old draft')).not.toBeInTheDocument();
+  });
+
+  it('shows Partially Paid with paid and remaining amounts and keeps Submit Payment Proof', async () => {
+    api.getInvoiceDetails.mockResolvedValue({
+      done: true,
+      body: { ...sampleInvoice, status: 'sent', paymentStatus: 'partially_paid', amount: 500, paidAmount: 200 },
+    });
+
+    renderInvoice();
+
+    expect(await screen.findByText('Partially Paid')).toBeInTheDocument();
+    expect(screen.getByText('$200.00 paid')).toBeInTheDocument();
+    expect(screen.getByText('$300.00 remaining')).toBeInTheDocument();
+    const proofButton = screen.getByRole('button', { name: /Submit Payment Proof/i });
+    expect(proofButton).toBeInTheDocument();
+
+    await userEvent.click(proofButton);
+    expect(await screen.findByText('$300.00')).toBeInTheDocument();
+  });
+
+  it('shows Partially Paid without paid/remaining lines if paidAmount is omitted', async () => {
+    api.getInvoiceDetails.mockResolvedValue({
+      done: true,
+      body: { ...sampleInvoice, status: 'sent', paymentStatus: 'partially_paid', amount: 500 },
+    });
+
+    renderInvoice();
+
+    expect(await screen.findByText('Partially Paid')).toBeInTheDocument();
+    expect(screen.queryByText(/\$[\d,.]+ paid/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/remaining$/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Submit Payment Proof/i })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['draft', 'draft'],
+    ['cancelled', 'Cancelled'],
+    ['overdue', 'Overdue'],
+  ])('leaves %s invoices alone without Submit Payment Proof', async (status, expectedTag) => {
+    api.getInvoiceDetails.mockResolvedValue({
+      done: true,
+      body: { ...sampleInvoice, status, paymentStatus: 'unpaid' },
+    });
+
+    renderInvoice();
+
+    expect(await screen.findByText(expectedTag)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Submit Payment Proof/i })).not.toBeInTheDocument();
+  });
+
+  it('shows no remaining amount on details page for a cancelled partially_paid invoice', async () => {
+    api.getInvoiceDetails.mockResolvedValue({
+      done: true,
+      body: { ...sampleInvoice, status: 'cancelled', paymentStatus: 'partially_paid', amount: 500, paidAmount: 200 },
+    });
+
+    renderInvoice();
+
+    expect(await screen.findByText('Cancelled')).toBeInTheDocument();
+    expect(screen.getByText('$500.00')).toBeInTheDocument();
+    expect(screen.getByText('$200.00 paid')).toBeInTheDocument();
+    expect(screen.queryByText(/remaining/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Submit Payment Proof/i })).not.toBeInTheDocument();
+  });
+});

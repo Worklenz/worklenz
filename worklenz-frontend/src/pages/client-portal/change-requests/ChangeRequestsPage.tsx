@@ -39,6 +39,7 @@ import {
 } from '@/components/client-portal/v2';
 import type { PortalField, PortalFilterGroup } from '@/components/client-portal/v2';
 import type { ChangeRequest, ChangeRequestPriority, ChangeRequestStatus } from '@/types/client-portal/v2';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { portalPaths } from '../portal-paths';
 import { isBillable, isTerminal } from './cr-helpers';
@@ -63,6 +64,7 @@ const PRIORITY_OPTIONS: { value: ChangeRequestPriority; key: string; defaultValu
 /** Scope and feature changes clients ask for: review, estimate, decide, then convert approved ones into work. */
 const ChangeRequestsPage = () => {
   const { t, i18n } = useTranslation('client-portal-v2-change-requests');
+  const isAdmin = useIsPortalAdmin();
   const { t: tShared } = useTranslation('client-portal-v2');
   const navigate = useNavigate();
   const paging = usePortalPaging();
@@ -216,7 +218,7 @@ const ChangeRequestsPage = () => {
           },
         ]
       : []),
-    ...(isBillable(request.status)
+    ...(isAdmin && isBillable(request.status)
       ? [
           { type: 'divider' as const },
           {

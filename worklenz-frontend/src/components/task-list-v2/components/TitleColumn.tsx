@@ -35,8 +35,10 @@ import CopyTaskToProjectModal from './CopyTaskToProjectModal';
 import taskDuplicateApiService from '@/api/tasks/task-duplicate.api.service';
 import logger from '@/utils/errorLogger';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
+
 import { IssueTypeBadge } from '@/components/projects/software/issue-type-badge';
 import { IssueTypePicker } from './IssueTypePicker';
+import { useTaskListMode } from '@/features/task-management/task-list-mode-context';
 
 interface TitleColumnProps {
   width: string;
@@ -75,15 +77,19 @@ export const TitleColumn: React.FC<TitleColumnProps> = memo(
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
     const { t } = useTranslation('task-list-table');
+    const listMode = useTaskListMode();
     const { t: tDuplicate } = useTranslation('task-duplicate');
     const inputRef = useRef<InputRef>(null);
     const wrapperRef = useRef<HTMLDivElement>(null);
     const [copyToProjectOpen, setCopyToProjectOpen] = useState(false);
     const [copyToProjectLoading, setCopyToProjectLoading] = useState(false);
     const groups = useAppSelector(selectGroups);
+
     const isSoftwareProject = useAppSelector(state =>
       isSoftwareProjectType(state.projectReducer.project?.project_type)
     );
+
+    const hideIssueRightBorder = isSoftwareProject && listMode === 'backlog';
     const showTaskDrawer = useAppSelector(state => state.taskDrawerReducer.showTaskDrawer);
     const isThisTaskDrawerOpen = useAppSelector(
       state => state.taskDrawerReducer.showTaskDrawer && state.taskDrawerReducer.selectedTaskId === task.id
@@ -192,7 +198,8 @@ export const TitleColumn: React.FC<TitleColumnProps> = memo(
 
     return (
       <div
-        className="flex items-center group/row pl-1 border-r border-b border-t border-gray-200 dark:border-gray-700 overflow-hidden transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+        className={`flex items-center group/row pl-1 ${hideIssueRightBorder ? '' : 'border-r'
+          } border-b border-t border-gray-200 dark:border-gray-700 overflow-hidden transition-colors hover:bg-black/5 dark:hover:bg-white/5`}
         style={{ width, height: '40px', minHeight: '40px' }}
         onClick={() => {
           if (showTaskDrawer && !editTaskName && !task.is_parent_container) {
@@ -246,11 +253,10 @@ export const TitleColumn: React.FC<TitleColumnProps> = memo(
               {depth < 2 && (
                 <button
                   onClick={handleToggleExpansion}
-                  className={`flex h-4 w-4 items-center justify-center rounded-sm text-xs mr-1 hover:border hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:scale-110 transition-all duration-300 ease-out flex-shrink-0 ${
-                    task.sub_tasks_count != null && task.sub_tasks_count > 0
-                      ? 'opacity-100'
-                      : 'opacity-0 group-hover/row:opacity-100'
-                  }`}
+                  className={`flex h-4 w-4 items-center justify-center rounded-sm text-xs mr-1 hover:border hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:scale-110 transition-all duration-300 ease-out flex-shrink-0 ${task.sub_tasks_count != null && task.sub_tasks_count > 0
+                    ? 'opacity-100'
+                    : 'opacity-0 group-hover/row:opacity-100'
+                    }`}
                 >
                   <div
                     className="transition-transform duration-300 ease-out"

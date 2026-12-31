@@ -12,6 +12,7 @@ import {
   formatPortalDate,
   usePortalPaging,
 } from '@/components/client-portal/v2';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import type { PortalProject } from '@/types/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { portalPaths } from '../../portal-paths';
@@ -35,6 +36,7 @@ export const ProjectsTab = ({
   const { token } = theme.useToken();
   const navigate = useNavigate();
   const paging = usePortalPaging();
+  const isAdmin = useIsPortalAdmin();
   const [isAssigning, setIsAssigning] = useState(false);
   const query = useGetPortalProjectsQuery({
     organization_id: organizationId,
@@ -144,7 +146,7 @@ export const ProjectsTab = ({
         <Typography.Text strong style={{ fontSize: 14 }}>
           {t('projects.title', { defaultValue: 'Projects' })}
         </Typography.Text>
-        {actions}
+        {isAdmin && actions}
       </Flex>
       <PortalPagedTable<PortalProject>
         ariaLabel={t('projects.tableLabel', { defaultValue: 'Projects of this client' })}

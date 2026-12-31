@@ -52,24 +52,30 @@ export interface PreviewUsersResult {
  * projects (no client_contact_project_access rows). An invited user has not accepted yet; the preview uses the same project
  * and visibility rules they will be held to after they join. Deactivated and deleted users are excluded.
  */
-export async function listPreviewUsers(q: Queryable, teamId: string): Promise<PreviewUsersResult> {
+export async function listPreviewUsers(
+  q: Queryable,
+  teamId: string,
+  clientIds: string[] | null = null
+): Promise<PreviewUsersResult> {
   const [usersResult, anyResult] = await Promise.all([
     q.query(
       `SELECT u.id, u.name, u.email, u.client_id, u.organization_name, u.role, u.can_approve, u.sees_billing, u.status_key
          FROM (${USER_VIEW_SQL}) u
          JOIN clients org ON org.id = u.client_id AND org.status <> 'inactive'
         WHERE u.status_key IN ('active', 'invited')
+          AND ($2::uuid[] IS NULL OR u.client_id = ANY($2::uuid[]))
           AND EXISTS (${subjectProjectsSql("u.id", "u.client_id", "$1")})
         ORDER BY u.organization_name,
                  CASE WHEN u.status_key = 'active' THEN 0 ELSE 1 END,
                  u.name`,
-      [teamId]
+      [teamId, clientIds]
     ),
     q.query(
       `SELECT EXISTS (
-         SELECT 1 FROM (${USER_VIEW_SQL}) u WHERE u.status_key <> 'deleted'
+         SELECT 1 FROM (${USER_VIEW_SQL}) u
+          WHERE u.status_key <> 'deleted' AND ($2::uuid[] IS NULL OR u.client_id = ANY($2::uuid[]))
        ) AS has_client_users`,
-      [teamId]
+      [teamId, clientIds]
     ),
   ]);
 

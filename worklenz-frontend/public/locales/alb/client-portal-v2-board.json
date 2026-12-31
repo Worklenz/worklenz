@@ -84,6 +84,7 @@
     "noMatches": "Asnjë klient nuk përputhet me “{{search}}” në këtë pamje.",
     "clearSearch": "Pastro kërkimin",
     "noClients": "Ende pa klientë. Shtoni klientin tuaj të parë për të filluar.",
+    "noOwnClients": "Aktualisht nuk jeni përgjegjës i llogarisë për asnjë klient.",
     "noAttention": "Asgjë nuk kërkon vëmendjen tuaj tani.",
     "noActive": "Asnjë klient me punë aktive tani.",
     "showAll": "Shfaq të gjithë ({{count}})"

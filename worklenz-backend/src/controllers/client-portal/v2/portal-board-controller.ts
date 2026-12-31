@@ -6,18 +6,18 @@ import { assertDiscussionMember, resolveDiscussionScope } from "../../../service
 import { markThreadDone } from "../../../services/client-portal-v2/discussions.service";
 import { badRequest } from "../../../services/client-portal-v2/errors";
 import { getInbox, parseInboxQuery } from "../../../services/client-portal-v2/inbox.service";
-import { bodyOf, isUuid, ok, portalHandler, staffContext, uuidParam } from "./portal-http";
+import { bodyOf, isUuid, ok, portalHandler, staffContext, uuidParam, visibleClientIds } from "./portal-http";
 
 /**
  * Clients redesign: the clients board, the unified inbox and each client's account owner.
- * Every route sits behind login and the Owner/Admin guard on the router.
+ * Every route sits behind login and the /portal gate (Owners, Admins, and account owners for their own clients).
  */
 export default class PortalBoardController {
   /** GET /portal/v2/board?filter&sort&reverse&search&page&limit */
   static board = portalHandler("Failed to load the clients", async (req, res) => {
     const { teamId, userId } = staffContext(req);
     const params = parseBoardQuery(req.query as Record<string, unknown>);
-    ok(res, await listClientBoard(db, teamId, userId, params));
+    ok(res, await listClientBoard(db, teamId, userId, params, visibleClientIds(req)));
   });
 
   /** GET /portal/v2/board/:organizationId - one row, for the client hub header. */
@@ -29,7 +29,8 @@ export default class PortalBoardController {
   /** GET /portal/v2/inbox?type&client_id */
   static inbox = portalHandler("Failed to load the inbox", async (req, res) => {
     const { teamId, userId } = staffContext(req);
-    ok(res, await getInbox(db, teamId, userId, parseInboxQuery(req.query as Record<string, unknown>)));
+    const query = parseInboxQuery(req.query as Record<string, unknown>);
+    ok(res, await getInbox(db, teamId, userId, query, visibleClientIds(req)));
   });
 
   /** POST /portal/v2/threads/:threadId/done  body: { message_id } - out of the Inbox without a reply. */

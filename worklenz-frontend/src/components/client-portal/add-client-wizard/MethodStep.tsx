@@ -6,6 +6,7 @@ import type { WizardMethod } from './wizard-state';
 
 interface MethodStepProps {
   method: WizardMethod | null;
+  canAddOrganization: boolean;
   onSelect: (method: WizardMethod) => void;
 }
 
@@ -35,7 +36,7 @@ const METHODS: {
   },
 ];
 
-export const MethodStep = ({ method, onSelect }: MethodStepProps) => {
+export const MethodStep = ({ method, canAddOrganization, onSelect }: MethodStepProps) => {
   const { t } = useTranslation('client-portal-v2-add-client');
   const { token } = theme.useToken();
 
@@ -46,7 +47,9 @@ export const MethodStep = ({ method, onSelect }: MethodStepProps) => {
           defaultValue: 'Every client user belongs to an organization, and sees only the projects you assign to them.',
         })}
       </Typography.Paragraph>
-      {METHODS.map(item => {
+      {METHODS.filter(
+        item => canAddOrganization || item.method !== 'new_organization'
+      ).map(item => {
         const selected = method === item.method;
         return (
           <button

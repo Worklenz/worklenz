@@ -120,10 +120,12 @@ export const RichTextEditor = ({
   const optionsRef = useRef(mentionOptions);
   const onChangeRef = useRef(onChange);
   const onSubmitRef = useRef(onSubmit);
+  const placeholderRef = useRef(placeholder);
   const suggestionRef = useRef<SuggestionState | null>(null);
   optionsRef.current = mentionOptions;
   onChangeRef.current = onChange;
   onSubmitRef.current = onSubmit;
+  placeholderRef.current = placeholder;
 
   const updateSuggestion = (next: SuggestionState | null) => {
     suggestionRef.current = next;
@@ -139,7 +141,7 @@ export const RichTextEditor = ({
         codeBlock: false,
         horizontalRule: false,
       }),
-      Placeholder.configure({ placeholder }),
+      Placeholder.configure({ placeholder: () => placeholderRef.current }),
       Mention.configure({
         HTMLAttributes: { class: 'mention' },
         suggestion: {
@@ -225,7 +227,7 @@ export const RichTextEditor = ({
 
   // A controlled editor follows value changes that did not come from typing (form prefill / reset).
   useEffect(() => {
-    if (!editor || !controlled || value === lastEmittedRef.current) return;
+    if (!editor || editor.isDestroyed || !controlled || value === lastEmittedRef.current) return;
     lastEmittedRef.current = value;
     editor.commands.setContent(toEditorHtml(value), { emitUpdate: false });
     setCharCount(editor.getText({ blockSeparator: ' ' }).trim().length);
@@ -233,26 +235,24 @@ export const RichTextEditor = ({
 
   // Clear from outside after a message is sent.
   useEffect(() => {
-    if (editor && value === '' && !editor.isEmpty) editor.commands.clearContent();
+    if (editor && !editor.isDestroyed && value === '' && !editor.isEmpty) editor.commands.clearContent();
   }, [editor, value]);
 
   useEffect(() => {
-    editor?.setEditable(!disabled);
+    if (!editor || editor.isDestroyed) return;
+    editor.setEditable(!disabled);
   }, [editor, disabled]);
 
+  // Modal mount/remount or route transitions can leave a destroyed editor instance briefly; extensionManager/view may be null or destroyed.
   useEffect(() => {
-    if (!editor) return;
-    const placeholderExtension = editor.extensionManager.extensions.find(extension => extension.name === 'placeholder');
-    if (placeholderExtension) {
-      placeholderExtension.options.placeholder = placeholder;
-      editor.view.dispatch(editor.state.tr);
-    }
+    if (!editor || editor.isDestroyed || !editor.view || editor.view.isDestroyed) return;
+    editor.view.dispatch(editor.state.tr);
   }, [editor, placeholder]);
 
   // Switching between a client-visible reply and an internal comment changes who can be mentioned.
   // A chip for someone who no longer can be becomes plain "@Name" text instead of being sent.
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed || !editor.view || editor.view.isDestroyed) return;
     const stale: Array<{ pos: number; size: number; label: string }> = [];
     editor.state.doc.descendants((node, pos) => {
       if (node.type.name === 'mention' && !mentionOptions.some(person => person.id === node.attrs.id)) {
@@ -345,16 +345,30 @@ const Toolbar = ({ editor, disabled, basic }: { editor: Editor; disabled: boolea
   const { token } = theme.useToken();
   const active = useEditorState({
     editor,
-    selector: ({ editor: current }) => ({
-      h1: current.isActive('heading', { level: 1 }),
-      h2: current.isActive('heading', { level: 2 }),
-      bold: current.isActive('bold'),
-      italic: current.isActive('italic'),
-      underline: current.isActive('underline'),
-      bullet: current.isActive('bulletList'),
-      ordered: current.isActive('orderedList'),
-      link: current.isActive('link'),
-    }),
+    selector: ({ editor: current }) => {
+      if (!current || current.isDestroyed) {
+        return {
+          h1: false,
+          h2: false,
+          bold: false,
+          italic: false,
+          underline: false,
+          bullet: false,
+          ordered: false,
+          link: false,
+        };
+      }
+      return {
+        h1: current.isActive('heading', { level: 1 }),
+        h2: current.isActive('heading', { level: 2 }),
+        bold: current.isActive('bold'),
+        italic: current.isActive('italic'),
+        underline: current.isActive('underline'),
+        bullet: current.isActive('bulletList'),
+        ordered: current.isActive('orderedList'),
+        link: current.isActive('link'),
+      };
+    },
   });
 
   const button = (
@@ -436,6 +450,7 @@ const LinkControl = ({ editor, isActive, disabled }: { editor: Editor; isActive:
   const label = t('richText.link', { defaultValue: 'Link' });
 
   const apply = () => {
+    if (editor.isDestroyed) return;
     const trimmed = url.trim();
     if (!trimmed) {
       editor.chain().focus().extendMarkRange('link').unsetLink().run();
@@ -458,7 +473,7 @@ const LinkControl = ({ editor, isActive, disabled }: { editor: Editor; isActive:
       placement="topLeft"
       onOpenChange={next => {
         setOpen(next);
-        if (next) {
+        if (next && !editor.isDestroyed) {
           setUrl(editor.getAttributes('link').href ?? '');
           setHasError(false);
         }

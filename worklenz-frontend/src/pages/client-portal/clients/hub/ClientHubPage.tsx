@@ -13,6 +13,7 @@ import { useLinkProjectToClientMutation } from '@/api/client-portal/portal-proje
 import { getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';
 import ClientDetailsDrawer from '@/components/client-portal/ClientDetailsDrawer';
 import { PortalLoader, useClientOrganizationActions } from '@/components/client-portal/v2';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import { CreateProjectModal } from '@/components/projects/create-project-modal/create-project-modal';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { portalPaths } from '../../portal-paths';
@@ -51,7 +52,11 @@ const ClientHubPage = () => {
   const [isCreatingProject, setIsCreatingProject] = useState(false);
   const [linkProject] = useLinkProjectToClientMutation();
 
-  const activeTab = parseWorkspaceTab(searchParams.get('tab'));
+  const isAdmin = useIsPortalAdmin();
+  const requestedTab = parseWorkspaceTab(searchParams.get('tab'));
+  // Quotes and invoices are for Owners and Admins, so an account owner's old link opens Overview.
+  const activeTab =
+    requestedTab === 'quotes' && !isAdmin ? DEFAULT_WORKSPACE_TAB : requestedTab;
 
   const overviewQuery = useGetOrganizationOverviewQuery(id, { skip: !id });
   // `currentData` so that another client's figures never show while this one loads.
@@ -238,18 +243,22 @@ const ClientHubPage = () => {
       label: tabLabel(t('tabs.changeRequests', { defaultValue: 'Change requests' }), needsReview),
       children: <ChangeRequestsTab organizationId={id} organizationName={name} />,
     },
-    {
-      key: 'quotes',
-      label: t('tabs.quotes', { defaultValue: 'Quotes and invoices' }),
-      children: (
-        <QuotesInvoicesTab
-          organizationId={id}
-          organizationName={name}
-          portalAccess={organization.portal_access}
-          onOpenTab={goToTab}
-        />
-      ),
-    },
+    ...(isAdmin
+      ? [
+          {
+            key: 'quotes' as const,
+            label: t('tabs.quotes', { defaultValue: 'Quotes and invoices' }),
+            children: (
+              <QuotesInvoicesTab
+                organizationId={id}
+                organizationName={name}
+                portalAccess={organization.portal_access}
+                onOpenTab={goToTab}
+              />
+            ),
+          },
+        ]
+      : []),
     {
       key: 'people',
       label: t('tabs.people', { defaultValue: 'People' }),
@@ -326,7 +335,7 @@ const ClientHubPage = () => {
       )}
       {organizationModals}
       {/* "Edit client" in the header menu opens this. */}
-      {createPortal(<ClientDetailsDrawer />, document.body)}
+      {isAdmin && createPortal(<ClientDetailsDrawer />, document.body)}
     </div>
   );
 };

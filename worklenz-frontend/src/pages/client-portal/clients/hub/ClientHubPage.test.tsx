@@ -136,6 +136,7 @@ vi.mock('@/shared/antd-imports', async importOriginal => {
   };
 });
 
+import { PortalAdminContext } from '@/components/client-portal/v2/portal-staff-access';
 import ClientHubPage from './ClientHubPage';
 import {
   CLIENTS_PATH,
@@ -171,13 +172,15 @@ const overviewOf = (status = 'active', activeUsers = 2) => ({
   refetch: vi.fn(),
 });
 
-const renderPage = (url = '/clients/org-1') =>
+const renderPage = (url = '/clients/org-1', isAdmin = true) =>
   render(
-    <MemoryRouter initialEntries={[url]}>
-      <Routes>
-        <Route path="/clients/:id" element={<ClientHubPage />} />
-      </Routes>
-    </MemoryRouter>
+    <PortalAdminContext.Provider value={isAdmin}>
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>
+          <Route path="/clients/:id" element={<ClientHubPage />} />
+        </Routes>
+      </MemoryRouter>
+    </PortalAdminContext.Provider>
   );
 
 const openMenu = async (name: string | RegExp, item: string) => {
@@ -413,5 +416,40 @@ describe('"Client actions" menu', () => {
     await waitFor(() =>
       expect(state.navigate).toHaveBeenCalledWith(CLIENTS_PATH, { replace: true })
     );
+  });
+});
+
+describe('client hub for the account owner', () => {
+  it('has no quotes and invoices tab, and an old link to it opens Overview', () => {
+    renderPage('/clients/org-1?tab=billing', false);
+    expect(screen.queryByRole('tab', { name: 'Quotes and invoices' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('tab')).toHaveLength(6);
+    expect(screen.getByText('overview content')).toBeInTheDocument();
+  });
+
+  it('shows the owner as text and leaves out client administration', () => {
+    state.board = {
+      ...state.board,
+      currentData: {
+        body: {
+          account_owner: { team_member_id: 'tm-2', name: 'Sam Rivera', avatar_url: null, is_active: true },
+          primary_contact: null,
+        },
+      },
+    };
+    renderPage(undefined, false);
+    expect(screen.getByText('Sam Rivera')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Account owner' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Client actions' })).not.toBeInTheDocument();
+  });
+
+  it('can start an approval or invite a person, but no project, quote or invoice', async () => {
+    renderPage(undefined, false);
+    await userEvent.click(screen.getByRole('button', { name: /New/ }));
+    expect(await screen.findByText('Approval request')).toBeInTheDocument();
+    expect(screen.getByText('Person')).toBeInTheDocument();
+    for (const item of ['Project', 'Quote', 'Invoice']) {
+      expect(screen.queryByText(item)).not.toBeInTheDocument();
+    }
   });
 });

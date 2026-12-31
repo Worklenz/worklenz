@@ -44,6 +44,7 @@ import { ChangeRequestStepper } from './ChangeRequestStepper';
 import { ConvertToWorkModal } from './ConvertToWorkModal';
 import { isBillable, isTerminal } from './cr-helpers';
 import { PortalLoader } from '@/components/client-portal/v2';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { NudgeBar } from '../share/NudgeBar';
 import { RichTextField } from '../shared/rich-text/RichTextField';
@@ -64,6 +65,7 @@ interface ChangeRequestDetailModalProps {
  */
 export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: ChangeRequestDetailModalProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-change-requests');
+  const isAdmin = useIsPortalAdmin();
   const { token } = theme.useToken();
   const navigate = useNavigate();
   const params = useParams<{ changeRequestId: string }>();
@@ -551,7 +553,7 @@ export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: Chan
               </Flex>
             )}
 
-            {isBillable(item.status) && (
+            {isAdmin && isBillable(item.status) && (
               <Flex gap={8} style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${token.colorBorderSecondary}` }}>
                 <Button size="small" onClick={() => navigate(portalPaths.newQuote(item.id))}>
                   {t('detail.createQuote', { defaultValue: 'Create quote' })}
