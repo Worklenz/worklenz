@@ -271,7 +271,14 @@
     "columnDate": "Data",
     "openTask": "Apri l'attività",
     "rowsPerPage": "Righe per pagina:",
-    "addExpense": "Aggiungi spesa"
+    "addExpense": "Aggiungi spesa",
+    "columnActions": "Azioni",
+    "editExpense": "Modifica",
+    "deleteExpense": "Elimina",
+    "deleteSuccess": "Spesa eliminata con successo",
+    "deleteError": "Impossibile eliminare la spesa",
+    "deleteConfirmTitle": "Eliminare la spesa?",
+    "deleteConfirmDescription": "Questo azzerer? l'intero costo fisso di questa attivit?."
   },
   "addExpense": {
     "modalTitle": "Aggiungi spesa",

@@ -255,5 +255,6 @@
       "billableTime": "Heures facturables et grilles tarifaires",
       "permissions": "Rôles et autorisations avancés"
     }
-  }
+  },
+  "delete": "Supprimer"
 }

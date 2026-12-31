@@ -271,7 +271,14 @@
     "columnDate": "Datum",
     "openTask": "Aufgabe öffnen",
     "rowsPerPage": "Zeilen pro Seite:",
-    "addExpense": "Ausgabe hinzufügen"
+    "addExpense": "Ausgabe hinzufügen",
+    "columnActions": "Aktionen",
+    "editExpense": "Bearbeiten",
+    "deleteExpense": "L?schen",
+    "deleteSuccess": "Ausgabe erfolgreich gel?scht",
+    "deleteError": "Ausgabe konnte nicht gel?scht werden",
+    "deleteConfirmTitle": "Ausgabe l?schen?",
+    "deleteConfirmDescription": "Dadurch werden die gesamten Fixkosten f?r diese Aufgabe zur?ckgesetzt."
   },
   "addExpense": {
     "modalTitle": "Ausgabe hinzufügen",

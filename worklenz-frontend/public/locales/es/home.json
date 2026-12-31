@@ -271,7 +271,14 @@
     "columnDate": "Fecha",
     "openTask": "Abrir la tarea",
     "rowsPerPage": "Filas por página:",
-    "addExpense": "Agregar gasto"
+    "addExpense": "Agregar gasto",
+    "columnActions": "Acciones",
+    "editExpense": "Editar",
+    "deleteExpense": "Eliminar",
+    "deleteSuccess": "Gasto eliminado correctamente",
+    "deleteError": "No se pudo eliminar el gasto",
+    "deleteConfirmTitle": "?Eliminar gasto?",
+    "deleteConfirmDescription": "Esto borrar? el coste fijo total de esta tarea."
   },
   "addExpense": {
     "modalTitle": "Agregar gasto",

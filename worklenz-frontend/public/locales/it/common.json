@@ -255,5 +255,6 @@
       "billableTime": "Ore fatturabili e tariffari",
       "permissions": "Ruoli e autorizzazioni avanzati"
     }
-  }
+  },
+  "delete": "Elimina"
 }

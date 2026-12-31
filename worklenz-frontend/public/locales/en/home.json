@@ -269,9 +269,16 @@
     "columnAmount": "Amount",
     "columnAssignee": "Assignee",
     "columnDate": "Date",
+    "columnActions": "Actions",
     "openTask": "Open the task",
     "rowsPerPage": "Rows per page:",
-    "addExpense": "Add Expense"
+    "addExpense": "Add Expense",
+    "editExpense": "Edit",
+    "deleteExpense": "Delete",
+    "deleteSuccess": "Expense deleted successfully",
+    "deleteError": "Failed to delete expense",
+    "deleteConfirmTitle": "Delete expense?",
+    "deleteConfirmDescription": "This will clear the entire fixed cost for this task."
   },
   "addExpense": {
     "modalTitle": "Add Expense",

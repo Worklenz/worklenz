@@ -255,5 +255,6 @@
       "billableTime": "Abrechenbare Stunden und Tarifkarten",
       "permissions": "Erweiterte Rollen und Berechtigungen"
     }
-  }
+  },
+  "delete": "L?schen"
 }

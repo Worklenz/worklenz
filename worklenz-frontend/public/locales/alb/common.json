@@ -255,5 +255,6 @@
       "billableTime": "Orët e faturueshme dhe tarifat",
       "permissions": "Role dhe leje të avancuara"
     }
-  }
+  },
+  "delete": "Fshi"
 }

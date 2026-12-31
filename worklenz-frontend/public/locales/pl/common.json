@@ -259,5 +259,6 @@
       "billableTime": "Godziny rozliczalne i cenniki",
       "permissions": "Zaawansowane role i uprawnienia"
     }
-  }
+  },
+  "delete": "Usu?"
 }

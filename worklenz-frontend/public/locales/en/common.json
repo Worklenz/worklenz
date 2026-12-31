@@ -4,6 +4,7 @@
   "signup-success": "Signup successful! Welcome aboard.",
   "signup-failed": "Signup failed. Please ensure all required fields are filled and try again.",
   "cancel": "Cancel",
+  "delete": "Delete",
   "update-available": "Worklenz Updated!",
   "update-description": "A new version of Worklenz is available with the latest features and improvements.",
   "update-instruction": "To get the best experience, please reload the page to apply the new changes.",
