@@ -310,10 +310,11 @@ export default class TasksController extends TasksControllerBase {
     if (data?.task?.task?.id) {
       try {
         const auditScopeResult = await db.query(
-          `SELECT p.team_id, team.organization_id
+          `SELECT p.team_id, o.id AS organization_id
            FROM tasks t
            INNER JOIN projects p ON p.id = t.project_id
            INNER JOIN teams team ON team.id = p.team_id
+           LEFT JOIN organizations o ON o.user_id = team.user_id
            WHERE t.id = $1;`,
           [data.task.task.id],
         );
@@ -995,10 +996,11 @@ export default class TasksController extends TasksControllerBase {
 
     // First, get task details before deletion to log the activity
     const taskDetailsQuery = `
-      SELECT t.id, t.project_id, p.team_id, team.organization_id, t.name
+      SELECT t.id, t.project_id, p.team_id, o.id AS organization_id, t.name
       FROM tasks t
       INNER JOIN projects p ON t.project_id = p.id
       INNER JOIN teams team ON team.id = p.team_id
+      LEFT JOIN organizations o ON o.user_id = team.user_id
       WHERE t.id = $1;
     `;
     const taskDetailsResult = await db.query(taskDetailsQuery, [taskId]);
@@ -1312,10 +1314,11 @@ export default class TasksController extends TasksControllerBase {
 
     // Step 1: fetch task details BEFORE deleting (task row won't exist after delete)
     const detailsQ = `
-      SELECT t.id, t.name, t.project_id, p.team_id, team.organization_id
+      SELECT t.id, t.name, t.project_id, p.team_id, o.id AS organization_id
       FROM tasks t
       INNER JOIN projects p ON t.project_id = p.id
       INNER JOIN teams team ON team.id = p.team_id
+      LEFT JOIN organizations o ON o.user_id = team.user_id
       WHERE t.id = ANY($1::uuid[])
       ORDER BY t.id
       FOR UPDATE OF t;

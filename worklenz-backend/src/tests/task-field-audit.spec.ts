@@ -185,6 +185,48 @@ describe("mirrorTaskFieldChangeToAuditLog", () => {
     );
   });
 
+  it("preserves a deleted label's name from next_string and falls back to the label id when missing", async () => {
+    mockedDb.query.mockImplementation((sql: string) => {
+      if (sql.includes("FROM tasks t")) {
+        return Promise.resolve({ rows: [{ task_name: "Fix login bug", team_id: "team-1", actor_name: "Gayan Thakshila" }] });
+      }
+      return Promise.resolve({ rows: [] });
+    });
+
+    mirrorTaskFieldChangeToAuditLog({
+      ...baseLog,
+      attribute_type: IActivityLogAttributeTypes.LABEL,
+      log_type: IActivityLogChangeType.DELETE,
+      new_value: "label-deleted",
+      next_string: "Urgent",
+    });
+    await flush();
+    expect(mockedLogAuditEvent).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        oldValue: "Urgent",
+        newValue: null,
+        description: 'Task "Fix login bug": Label removed',
+      })
+    );
+
+    mirrorTaskFieldChangeToAuditLog({
+      ...baseLog,
+      attribute_type: IActivityLogAttributeTypes.LABEL,
+      log_type: IActivityLogChangeType.DELETE,
+      new_value: "label-deleted",
+    });
+    await flush();
+    expect(mockedLogAuditEvent).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        oldValue: "label-deleted",
+        newValue: null,
+        description: 'Task "Fix login bug": Label removed',
+      })
+    );
+  });
+
   it("logs nothing when the acting user's org/team cannot be resolved", async () => {
     mockedResolveOrg.mockResolvedValue(null);
 

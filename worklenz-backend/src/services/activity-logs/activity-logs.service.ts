@@ -241,7 +241,8 @@ export async function logLabelsUpdate(activityLog: IActivityLog) {
   try {
     const { task_id, new_value, old_value } = activityLog;
 
-    const q = `SELECT EXISTS(SELECT task_id FROM task_labels WHERE task_id = $1 AND label_id = $2)`;
+    const q = `SELECT EXISTS(SELECT task_id FROM task_labels WHERE task_id = $1 AND label_id = $2),
+                      (SELECT name FROM team_labels WHERE id = $2) AS label_name`;
     const result = await db.query(q, [task_id, new_value]);
     const [data] = result.rows;
     activityLog.log_type = data.exists
@@ -252,6 +253,7 @@ export async function logLabelsUpdate(activityLog: IActivityLog) {
     if (old_value !== new_value) {
       activityLog.user_id = getLoggedInUserIdFromSocket(activityLog.socket);
       activityLog.attribute_type = IActivityLogAttributeTypes.LABEL;
+      activityLog.next_string = activityLog.next_string ?? data.label_name ?? null;
 
       insertToActivityLogs(activityLog);
     }

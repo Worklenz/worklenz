@@ -89,9 +89,10 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     }
 
     const projectResult = await db.query(
-      `SELECT p.team_id, team.organization_id
+      `SELECT p.team_id, o.id AS organization_id
        FROM projects p
        INNER JOIN teams team ON team.id = p.team_id
+       LEFT JOIN organizations o ON o.user_id = team.user_id
        WHERE p.id = $1`,
       [projectId],
     );
@@ -563,10 +564,11 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     // the Client Portal, which checks who uploaded them.
     const pendingResult = await db.query(
       `SELECT pf.id, pf.name, pf.size, pf.type, pf.project_id, pf.team_id,
-              pf.uploaded_by, pf.created_at, team.organization_id
+              pf.uploaded_by, pf.created_at, o.id AS organization_id
        FROM project_files pf
        INNER JOIN projects p ON p.id = pf.project_id AND p.team_id = pf.team_id
        INNER JOIN teams team ON team.id = p.team_id
+       LEFT JOIN organizations o ON o.user_id = team.user_id
        WHERE pf.id = $1
          AND pf.project_id = $2
          AND pf.team_id = $3

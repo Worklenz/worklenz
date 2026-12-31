@@ -126,10 +126,11 @@ export async function on_quick_task(_io: Server, socket: Socket, data?: string, 
         const userId = getLoggedInUserIdFromSocket(socket);
         try {
           const auditScopeResult = await db.query(
-            `SELECT p.team_id, team.organization_id,
+            `SELECT p.team_id, o.id AS organization_id,
                     COALESCE(NULLIF(BTRIM(u.name), ''), u.email, 'Unknown user') AS actor_name
              FROM projects p
              INNER JOIN teams team ON team.id = p.team_id
+             LEFT JOIN organizations o ON o.user_id = team.user_id
              LEFT JOIN users u ON u.id = $2
              WHERE p.id = $1;`,
             [d.task.project_id, userId],

@@ -151,7 +151,7 @@ async function resolveDisplayValues(activityLog: IActivityLog): Promise<[string 
       return [oldName, newName];
     }
     case IActivityLogAttributeTypes.LABEL: {
-      const labelName = await resolveName("team_labels", new_value);
+      const labelName = next_string ?? (await resolveName("team_labels", new_value)) ?? new_value ?? null;
       return log_type === IActivityLogChangeType.DELETE ? [labelName, null] : [null, labelName];
     }
     case IActivityLogAttributeTypes.ASSIGNEES:
