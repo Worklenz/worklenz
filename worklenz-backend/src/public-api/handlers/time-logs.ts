@@ -23,8 +23,11 @@ import {
 import { assertTaskEditable, assertWritableMember, getTaskWriteContext } from "./guards";
 import { canViewProject, canViewTask, getAccessibleProjectIds } from "./visibility";
 
-/** When the log was added. Logs from before recorded_at existed only have their work date. */
-const RECORDED_AT_SQL = "COALESCE(twl.recorded_at, twl.created_at)";
+/**
+ * When the log was added. Logs from before recorded_at existed use their work date, but never one
+ * later than their last change: a work date can be in the future, which would hide newer logs.
+ */
+const RECORDED_AT_SQL = "COALESCE(twl.recorded_at, LEAST(twl.created_at, twl.updated_at))";
 
 interface ITimeLogDbRow {
   cursor_at?: string;

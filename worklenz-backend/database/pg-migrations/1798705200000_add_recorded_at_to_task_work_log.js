@@ -3,7 +3,7 @@
 /**
  * task_work_log.created_at holds the day the work was done, which a person can pick. recorded_at is
  * when the row was added, so "new time logs" can be read in order even when they are backdated.
- * Existing rows stay NULL and are read as created_at. Setting the default separately keeps them that
+ * Existing rows stay NULL and fall back to their work date. Setting the default separately keeps them that
  * way and avoids rewriting the table.
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}

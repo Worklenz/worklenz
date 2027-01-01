@@ -893,6 +893,17 @@ integration("Public API (/v1) real PostgreSQL isolation and concurrency", () => 
     await pool.query(`UPDATE task_work_log SET recorded_at = NULL WHERE id = $1`, [created.id]);
     expect((await (await get(`/v1/time-logs?created_since=${start}`, ownerKeyA)).json()).data.map((l: any) => l.id))
       .not.toContain(created.id);
+
+    // An old log for a future day must not stay above logs added after it.
+    const old = (await pool.query(
+      `INSERT INTO task_work_log (task_id, user_id, time_spent, created_at, updated_at, recorded_at)
+       VALUES ($1, $2, 60, NOW() + INTERVAL '1 year', NOW() - INTERVAL '1 day', NULL) RETURNING id`,
+      [taskA1Id, ownerId]
+    )).rows[0].id;
+    const newest = await (await sendJson("POST", `/v1/tasks/${taskA1Id}/time-logs`, ownerWriteKeyA, { seconds: 63 })).json();
+    const recent = (await (await get(`/v1/time-logs?limit=100&created_since=2020-01-01T00:00:00Z`, ownerKeyA)).json()).data;
+    expect(recent[0].id).toBe(newest.id);
+    expect(recent.map((l: any) => l.id)).toContain(old);
   });
 
   it("refuses year zero, which PostgreSQL does not have", async () => {
