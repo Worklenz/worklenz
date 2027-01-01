@@ -157,10 +157,10 @@ const ErrorFallback: React.FC<{ error?: Error; onReset?: () => void }> = ({ erro
   const errorStack = error?.stack;
 
   // Theme-aware colors
-  const backgroundColor = themeMode === 'dark' ? '#141414' : '#fafafa';
-  const borderColor = themeMode === 'dark' ? '#434343' : '#d9d9d9';
+  const backgroundColor = themeMode === 'dark' ? '#111318' : '#f9fafb';
+  const borderColor = themeMode === 'dark' ? '#3b3f4b' : '#d9dce3';
   const textColor = themeMode === 'dark' ? '#ffffff' : 'rgba(0, 0, 0, 0.85)';
-  const secondaryTextColor = themeMode === 'dark' ? '#bfbfbf' : 'rgba(0, 0, 0, 0.45)';
+  const secondaryTextColor = themeMode === 'dark' ? '#b5bac5' : 'rgba(0, 0, 0, 0.45)';
 
   return (
     <div
@@ -254,13 +254,13 @@ const ErrorFallback: React.FC<{ error?: Error; onReset?: () => void }> = ({ erro
                     panelProps.isActive ? (
                       <DownOutlined
                         style={{
-                          color: themeMode === 'dark' ? '#1890ff' : '#1890ff',
+                          color: themeMode === 'dark' ? '#1f65e0' : '#1f65e0',
                         }}
                       />
                     ) : (
                       <RightOutlined
                         style={{
-                          color: themeMode === 'dark' ? '#1890ff' : '#1890ff',
+                          color: themeMode === 'dark' ? '#1f65e0' : '#1f65e0',
                         }}
                       />
                     )
@@ -272,12 +272,12 @@ const ErrorFallback: React.FC<{ error?: Error; onReset?: () => void }> = ({ erro
                         <Flex align="center" gap="small">
                           <InfoCircleOutlined
                             style={{
-                              color: themeMode === 'dark' ? '#1890ff' : '#1890ff',
+                              color: themeMode === 'dark' ? '#1f65e0' : '#1f65e0',
                             }}
                           />
                           <Typography.Text
                             style={{
-                              color: themeMode === 'dark' ? '#1890ff' : '#1890ff',
+                              color: themeMode === 'dark' ? '#1f65e0' : '#1f65e0',
                               fontWeight: 500,
                             }}
                           >
@@ -290,7 +290,7 @@ const ErrorFallback: React.FC<{ error?: Error; onReset?: () => void }> = ({ erro
                           style={{
                             marginTop: '16px',
                             padding: '16px',
-                            backgroundColor: themeMode === 'dark' ? '#1f1f1f' : '#f5f5f5',
+                            backgroundColor: themeMode === 'dark' ? '#191b21' : '#f5f6f8',
                             borderRadius: '6px',
                             border: `1px solid ${borderColor}`,
                           }}
@@ -311,7 +311,7 @@ const ErrorFallback: React.FC<{ error?: Error; onReset?: () => void }> = ({ erro
                             style={{
                               display: 'block',
                               marginBottom: '16px',
-                              color: themeMode === 'dark' ? '#ff4d4f' : '#cf1322',
+                              color: themeMode === 'dark' ? '#e5484d' : '#c62a2f',
                               fontSize: '13px',
                               wordBreak: 'break-word',
                               whiteSpace: 'pre-wrap',

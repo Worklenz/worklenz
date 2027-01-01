@@ -223,14 +223,14 @@ export const TitleColumn: React.FC<TitleColumnProps> = memo(
                 height: '40px',
                 margin: '0',
                 padding: '8px 12px',
-                border: '1px solid #1677ff',
-                backgroundColor: 'rgba(22, 119, 255, 0.02)',
+                border: '1px solid #1f65e0',
+                backgroundColor: 'rgba(31, 101, 224, 0.02)',
                 borderRadius: '3px',
                 fontSize: '14px',
                 lineHeight: '22px',
                 boxSizing: 'border-box',
                 outline: 'none',
-                boxShadow: '0 0 0 2px rgba(22, 119, 255, 0.1)',
+                boxShadow: '0 0 0 2px rgba(31, 101, 224, 0.1)',
               }}
             />
           </div>

@@ -96,7 +96,7 @@ const ActionButton = React.memo<{
     const buttonStyle = useMemo(
       () => ({
         background: 'transparent',
-        color: isDarkMode ? '#e5e7eb' : '#374151',
+        color: isDarkMode ? '#e6e8ec' : '#2f333d',
         border: 'none',
         display: 'flex',
         alignItems: 'center',
@@ -110,7 +110,7 @@ const ActionButton = React.memo<{
         cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.5 : 1,
         ...(danger && {
-          color: '#ef4444',
+          color: '#e5484d',
         }),
       }),
       [isDarkMode, danger, disabled]
@@ -120,10 +120,10 @@ const ActionButton = React.memo<{
       () => ({
         backgroundColor: isDarkMode
           ? danger
-            ? 'rgba(239, 68, 68, 0.1)'
+            ? 'rgba(229, 72, 77, 0.1)'
             : 'rgba(255, 255, 255, 0.1)'
           : danger
-            ? 'rgba(239, 68, 68, 0.1)'
+            ? 'rgba(229, 72, 77, 0.1)'
             : 'rgba(0, 0, 0, 0.05)',
         transform: 'scale(1.05)',
       }),
@@ -693,7 +693,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
     const makeButtonStyle = useCallback(
       (colorOverride?: string): React.CSSProperties => ({
         background: 'transparent',
-        color: colorOverride ?? (isDarkMode ? '#e5e7eb' : '#374151'),
+        color: colorOverride ?? (isDarkMode ? '#e6e8ec' : '#2f333d'),
         border: 'none',
         display: 'flex',
         alignItems: 'center',
@@ -716,13 +716,13 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
         left: '50%',
         transform: `translateX(-50%) translateY(${isVisible ? '0' : '20px'})`,
         zIndex: 1000,
-        background: isDarkMode ? 'rgba(31, 41, 55, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+        background: isDarkMode ? 'rgba(30, 32, 39, 0.95)' : 'rgba(255, 255, 255, 0.95)',
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
         borderRadius: '16px',
         padding: '12px 20px',
         boxShadow: isDarkMode
-          ? '0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 10px 10px -5px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(55, 65, 81, 0.3)'
+          ? '0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 10px 10px -5px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(47, 51, 61, 0.3)'
           : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.05)',
         display: 'flex',
         alignItems: 'center',
@@ -733,15 +733,15 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
         visibility: isVisible ? 'visible' : 'hidden',
         transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
         border: isDarkMode
-          ? '1px solid rgba(55, 65, 81, 0.3)'
-          : '1px solid rgba(229, 231, 235, 0.8)',
+          ? '1px solid rgba(47, 51, 61, 0.3)'
+          : '1px solid rgba(230, 232, 236, 0.8)',
       }),
       [isDarkMode, isVisible]
     );
 
     const textStyle = useMemo(
       () => ({
-        color: isDarkMode ? '#f3f4f6' : '#374151',
+        color: isDarkMode ? '#f2f3f6' : '#2f333d',
         fontSize: '14px',
         fontWeight: 500,
         marginRight: '12px',
@@ -753,7 +753,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
     const datePickerDropdownStyle = useMemo(
       () => ({
         padding: '8px',
-        background: isDarkMode ? '#1f2937' : '#ffffff',
+        background: isDarkMode ? '#1e2027' : '#ffffff',
         borderRadius: '8px',
         boxShadow: isDarkMode
           ? '0 4px 12px rgba(0, 0, 0, 0.3)'
@@ -773,7 +773,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
           <Badge
             count={totalSelected}
             style={{
-              backgroundColor: isDarkMode ? '#3b82f6' : '#2563eb',
+              backgroundColor: isDarkMode ? '#3a7eee' : '#1f65e0',
               color: 'white',
               fontSize: '11px',
               height: '18px',
@@ -790,7 +790,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
           style={{
             height: '20px',
             margin: '0 8px',
-            borderColor: isDarkMode ? 'rgba(55, 65, 81, 0.5)' : 'rgba(229, 231, 235, 0.8)',
+            borderColor: isDarkMode ? 'rgba(47, 51, 61, 0.5)' : 'rgba(230, 232, 236, 0.8)',
           }}
         />
 
@@ -1043,7 +1043,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
           >
             <Button
               icon={<DeleteOutlined />}
-              style={makeButtonStyle('#ef4444')}
+              style={makeButtonStyle('#e5484d')}
               size="small"
               type="text"
               loading={loadingStates.delete}
@@ -1066,7 +1066,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <span>{t('createTaskTemplate')}</span>
                           {isFree && (
-                            <CrownOutlined style={{ fontSize: '14px', color: '#faad14' }} />
+                            <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
                           )}
                         </div>
                       ),
@@ -1092,7 +1092,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
             style={{
               height: '20px',
               margin: '0 4px',
-              borderColor: isDarkMode ? 'rgba(55, 65, 81, 0.5)' : 'rgba(229, 231, 235, 0.8)',
+              borderColor: isDarkMode ? 'rgba(47, 51, 61, 0.5)' : 'rgba(230, 232, 236, 0.8)',
             }}
           />
 

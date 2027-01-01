@@ -439,7 +439,7 @@ export const TimeEntriesLogTable: React.FC<TimeEntriesLogTableProps> = ({
           }
           const isOverdue = !record.is_done && dayjs(record.due_date).isBefore(dayjs(), 'day');
           return (
-            <span style={{ fontSize: 11, color: isOverdue ? '#ff4d4f' : undefined, opacity: isOverdue ? 1 : 0.65 }}>
+            <span style={{ fontSize: 11, color: isOverdue ? '#e5484d' : undefined, opacity: isOverdue ? 1 : 0.65 }}>
               {dayjs(record.due_date).format('MMM D')}
             </span>
           );

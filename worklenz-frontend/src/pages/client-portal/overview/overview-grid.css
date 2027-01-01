@@ -1,6 +1,6 @@
 /* react-grid-layout ships a red placeholder and fixed-colour resize handle; tie both to the antd theme. */
 .overview-grid .react-grid-item.react-grid-placeholder {
-  background: var(--ant-color-primary, #1890ff);
+  background: var(--ant-color-primary, #1f65e0);
   opacity: 0.25;
   border-radius: 8px;
 }

@@ -704,7 +704,7 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
               <InboxOutlined className="text-gray-500 dark:text-gray-400" />
               <span>{archived ? t('contextMenu.unarchive') : t('contextMenu.archive')}</span>
               {isFree && !archived && (
-                <CrownOutlined style={{ fontSize: '14px', color: '#faad14' }} />
+                <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
               )}
             </div>
           </button>

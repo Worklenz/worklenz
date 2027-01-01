@@ -8,7 +8,7 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 
 dayjs.extend(relativeTime);
 
-const AV_COLORS = ['#1677ff', '#52c41a', '#faad14', '#722ed1', '#13c2c2', '#ff4d4f'];
+const AV_COLORS = ['#1f65e0', '#2b9a66', '#e09a17', '#7a4fd6', '#12a0a8', '#e5484d'];
 
 const HomeActivityFeed: React.FC = () => {
   const { data, isLoading } = useGetUserRecentTasksQuery({ limit: 10 });
@@ -34,7 +34,7 @@ const HomeActivityFeed: React.FC = () => {
         }}
       >
         <div style={{ fontSize: 14, fontWeight: 600 }}>Today&apos;s Activity</div>
-        <a href="#" style={{ fontSize: 12, color: '#1677ff', textDecoration: 'none' }}>View all</a>
+        <a href="#" style={{ fontSize: 12, color: '#1f65e0', textDecoration: 'none' }}>View all</a>
       </div>
 
       {isLoading ? (

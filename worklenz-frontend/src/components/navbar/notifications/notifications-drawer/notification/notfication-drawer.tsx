@@ -64,7 +64,7 @@ const NotificationDrawer = () => {
   const [isMarkAllHovered, setIsMarkAllHovered] = useState(false);
 
   const isDarkMode =
-    token.colorBgContainer === '#141414' ||
+    token.colorBgContainer === '#111318' ||
     token.colorBgContainer.includes('dark') ||
     document.documentElement.getAttribute('data-theme') === 'dark';
 
@@ -337,7 +337,7 @@ const NotificationDrawer = () => {
 
   // Determine hover color based on theme
   const getMarkAllHoverColor = () => {
-    return isDarkMode ? '#69b1ff' : '#1677ff';
+    return isDarkMode ? '#85b4fb' : '#1f65e0';
   };
 
   return (

@@ -9,7 +9,7 @@ interface PortalProjectNameProps {
   fontWeight?: number;
 }
 
-const FALLBACK_PROJECT_COLOR = '#4096ff';
+const FALLBACK_PROJECT_COLOR = '#3a7eee';
 
 /** A project name led by its colour dot, matching the name cell of the workspace projects list. */
 export const PortalProjectName = ({ name, color, fontSize = 12.5, fontWeight }: PortalProjectNameProps) => {

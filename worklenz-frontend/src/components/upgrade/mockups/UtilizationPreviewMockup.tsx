@@ -26,9 +26,9 @@ const FAKE_MEMBERS = [
 ];
 
 const utilizationColor = (pct: number) => {
-  if (pct > 100) return '#ff4d4f';
-  if (pct > 80) return '#52c41a';
-  return '#faad14';
+  if (pct > 100) return '#e5484d';
+  if (pct > 80) return '#2b9a66';
+  return '#e09a17';
 };
 
 const UtilizationPreviewMockup: React.FC = () => {
@@ -73,7 +73,7 @@ const UtilizationPreviewMockup: React.FC = () => {
             <Statistic
               title={tp('overutilized', 'Overutilized')}
               value={3}
-              valueStyle={{ color: '#ff4d4f' }}
+              valueStyle={{ color: '#e5484d' }}
               prefix={<ArrowUpOutlined />}
             />
           </Card>
@@ -83,7 +83,7 @@ const UtilizationPreviewMockup: React.FC = () => {
             <Statistic
               title={tp('underutilized', 'Underutilized')}
               value={2}
-              valueStyle={{ color: '#faad14' }}
+              valueStyle={{ color: '#e09a17' }}
               prefix={<ArrowDownOutlined />}
             />
           </Card>

@@ -87,16 +87,16 @@ const ServiceWorkerStatus: React.FC<ServiceWorkerStatusProps> = ({
         {/* Connection Status */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {isOffline ? (
-            <DisconnectOutlined style={{ color: '#ff4d4f' }} />
+            <DisconnectOutlined style={{ color: '#e5484d' }} />
           ) : (
-            <WifiOutlined style={{ color: '#52c41a' }} />
+            <WifiOutlined style={{ color: '#2b9a66' }} />
           )}
           <span style={{ fontSize: '14px' }}>{isOffline ? 'Offline Mode' : 'Online'}</span>
-          {swVersion && <span style={{ fontSize: '12px', color: '#8c8c8c' }}>v{swVersion}</span>}
+          {swVersion && <span style={{ fontSize: '12px', color: '#7c8392' }}>v{swVersion}</span>}
         </div>
 
         {/* Information */}
-        <div style={{ fontSize: '12px', color: '#8c8c8c' }}>
+        <div style={{ fontSize: '12px', color: '#7c8392' }}>
           {isOffline
             ? 'App is running from cache. Changes will sync when online.'
             : 'App is cached for offline use. Ready to work anywhere!'}

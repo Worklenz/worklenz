@@ -550,24 +550,24 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
 
   const themeClasses = useMemo(
     () => ({
-      containerBg: isDarkMode ? 'bg-[#1f1f1f]' : 'bg-white',
-      containerBorder: isDarkMode ? 'border-[#303030]' : 'border-gray-200',
-      buttonBg: isDarkMode ? 'bg-[#141414] hover:bg-[#262626]' : 'bg-white hover:bg-gray-50',
-      buttonBorder: isDarkMode ? 'border-[#303030]' : 'border-gray-300',
-      buttonText: isDarkMode ? 'text-[#d9d9d9]' : 'text-gray-700',
-      dropdownBg: isDarkMode ? 'bg-[#1f1f1f]' : 'bg-white',
-      dropdownBorder: isDarkMode ? 'border-[#303030]' : 'border-gray-200',
-      optionText: isDarkMode ? 'text-[#d9d9d9]' : 'text-gray-700',
-      optionHover: isDarkMode ? 'hover:bg-[#262626]' : 'hover:bg-gray-50',
-      secondaryText: isDarkMode ? 'text-[#8c8c8c]' : 'text-gray-500',
-      dividerBorder: isDarkMode ? 'border-[#404040]' : 'border-gray-200',
-      pillBg: isDarkMode ? 'bg-[#141414]' : 'bg-gray-100',
-      pillText: isDarkMode ? 'text-[#d9d9d9]' : 'text-gray-700',
+      containerBg: isDarkMode ? 'bg-[#191b21]' : 'bg-white',
+      containerBorder: isDarkMode ? 'border-[#2b2e38]' : 'border-gray-200',
+      buttonBg: isDarkMode ? 'bg-[#111318] hover:bg-[#22252c]' : 'bg-white hover:bg-gray-50',
+      buttonBorder: isDarkMode ? 'border-[#2b2e38]' : 'border-gray-300',
+      buttonText: isDarkMode ? 'text-[#d9dce3]' : 'text-gray-700',
+      dropdownBg: isDarkMode ? 'bg-[#191b21]' : 'bg-white',
+      dropdownBorder: isDarkMode ? 'border-[#2b2e38]' : 'border-gray-200',
+      optionText: isDarkMode ? 'text-[#d9dce3]' : 'text-gray-700',
+      optionHover: isDarkMode ? 'hover:bg-[#22252c]' : 'hover:bg-gray-50',
+      secondaryText: isDarkMode ? 'text-[#7c8392]' : 'text-gray-500',
+      dividerBorder: isDarkMode ? 'border-[#3b3f4b]' : 'border-gray-200',
+      pillBg: isDarkMode ? 'bg-[#111318]' : 'bg-gray-100',
+      pillText: isDarkMode ? 'text-[#d9dce3]' : 'text-gray-700',
       pillActiveBg: isDarkMode ? 'bg-gray-600' : 'bg-gray-200',
       pillActiveText: isDarkMode ? 'text-white' : 'text-gray-800',
-      searchBg: isDarkMode ? 'bg-[#141414]' : 'bg-gray-50',
-      searchBorder: isDarkMode ? 'border-[#303030]' : 'border-gray-300',
-      searchText: isDarkMode ? 'text-[#d9d9d9]' : 'text-gray-900',
+      searchBg: isDarkMode ? 'bg-[#111318]' : 'bg-gray-50',
+      searchBorder: isDarkMode ? 'border-[#2b2e38]' : 'border-gray-300',
+      searchText: isDarkMode ? 'text-[#d9dce3]' : 'text-gray-900',
     }),
     [isDarkMode]
   );
@@ -1026,7 +1026,7 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
                 checked={showArchived}
                 onChange={toggleArchived}
                 className={`w-3.5 h-3.5 rounded focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 ${isDarkMode
-                  ? 'border-[#303030] bg-[#141414] focus:ring-offset-gray-800'
+                  ? 'border-[#2b2e38] bg-[#111318] focus:ring-offset-gray-800'
                   : 'border-gray-300 bg-white focus:ring-offset-white'
                   }`}
               />

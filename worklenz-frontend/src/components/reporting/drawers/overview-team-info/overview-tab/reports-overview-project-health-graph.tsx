@@ -50,7 +50,7 @@ const OverviewReportsProjectHealthGraph = ({
 
   // mock data
   const healthGraphItems: HealthGraphItemType[] = [
-    { name: 'notSet', color: '#a9a9a9', count: data?.not_set ?? 0 },
+    { name: 'notSet', color: '#a1a6b1', count: data?.not_set ?? 0 },
     { name: 'needsAttention', color: '#f37070', count: data?.needs_attention ?? 0 },
     { name: 'atRisk', color: '#fbc84c', count: data?.at_risk ?? 0 },
     { name: 'good', color: '#75c997', count: data?.good ?? 0 },
@@ -88,7 +88,7 @@ const OverviewReportsProjectHealthGraph = ({
         <div className="flex min-w-0 flex-1 flex-col gap-2 overflow-hidden">
           {/* total tasks */}
           <Flex gap={4} align="center" className="min-w-0">
-            <Badge color="#a9a9a9" className="shrink-0" />
+            <Badge color="#a1a6b1" className="shrink-0" />
             <Typography.Text ellipsis={{ tooltip: `${t('allText')} (${totalProjects})` }} className="min-w-0 flex-1">
               {t('allText')} ({totalProjects})
             </Typography.Text>

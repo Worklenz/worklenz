@@ -19,7 +19,7 @@
 
 /* Critical loading states */
 .critical-loading {
-  background: linear-gradient(90deg, #f0f0f0 25%, transparent 37%, #f0f0f0 63%);
+  background: linear-gradient(90deg, #eceef2 25%, transparent 37%, #eceef2 63%);
   background-size: 400% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
 }
@@ -145,7 +145,7 @@
 }
 
 .lazy-image.loading {
-  background: linear-gradient(90deg, #f0f0f0 25%, transparent 37%, #f0f0f0 63%);
+  background: linear-gradient(90deg, #eceef2 25%, transparent 37%, #eceef2 63%);
   background-size: 400% 100%;
   animation: shimmer 1s ease-in-out infinite;
 }
@@ -176,11 +176,11 @@
 
 /* Dark mode optimizations */
 [data-theme="dark"] .critical-loading {
-  background: linear-gradient(90deg, #2a2a2a 25%, transparent 37%, #2a2a2a 63%);
+  background: linear-gradient(90deg, #262932 25%, transparent 37%, #262932 63%);
 }
 
 [data-theme="dark"] .lazy-image.loading {
-  background: linear-gradient(90deg, #2a2a2a 25%, transparent 37%, #2a2a2a 63%);
+  background: linear-gradient(90deg, #262932 25%, transparent 37%, #262932 63%);
 }
 
 /* Print optimizations */
@@ -274,8 +274,8 @@
   min-height: 100vh;
 
   /* Colors and spacing */
-  background-color: #f5f5f5;
-  color: #333;
+  background-color: #f5f6f8;
+  color: #30343e;
   margin: 0;
   padding: 0;
 }

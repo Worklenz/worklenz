@@ -36,18 +36,18 @@ interface ProjectRow {
 // Fake project/client names and figures below stand in for real (untranslated)
 // user data — only the surrounding UI chrome (labels, headers) is translated.
 const PROJECTS: ProjectRow[] = [
-  { color: '#ff4d4f', project: 'Nimbus Retail Website', client: 'Nimbus Retail Co.', budget: '$42,000', cost: '$31,900', variance: '+$10,100', variancePositive: true, util: '76%', hours: '312h' },
-  { color: '#faad14', project: 'Beacon Logistics App', client: 'Beacon Logistics', budget: '$68,000', cost: '$52,300', variance: '+$15,700', variancePositive: true, util: '77%', hours: '540h' },
-  { color: '#1677ff', project: 'Solace Patient Portal', client: 'Solace Health Group', budget: '$25,000', cost: '$26,800', variance: '-$1,800', variancePositive: false, util: '107%', hours: '210h' },
-  { color: '#52c41a', project: 'Vertex Inventory System', client: 'Vertex Manufacturing', budget: '$54,000', cost: '$21,600', variance: '+$32,400', variancePositive: true, util: '40%', hours: '188h' },
-  { color: '#722ed1', project: 'Northwind Studio Refresh', client: 'Northwind Studio', budget: '__NO_BUDGET__', cost: '$0', variance: '—', util: '__NO_BUDGET__', hours: '0h' },
-  { color: '#13c2c2', project: 'Mobile App Revamp', client: '—', budget: '__NO_BUDGET__', cost: '$4,200', variance: '—', util: '__NO_BUDGET__', hours: '96h' },
+  { color: '#e5484d', project: 'Nimbus Retail Website', client: 'Nimbus Retail Co.', budget: '$42,000', cost: '$31,900', variance: '+$10,100', variancePositive: true, util: '76%', hours: '312h' },
+  { color: '#e09a17', project: 'Beacon Logistics App', client: 'Beacon Logistics', budget: '$68,000', cost: '$52,300', variance: '+$15,700', variancePositive: true, util: '77%', hours: '540h' },
+  { color: '#1f65e0', project: 'Solace Patient Portal', client: 'Solace Health Group', budget: '$25,000', cost: '$26,800', variance: '-$1,800', variancePositive: false, util: '107%', hours: '210h' },
+  { color: '#2b9a66', project: 'Vertex Inventory System', client: 'Vertex Manufacturing', budget: '$54,000', cost: '$21,600', variance: '+$32,400', variancePositive: true, util: '40%', hours: '188h' },
+  { color: '#7a4fd6', project: 'Northwind Studio Refresh', client: 'Northwind Studio', budget: '__NO_BUDGET__', cost: '$0', variance: '—', util: '__NO_BUDGET__', hours: '0h' },
+  { color: '#12a0a8', project: 'Mobile App Revamp', client: '—', budget: '__NO_BUDGET__', cost: '$4,200', variance: '—', util: '__NO_BUDGET__', hours: '96h' },
 ];
 
 const STATUS_LEGEND_KEYS = [
-  { color: '#52c41a', key: 'onTrack', count: '213' },
-  { color: '#faad14', key: 'watch', count: '0' },
-  { color: '#ff4d4f', key: 'overBudget', count: '0' },
+  { color: '#2b9a66', key: 'onTrack', count: '213' },
+  { color: '#e09a17', key: 'watch', count: '0' },
+  { color: '#e5484d', key: 'overBudget', count: '0' },
 ] as const;
 
 const FinanceOverviewPreviewMockup: React.FC = () => {
@@ -56,10 +56,10 @@ const FinanceOverviewPreviewMockup: React.FC = () => {
   const noBudgetSet = t('noBudgetSet', { defaultValue: 'No budget set' });
 
   const KPI_CARDS = [
-    { title: t('kpiCard.totalManualBudget', { defaultValue: 'Total Manual Budget' }), value: '162,950', color: '#1677ff', info: true },
-    { title: t('kpiCard.totalActualCost', { defaultValue: 'Total Actual Cost' }), value: '2,340', color: '#52c41a', info: true },
-    { title: t('kpiCard.totalVariance', { defaultValue: 'Total Variance' }), value: '+ 160,610', color: '#52c41a', info: true },
-    { title: t('kpiCard.budgetUtilization', { defaultValue: 'Budget Utilization' }), value: '1%', color: '#722ed1' },
+    { title: t('kpiCard.totalManualBudget', { defaultValue: 'Total Manual Budget' }), value: '162,950', color: '#1f65e0', info: true },
+    { title: t('kpiCard.totalActualCost', { defaultValue: 'Total Actual Cost' }), value: '2,340', color: '#2b9a66', info: true },
+    { title: t('kpiCard.totalVariance', { defaultValue: 'Total Variance' }), value: '+ 160,610', color: '#2b9a66', info: true },
+    { title: t('kpiCard.budgetUtilization', { defaultValue: 'Budget Utilization' }), value: '1%', color: '#7a4fd6' },
     { title: t('kpiCard.estimatedHours', { defaultValue: 'Estimated Hours' }), value: '4,572 h' },
   ];
 
@@ -83,13 +83,13 @@ const FinanceOverviewPreviewMockup: React.FC = () => {
     {
       title: t('table.actualCost', { defaultValue: 'Actual Cost' }),
       dataIndex: 'cost',
-      render: (v: string) => <Text style={{ color: '#52c41a' }}>{v}</Text>,
+      render: (v: string) => <Text style={{ color: '#2b9a66' }}>{v}</Text>,
     },
     {
       title: t('table.variance', { defaultValue: 'Variance' }),
       dataIndex: 'variance',
       render: (v: string, row: ProjectRow) => (
-        <Text style={{ color: row.variancePositive === undefined ? undefined : row.variancePositive ? '#52c41a' : '#ff4d4f' }}>
+        <Text style={{ color: row.variancePositive === undefined ? undefined : row.variancePositive ? '#2b9a66' : '#e5484d' }}>
           {v}
         </Text>
       ),

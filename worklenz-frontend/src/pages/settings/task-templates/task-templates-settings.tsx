@@ -128,16 +128,16 @@ const TaskTemplatesSettings = () => {
   const isDark = themeMode === 'dark';
 
   const svgColors = {
-    backPage: { fill: isDark ? '#0d2137' : '#e6f4ff', stroke: isDark ? '#177ddc' : '#91caff' },
-    midPage: { fill: isDark ? '#111d2c' : '#bae0ff', stroke: isDark ? '#1890ff' : '#4096ff' },
-    frontPage: { fill: isDark ? '#0a1929' : '#ffffff', stroke: '#1890ff' },
-    lines: isDark ? '#177ddc' : '#91caff',
-    badge: '#1890ff',
+    backPage: { fill: isDark ? '#0d2137' : '#ebf3ff', stroke: isDark ? '#3f7fee' : '#98c0fd' },
+    midPage: { fill: isDark ? '#131c2e' : '#c2daff', stroke: isDark ? '#1f65e0' : '#3a7eee' },
+    frontPage: { fill: isDark ? '#0a1929' : '#ffffff', stroke: '#1f65e0' },
+    lines: isDark ? '#3f7fee' : '#98c0fd',
+    badge: '#1f65e0',
     badgePlus: '#ffffff',
-    numBadgeBg: isDark ? '#0d2137' : '#e6f4ff',
-    numBadgeBdr: isDark ? '#177ddc' : '#91caff',
-    numBadgeTxt: '#1890ff',
-    connector: isDark ? '#153450' : '#91caff',
+    numBadgeBg: isDark ? '#0d2137' : '#ebf3ff',
+    numBadgeBdr: isDark ? '#3f7fee' : '#98c0fd',
+    numBadgeTxt: '#1f65e0',
+    connector: isDark ? '#153450' : '#98c0fd',
   };
 
   const emptyState = (

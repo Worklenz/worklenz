@@ -36,8 +36,8 @@ interface TimeReportChartProps {
 }
 
 /** Logged vs estimated by project (prototype Time Report chart). */
-const LOGGED_COLOR = '#1890ff';
-const ESTIMATED_COLOR = '#722ed1';
+const LOGGED_COLOR = '#1f65e0';
+const ESTIMATED_COLOR = '#7a4fd6';
 
 const fmtHours = (value: number): string => `${Number(value.toFixed(1))}h`;
 

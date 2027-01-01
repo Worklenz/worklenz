@@ -7,7 +7,7 @@
   padding: 16px 20px 18px;
   background: #fff;
   border-radius: 20px;
-  color: #111;
+  color: #0d0f15;
 }
 
 .import-source-grid {
@@ -35,8 +35,8 @@
 }
 
 .import-source-card:hover:not(.import-source-card--coming-soon) {
-  border: 1px solid #4096ff;
-  box-shadow: 0 6px 18px rgba(64, 150, 255, 0.12);
+  border: 1px solid #3a7eee;
+  box-shadow: 0 6px 18px rgba(58, 126, 238, 0.12);
   transform: translateY(-2px);
 }
 
@@ -50,7 +50,7 @@
   font-size: 0.7rem;
   font-weight: 600;
   color: #fff;
-  background: #8c8c8c;
+  background: #7c8392;
   border-radius: 4px;
   padding: 1px 6px;
   letter-spacing: 0.03em;
@@ -66,7 +66,7 @@
 .import-source-label {
   font-size: 1.05rem;
   font-weight: 600;
-  color: #111;
+  color: #0d0f15;
   line-height: 1.2;
 }
 
@@ -116,7 +116,7 @@
   border-radius: 16px;
   padding: 12px;
   background: #fafbfc;
-  color: #111;
+  color: #0d0f15;
   border: 1px solid #edf0f5;
 }
 
@@ -143,8 +143,8 @@
 
 .csv-dropzone:hover,
 .csv-dropzone:focus-visible {
-  border-color: #4096ff;
-  box-shadow: 0 6px 18px rgba(64, 150, 255, 0.12);
+  border-color: #3a7eee;
+  box-shadow: 0 6px 18px rgba(58, 126, 238, 0.12);
 }
 
 .csv-dropzone-icon {
@@ -162,7 +162,7 @@
 
 .csv-dropzone-title {
   font-weight: 600;
-  color: #111;
+  color: #0d0f15;
 }
 
 .csv-dropzone-helper {
@@ -172,7 +172,7 @@
 body.dark .import-export-modal-content-wrapper,
 .ant-modal-root .dark .import-export-modal-content-wrapper {
   background: #111214;
-  color: #f5f5f5;
+  color: #f5f6f8;
 }
 
 body.dark .import-source-card,
@@ -183,7 +183,7 @@ body.dark .import-source-card,
 
 body.dark .import-source-label,
 .ant-modal-root .dark .import-source-label {
-  color: #f5f5f5;
+  color: #f5f6f8;
 }
 
 body.dark .import-header-subtitle,
@@ -195,7 +195,7 @@ body.dark .cant-find-app-card,
 .ant-modal-root .dark .cant-find-app-card {
   background: #1b1c1f;
   border-color: #2a2c30;
-  color: #f5f5f5;
+  color: #f5f6f8;
 }
 
 body.dark .csv-dropzone,

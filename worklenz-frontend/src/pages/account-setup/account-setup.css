@@ -9,7 +9,7 @@
    both themes. */
 .switch-account-trigger .ant-avatar,
 .switch-account-popover .ant-avatar {
-  background-color: #067efc !important;
+  background-color: #1f65e0 !important;
   border: none !important;
 }
 
@@ -36,21 +36,21 @@
 
 /* Disabled "Continue" - AntD's default disabled-button fill is a very faint
    tint of black/white, which reads fine against a pure white/near-black
-   surface but nearly disappears against this page's #f5f5f5 (light) /
-   #141414 (dark) layout background. Give it an explicit, visibly distinct
+   surface but nearly disappears against this page's #f5f6f8 (light) /
+   #111318 (dark) layout background. Give it an explicit, visibly distinct
    fill in both themes instead. */
 .wiz-footer .ant-btn-primary[disabled],
 .wiz-footer .ant-btn-primary.ant-btn-disabled {
-  background-color: #d9d9d9 !important;
-  border-color: #d9d9d9 !important;
+  background-color: #d9dce3 !important;
+  border-color: #d9dce3 !important;
   color: rgba(0, 0, 0, 0.35) !important;
   opacity: 1 !important;
 }
 
 [data-theme='dark'] .wiz-footer .ant-btn-primary[disabled],
 [data-theme='dark'] .wiz-footer .ant-btn-primary.ant-btn-disabled {
-  background-color: #434343 !important;
-  border-color: #434343 !important;
+  background-color: #3b3f4b !important;
+  border-color: #3b3f4b !important;
   color: rgba(255, 255, 255, 0.45) !important;
 }
 
@@ -301,7 +301,7 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--wiz-divider-color, #e8e8e8);
+  background: var(--wiz-divider-color, #e6e8ec);
 }
 
 /* ── Chips (popular starting points) ─────────────── */
@@ -380,7 +380,7 @@
 
 .wiz-row-remove:hover {
   background: rgba(0, 0, 0, 0.06);
-  color: #ff4d4f !important;
+  color: #e5484d !important;
 }
 
 [data-theme='dark'] .wiz-row-remove:hover {

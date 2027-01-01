@@ -177,7 +177,7 @@ const AttachmentsPreview = ({
                     {!isImageFile() && (
                       <span
                         className="anticon anticon-file-unknown"
-                        style={{ fontSize: 34, color: '#cccccc' }}
+                        style={{ fontSize: 34, color: '#c4c9d4' }}
                       />
                     )}
                   </a>

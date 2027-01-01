@@ -9,7 +9,7 @@
 }
 
 .custom-two-colors-row-table table tr:nth-child(even) {
-  background: #4e4e4e10 !important;
+  background: #464b5610 !important;
 }
 
 .custom-two-colors-row-table table tr {
@@ -34,7 +34,7 @@
 }
 
 .ant-table-fixed-left .ant-table-cell td {
-  background-color: #4e4e4e10 !important;
+  background-color: #464b5610 !important;
 }
 
 /* custom table used in  */
@@ -56,11 +56,11 @@
 */
 .custom-list-item:hover {
   background-color: #f8f7f9 !important;
-  color: #181818;
+  color: #15171c;
 }
 
 .custom-list-item.dark:hover {
-  background-color: #424242 !important;
+  background-color: #3b3f4b !important;
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -76,7 +76,7 @@
 
 /* insights card hover  */
 .custom-insights-card:hover {
-  border: 1px solid #d3d3d3;
+  border: 1px solid #d0d2d6;
 }
 
 /* Enhanced overview stat card styles */
@@ -93,12 +93,12 @@
 /* Light mode stat cards */
 .overview-stat-card.light-mode {
   background-color: #ffffff;
-  border: 1px solid #f0f0f0;
+  border: 1px solid #eceef2;
 }
 
 .overview-stat-card.light-mode:hover {
-  border-color: #1890ff;
-  box-shadow: 0 4px 16px rgba(24, 144, 255, 0.15);
+  border-color: #1f65e0;
+  box-shadow: 0 4px 16px rgba(31, 101, 224, 0.15);
 }
 
 .overview-stat-card.light-mode .ant-card {
@@ -112,13 +112,13 @@
 
 /* Dark mode stat cards */
 .overview-stat-card.dark-mode {
-  background-color: #1f1f1f;
-  border: 1px solid #303030;
+  background-color: #191b21;
+  border: 1px solid #2b2e38;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .overview-stat-card.dark-mode:hover {
-  border-color: #1890ff;
+  border-color: #1f65e0;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
@@ -139,7 +139,7 @@
 
 /* reporting sidebar  */
 .custom-reporting-sider .ant-menu-item-selected {
-  border-inline-end: 3px solid #1890ff !important;
+  border-inline-end: 3px solid #1f65e0 !important;
   border-radius: 0;
 }
 
@@ -183,7 +183,7 @@ body:not(.dark) .disabled-navlink,
 .theme-dark .disabled-navlink,
 body.dark .disabled-navlink,
 [data-theme="dark"] .disabled-navlink {
-  color: #a0a0a0 !important;
+  color: #989da8 !important;
   opacity: 0.9 !important;
 }
 
@@ -205,6 +205,6 @@ body.dark .disabled-navlink,
 /* Dark theme Ant Design disabled menu items */
 body.dark .ant-menu-item-disabled,
 [data-theme="dark"] .ant-menu-item-disabled {
-  color: #a0a0a0 !important;
+  color: #989da8 !important;
   opacity: 0.9 !important;
 }

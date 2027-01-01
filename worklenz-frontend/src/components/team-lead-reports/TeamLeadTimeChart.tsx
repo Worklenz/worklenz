@@ -76,13 +76,13 @@ const TeamLeadTimeChart = forwardRef<TeamLeadTimeChartRef, TeamLeadTimeChartProp
 
           // Color based on activity level
           if (hours === 0 || logsCount === 0) {
-            return '#d9d9d9'; // Gray for no activity
+            return '#d9dce3'; // Gray for no activity
           } else if (hours < 8) {
-            return '#faad14'; // Orange for low activity
+            return '#e09a17'; // Orange for low activity
           } else if (hours <= 40) {
-            return '#52c41a'; // Green for normal activity
+            return '#2b9a66'; // Green for normal activity
           } else {
-            return '#1890ff'; // Blue for high activity
+            return '#1f65e0'; // Blue for high activity
           }
         })
       : [];

@@ -479,7 +479,7 @@ const AccountSetup: React.FC = () => {
                     borderColor: AUTH_PRIMARY_BUTTON_COLOR,
                     color: AUTH_PRIMARY_BUTTON_COLOR,
                     background: token.colorBgLayout,
-                    boxShadow: '0 0 0 3px rgba(6, 126, 252, 0.15)',
+                    boxShadow: '0 0 0 3px rgba(31, 101, 224, 0.15)',
                   }
                 : {
                     borderColor: token.colorBorder,

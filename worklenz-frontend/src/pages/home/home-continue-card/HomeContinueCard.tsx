@@ -118,7 +118,7 @@ const HomeContinueCard: React.FC = () => {
     fontSize: 12,
     fontWeight: 500,
     borderRight: isLast ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-    background: active ? '#1677ff' : 'transparent',
+    background: active ? '#1f65e0' : 'transparent',
     color: active ? '#fff' : token.colorText,
     transition: 'all .15s',
     whiteSpace: 'nowrap' as const,
@@ -326,7 +326,7 @@ const HomeContinueCard: React.FC = () => {
                             width: `${p.tasks_progress}%`,
                             height: '100%',
                             borderRadius: 2,
-                            background: '#1677ff',
+                            background: '#1f65e0',
                           }}
                         />
                       </div>
@@ -353,7 +353,7 @@ const HomeContinueCard: React.FC = () => {
               ) : (
                 activeTasks.map(t => (
                   <div key={t.id} style={ROW_STYLE}>
-                    <Badge color={t.project_color || '#8c8c8c'} />
+                    <Badge color={t.project_color || '#7c8392'} />
                     <Tooltip title={decodeHtmlEntities(t.name)} placement="right">
                       <span
                         style={{
@@ -408,7 +408,7 @@ const HomeContinueCard: React.FC = () => {
                         width: 8,
                         height: 8,
                         borderRadius: '50%',
-                        background: t.project_color || '#8c8c8c',
+                        background: t.project_color || '#7c8392',
                         flexShrink: 0,
                       }}
                     />
@@ -481,7 +481,7 @@ const HomeContinueCard: React.FC = () => {
                         width: 8,
                         height: 8,
                         borderRadius: '50%',
-                        background: t.project_color || '#8c8c8c',
+                        background: t.project_color || '#7c8392',
                         flexShrink: 0,
                       }}
                     />
@@ -524,7 +524,7 @@ const HomeContinueCard: React.FC = () => {
                         </div>
                       </Tooltip>
                     </div>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: '#1677ff', flexShrink: 0 }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: '#1f65e0', flexShrink: 0 }}>
                       {t.total_time_logged_string}
                     </span>
                   </div>

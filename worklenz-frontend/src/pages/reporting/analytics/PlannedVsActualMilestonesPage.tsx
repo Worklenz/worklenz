@@ -405,22 +405,22 @@ const PlannedVsActualMilestonesPage: React.FC<PlannedVsActualMilestonesPageProps
             {
               label: t('pvaMsStatMilestones', { defaultValue: 'Milestones' }),
               value: String(data.kpis.milestones),
-              tone: '#1890ff',
+              tone: '#1f65e0',
             },
             {
               label: t('pvaMsStatOnTime', { defaultValue: 'On time' }),
               value: String(data.kpis.on_time),
-              tone: '#52c41a',
+              tone: '#2b9a66',
             },
             {
               label: t('pvaMsStatLate', { defaultValue: 'Late' }),
               value: String(data.kpis.late),
-              tone: '#ff4d4f',
+              tone: '#e5484d',
             },
             {
               label: t('pvaMsStatAvgSlip', { defaultValue: 'Avg slip' }),
               value: `${data.kpis.avg_slip_days}d`,
-              tone: '#faad14',
+              tone: '#e09a17',
             },
           ],
         });

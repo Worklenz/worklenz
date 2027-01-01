@@ -452,18 +452,18 @@ const SignupPage = () => {
                   const passed = item.test(passwordValue);
                   const color = passed
                     ? themeMode === 'dark'
-                      ? '#52c41a'
-                      : '#389e0d'
+                      ? '#2b9a66'
+                      : '#218358'
                     : themeMode === 'dark'
                       ? '#b0b3b8'
-                      : '#bfbfbf';
+                      : '#b5bac5';
                   return (
                     <Flex key={item.key} align="center" gap={8} style={{ color, fontSize: 13 }}>
                       {passed ? (
-                        <CheckCircleTwoTone twoToneColor="#52c41a" />
+                        <CheckCircleTwoTone twoToneColor="#2b9a66" />
                       ) : (
                         <CloseCircleTwoTone
-                          twoToneColor={themeMode === 'dark' ? '#b0b3b8' : '#bfbfbf'}
+                          twoToneColor={themeMode === 'dark' ? '#b0b3b8' : '#b5bac5'}
                         />
                       )}
                       <span>{item.label}</span>

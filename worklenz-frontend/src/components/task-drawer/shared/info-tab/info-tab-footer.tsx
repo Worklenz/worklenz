@@ -391,7 +391,7 @@ const InfoTabFooter = () => {
           position: 'absolute',
           top: 0,
           width: '100%',
-          backgroundColor: themeWiseColor('#ebebeb', '#3a3a3a', themeMode),
+          backgroundColor: themeWiseColor('#e9eaed', '#353944', themeMode),
         }}
       />
 
@@ -440,10 +440,10 @@ const InfoTabFooter = () => {
               <Flex
                 vertical
                 style={{
-                  border: `1px solid ${themeWiseColor('#d9d9d9', '#434343', themeMode)}`,
+                  border: `1px solid ${themeWiseColor('#d9dce3', '#3b3f4b', themeMode)}`,
                   borderRadius: 4,
                   padding: '8px 16px',
-                  backgroundColor: themeWiseColor('#fff', '#141414', themeMode),
+                  backgroundColor: themeWiseColor('#fff', '#111318', themeMode),
                 }}
               >
                 {selectedFiles.map((file, index) => (
@@ -455,7 +455,7 @@ const InfoTabFooter = () => {
                       padding: '8px 0',
                       borderBottom:
                         index < selectedFiles.length - 1
-                          ? `1px solid ${themeWiseColor('#f0f0f0', '#303030', themeMode)}`
+                          ? `1px solid ${themeWiseColor('#eceef2', '#2b2e38', themeMode)}`
                           : 'none',
                     }}
                   >
@@ -470,7 +470,7 @@ const InfoTabFooter = () => {
                       type="text"
                       icon={<DeleteOutlined />}
                       onClick={() => removeFile(index)}
-                      style={{ color: '#f5222d' }}
+                      style={{ color: '#dc3e42' }}
                     />
                   </Flex>
                 ))}

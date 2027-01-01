@@ -13,16 +13,16 @@ export const fmtHours = (value: number): string =>
   }).format(value)}h`;
 
 export const alertColor = (status: FinanceAlertStatus): string => {
-  if (status === 'high') return '#ff4d4f';
-  if (status === 'watch') return '#faad14';
-  if (status === 'ok') return '#52c41a';
+  if (status === 'high') return '#e5484d';
+  if (status === 'watch') return '#e09a17';
+  if (status === 'ok') return '#2b9a66';
   return 'rgba(0,0,0,0.45)';
 };
 
 export const burnColor = (pct: number): string => {
-  if (pct > 85) return '#ff4d4f';
-  if (pct > 65) return '#faad14';
-  return '#52c41a';
+  if (pct > 85) return '#e5484d';
+  if (pct > 65) return '#e09a17';
+  return '#2b9a66';
 };
 
 /**

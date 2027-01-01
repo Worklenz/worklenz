@@ -188,7 +188,7 @@ const RatecardSettings: React.FC = () => {
         title: t('nameColumn'),
         render: (record: RatecardType) => (
           <Typography.Text
-            style={{ color: '#1890ff', cursor: 'pointer' }}
+            style={{ color: '#1f65e0', cursor: 'pointer' }}
             onClick={() => record.id && handleRatecardUpdate(record.id)}
           >
             {record.name}

@@ -63,8 +63,8 @@ const DraggableTaskBar: React.FC<DraggableTaskBarProps> = ({
     return {
       background: themeWiseColor(baseColor, adjustColorForDarkMode(baseColor), themeMode),
       border: themeWiseColor(darkenColor(baseColor, 0.2), lightenColor(baseColor, 0.2), themeMode),
-      progress: themeWiseColor('#52c41a', '#34d399', themeMode),
-      text: themeWiseColor('#ffffff', '#f9fafb', themeMode),
+      progress: themeWiseColor('#2b9a66', '#5bbf90', themeMode),
+      text: themeWiseColor('#ffffff', '#f8f9fb', themeMode),
       hover: themeWiseColor(lightenColor(baseColor, 0.1), darkenColor(baseColor, 0.1), themeMode),
     };
   }, [task.color, task.status, themeMode]);
@@ -306,15 +306,15 @@ const DraggableTaskBar: React.FC<DraggableTaskBarProps> = ({
 function getDefaultTaskColor(status: GanttTask['status']): string {
   switch (status) {
     case 'completed':
-      return '#52c41a';
+      return '#2b9a66';
     case 'in-progress':
-      return '#1890ff';
+      return '#1f65e0';
     case 'overdue':
-      return '#ff4d4f';
+      return '#e5484d';
     case 'on-hold':
-      return '#faad14';
+      return '#e09a17';
     default:
-      return '#d9d9d9';
+      return '#d9dce3';
   }
 }
 

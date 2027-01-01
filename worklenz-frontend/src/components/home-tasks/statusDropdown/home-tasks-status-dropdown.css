@@ -10,7 +10,7 @@
 }
 
 .home-status-tag-trigger:focus-visible {
-  outline: 2px solid var(--ant-color-primary, #1890ff);
+  outline: 2px solid var(--ant-color-primary, #1f65e0);
   outline-offset: 2px;
   border-radius: 4px;
 }

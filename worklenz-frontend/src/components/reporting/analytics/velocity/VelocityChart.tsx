@@ -59,14 +59,14 @@ interface VelocityChartProps {
 }
 
 const STACK_PALETTE = [
-  '#1890ff',
-  '#52c41a',
-  '#faad14',
-  '#eb2f96',
-  '#13c2c2',
-  '#722ed1',
-  '#fa541c',
-  '#2f54eb',
+  '#1f65e0',
+  '#2b9a66',
+  '#e09a17',
+  '#d8468f',
+  '#12a0a8',
+  '#7a4fd6',
+  '#e2612f',
+  '#3451c6',
 ];
 
 export const VelocityChart = forwardRef<VelocityChartHandle, VelocityChartProps>(
@@ -163,7 +163,7 @@ export const VelocityChart = forwardRef<VelocityChartHandle, VelocityChartProps>
       }
 
       // Match reporting prototype: dual line chart (committed + completed).
-      const committedColor = '#722ed1';
+      const committedColor = '#7a4fd6';
       const completedColor = chartTheme.primaryColor;
       const datasets: ChartData<'bar'>['datasets'] = [
         {

@@ -66,9 +66,9 @@ const AnalyticsSidebarLink: React.FC<{
   const businessLabel = t('businessPlanBadge', { defaultValue: 'Business' });
 
   const cssVars = {
-    '--analytics-sider-active-bg': isDark ? 'rgba(24, 144, 255, 0.18)' : 'rgba(24, 144, 255, 0.1)',
+    '--analytics-sider-active-bg': isDark ? 'rgba(31, 101, 224, 0.18)' : 'rgba(31, 101, 224, 0.1)',
     '--analytics-sider-active-color': token.colorPrimary,
-    '--analytics-sider-hover-bg': isDark ? 'rgba(24, 144, 255, 0.12)' : 'rgba(24, 144, 255, 0.08)',
+    '--analytics-sider-hover-bg': isDark ? 'rgba(31, 101, 224, 0.12)' : 'rgba(31, 101, 224, 0.08)',
     '--analytics-sider-hover-color': token.colorPrimary,
     '--analytics-sider-text': isDark ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.65)',
   } as React.CSSProperties;
@@ -84,7 +84,7 @@ const AnalyticsSidebarLink: React.FC<{
           {businessLocked ? (
             <CrownOutlined
               className="analytics-sider-crown"
-              style={{ color: '#faad14', fontSize: 13, marginLeft: 'auto', flexShrink: 0 }}
+              style={{ color: '#e09a17', fontSize: 13, marginLeft: 'auto', flexShrink: 0 }}
               aria-hidden
             />
           ) : isComingSoon ? (
@@ -95,7 +95,7 @@ const AnalyticsSidebarLink: React.FC<{
       {collapsed && businessLocked && (
         <CrownOutlined
           style={{
-            color: '#faad14',
+            color: '#e09a17',
             fontSize: 11,
             position: 'absolute',
             right: 4,
@@ -235,8 +235,8 @@ export const AnalyticsSidebar: React.FC = () => {
       className={`analytics-sider${collapsed ? ' is-collapsed' : ''}`}
       aria-label={t('analyticsNavAria', { defaultValue: 'Reports navigation' })}
       style={{
-        background: isDark ? '#141414' : '#fafafa',
-        borderRightColor: isDark ? '#303030' : '#f0f0f0',
+        background: isDark ? '#111318' : '#f9fafb',
+        borderRightColor: isDark ? '#2b2e38' : '#eceef2',
         color: token.colorText,
       }}
     >

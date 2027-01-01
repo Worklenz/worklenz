@@ -305,9 +305,9 @@ const GranttChart = React.forwardRef(
           gridTemplateColumns: '375px 1fr',
           overflow: 'hidden',
           height: 'calc(100vh - 206px)',
-          border: themeMode === 'dark' ? '1px solid #303030' : '1px solid #e5e7eb',
+          border: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #e6e8ec',
           borderRadius: '4px',
-          backgroundColor: themeMode === 'dark' ? '#141414' : '',
+          backgroundColor: themeMode === 'dark' ? '#111318' : '',
           padding: '16px',
         }}
       >
@@ -349,9 +349,9 @@ const GranttChart = React.forwardRef(
           gridTemplateColumns: '375px 1fr',
           overflow: 'hidden',
           height: 'calc(100vh - 206px)',
-          border: themeMode === 'dark' ? '1px solid #303030' : '1px solid #e5e7eb',
+          border: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #e6e8ec',
           borderRadius: '4px',
-          backgroundColor: themeMode === 'dark' ? '#141414' : '',
+          backgroundColor: themeMode === 'dark' ? '#111318' : '',
           opacity: isRefetching ? 0.6 : 1,
           transition: 'opacity 0.3s ease',
         }}
@@ -359,7 +359,7 @@ const GranttChart = React.forwardRef(
         {/* teams table */}
         <div
           style={{
-            background: themeWiseColor('#fff', '#141414', themeMode),
+            background: themeWiseColor('#fff', '#111318', themeMode),
           }}
           className={`after:content relative z-10 after:absolute after:-right-1 after:top-0 after:-z-10 after:h-full after:w-1.5 after:bg-transparent after:bg-linear-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent`}
         >
@@ -385,9 +385,9 @@ const GranttChart = React.forwardRef(
               left: 0,
               right: 0,
               zIndex: 100,
-              backgroundColor: themeWiseColor('#fff', '#141414', themeMode),
+              backgroundColor: themeWiseColor('#fff', '#111318', themeMode),
               scrollbarWidth: 'none',
-              borderBottom: themeMode === 'dark' ? '1px solid #303030' : '1px solid #e5e7eb',
+              borderBottom: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #e6e8ec',
             }}
             onScroll={() => syncHorizontalScroll('header')}
           >
@@ -403,7 +403,7 @@ const GranttChart = React.forwardRef(
                     key={index + day.day}
                     style={{
                       background: day.isWeekend
-                        ? 'rgba(217, 217, 217, 0.4)'
+                        ? 'rgba(217, 220, 227, 0.4)'
                         : day.isToday
                           ? '#69b6fb'
                           : '',
@@ -486,7 +486,7 @@ const GranttChart = React.forwardRef(
                             <div
                               key={`${dateObj.month}-${day.day}-${dayIndex}`}
                               style={{
-                                background: day.isWeekend ? 'rgba(217, 217, 217, 0.4)' : '',
+                                background: day.isWeekend ? 'rgba(217, 220, 227, 0.4)' : '',
                                 color: day.isToday ? '#fff' : '',
                                 height: 90,
                               }}
@@ -572,7 +572,7 @@ const GranttChart = React.forwardRef(
                                   <div
                                     key={`${date.month}-${day.day}`}
                                     style={{
-                                      background: day.isWeekend ? 'rgba(217, 217, 217, 0.4)' : '',
+                                      background: day.isWeekend ? 'rgba(217, 220, 227, 0.4)' : '',
                                       height: 65,
                                     }}
                                   >
@@ -597,7 +597,7 @@ const GranttChart = React.forwardRef(
                   gridColumn: `1 / -1`,
                   textAlign: 'center',
                   padding: '40px',
-                  color: themeWiseColor('#666', '#999', themeMode),
+                  color: themeWiseColor('#5e636e', '#9196a1', themeMode),
                 }}
               >
                 {loading

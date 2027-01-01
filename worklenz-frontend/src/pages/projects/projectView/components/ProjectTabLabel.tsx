@@ -42,7 +42,7 @@ export const ProjectTabLabel: React.FC<ProjectTabLabelProps> = ({
       >
         <span style={{ fontWeight: 500, fontSize: '13px' }}>{label}</span>
         {disabled && (
-          <CrownOutlined style={{ fontSize: '14px', color: '#faad14', marginLeft: '4px' }} />
+          <CrownOutlined style={{ fontSize: '14px', color: '#e09a17', marginLeft: '4px' }} />
         )}
         {showPin && !disabled && (
           <ConfigProvider wave={{ disabled: true }}>

@@ -108,8 +108,8 @@ export const TrialExpirationAlert = () => {
       style={{
         width: '100%',
         padding: '8px 48px',
-        background: 'linear-gradient(90deg, rgba(250,173,20,0.1) 0%, rgba(245,34,45,0.1) 100%)',
-        borderBottom: '1px solid rgba(250,173,20,0.3)',
+        background: 'linear-gradient(90deg, rgba(224,154,23,0.1) 0%, rgba(220,62,66,0.1) 100%)',
+        borderBottom: '1px solid rgba(224,154,23,0.3)',
         backdropFilter: 'blur(10px)',
       }}
     >
@@ -129,8 +129,8 @@ export const TrialExpirationAlert = () => {
                 style={{
                   background:
                     daysRemaining === 0
-                      ? 'linear-gradient(135deg, #f5222d 0%, #ff4d4f 100%)'
-                      : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                      ? 'linear-gradient(135deg, #dc3e42 0%, #e5484d 100%)'
+                      : 'linear-gradient(135deg, #1f65e0 0%, #1a438f 100%)',
                   border: 'none',
                 }}
               >
@@ -141,7 +141,7 @@ export const TrialExpirationAlert = () => {
                 size="small"
                 icon={<CloseOutlined />}
                 onClick={handleClose}
-                style={{ color: '#595959' }}
+                style={{ color: '#555b69' }}
                 title={t('trial-alert-dismiss')}
               />
             </Space>

@@ -15,10 +15,10 @@ const ProjectManagerCell = ({ manager }: ProjectMangerCellProps) => {
         <Flex gap={8} align="center">
           <SingleAvatar name={name} avatarUrl={manager.avatar_url} />
 
-          <Typography.Text className="group-hover:text-[#1890ff]">{name}</Typography.Text>
+          <Typography.Text className="group-hover:text-[#1f65e0]">{name}</Typography.Text>
         </Flex>
       ) : (
-        <Typography.Text className="group-hover:text-[#1890ff]">-</Typography.Text>
+        <Typography.Text className="group-hover:text-[#1f65e0]">-</Typography.Text>
       )}
     </div>
   );

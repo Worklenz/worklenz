@@ -1,14 +1,14 @@
 /* Pricing Modal Base Styles */
 .pricing-modal {
-  --primary-color: #1890ff;
-  --success-color: #52c41a;
-  --warning-color: #faad14;
-  --error-color: #ff4d4f;
-  --text-color: #262626;
-  --text-secondary: #8c8c8c;
+  --primary-color: #1f65e0;
+  --success-color: #2b9a66;
+  --warning-color: #e09a17;
+  --error-color: #e5484d;
+  --text-color: #22252c;
+  --text-secondary: #7c8392;
   --bg-color: #ffffff;
-  --bg-secondary: #fafafa;
-  --border-color: #f0f0f0;
+  --bg-secondary: #f9fafb;
+  --border-color: #eceef2;
   --shadow-light: 0 2px 8px rgba(0, 0, 0, 0.06);
   --shadow-medium: 0 4px 16px rgba(0, 0, 0, 0.12);
   --shadow-strong: 0 8px 32px rgba(0, 0, 0, 0.18);
@@ -16,10 +16,10 @@
 
 .pricing-modal.dark {
   --text-color: #ffffff;
-  --text-secondary: #bfbfbf;
-  --bg-color: #141414;
-  --bg-secondary: #1f1f1f;
-  --border-color: #303030;
+  --text-secondary: #b5bac5;
+  --bg-color: #111318;
+  --bg-secondary: #191b21;
+  --border-color: #2b2e38;
   --shadow-light: 0 2px 8px rgba(0, 0, 0, 0.25);
   --shadow-medium: 0 4px 16px rgba(0, 0, 0, 0.35);
   --shadow-strong: 0 8px 32px rgba(0, 0, 0, 0.45);
@@ -68,12 +68,12 @@
   left: 0;
   right: 0;
   height: 4px;
-  background: linear-gradient(90deg, var(--primary-color), #40a9ff);
+  background: linear-gradient(90deg, var(--primary-color), #5693f5);
 }
 
 .pricing-plan-card.current {
   border-color: var(--success-color);
-  background: linear-gradient(135deg, var(--bg-color) 0%, rgba(82, 196, 26, 0.03) 100%);
+  background: linear-gradient(135deg, var(--bg-color) 0%, rgba(43, 154, 102, 0.03) 100%);
 }
 
 /* Plan Header */
@@ -165,7 +165,7 @@
 .ant-input-number:focus,
 .ant-input-number-focused {
   border-color: var(--primary-color) !important;
-  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2) !important;
+  box-shadow: 0 0 0 2px rgba(31, 101, 224, 0.2) !important;
 }
 
 /* Badge Customizations */
@@ -191,37 +191,37 @@
 .ant-alert-info {
   background: linear-gradient(
     135deg,
-    rgba(24, 144, 255, 0.05) 0%,
-    rgba(24, 144, 255, 0.02) 100%
+    rgba(31, 101, 224, 0.05) 0%,
+    rgba(31, 101, 224, 0.02) 100%
   ) !important;
-  border-color: rgba(24, 144, 255, 0.2) !important;
+  border-color: rgba(31, 101, 224, 0.2) !important;
 }
 
 .ant-alert-success {
   background: linear-gradient(
     135deg,
-    rgba(82, 196, 26, 0.05) 0%,
-    rgba(82, 196, 26, 0.02) 100%
+    rgba(43, 154, 102, 0.05) 0%,
+    rgba(43, 154, 102, 0.02) 100%
   ) !important;
-  border-color: rgba(82, 196, 26, 0.2) !important;
+  border-color: rgba(43, 154, 102, 0.2) !important;
 }
 
 .ant-alert-warning {
   background: linear-gradient(
     135deg,
-    rgba(250, 173, 20, 0.05) 0%,
-    rgba(250, 173, 20, 0.02) 100%
+    rgba(224, 154, 23, 0.05) 0%,
+    rgba(224, 154, 23, 0.02) 100%
   ) !important;
-  border-color: rgba(250, 173, 20, 0.2) !important;
+  border-color: rgba(224, 154, 23, 0.2) !important;
 }
 
 .ant-alert-error {
   background: linear-gradient(
     135deg,
-    rgba(255, 77, 79, 0.05) 0%,
-    rgba(255, 77, 79, 0.02) 100%
+    rgba(229, 72, 77, 0.05) 0%,
+    rgba(229, 72, 77, 0.02) 100%
   ) !important;
-  border-color: rgba(255, 77, 79, 0.2) !important;
+  border-color: rgba(229, 72, 77, 0.2) !important;
 }
 
 /* Button Enhancements */
@@ -232,13 +232,13 @@
 }
 
 .ant-btn-primary {
-  background: linear-gradient(135deg, var(--primary-color) 0%, #40a9ff 100%) !important;
+  background: linear-gradient(135deg, var(--primary-color) 0%, #5693f5 100%) !important;
   border: none !important;
   box-shadow: var(--shadow-light) !important;
 }
 
 .ant-btn-primary:hover {
-  background: linear-gradient(135deg, #40a9ff 0%, #1890ff 100%) !important;
+  background: linear-gradient(135deg, #5693f5 0%, #1f65e0 100%) !important;
   box-shadow: var(--shadow-medium) !important;
   transform: translateY(-1px) !important;
 }
@@ -252,7 +252,7 @@
 .ant-btn-default:hover {
   border-color: var(--primary-color) !important;
   color: var(--primary-color) !important;
-  background: rgba(24, 144, 255, 0.05) !important;
+  background: rgba(31, 101, 224, 0.05) !important;
 }
 
 /* Card Enhancements */
@@ -538,12 +538,12 @@
 @media (prefers-contrast: high) {
   .pricing-modal {
     --border-color: #000000;
-    --text-secondary: #666666;
+    --text-secondary: #5e636e;
   }
 
   .pricing-modal.dark {
     --border-color: #ffffff;
-    --text-secondary: #cccccc;
+    --text-secondary: #c4c9d4;
   }
 
   .pricing-plan-card {
@@ -745,12 +745,12 @@
 
 .mobile-plan-card.selected {
   border-color: var(--primary-color);
-  background: rgba(24, 144, 255, 0.05);
+  background: rgba(31, 101, 224, 0.05);
 }
 
 .mobile-plan-card.current {
   border-color: var(--success-color);
-  background: rgba(82, 196, 26, 0.05);
+  background: rgba(43, 154, 102, 0.05);
 }
 
 /* Mobile Segmented Control */
@@ -777,7 +777,7 @@
 }
 
 .mobile-plan-card .ant-btn-primary {
-  background: linear-gradient(135deg, var(--primary-color) 0%, #40a9ff 100%) !important;
+  background: linear-gradient(135deg, var(--primary-color) 0%, #5693f5 100%) !important;
   border: none !important;
 }
 
@@ -828,9 +828,9 @@
 }
 
 .mobile-pricing-drawer.dark .mobile-plan-card.selected {
-  background: rgba(24, 144, 255, 0.1);
+  background: rgba(31, 101, 224, 0.1);
 }
 
 .mobile-pricing-drawer.dark .mobile-plan-card.current {
-  background: rgba(82, 196, 26, 0.1);
+  background: rgba(43, 154, 102, 0.1);
 }

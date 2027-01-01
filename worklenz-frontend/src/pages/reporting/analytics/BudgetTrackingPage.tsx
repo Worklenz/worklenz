@@ -542,7 +542,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
               sub: t('btStatTotalBudgetSub', {
                 defaultValue: 'across projects with a budget',
               }),
-              tone: '#1890ff',
+              tone: '#1f65e0',
             },
             {
               label: t('btStatSpent', { defaultValue: 'Spent' }),
@@ -551,13 +551,13 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
                 defaultValue: '{{pct}}% of budget used',
                 pct: reportData.kpis.utilization_pct,
               }),
-              tone: '#faad14',
+              tone: '#e09a17',
             },
             {
               label: t('btStatRemaining', { defaultValue: 'Remaining' }),
               value: fmtMoney(reportData.kpis.remaining, displayCurrency),
               sub: t('statProjects', { defaultValue: 'projects' }),
-              tone: reportData.kpis.remaining < 0 ? '#ff4d4f' : '#52c41a',
+              tone: reportData.kpis.remaining < 0 ? '#e5484d' : '#2b9a66',
             },
             {
               label: t('btStatOverBudget', { defaultValue: 'Over budget' }),
@@ -566,7 +566,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
                 reportData.kpis.over_budget_count > 0
                   ? t('btStatOverBudgetSub', { defaultValue: 'projects over budget' })
                   : t('statProjects', { defaultValue: 'projects' }),
-              tone: reportData.kpis.over_budget_count > 0 ? '#ff4d4f' : '#52c41a',
+              tone: reportData.kpis.over_budget_count > 0 ? '#e5484d' : '#2b9a66',
             },
           ],
         });

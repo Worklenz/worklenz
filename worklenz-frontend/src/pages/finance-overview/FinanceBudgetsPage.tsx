@@ -88,7 +88,7 @@ export const FinanceBudgetsPage = () => {
         dataIndex: 'spent',
         key: 'spent',
         render: (value: number, record) => (
-          <Text strong style={{ color: record.burn_pct > 85 ? '#ff4d4f' : undefined }}>
+          <Text strong style={{ color: record.burn_pct > 85 ? '#e5484d' : undefined }}>
             {fmtMoney(value, record.currency)}
           </Text>
         ),
@@ -98,7 +98,7 @@ export const FinanceBudgetsPage = () => {
         dataIndex: 'remaining',
         key: 'remaining',
         render: (value: number, record) => (
-          <Text strong style={{ color: value < 0 ? '#ff4d4f' : '#52c41a' }}>
+          <Text strong style={{ color: value < 0 ? '#e5484d' : '#2b9a66' }}>
             {fmtMoney(value, record.currency)}
           </Text>
         ),

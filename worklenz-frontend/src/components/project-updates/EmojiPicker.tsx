@@ -32,7 +32,7 @@ const EmojiPicker = ({ onSelect }: EmojiPickerProps) => {
                 transition: 'background-color 0.2s',
               }}
               onMouseEnter={e => {
-                e.currentTarget.style.backgroundColor = '#f0f0f0';
+                e.currentTarget.style.backgroundColor = '#eceef2';
               }}
               onMouseLeave={e => {
                 e.currentTarget.style.backgroundColor = 'transparent';

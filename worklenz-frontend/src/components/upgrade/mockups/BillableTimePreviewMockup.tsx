@@ -70,7 +70,7 @@ const BillableTimePreviewMockup: React.FC = () => {
               title={tp('billablePercent', 'Billable %')}
               value={71}
               suffix="%"
-              valueStyle={{ color: '#52c41a' }}
+              valueStyle={{ color: '#2b9a66' }}
             />
           </Card>
         </Col>

@@ -139,12 +139,12 @@ const VirtualizedGanttChart: React.FC<VirtualizedGanttChartProps> = ({
             background: isWeekend 
               ? themeMode === 'dark' 
                 ? 'rgba(100, 100, 100, 0.2)' 
-                : 'rgba(217, 217, 217, 0.3)'
+                : 'rgba(217, 220, 227, 0.3)'
               : isToday
-                ? 'rgba(24, 144, 255, 0.1)'
-                : themeWiseColor('#ffffff', '#1f1f1f', themeMode),
-            borderRight: themeMode === 'dark' ? '1px solid #303030' : '1px solid #f0f0f0',
-            borderBottom: themeMode === 'dark' ? '1px solid #303030' : '1px solid #f0f0f0',
+                ? 'rgba(31, 101, 224, 0.1)'
+                : themeWiseColor('#ffffff', '#191b21', themeMode),
+            borderRight: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #eceef2',
+            borderBottom: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #eceef2',
             transition: 'all 0.2s ease',
           }}
         >
@@ -170,12 +170,12 @@ const VirtualizedGanttChart: React.FC<VirtualizedGanttChartProps> = ({
             background: isWeekend 
               ? themeMode === 'dark' 
                 ? 'rgba(100, 100, 100, 0.2)' 
-                : 'rgba(217, 217, 217, 0.3)'
+                : 'rgba(217, 220, 227, 0.3)'
               : isToday
-                ? 'rgba(24, 144, 255, 0.05)'
+                ? 'rgba(31, 101, 224, 0.05)'
                 : 'transparent',
-            borderRight: themeMode === 'dark' ? '1px solid #303030' : '1px solid #f0f0f0',
-            borderBottom: themeMode === 'dark' ? '1px solid #303030' : '1px solid #f0f0f0',
+            borderRight: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #eceef2',
+            borderBottom: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #eceef2',
             position: 'relative',
             transition: 'all 0.2s ease',
           }}
@@ -226,7 +226,7 @@ const VirtualizedGanttChart: React.FC<VirtualizedGanttChartProps> = ({
           rowHeight={(index) => expandedRows[index]?.height || MEMBER_HEIGHT}
           onScroll={handleScroll}
           style={{
-            backgroundColor: themeWiseColor('#ffffff', '#141414', themeMode),
+            backgroundColor: themeWiseColor('#ffffff', '#111318', themeMode),
           }}
         >
           {CellRenderer}

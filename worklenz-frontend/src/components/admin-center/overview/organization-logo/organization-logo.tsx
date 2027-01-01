@@ -289,26 +289,26 @@ const OrganizationLogo: React.FC<OrganizationLogoProps> = ({
         height: '140px',
         cursor: uploading ? 'wait' : hasLogoFeatureAccess ? 'pointer' : 'not-allowed',
         position: 'relative',
-        border: `2px dashed ${themeMode === 'dark' ? '#434343' : '#d9d9d9'}`,
+        border: `2px dashed ${themeMode === 'dark' ? '#3b3f4b' : '#d9dce3'}`,
         borderRadius: '12px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: themeMode === 'dark' ? '#1f1f1f' : '#fafafa',
+        backgroundColor: themeMode === 'dark' ? '#191b21' : '#f9fafb',
         transition: 'all 0.3s ease',
         overflow: 'hidden',
         opacity: hasLogoFeatureAccess ? 1 : 0.7,
       }}
       onMouseEnter={e => {
         if (!uploading && !previewUrl && hasLogoFeatureAccess) {
-          e.currentTarget.style.borderColor = themeMode === 'dark' ? '#595959' : '#40a9ff';
-          e.currentTarget.style.backgroundColor = themeMode === 'dark' ? '#262626' : '#f0f0f0';
+          e.currentTarget.style.borderColor = themeMode === 'dark' ? '#555b69' : '#5693f5';
+          e.currentTarget.style.backgroundColor = themeMode === 'dark' ? '#22252c' : '#eceef2';
         }
       }}
       onMouseLeave={e => {
         if (!previewUrl && hasLogoFeatureAccess) {
-          e.currentTarget.style.borderColor = themeMode === 'dark' ? '#434343' : '#d9d9d9';
-          e.currentTarget.style.backgroundColor = themeMode === 'dark' ? '#1f1f1f' : '#fafafa';
+          e.currentTarget.style.borderColor = themeMode === 'dark' ? '#3b3f4b' : '#d9dce3';
+          e.currentTarget.style.backgroundColor = themeMode === 'dark' ? '#191b21' : '#f9fafb';
         }
       }}
     >
@@ -346,7 +346,7 @@ const OrganizationLogo: React.FC<OrganizationLogoProps> = ({
           }}
         >
           <Tooltip title={t('availableOnPaidPlans')}>
-            <InfoCircleOutlined style={{ color: '#8c8c8c' }} />
+            <InfoCircleOutlined style={{ color: '#7c8392' }} />
           </Tooltip>
         </div>
       )}
@@ -378,14 +378,14 @@ const OrganizationLogo: React.FC<OrganizationLogoProps> = ({
               width: '48px',
               height: '48px',
               borderRadius: '50%',
-              backgroundColor: themeMode === 'dark' ? '#262626' : '#e6f7ff',
+              backgroundColor: themeMode === 'dark' ? '#22252c' : '#ebf3ff',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
             <PlusOutlined
-              style={{ fontSize: 20, color: themeMode === 'dark' ? '#8c8c8c' : '#1890ff' }}
+              style={{ fontSize: 20, color: themeMode === 'dark' ? '#7c8392' : '#1f65e0' }}
             />
           </div>
           <Typography.Text type="secondary" style={{ fontSize: 13, textAlign: 'center' }}>
@@ -413,7 +413,7 @@ const OrganizationLogo: React.FC<OrganizationLogoProps> = ({
             <Tooltip title={t('logoFormatRecommendation')}>
               <InfoCircleOutlined
                 style={{
-                  color: themeMode === 'dark' ? '#8c8c8c' : '#bfbfbf',
+                  color: themeMode === 'dark' ? '#7c8392' : '#b5bac5',
                   cursor: 'help',
                 }}
               />
@@ -553,7 +553,7 @@ const OrganizationLogo: React.FC<OrganizationLogoProps> = ({
               <div
                 style={{
                   padding: '8px 12px',
-                  backgroundColor: themeMode === 'dark' ? '#262626' : '#f5f5f5',
+                  backgroundColor: themeMode === 'dark' ? '#22252c' : '#f5f6f8',
                   borderRadius: '6px',
                 }}
               >

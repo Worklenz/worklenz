@@ -55,7 +55,7 @@ const TaskDrawerNavigation = ({
       <span
         style={{
           fontSize: '12px',
-          color: themeMode === 'dark' ? '#999' : '#666',
+          color: themeMode === 'dark' ? '#9196a1' : '#5e636e',
           minWidth: '40px',
           textAlign: 'center',
         }}

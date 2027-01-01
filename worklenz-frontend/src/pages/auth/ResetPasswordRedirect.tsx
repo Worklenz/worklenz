@@ -26,7 +26,7 @@ const ResetPasswordRedirect = () => {
         alignItems: 'center',
         height: '100vh',
         fontSize: '16px',
-        color: '#666',
+        color: '#5e636e',
       }}
     >
       Redirecting...

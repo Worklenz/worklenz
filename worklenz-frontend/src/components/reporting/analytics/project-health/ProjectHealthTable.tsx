@@ -72,8 +72,8 @@ const confidenceTone = (
 ): ConfidenceTone => status ?? 'not_set';
 
 const budgetUsedColor = (pct: number): string | undefined => {
-  if (pct > 100) return '#ff4d4f';
-  if (pct > 85) return '#faad14';
+  if (pct > 100) return '#e5484d';
+  if (pct > 85) return '#e09a17';
   return undefined;
 };
 

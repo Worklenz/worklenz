@@ -186,7 +186,7 @@ const PricingCalculator: React.FC<PricingCalculatorProps> = ({
                         suffix="/month"
                         precision={2}
                         valueStyle={{
-                          color: comparison.betterOption === 'per_user' ? '#52c41a' : '#1890ff',
+                          color: comparison.betterOption === 'per_user' ? '#2b9a66' : '#1f65e0',
                           fontSize: '18px',
                         }}
                       />
@@ -214,7 +214,7 @@ const PricingCalculator: React.FC<PricingCalculatorProps> = ({
                         suffix="/month"
                         precision={2}
                         valueStyle={{
-                          color: comparison.betterOption === 'flat_rate' ? '#52c41a' : '#1890ff',
+                          color: comparison.betterOption === 'flat_rate' ? '#2b9a66' : '#1f65e0',
                           fontSize: '18px',
                         }}
                       />

@@ -39,7 +39,7 @@ const PriorityFilterDropdown = ({ priorities }: PriorityFilterDropdownProps) => 
 
   const buttonStyle = {
     backgroundColor:
-      selectedCount > 0 ? (themeMode === 'dark' ? '#003a5c' : colors.paleBlue) : colors.transparent,
+      selectedCount > 0 ? (themeMode === 'dark' ? '#172d52' : colors.paleBlue) : colors.transparent,
     color: selectedCount > 0 ? (themeMode === 'dark' ? 'white' : colors.darkGray) : 'inherit',
   };
 

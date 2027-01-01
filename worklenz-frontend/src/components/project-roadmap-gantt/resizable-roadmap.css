@@ -7,9 +7,9 @@
 .resizable-roadmap-view .gantt-container {
   /* Gantt chart container - inherits colors from CSS variables */
   --gantt-background: #ffffff;
-  --gantt-grid: #f3f4f6;
-  --gantt-text: #111827;
-  --gantt-border: #e5e7eb;
+  --gantt-grid: #f2f3f6;
+  --gantt-text: #15171c;
+  --gantt-border: #e6e8ec;
 }
 
 /* Left Panel - Task Names and Section Labels */
@@ -17,7 +17,7 @@
   display: flex;
   flex-direction: column;
   background-color: rgb(249, 250, 251);
-  border-right: 1px solid rgb(229, 231, 235);
+  border-right: 1px solid rgb(230, 232, 236);
   overflow-y: auto;
   user-select: none;
 }
@@ -26,12 +26,12 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: rgb(243, 244, 246);
-  border-bottom: 1px solid rgb(229, 231, 235);
+  background-color: rgb(242, 243, 246);
+  border-bottom: 1px solid rgb(230, 232, 236);
   padding: 0.75rem;
   font-weight: 600;
   font-size: 0.875rem;
-  color: rgb(17, 24, 39);
+  color: rgb(21, 23, 28);
 }
 
 .resizable-roadmap-view .left-panel-content {
@@ -45,7 +45,7 @@
 .resizable-roadmap-view .left-panel-phase-name {
   font-size: 0.875rem;
   font-weight: 500;
-  color: rgb(17, 24, 39);
+  color: rgb(21, 23, 28);
   cursor: pointer;
   padding: 0.5rem;
   border-radius: 0.375rem;
@@ -53,8 +53,8 @@
 }
 
 .resizable-roadmap-view .left-panel-phase-name:hover {
-  background-color: rgb(229, 231, 235);
-  color: rgb(37, 99, 235);
+  background-color: rgb(230, 232, 236);
+  color: rgb(31, 101, 224);
 }
 
 .resizable-roadmap-view .left-panel-tasks {
@@ -77,64 +77,64 @@
 }
 
 .resizable-roadmap-view .left-panel-task:hover {
-  background-color: rgb(229, 231, 235);
-  color: rgb(17, 24, 39);
+  background-color: rgb(230, 232, 236);
+  color: rgb(21, 23, 28);
 }
 
 /* Divider */
 .resizable-roadmap-view .divider {
   width: 4px;
-  background-color: rgb(209, 213, 219);
+  background-color: rgb(211, 215, 222);
   cursor: col-resize;
   transition: all 0.2s ease-in-out;
   flex-shrink: 0;
 }
 
 .resizable-roadmap-view .divider:hover {
-  background-color: rgb(59, 130, 246);
+  background-color: rgb(31, 101, 224);
 }
 
 .resizable-roadmap-view .divider.dragging {
-  background-color: rgb(59, 130, 246);
+  background-color: rgb(31, 101, 224);
 }
 
 /* Dark Theme Support */
 .dark .resizable-roadmap-view .left-panel {
-  background-color: rgb(17, 24, 39);
-  border-right-color: rgb(75, 85, 99);
+  background-color: rgb(21, 23, 28);
+  border-right-color: rgb(75, 81, 96);
 }
 
 .dark .resizable-roadmap-view .left-panel-header {
-  background-color: rgb(31, 41, 55);
-  border-bottom-color: rgb(75, 85, 99);
-  color: rgb(243, 244, 246);
+  background-color: rgb(30, 32, 39);
+  border-bottom-color: rgb(75, 81, 96);
+  color: rgb(242, 243, 246);
 }
 
 .dark .resizable-roadmap-view .left-panel-phase-name {
-  color: rgb(243, 244, 246);
+  color: rgb(242, 243, 246);
 }
 
 .dark .resizable-roadmap-view .left-panel-phase-name:hover {
-  background-color: rgb(55, 65, 81);
-  color: rgb(96, 165, 250);
+  background-color: rgb(47, 51, 61);
+  color: rgb(98, 156, 246);
 }
 
 .dark .resizable-roadmap-view .left-panel-task {
-  color: rgb(209, 213, 219);
+  color: rgb(211, 215, 222);
 }
 
 .dark .resizable-roadmap-view .left-panel-task:hover {
-  background-color: rgb(55, 65, 81);
-  color: rgb(243, 244, 246);
+  background-color: rgb(47, 51, 61);
+  color: rgb(242, 243, 246);
 }
 
 .dark .resizable-roadmap-view .divider {
-  background-color: rgb(75, 85, 99);
+  background-color: rgb(75, 81, 96);
 }
 
 .dark .resizable-roadmap-view .divider:hover,
 .dark .resizable-roadmap-view .divider.dragging {
-  background-color: rgb(96, 165, 250);
+  background-color: rgb(98, 156, 246);
 }
 
 /* Smooth transitions during resize */
@@ -168,13 +168,13 @@
 
 /* Accessibility improvements */
 .resizable-roadmap-view .divider:focus {
-  outline: 2px solid rgb(59, 130, 246);
+  outline: 2px solid rgb(31, 101, 224);
   outline-offset: -1px;
 }
 
 .resizable-roadmap-view .left-panel-phase-name:focus,
 .resizable-roadmap-view .left-panel-task:focus {
-  outline: 2px solid rgb(59, 130, 246);
+  outline: 2px solid rgb(31, 101, 224);
   outline-offset: 2px;
 }
 
@@ -188,16 +188,16 @@
 }
 
 .resizable-roadmap-view .left-panel::-webkit-scrollbar-thumb {
-  background: rgb(209, 213, 219);
+  background: rgb(211, 215, 222);
   border-radius: 3px;
 }
 
 .resizable-roadmap-view .left-panel::-webkit-scrollbar-thumb:hover {
-  background: rgb(156, 163, 175);
+  background: rgb(155, 162, 176);
 }
 
 .dark .resizable-roadmap-view .left-panel::-webkit-scrollbar-thumb {
-  background: rgb(75, 85, 99);
+  background: rgb(75, 81, 96);
 }
 
 .dark .resizable-roadmap-view .left-panel::-webkit-scrollbar-thumb:hover {

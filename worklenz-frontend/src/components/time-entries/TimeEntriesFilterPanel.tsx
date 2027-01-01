@@ -110,7 +110,7 @@ const DateFilterDropdown: React.FC<DateFilterDropdownProps> = ({
               order={false}
               size="small"
             />
-            {dateError && <span style={{ color: '#ff4d4f', fontSize: 12 }}>{dateError}</span>}
+            {dateError && <span style={{ color: '#e5484d', fontSize: 12 }}>{dateError}</span>}
           </Flex>
         </div>
       )}

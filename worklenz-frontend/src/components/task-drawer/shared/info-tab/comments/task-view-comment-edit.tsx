@@ -90,9 +90,9 @@ const TaskViewCommentEdit = ({ commentData, onUpdated }: TaskViewCommentEditProp
 
   // Theme-aware styles
   const textAreaStyle = {
-    backgroundColor: themeWiseColor('#fff', '#2a2a2a', themeMode),
-    color: themeWiseColor('#333', '#d1d0d3', themeMode),
-    borderColor: themeWiseColor('#d9d9d9', '#333', themeMode),
+    backgroundColor: themeWiseColor('#fff', '#262932', themeMode),
+    color: themeWiseColor('#30343e', '#d1d0d3', themeMode),
+    borderColor: themeWiseColor('#d9dce3', '#30343e', themeMode),
   };
 
   return (

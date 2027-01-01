@@ -160,7 +160,7 @@ export const BusinessTrialCard = ({ onTrialStarted, disabled }: BusinessTrialCar
       <Card
         style={{
           marginBottom: 16,
-          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+          background: 'linear-gradient(135deg, #1f65e0 0%, #1a438f 100%)',
           border: 'none',
           position: 'relative',
           overflow: 'hidden',
@@ -236,7 +236,7 @@ export const BusinessTrialCard = ({ onTrialStarted, disabled }: BusinessTrialCar
                 style={{
                   marginTop: 16,
                   background: 'white',
-                  color: '#764ba2',
+                  color: '#1a438f',
                   border: 'none',
                   fontWeight: 600,
                   width: '100%',
@@ -288,9 +288,9 @@ export const BusinessTrialCard = ({ onTrialStarted, disabled }: BusinessTrialCar
     <Card
       style={{
         marginBottom: 16,
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        background: 'linear-gradient(135deg, #1f65e0 0%, #1a438f 100%)',
         border: 'none',
-        boxShadow: '0 4px 20px rgba(102, 126, 234, 0.25)',
+        boxShadow: '0 4px 20px rgba(31, 101, 224, 0.25)',
       }}
       styles={{ body: { padding: 24 } }}
     >
@@ -314,25 +314,25 @@ export const BusinessTrialCard = ({ onTrialStarted, disabled }: BusinessTrialCar
         <Row gutter={[12, 12]}>
           <Col span={12}>
             <Space size="small">
-              <CheckCircleOutlined style={{ color: '#52c41a' }} />
+              <CheckCircleOutlined style={{ color: '#2b9a66' }} />
               <Text style={{ color: 'white', fontSize: 14 }}>Client Portal</Text>
             </Space>
           </Col>
           <Col span={12}>
             <Space size="small">
-              <CheckCircleOutlined style={{ color: '#52c41a' }} />
+              <CheckCircleOutlined style={{ color: '#2b9a66' }} />
               <Text style={{ color: 'white', fontSize: 14 }}>Project Finance</Text>
             </Space>
           </Col>
           <Col span={12}>
             <Space size="small">
-              <CheckCircleOutlined style={{ color: '#52c41a' }} />
+              <CheckCircleOutlined style={{ color: '#2b9a66' }} />
               <Text style={{ color: 'white', fontSize: 14 }}>Advanced Analytics</Text>
             </Space>
           </Col>
           <Col span={12}>
             <Space size="small">
-              <CheckCircleOutlined style={{ color: '#52c41a' }} />
+              <CheckCircleOutlined style={{ color: '#2b9a66' }} />
               <Text style={{ color: 'white', fontSize: 14 }}>Resource Tools</Text>
             </Space>
           </Col>
@@ -351,7 +351,7 @@ export const BusinessTrialCard = ({ onTrialStarted, disabled }: BusinessTrialCar
             fontSize: 16,
             fontWeight: 600,
             background: 'white',
-            color: '#764ba2',
+            color: '#1a438f',
             border: 'none',
             boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
           }}

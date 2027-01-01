@@ -106,19 +106,19 @@
 }
 
 .anticon.ant-notification-notice-icon-success {
-  color: #52c41a;
+  color: #2b9a66;
 }
 
 .anticon.ant-notification-notice-icon-info {
-  color: #1890ff;
+  color: #1f65e0;
 }
 
 .anticon.ant-notification-notice-icon-warning {
-  color: #faad14;
+  color: #e09a17;
 }
 
 .anticon.ant-notification-notice-icon-error {
-  color: #ff4d4f;
+  color: #e5484d;
 }
 
 .ant-notification-notice-close {
@@ -263,7 +263,7 @@
 }
 
 .notification-item {
-  border: 1px solid var(--border-color, #f0f0f0);
+  border: 1px solid var(--border-color, #eceef2);
   border-radius: 4px;
   padding: 16px;
   margin-bottom: 12px;
@@ -274,7 +274,7 @@
 }
 
 .notification-item:hover {
-  background-color: var(--hover-bg-color, #fafafa);
+  background-color: var(--hover-bg-color, #f9fafb);
 }
 
 .notification-item .ant-notification-notice-message {
@@ -292,9 +292,9 @@
 
 /* Light mode (default) */
 :root {
-  --border-color: #f0f0f0;
+  --border-color: #eceef2;
   --bg-color: #fff;
-  --hover-bg-color: #fafafa;
+  --hover-bg-color: #f9fafb;
   --text-color: rgba(0, 0, 0, 0.85);
   --description-color: rgba(0, 0, 0, 0.65);
 }
@@ -303,9 +303,9 @@
 [data-theme="dark"] .notification-item,
 .dark-theme .notification-item,
 .ant-layout-dark .notification-item {
-  --border-color: #303030;
-  --bg-color: #141414;
-  --hover-bg-color: #1f1f1f;
+  --border-color: #2b2e38;
+  --bg-color: #111318;
+  --hover-bg-color: #191b21;
   --text-color: rgba(255, 255, 255, 0.85);
   --description-color: rgba(255, 255, 255, 0.65);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
@@ -343,7 +343,7 @@
 
 /* Dark mode styles */
 [data-theme="dark"] .worklenz-notification {
-  --background-color: #1f1f1f;
+  --background-color: #191b21;
   --text-color: rgba(255, 255, 255, 0.85);
   --secondary-text-color: rgba(255, 255, 255, 0.45);
   --hover-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
@@ -407,7 +407,7 @@
 /* Light mode hover - keep original blue */
 .worklenz-notification .ant-btn-link:hover,
 .worklenz-notification .ant-btn-link:focus {
-  color: #1677ff !important; /* Ant Design default primary color */
+  color: #1f65e0 !important; /* Ant Design default primary color */
 }
 
 /* Dark mode hover - lighter blue for better contrast */
@@ -415,20 +415,20 @@
 [data-theme="dark"] .worklenz-notification .ant-btn-link:focus,
 .dark-mode .worklenz-notification .ant-btn-link:hover,
 .dark-mode .worklenz-notification .ant-btn-link:focus {
-  color: #69b1ff !important; /* Lighter blue that contrasts well with dark background */
+  color: #85b4fb !important; /* Lighter blue that contrasts well with dark background */
 }
 
 /* Alternative: If you want to use a completely different color for dark mode */
 @media (prefers-color-scheme: dark) {
   .worklenz-notification .ant-btn-link:hover,
   .worklenz-notification .ant-btn-link:focus {
-    color: #69b1ff !important;
+    color: #85b4fb !important;
   }
 }
 
 /* Ensure the button text is visible in dark mode */
 [data-theme="dark"] .worklenz-notification .ant-btn-link {
-  color: #1677ff; /* Or whatever your primary color is */
+  color: #1f65e0; /* Or whatever your primary color is */
 }
 
 /* Optional: Add a subtle background on hover for better visibility */
@@ -442,8 +442,8 @@
   cursor: pointer;
   border-radius: 10px;
   overflow: hidden;
-  border: 1px solid #1d4ed8;
-  background: linear-gradient(135deg, #1d4ed8 0%, #0b1f4d 100%);
+  border: 1px solid #1a51b8;
+  background: linear-gradient(135deg, #1a51b8 0%, #0b1f4d 100%);
   color: #fff;
   padding: 12px 14px;
   transition: box-shadow 0.2s ease, transform 0.15s ease;
@@ -456,8 +456,8 @@
 
 .appsumo-drawer-banner__tag {
   display: inline-block;
-  background: #fbbf24;
-  color: #0f172a;
+  background: #edb041;
+  color: #15171c;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -488,7 +488,7 @@
 .appsumo-drawer-banner__cta {
   display: inline-flex;
   align-items: center;
-  background: #16a34a;
+  background: #218358;
   color: #fff;
   font-size: 12px;
   font-weight: 800;
@@ -497,7 +497,7 @@
 }
 
 [data-theme="dark"] .appsumo-drawer-banner {
-  border-color: #3b82f6;
+  border-color: #3a7eee;
 }
 
 [data-theme="dark"] .appsumo-drawer-banner:hover {

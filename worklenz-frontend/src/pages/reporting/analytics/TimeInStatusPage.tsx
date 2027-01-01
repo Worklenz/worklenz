@@ -448,7 +448,7 @@ const TimeInStatusPage: React.FC<TimeInStatusPageProps> = ({
             {
               label: t('tisKpiIssues', { defaultValue: 'Issues' }),
               value: String(data.summary.issue_count),
-              tone: '#1890ff',
+              tone: '#1f65e0',
             },
             {
               label: t('tisKpiAvgCycle', { defaultValue: 'Avg cycle' }),
@@ -456,17 +456,17 @@ const TimeInStatusPage: React.FC<TimeInStatusPageProps> = ({
                 data.summary.avg_cycle_days == null
                   ? '—'
                   : String(data.summary.avg_cycle_days),
-              tone: '#faad14',
+              tone: '#e09a17',
             },
             {
               label: t('tisKpiOutliers', { defaultValue: 'Outliers' }),
               value: String(data.summary.outlier_count),
-              tone: data.summary.outlier_count > 0 ? '#ff4d4f' : '#52c41a',
+              tone: data.summary.outlier_count > 0 ? '#e5484d' : '#2b9a66',
             },
             {
               label: t('tisKpiVisits', { defaultValue: 'Status visits' }),
               value: String(data.summary.status_visit_count),
-              tone: '#722ed1',
+              tone: '#7a4fd6',
             },
           ],
         });

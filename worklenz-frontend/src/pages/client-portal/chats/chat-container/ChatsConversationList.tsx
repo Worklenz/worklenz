@@ -42,7 +42,7 @@ export const ChatsConversationList: React.FC<ChatsConversationListProps> = ({
           placeholder={t('searchChats', { defaultValue: 'Search chats' })}
           aria-label={t('searchChats', { defaultValue: 'Search chats' })}
           prefix={
-            <SearchOutlined style={{ color: themeWiseColor('#bfbfbf', '#6b6b6b', themeMode) }} />
+            <SearchOutlined style={{ color: themeWiseColor('#b5bac5', '#636873', themeMode) }} />
           }
           value={query}
           onChange={e => setQuery(e.target.value)}
@@ -50,7 +50,7 @@ export const ChatsConversationList: React.FC<ChatsConversationListProps> = ({
           size="small"
           style={{
             borderRadius: 8,
-            backgroundColor: themeWiseColor('#fafafa', '#1f1f1f', themeMode),
+            backgroundColor: themeWiseColor('#f9fafb', '#191b21', themeMode),
           }}
         />
         <Button
@@ -117,21 +117,21 @@ const ChatsConversationListItem: React.FC<ChatsConversationListItemProps> = ({
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const [hovered, setHovered] = useState(false);
 
-  const border = themeWiseColor('#e8e8e8', '#303030', themeMode);
+  const border = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
   const hoverBg = themeWiseColor('rgba(0,0,0,.04)', 'rgba(255,255,255,.06)', themeMode);
   const textSec = themeWiseColor('rgba(0,0,0,.45)', 'rgba(255,255,255,.45)', themeMode);
 
   const dotColors: Record<ChatDotTone, string> = {
-    unread: '#ff4d4f',
-    active: '#1677ff',
+    unread: '#e5484d',
+    active: '#1f65e0',
     none: 'transparent',
   };
   const tagColors: Record<ChatStatusTag, { background: string; color: string }> = {
-    active: { background: 'rgba(82,196,26,.12)', color: '#52c41a' },
-    expired: { background: 'rgba(255,77,79,.12)', color: '#ff4d4f' },
+    active: { background: 'rgba(43,154,102,.12)', color: '#2b9a66' },
+    expired: { background: 'rgba(229,72,77,.12)', color: '#e5484d' },
     invited: {
-      background: 'rgba(250,173,20,.12)',
-      color: themeWiseColor('#d46b08', '#faad14', themeMode),
+      background: 'rgba(224,154,23,.12)',
+      color: themeWiseColor('#c7620f', '#e09a17', themeMode),
     },
   };
   const tagLabels: Record<ChatStatusTag, string> = {

@@ -172,7 +172,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = ({ title, tasks, id, color }) =>
     padding: '8px',
     borderRadius: '25px',
     maxHeight: 'calc(100vh - 250px)',
-    backgroundColor: themeMode === 'dark' ? '#282828' : '#F8FAFC',
+    backgroundColor: themeMode === 'dark' ? '#24262c' : '#f8f9fb',
   };
 
   const headerStyle = {
@@ -215,7 +215,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = ({ title, tasks, id, color }) =>
                   size="small"
                   shape="circle"
                   style={{
-                    backgroundColor: themeMode === 'dark' ? '#383838' : 'white',
+                    backgroundColor: themeMode === 'dark' ? '#333742' : 'white',
                   }}
                 >
                   {tasks.length}
@@ -237,7 +237,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = ({ title, tasks, id, color }) =>
                 <Typography.Text
                   style={{
                     textTransform: 'capitalize',
-                    color: themeMode === 'dark' ? '#383838' : '',
+                    color: themeMode === 'dark' ? '#333742' : '',
                   }}
                 >
                   {groupState.name}
@@ -250,7 +250,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = ({ title, tasks, id, color }) =>
                 size="small"
                 shape="circle"
                 onClick={handleTopAddTaskClick}
-                style={{ color: themeMode === 'dark' ? '#383838' : '' }}
+                style={{ color: themeMode === 'dark' ? '#333742' : '' }}
               >
                 <PlusOutlined />
               </Button>
@@ -265,7 +265,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = ({ title, tasks, id, color }) =>
                     style={{
                       rotate: '90deg',
                       fontSize: '25px',
-                      color: themeMode === 'dark' ? '#383838' : '',
+                      color: themeMode === 'dark' ? '#333742' : '',
                     }}
                   />
                 </Button>
@@ -306,7 +306,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = ({ title, tasks, id, color }) =>
           style={{
             textAlign: 'center',
             margin: '7px 8px 8px 8px',
-            backgroundColor: themeMode === 'dark' ? '#383838' : 'white',
+            backgroundColor: themeMode === 'dark' ? '#333742' : 'white',
             padding: '0',
           }}
         >

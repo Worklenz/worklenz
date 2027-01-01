@@ -194,10 +194,10 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
                 background: 'transparent', cursor: 'pointer', border: 'none', gap: 0,
               }}
             >
-              <span style={{ fontSize: 9, fontWeight: 400, lineHeight: 1.4, color: '#fa541c', textAlign: 'center' }}>
+              <span style={{ fontSize: 9, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
                 {tCommon('sidebarTrialDays', { count: trialDaysLeft, defaultValue: '{{count}} days' })}
               </span>
-              <span style={{ fontSize: 9, fontWeight: 400, lineHeight: 1.4, color: '#fa541c', textAlign: 'center' }}>
+              <span style={{ fontSize: 9, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
                 {tCommon('sidebarTrialLabel', { defaultValue: 'Trial' })}
               </span>
             </button>
@@ -215,16 +215,16 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
                 alignItems: 'center', justifyContent: 'center',
                 gap: 2, width: '100%', padding: '8px 4px',
                 borderRadius: 7, cursor: 'pointer', border: 'none',
-                background: 'linear-gradient(135deg,#ff4d4f,#ff7875)',
+                background: 'linear-gradient(135deg,#e5484d,#ee7c80)',
                 color: '#fff', fontSize: 9, fontWeight: 700, letterSpacing: .2,
                 textAlign: 'center', overflowWrap: 'anywhere', lineHeight: 1.2,
               }}
               onMouseEnter={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'linear-gradient(135deg,#cf1322,#ff4d4f)';
-                (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 12px rgba(255,77,79,.4)';
+                (e.currentTarget as HTMLButtonElement).style.background = 'linear-gradient(135deg,#c62a2f,#e5484d)';
+                (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 12px rgba(229,72,77,.4)';
               }}
               onMouseLeave={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'linear-gradient(135deg,#ff4d4f,#ff7875)';
+                (e.currentTarget as HTMLButtonElement).style.background = 'linear-gradient(135deg,#e5484d,#ee7c80)';
                 (e.currentTarget as HTMLButtonElement).style.boxShadow = 'none';
               }}
             >
@@ -276,7 +276,7 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
                 </span>
                 <span style={{
                   fontSize: 10, fontWeight: 500, padding: '2px 8px', borderRadius: 10,
-                  background: isDark ? '#1677ff' : 'rgba(0,0,0,.08)',
+                  background: isDark ? '#1f65e0' : 'rgba(0,0,0,.08)',
                   color: isDark ? '#fff' : 'rgba(0,0,0,.55)',
                 }}>
                   {isDark ? 'On' : 'Off'}
@@ -289,14 +289,14 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
             <button
               style={{
                 ...BOTTOM_BTN,
-                color: settingsOpen ? '#1677ff' : iconColor,
-                background: settingsOpen ? (isDark ? 'rgba(22,119,255,.18)' : 'rgba(22,119,255,.08)') : 'transparent',
+                color: settingsOpen ? '#1f65e0' : iconColor,
+                background: settingsOpen ? (isDark ? 'rgba(31,101,224,.18)' : 'rgba(31,101,224,.08)') : 'transparent',
               }}
               onMouseEnter={e => {
                 if (!settingsOpen) {
                   const el = e.currentTarget as HTMLButtonElement;
                   el.style.background = isDark ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.04)';
-                  el.style.color = '#1677ff';
+                  el.style.color = '#1f65e0';
                 }
               }}
               onMouseLeave={e => {
@@ -319,14 +319,14 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
               onClick={() => setMobileModalOpen(true)}
               style={{
                 ...BOTTOM_BTN,
-                color: mobileModalOpen ? '#1677ff' : iconColor,
-                background: mobileModalOpen ? (isDark ? 'rgba(22,119,255,.18)' : 'rgba(22,119,255,.08)') : 'transparent',
+                color: mobileModalOpen ? '#1f65e0' : iconColor,
+                background: mobileModalOpen ? (isDark ? 'rgba(31,101,224,.18)' : 'rgba(31,101,224,.08)') : 'transparent',
               }}
               onMouseEnter={e => {
                 if (!mobileModalOpen) {
                   const el = e.currentTarget as HTMLButtonElement;
                   el.style.background = isDark ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.04)';
-                  el.style.color = '#1677ff';
+                  el.style.color = '#1f65e0';
                 }
               }}
               onMouseLeave={e => {
@@ -362,8 +362,8 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
                   }}
                   onMouseEnter={e => {
                     const el = e.currentTarget as HTMLDivElement;
-                    el.style.background = isDark ? 'rgba(22,119,255,.18)' : 'rgba(22,119,255,.08)';
-                    el.style.color = '#1677ff';
+                    el.style.background = isDark ? 'rgba(31,101,224,.18)' : 'rgba(31,101,224,.08)';
+                    el.style.color = '#1f65e0';
                   }}
                   onMouseLeave={e => {
                     const el = e.currentTarget as HTMLDivElement;
@@ -382,14 +382,14 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
             <button
               style={{
                 ...BOTTOM_BTN,
-                color: helpOpen ? '#1677ff' : iconColor,
-                background: helpOpen ? (isDark ? 'rgba(22,119,255,.18)' : 'rgba(22,119,255,.08)') : 'transparent',
+                color: helpOpen ? '#1f65e0' : iconColor,
+                background: helpOpen ? (isDark ? 'rgba(31,101,224,.18)' : 'rgba(31,101,224,.08)') : 'transparent',
               }}
               onMouseEnter={e => {
                 if (!helpOpen) {
                   const el = e.currentTarget as HTMLButtonElement;
                   el.style.background = isDark ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.04)';
-                  el.style.color = '#1677ff';
+                  el.style.color = '#1f65e0';
                 }
               }}
               onMouseLeave={e => {

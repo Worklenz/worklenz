@@ -795,9 +795,9 @@ const CustomMentionsInput = ({
           maxHeight: style?.maxHeight || 200,
           overflowY: 'auto',
           padding: '4px 11px',
-          border: `1px solid ${themeWiseColor('#d9d9d9', '#434343', themeMode)}`,
+          border: `1px solid ${themeWiseColor('#d9dce3', '#3b3f4b', themeMode)}`,
           borderRadius: style?.borderRadius || 4,
-          backgroundColor: themeWiseColor('#fff', '#141414', themeMode),
+          backgroundColor: themeWiseColor('#fff', '#111318', themeMode),
           color: themeWiseColor('rgba(0, 0, 0, 0.85)', 'rgba(255, 255, 255, 0.85)', themeMode),
           outline: 'none',
           whiteSpace: 'pre-wrap',
@@ -824,9 +824,9 @@ const CustomMentionsInput = ({
               // Reset CSS class margins that would conflict
               marginTop: 0,
               marginBottom: 0,
-              backgroundColor: themeWiseColor('#fff', '#1f1f1f', themeMode),
+              backgroundColor: themeWiseColor('#fff', '#191b21', themeMode),
               color: themeWiseColor('rgba(0, 0, 0, 0.85)', 'rgba(255, 255, 255, 0.85)', themeMode),
-              borderColor: themeWiseColor('#d9d9d9', '#434343', themeMode),
+              borderColor: themeWiseColor('#d9dce3', '#3b3f4b', themeMode),
             }}
           >
             {filteredOptions.map((option, index) => (

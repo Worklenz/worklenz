@@ -11,9 +11,9 @@ const TasksProgressCell = ({ tasksStat }: TasksProgressCellProps) => {
   const { t } = useTranslation('reporting-members');
   const { token } = theme.useToken();
   const isDarkMode =
-    token.colorBgContainer === '#1f1f1f' ||
-    token.colorBgBase === '#141414' ||
-    token.colorBgElevated === '#1f1f1f' ||
+    token.colorBgContainer === '#191b21' ||
+    token.colorBgBase === '#111318' ||
+    token.colorBgElevated === '#191b21' ||
     document.documentElement.getAttribute('data-theme') === 'dark' ||
     document.body.classList.contains('dark');
 

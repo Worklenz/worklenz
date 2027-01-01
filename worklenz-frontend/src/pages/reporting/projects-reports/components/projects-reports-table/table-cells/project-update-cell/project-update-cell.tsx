@@ -22,7 +22,7 @@ const ProjectUpdateCell = ({ updates }: ProjectUpdateCellProps) => {
           maxWidth: '100%',
           cursor: 'pointer',
         }}
-        className="group-hover:text-[#1890ff]"
+        className="group-hover:text-[#1f65e0]"
       >
         {plainText}
       </div>

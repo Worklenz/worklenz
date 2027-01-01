@@ -12,25 +12,25 @@ export const REACTION_CONFIGS: IReactionConfig[] = [
     type: 'like',
     emoji: '👍',
     label: 'Like',
-    color: '#1890ff',
+    color: '#1f65e0',
   },
   {
     type: 'love',
     emoji: '❤️',
     label: 'Love',
-    color: '#ff4d4f',
+    color: '#e5484d',
   },
   {
     type: 'celebrate',
     emoji: '🎉',
     label: 'Celebrate',
-    color: '#faad14',
+    color: '#e09a17',
   },
   {
     type: 'support',
     emoji: '💪',
     label: 'Support',
-    color: '#52c41a',
+    color: '#2b9a66',
   },
   {
     type: 'insightful',
@@ -42,7 +42,7 @@ export const REACTION_CONFIGS: IReactionConfig[] = [
     type: 'curious',
     emoji: '🤔',
     label: 'Curious',
-    color: '#722ed1',
+    color: '#7a4fd6',
   },
 ];
 

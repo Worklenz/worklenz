@@ -335,7 +335,7 @@
   margin: 0;
   border: none;
   background: transparent;
-  color: var(--gantt-bar-accent, #1890ff);
+  color: var(--gantt-bar-accent, #1f65e0);
   cursor: crosshair;
   z-index: 60;
   line-height: 0;
@@ -355,7 +355,7 @@
 }
 
 .gantt-dependency-connector:hover {
-  color: color-mix(in srgb, var(--gantt-bar-accent, #1890ff) 85%, #ffffff);
+  color: color-mix(in srgb, var(--gantt-bar-accent, #1f65e0) 85%, #ffffff);
 }
 
 .gantt-dependency-connector:hover .gantt-dependency-connector-svg circle {
@@ -379,7 +379,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--gantt-bar-accent, #1890ff);
+  background: var(--gantt-bar-accent, #1f65e0);
   cursor: ew-resize !important;
   user-select: none;
   z-index: 30;
@@ -424,9 +424,9 @@
 }
 
 .gantt-dependency-target {
-  background: rgba(59, 130, 246, 0.12);
-  border-color: rgba(59, 130, 246, 0.35);
-  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.2);
+  background: rgba(31, 101, 224, 0.12);
+  border-color: rgba(31, 101, 224, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(31, 101, 224, 0.2);
 }
 
 .gantt-task-bar.guest-view .gantt-bar-resize-handle,
@@ -495,19 +495,19 @@
 
 .gantt-task-no-dates-hint {
   background: white;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e6e8ec;
   border-radius: 4px;
   padding: 4px 8px;
   font-size: 11px;
-  color: #6b7280;
+  color: #6c7382;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   pointer-events: none;
 }
 
 .dark .gantt-task-no-dates-hint {
-  background: #1f2937;
-  border-color: #374151;
-  color: #9ca3af;
+  background: #1e2027;
+  border-color: #2f333d;
+  color: #9ba2b0;
 }
 
 /* Disable text selection during resize/drag */
@@ -548,17 +548,17 @@ body.gantt-dragging * {
   min-width: 220px;
   max-width: 280px;
   background: #ffffff;
-  color: #111827;
-  border: 1px solid #d1d5db;
+  color: #15171c;
+  border: 1px solid #d3d7de;
   border-radius: 12px;
   box-shadow: 0 22px 38px rgba(15, 23, 42, 0.15);
   padding: 12px 14px;
 }
 
 .dark .gantt-dependency-popover {
-  background: #1f2937;
-  color: #f9fafb;
-  border-color: #374151;
+  background: #1e2027;
+  color: #f8f9fb;
+  border-color: #2f333d;
 }
 
 .gantt-dependency-popover h4 {
@@ -576,7 +576,7 @@ body.gantt-dragging * {
 .gantt-dependency-popover button {
   border: none;
   background: transparent;
-  color: #ef4444;
+  color: #e5484d;
   font-weight: 600;
   cursor: pointer;
   padding: 4px 6px;
@@ -585,7 +585,7 @@ body.gantt-dragging * {
 }
 
 .gantt-dependency-popover button:hover {
-  background: rgba(239, 68, 68, 0.1);
+  background: rgba(229, 72, 77, 0.1);
 }
 
 .dark .gantt-dependency-popover button {
@@ -637,7 +637,7 @@ body.gantt-dragging * {
 }
 
 .dark .gantt-dependency-remove-tooltip {
-  background: rgba(31, 31, 31, 0.95);
+  background: rgba(25, 27, 33, 0.95);
   color: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
@@ -669,7 +669,7 @@ body.gantt-dragging * {
 }
 
 .dark .gantt-dependency-remove-btn {
-  background: rgba(31, 31, 31, 0.95);
+  background: rgba(25, 27, 33, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 

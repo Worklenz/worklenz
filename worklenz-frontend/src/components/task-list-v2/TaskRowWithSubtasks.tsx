@@ -244,13 +244,13 @@ AddSubtaskRow.displayName = 'AddSubtaskRow';
 const getSubtaskBackgroundColor = (depth: number) => {
   switch (depth) {
     case 1:
-      return 'bg-gray-50 dark:bg-[#1a1a1a]';
+      return 'bg-gray-50 dark:bg-[#16181d]';
     case 2:
       return 'bg-blue-50/40 dark:bg-[#1a2030]';
     case 3:
       return 'bg-purple-50/40 dark:bg-[#1e1a2e]';
     default:
-      return 'bg-gray-50 dark:bg-[#1a1a1a]';
+      return 'bg-gray-50 dark:bg-[#16181d]';
   }
 };
 

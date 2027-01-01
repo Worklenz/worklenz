@@ -451,22 +451,22 @@ const PlannedVsActualTasksPage: React.FC<PlannedVsActualTasksPageProps> = ({
             {
               label: t('pvaTasksStatPlanned', { defaultValue: 'Planned tasks' }),
               value: String(data.kpis.planned),
-              tone: '#1890ff',
+              tone: '#1f65e0',
             },
             {
               label: t('pvaTasksStatCompleted', { defaultValue: 'Completed' }),
               value: String(data.kpis.completed),
-              tone: '#52c41a',
+              tone: '#2b9a66',
             },
             {
               label: t('pvaTasksStatOverdue', { defaultValue: 'Overdue' }),
               value: String(data.kpis.overdue),
-              tone: '#ff4d4f',
+              tone: '#e5484d',
             },
             {
               label: t('pvaTasksStatAvgVariance', { defaultValue: 'Avg variance' }),
               value: `${data.kpis.avg_variance_days}d`,
-              tone: '#faad14',
+              tone: '#e09a17',
             },
           ],
         });

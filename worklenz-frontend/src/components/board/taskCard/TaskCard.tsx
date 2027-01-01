@@ -170,7 +170,7 @@ const TaskCard: React.FC<taskProps> = ({ task }) => {
           style={{
             zIndex: 99,
             padding: '12px',
-            backgroundColor: themeMode === 'dark' ? '#383838' : 'white',
+            backgroundColor: themeMode === 'dark' ? '#333742' : 'white',
             borderRadius: '4px',
             marginBottom: '12px',
             cursor: 'pointer',
@@ -226,14 +226,14 @@ const TaskCard: React.FC<taskProps> = ({ task }) => {
             {task.priority === 'low' ? (
               <MinusOutlined
                 style={{
-                  color: '#52c41a',
+                  color: '#2b9a66',
                   marginRight: '0.25rem',
                 }}
               />
             ) : task.priority === 'medium' ? (
               <PauseOutlined
                 style={{
-                  color: '#faad14',
+                  color: '#e09a17',
                   transform: 'rotate(90deg)',
                   marginRight: '0.25rem',
                 }}
@@ -241,7 +241,7 @@ const TaskCard: React.FC<taskProps> = ({ task }) => {
             ) : (
               <DoubleRightOutlined
                 style={{
-                  color: '#f5222d',
+                  color: '#dc3e42',
                   transform: 'rotate(-90deg)',
                   marginRight: '0.25rem',
                 }}
@@ -280,7 +280,7 @@ const TaskCard: React.FC<taskProps> = ({ task }) => {
                   }
                   style={{
                     backgroundColor: '#fff',
-                    border: '1px dashed #c4c4c4',
+                    border: '1px dashed #bcc1cc',
                     color: '#000000d9',
                     fontSize: '12px',
                   }}

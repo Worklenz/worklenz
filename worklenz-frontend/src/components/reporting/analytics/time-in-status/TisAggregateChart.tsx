@@ -34,8 +34,8 @@ interface TisAggregateChartProps {
   rows: TimeInStatusAggregateRow[];
 }
 
-const FALLBACK = '#1890ff';
-const OUTLIER_RED = '#ff4d4f';
+const FALLBACK = '#1f65e0';
+const OUTLIER_RED = '#e5484d';
 
 function hexOrFallback(color: string | null, fallback: string): string {
   if (!color) return fallback;

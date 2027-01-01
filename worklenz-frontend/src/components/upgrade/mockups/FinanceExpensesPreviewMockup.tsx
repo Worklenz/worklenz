@@ -17,12 +17,12 @@ interface ExpenseRow {
 // Fake project/task/amount data below stands in for real (untranslated) user
 // data — only the surrounding UI chrome (labels, headers) is translated.
 const EXPENSES: ExpenseRow[] = [
-  { color: '#1677ff', project: 'Nimbus Retail Website', task: 'Server migration license', amount: '245.00 USD', assignees: [{ initial: 'A', bg: '#1677ff' }, { initial: 'P', bg: '#722ed1' }], date: 'Jul 21' },
-  { color: '#faad14', project: 'Beacon Logistics App', task: 'Design software subscription', amount: '89.00 USD', assignees: [{ initial: 'D', bg: '#13c2c2' }], date: 'Jul 20' },
-  { color: '#52c41a', project: 'Vertex Inventory System', task: 'Third-party API credits', amount: '312.50 USD', assignees: [{ initial: 'L', bg: '#fa8c16' }, { initial: 'S', bg: '#eb2f96' }], date: 'Jul 19' },
-  { color: '#722ed1', project: 'Northwind Studio Refresh', task: 'Stock photography license', amount: '58.00 USD', assignees: [{ initial: 'E', bg: '#fa541c' }], date: 'Jul 18' },
-  { color: '#ff4d4f', project: 'Solace Patient Portal', task: 'Compliance audit fee', amount: '420.00 USD', assignees: [{ initial: 'N', bg: '#2f54eb' }, { initial: 'M', bg: '#13c2c2' }], date: 'Jul 17' },
-  { color: '#13c2c2', project: 'Mobile App Revamp', task: 'App store developer fee', amount: '99.00 USD', assignees: [{ initial: 'A', bg: '#1677ff' }], date: 'Jul 16' },
+  { color: '#1f65e0', project: 'Nimbus Retail Website', task: 'Server migration license', amount: '245.00 USD', assignees: [{ initial: 'A', bg: '#1f65e0' }, { initial: 'P', bg: '#7a4fd6' }], date: 'Jul 21' },
+  { color: '#e09a17', project: 'Beacon Logistics App', task: 'Design software subscription', amount: '89.00 USD', assignees: [{ initial: 'D', bg: '#12a0a8' }], date: 'Jul 20' },
+  { color: '#2b9a66', project: 'Vertex Inventory System', task: 'Third-party API credits', amount: '312.50 USD', assignees: [{ initial: 'L', bg: '#e97a1f' }, { initial: 'S', bg: '#d8468f' }], date: 'Jul 19' },
+  { color: '#7a4fd6', project: 'Northwind Studio Refresh', task: 'Stock photography license', amount: '58.00 USD', assignees: [{ initial: 'E', bg: '#e2612f' }], date: 'Jul 18' },
+  { color: '#e5484d', project: 'Solace Patient Portal', task: 'Compliance audit fee', amount: '420.00 USD', assignees: [{ initial: 'N', bg: '#3451c6' }, { initial: 'M', bg: '#12a0a8' }], date: 'Jul 17' },
+  { color: '#12a0a8', project: 'Mobile App Revamp', task: 'App store developer fee', amount: '99.00 USD', assignees: [{ initial: 'A', bg: '#1f65e0' }], date: 'Jul 16' },
 ];
 
 const FinanceExpensesPreviewMockup: React.FC = () => {

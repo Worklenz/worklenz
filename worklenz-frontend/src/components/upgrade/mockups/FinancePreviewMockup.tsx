@@ -24,9 +24,9 @@ const FAKE_PROJECTS = [
 ];
 
 const utilizationColor = (pct: number) => {
-  if (pct > 100) return '#ff4d4f';
-  if (pct > 80) return '#faad14';
-  return '#52c41a';
+  if (pct > 100) return '#e5484d';
+  if (pct > 80) return '#e09a17';
+  return '#2b9a66';
 };
 
 const columns = [
@@ -71,7 +71,7 @@ const FinancePreviewMockup: React.FC = () => (
             value={29.8}
             suffix="%"
             prefix={<ArrowUpOutlined />}
-            valueStyle={{ color: '#52c41a' }}
+            valueStyle={{ color: '#2b9a66' }}
           />
         </Card>
       </Col>

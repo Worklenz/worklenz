@@ -58,9 +58,9 @@ const ActivityLogs = () => {
                 <Flex gap={8} align="flex-start" style={{ width: '100%' }}>
                   <div style={{ flexShrink: 0, marginTop: 2 }}>
                     {item.project_deleted ? (
-                      <Badge color="#ff4d4f" style={{ backgroundColor: '#ff4d4f' }} />
+                      <Badge color="#e5484d" style={{ backgroundColor: '#e5484d' }} />
                     ) : (
-                      <Badge color="#52c41a" style={{ backgroundColor: '#52c41a' }} />
+                      <Badge color="#2b9a66" style={{ backgroundColor: '#2b9a66' }} />
                     )}
                   </div>
                   <Flex vertical style={{ flex: 1, minWidth: 0 }}>
@@ -76,7 +76,7 @@ const ActivityLogs = () => {
                     <Flex gap={8} align="center" style={{ marginTop: 4 }}>
                       <Typography.Text type="secondary" style={{ fontSize: 11 }}>
                         {item.project_deleted ? (
-                          <span style={{ color: '#ff4d4f' }}>
+                          <span style={{ color: '#e5484d' }}>
                             {decodeHtmlEntities(item.project_name)}{' '}
                             {t('activityLogs.deletedProject', { defaultValue: '(Deleted)' })}
                           </span>

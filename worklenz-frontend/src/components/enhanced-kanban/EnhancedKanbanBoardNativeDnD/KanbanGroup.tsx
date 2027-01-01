@@ -82,8 +82,8 @@ const ExampleKanbanCards = ({
             display: 'block',
             position: 'relative',
             cursor: 'text',
-            background: isDarkMode ? '#1e1e1e' : '#fff',
-            color: isDarkMode ? '#e0e0e0' : '#181818',
+            background: isDarkMode ? '#181a20' : '#fff',
+            color: isDarkMode ? '#dddfe3' : '#15171c',
           }}
           onClick={onClick}
         >
@@ -98,7 +98,7 @@ const ExampleKanbanCards = ({
                 opacity: showText ? 0.45 : 0,
                 transition: 'opacity 0.25s ease-in',
                 marginBottom: 4,
-                color: isDarkMode ? '#9ca3af' : '#9ca3af',
+                color: isDarkMode ? '#9ba2b0' : '#9ba2b0',
               }}
             >
               {egPrefix} {name}
@@ -116,13 +116,13 @@ const ExampleKanbanCards = ({
               transition: 'opacity 0.25s ease-in',
             }}
           >
-            <div style={{ fontSize: 10, color: isDarkMode ? '#6b7280' : '#aaa' }}>—</div>
+            <div style={{ fontSize: 10, color: isDarkMode ? '#6c7382' : '#a2a7b2' }}>—</div>
             <div
               style={{
                 width: 24,
                 height: 24,
                 borderRadius: '50%',
-                backgroundColor: isDarkMode ? '#374151' : '#e8e8e8',
+                backgroundColor: isDarkMode ? '#2f333d' : '#e6e8ec',
               }}
             />
           </div>
@@ -673,7 +673,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
               left: 0,
               width: '100%',
               height: '100%',
-              border: `0.1px solid ${themeMode === 'dark' ? '#404040' : '#e0e0e0'}`,
+              border: `0.1px solid ${themeMode === 'dark' ? '#3b3f4b' : '#dddfe3'}`,
               borderRadius: '8px',
               zIndex: 0,
             }}
@@ -880,7 +880,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                         className="w-full h-full bg-red-500"
                         style={{
                           height: 80,
-                          background: themeMode === 'dark' ? '#2a2a2a' : '#E2EAF4',
+                          background: themeMode === 'dark' ? '#262932' : '#E2EAF4',
                           borderRadius: 6,
                           border: `5px`,
                         }}
@@ -909,7 +909,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                   className="w-full h-full bg-red-500"
                   style={{
                     height: 80,
-                    background: themeMode === 'dark' ? '#2a2a2a' : '#E2EAF4',
+                    background: themeMode === 'dark' ? '#262932' : '#E2EAF4',
                     borderRadius: 6,
                     border: `5px`,
                   }}

@@ -46,9 +46,9 @@ const NewChatModal: React.FC<NewChatModalProps> = ({
     { skip: mode !== 'client' }
   );
 
-  const border = themeWiseColor('#e8e8e8', '#303030', themeMode);
+  const border = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
   const hoverBg = themeWiseColor('rgba(0,0,0,.04)', 'rgba(255,255,255,.06)', themeMode);
-  const iconColor = themeWiseColor('#8c8c8c', '#8c8c8c', themeMode);
+  const iconColor = themeWiseColor('#7c8392', '#7c8392', themeMode);
 
   // Clears stale search text when the modal reopens or the source list
   // changes, so a leftover project query doesn't hide every client (or vice versa).
@@ -119,7 +119,7 @@ const NewChatModal: React.FC<NewChatModalProps> = ({
             : t('searchClients', { defaultValue: 'Search clients' })
         }
         prefix={
-          <SearchOutlined style={{ color: themeWiseColor('#bfbfbf', '#6b6b6b', themeMode) }} />
+          <SearchOutlined style={{ color: themeWiseColor('#b5bac5', '#636873', themeMode) }} />
         }
         value={search}
         onChange={e => setSearch(e.target.value)}

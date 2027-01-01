@@ -72,11 +72,11 @@ const ScheduleDrawer = () => {
     //   children: (
     //     <div style={{ padding: '20px', textAlign: 'center' }}>
     //       <h3>{t('timeTrackingFeature') || 'Time Tracking Feature'}</h3>
-    //       <p style={{ color: '#666', marginTop: '16px' }}>
+    //       <p style={{ color: '#5e636e', marginTop: '16px' }}>
     //         {t('timeTrackingDesc') ||
     //           'Track time spent on tasks and projects. View detailed reports and analytics.'}
     //       </p>
-    //       <p style={{ color: '#999', fontSize: '12px', marginTop: '20px' }}>
+    //       <p style={{ color: '#9196a1', fontSize: '12px', marginTop: '20px' }}>
     //         {t('comingSoon') || 'Coming soon...'}
     //       </p>
     //     </div>
@@ -88,11 +88,11 @@ const ScheduleDrawer = () => {
     //   children: (
     //     <div style={{ padding: '20px', textAlign: 'center' }}>
     //       <h3>{t('capacityPlanning') || 'Capacity Planning'}</h3>
-    //       <p style={{ color: '#666', marginTop: '16px' }}>
+    //       <p style={{ color: '#5e636e', marginTop: '16px' }}>
     //         {t('capacityPlanningDesc') ||
     //           'Plan resource capacity for upcoming projects and identify potential bottlenecks.'}
     //       </p>
-    //       <p style={{ color: '#999', fontSize: '12px', marginTop: '20px' }}>
+    //       <p style={{ color: '#9196a1', fontSize: '12px', marginTop: '20px' }}>
     //         {t('comingSoon') || 'Coming soon...'}
     //       </p>
     //     </div>
@@ -111,12 +111,12 @@ const ScheduleDrawer = () => {
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '14px', fontWeight: 600 }}>{selectedMember.name}</span>
               {selectedProject && (
-                <span style={{ fontSize: '12px', color: '#999', fontWeight: 'normal' }}>
+                <span style={{ fontSize: '12px', color: '#9196a1', fontWeight: 'normal' }}>
                   {decodeHtmlEntities(selectedProject.name)}
                 </span>
               )}
             </div>
-            {teamLoading && <span style={{ fontSize: '12px', color: '#999' }}> (Loading...)</span>}
+            {teamLoading && <span style={{ fontSize: '12px', color: '#9196a1' }}> (Loading...)</span>}
           </div>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

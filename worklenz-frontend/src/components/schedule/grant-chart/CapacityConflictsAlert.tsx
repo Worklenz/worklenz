@@ -31,7 +31,7 @@ const CapacityConflictsAlert: React.FC<CapacityConflictsAlertProps> = ({ startDa
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <WarningOutlined />
           <span>{t('capacityConflicts', { defaultValue: 'Capacity Conflicts Detected' })}</span>
-          <Badge count={conflicts.length} style={{ backgroundColor: '#f5222d' }} />
+          <Badge count={conflicts.length} style={{ backgroundColor: '#dc3e42' }} />
         </div>
       }
       description={
@@ -45,11 +45,11 @@ const CapacityConflictsAlert: React.FC<CapacityConflictsAlertProps> = ({ startDa
                 key={index}
                 style={{
                   padding: '8px 0',
-                  borderBottom: index < conflicts.length - 1 ? '1px solid #f0f0f0' : 'none',
+                  borderBottom: index < conflicts.length - 1 ? '1px solid #eceef2' : 'none',
                 }}
               >
                 <div style={{ fontWeight: 500 }}>{conflict.member_name}</div>
-                <div style={{ fontSize: '12px', color: '#666' }}>
+                <div style={{ fontSize: '12px', color: '#5e636e' }}>
                   {new Date(conflict.date).toLocaleDateString()} - Over-allocated by{' '}
                   {conflict.overallocation_hours.toFixed(1)}h (
                   {conflict.utilization_percent.toFixed(0)}% utilization)

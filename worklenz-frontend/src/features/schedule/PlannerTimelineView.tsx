@@ -382,7 +382,7 @@ const TimelineProjectBarRow: React.FC<TimelineBarRowProps> = ({
                 display: 'inline-block',
                 padding: '0 6px',
                 borderRadius: 3,
-                background: project.status_color || '#888',
+                background: project.status_color || '#808590',
                 color: '#fff',
                 fontSize: 12,
               }}
@@ -1468,9 +1468,9 @@ const PlannerTimelineView: React.FC = () => {
     }
   };
 
-  const bg = themeWiseColor('#fff', '#141414', themeMode);
-  const cardBg = themeWiseColor('#fff', '#1f1f1f', themeMode);
-  const borderColor = themeWiseColor('#e8e8e8', '#303030', themeMode);
+  const bg = themeWiseColor('#fff', '#111318', themeMode);
+  const cardBg = themeWiseColor('#fff', '#191b21', themeMode);
+  const borderColor = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
 
   const zoomBtnStyle = (active: boolean, isLast: boolean): React.CSSProperties => ({
     padding: '5px 12px',

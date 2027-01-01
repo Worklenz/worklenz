@@ -102,18 +102,18 @@
 }
 
 .all-reports-hub__badge--included {
-  color: #389e0d;
-  background: rgba(82, 196, 26, 0.14);
+  color: #218358;
+  background: rgba(43, 154, 102, 0.14);
 }
 
 .all-reports-hub__badge--soon {
-  color: #d46b08;
+  color: #c7620f;
   background: rgba(250, 140, 22, 0.16);
 }
 
 .all-reports-hub__badge--business {
-  color: #ad6800;
-  background: rgba(250, 173, 20, 0.18);
+  color: #93600a;
+  background: rgba(224, 154, 23, 0.18);
 }
 
 .all-reports-hub__card-desc {
@@ -161,7 +161,7 @@
 }
 
 .all-reports-hub__card-footer.is-open {
-  color: #1677ff;
+  color: #1f65e0;
 }
 
 .all-reports-hub__custom {
@@ -198,8 +198,8 @@
 }
 
 .theme-dark .all-reports-hub__badge--included {
-  color: #95de64;
-  background: rgba(82, 196, 26, 0.2);
+  color: #74c99f;
+  background: rgba(43, 154, 102, 0.2);
 }
 
 .theme-dark .all-reports-hub__badge--soon {
@@ -208,12 +208,12 @@
 }
 
 .theme-dark .all-reports-hub__badge--business {
-  color: #ffd666;
-  background: rgba(250, 173, 20, 0.22);
+  color: #f3c56d;
+  background: rgba(224, 154, 23, 0.22);
 }
 
 .theme-dark .all-reports-hub__card-footer.is-open {
-  color: #69b1ff;
+  color: #85b4fb;
 }
 
 .theme-dark .all-reports-hub__card:hover:not(:disabled) {

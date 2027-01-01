@@ -1,6 +1,6 @@
 .custom-input-status {
   padding: 4px 11px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid #d9dce3;
   border-radius: 4px;
   display: flex;
   align-items: center;
@@ -12,13 +12,13 @@
 }
 
 .custom-input-status.dark-mode {
-  background-color: #141414;
-  border: 1px solid #424242;
+  background-color: #111318;
+  border: 1px solid #3b3f4b;
 }
 
 .custom-input-status:hover,
 .custom-input-status:focus-within {
-  border: 1px solid #40a9ff;
+  border: 1px solid #5693f5;
 }
 
 .status-drawer-dropdown .ant-dropdown-menu {

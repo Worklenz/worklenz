@@ -50,8 +50,8 @@ const SEAT_COUNT_LIMIT = '100+';
 const BILLING_DELAY_MS = 8000;
 const LTD_USER_LIMIT = 50;
 const BUTTON_STYLE = {
-  backgroundColor: '#1890ff',
-  borderColor: '#1890ff',
+  backgroundColor: '#1f65e0',
+  borderColor: '#1f65e0',
 };
 const STATISTIC_VALUE_STYLE = {
   fontSize: '24px',
@@ -523,7 +523,7 @@ const CurrentPlanDetails = () => {
       <Flex vertical>
         <Typography.Text strong>
           {t('trialPlan', { defaultValue: 'Free Trial' })}
-          {isExpired && <WarningTwoTone twoToneColor="#faad14" style={{ marginLeft: 8 }} />}
+          {isExpired && <WarningTwoTone twoToneColor="#e09a17" style={{ marginLeft: 8 }} />}
         </Typography.Text>
         <Tooltip
           title={new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en', {
@@ -1067,7 +1067,7 @@ const CurrentPlanDetails = () => {
                 defaultValue: 'You currently have {{seats}} seats available.',
               })}
               {billingInfo?.total_used === 1 && (
-                <span style={{ color: '#666', marginLeft: '8px' }}>
+                <span style={{ color: '#5e636e', marginLeft: '8px' }}>
                   ({t('singleUserNote', { defaultValue: 'Currently used by 1 team member' })})
                 </span>
               )}
@@ -1084,7 +1084,7 @@ const CurrentPlanDetails = () => {
             </Typography.Paragraph>
 
             <div style={{ marginBottom: '24px' }}>
-              <span style={{ color: '#ff4d4f', marginRight: '4px' }}>*</span>
+              <span style={{ color: '#e5484d', marginRight: '4px' }}>*</span>
               <span style={{ marginRight: '8px' }}>
                 {t('seatsLabel', { defaultValue: 'Seats:' })}
               </span>

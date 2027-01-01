@@ -61,9 +61,9 @@ const calcUtilization = (cost: number, budget: number): number =>
     budget > 0 ? Math.round((cost / budget) * 100) : 0;
 
 const utilizationColor = (pct: number): string => {
-    if (pct > 100) return '#ff4d4f';
-    if (pct > 80) return '#faad14';
-    return '#52c41a';
+    if (pct > 100) return '#e5484d';
+    if (pct > 80) return '#e09a17';
+    return '#2b9a66';
 };
 
 // ─── Simple KPI Card ─────────────────────────────────────────────────────────
@@ -83,7 +83,7 @@ const KpiCard: React.FC<KpiCardProps> = ({ title, value, valueColor, loading, si
             <Text type="secondary" style={{ fontSize: 12 }}>{title}</Text>
             {tooltip && (
                 <Tooltip title={tooltip}>
-                    <InfoCircleOutlined style={{ fontSize: 11, color: '#faad14', cursor: 'pointer' }} />
+                    <InfoCircleOutlined style={{ fontSize: 11, color: '#e09a17', cursor: 'pointer' }} />
                 </Tooltip>
             )}
         </Flex>
@@ -200,9 +200,9 @@ const FinanceOverviewPage = () => {
     }, [projects]);
 
     const distributionBuckets = useMemo(() => [
-        { key: 'onTrack', label: t('distribution.onTrack'), count: distribution.onTrack, color: '#52c41a' },
-        { key: 'watch', label: t('distribution.watch'), count: distribution.watch, color: '#faad14' },
-        { key: 'over', label: t('distribution.overBudget'), count: distribution.over, color: '#ff4d4f' },
+        { key: 'onTrack', label: t('distribution.onTrack'), count: distribution.onTrack, color: '#2b9a66' },
+        { key: 'watch', label: t('distribution.watch'), count: distribution.watch, color: '#e09a17' },
+        { key: 'over', label: t('distribution.overBudget'), count: distribution.over, color: '#e5484d' },
     ], [distribution, t]);
 
     const distributionChartData = useMemo(() => ({
@@ -319,7 +319,7 @@ const FinanceOverviewPage = () => {
             key: 'actual_cost',
             width: 130,
             render: (v: number, record) => (
-                <Text strong style={{ color: '#52c41a' }}>{fmtFull(v, record.currency)}</Text>
+                <Text strong style={{ color: '#2b9a66' }}>{fmtFull(v, record.currency)}</Text>
             ),
         },
         {
@@ -330,7 +330,7 @@ const FinanceOverviewPage = () => {
                 if (record.budget === 0) return <Text type="secondary" style={{ fontSize: 12 }}>{t('emptyValue')}</Text>;
                 const v = record.budget - record.actual_cost;
                 return (
-                    <Text strong style={{ color: v < 0 ? '#ff4d4f' : v > 0 ? '#52c41a' : 'rgba(0,0,0,0.65)', fontWeight: 'bold' }}>
+                    <Text strong style={{ color: v < 0 ? '#e5484d' : v > 0 ? '#2b9a66' : 'rgba(0,0,0,0.65)', fontWeight: 'bold' }}>
                         {v < 0 ? '- ' : v > 0 ? '+ ' : ''}{fmtFull(Math.abs(v), record.currency)}
                     </Text>
                 );
@@ -405,7 +405,7 @@ const FinanceOverviewPage = () => {
                     <KpiCard
                         title={t('kpiCard.totalManualBudget')}
                         value={convertedTotals ? fmt(convertedTotals.budget, baseCurrency) : '—'}
-                        valueColor="#1890ff"
+                        valueColor="#1f65e0"
                         loading={kpiLoading}
                     />
                 </Col>
@@ -415,7 +415,7 @@ const FinanceOverviewPage = () => {
                     <KpiCard
                         title={t('kpiCard.totalActualCost')}
                         value={convertedTotals ? fmt(convertedTotals.actual, baseCurrency) : '—'}
-                        valueColor="#52c41a"
+                        valueColor="#2b9a66"
                         loading={kpiLoading}
                     />
                 </Col>
@@ -426,7 +426,7 @@ const FinanceOverviewPage = () => {
                         title={t('kpiCard.totalVariance')}
                         value={convertedTotals ? fmt(Math.abs(variance), baseCurrency) : '—'}
                         sign={variance < 0 ? '- ' : variance > 0 ? '+ ' : ''}
-                        valueColor={variance < 0 ? '#ff4d4f' : variance > 0 ? '#52c41a' : 'rgba(0,0,0,0.65)'}
+                        valueColor={variance < 0 ? '#e5484d' : variance > 0 ? '#2b9a66' : 'rgba(0,0,0,0.65)'}
                         loading={kpiLoading}
                     />
                 </Col>
@@ -440,7 +440,7 @@ const FinanceOverviewPage = () => {
                             precision={0}
                             suffix="%"
                             valueStyle={{
-                                color: kpis.budgetUtil > 100 ? '#ff4d4f' : kpis.budgetUtil > 80 ? '#faad14' : '#52c41a',
+                                color: kpis.budgetUtil > 100 ? '#e5484d' : kpis.budgetUtil > 80 ? '#e09a17' : '#2b9a66',
                                 fontSize: 20,
                                 fontWeight: 600,
                             }}
@@ -455,7 +455,7 @@ const FinanceOverviewPage = () => {
                         <Statistic
                             value={Math.round(kpis.totalHours)}
                             suffix="h"
-                            valueStyle={{ color: '#722ed1', fontSize: 20, fontWeight: 600 }}
+                            valueStyle={{ color: '#7a4fd6', fontSize: 20, fontWeight: 600 }}
                         />
                     </Card>
                 </Col>
@@ -473,7 +473,7 @@ const FinanceOverviewPage = () => {
                 </Text>
             ) : (
                 <Text type="secondary" style={{ fontSize: 12 }}>
-                    <SwapOutlined style={{ marginRight: 4, color: '#1890ff' }} />
+                    <SwapOutlined style={{ marginRight: 4, color: '#1f65e0' }} />
                     {t('currencyNote.convertedPrefix')}{' '}
                     <strong>{baseCurrency}</strong>
                     {' '}{t('currencyNote.convertedSuffix', {
@@ -568,7 +568,7 @@ const FinanceOverviewPage = () => {
                             ) : attentionProjects.length === 0 ? (
                                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('attention.emptyState')} />
                             ) : (
-                                <div style={{ maxHeight: 240, overflowY: 'auto', paddingRight: 8, scrollbarWidth: 'thin', scrollbarColor: '#ccc transparent' }}>
+                                <div style={{ maxHeight: 240, overflowY: 'auto', paddingRight: 8, scrollbarWidth: 'thin', scrollbarColor: '#c4c9d4 transparent' }}>
                                     <Flex vertical gap={12}>
                                         {attentionProjects.map(p => {
                                             const pct = calcUtilization(p.actual_cost, p.budget);
@@ -586,9 +586,9 @@ const FinanceOverviewPage = () => {
                                                         <span style={{
                                                             display: 'inline-block', padding: '2px 10px', borderRadius: 6,
                                                             fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
-                                                            backgroundColor: isOver ? 'rgba(255, 77, 79, 0.15)' : 'rgba(250, 173, 20, 0.15)',
-                                                            color: isOver ? '#ff4d4f' : '#faad14',
-                                                            border: `1px solid ${isOver ? 'rgba(255, 77, 79, 0.4)' : 'rgba(250, 173, 20, 0.4)'}`,
+                                                            backgroundColor: isOver ? 'rgba(229, 72, 77, 0.15)' : 'rgba(224, 154, 23, 0.15)',
+                                                            color: isOver ? '#e5484d' : '#e09a17',
+                                                            border: `1px solid ${isOver ? 'rgba(229, 72, 77, 0.4)' : 'rgba(224, 154, 23, 0.4)'}`,
                                                         }}>
                                                             {isOver ? t('attention.overBudget') : t('attention.watch')}
                                                         </span>

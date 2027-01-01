@@ -114,7 +114,7 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
     };
 
     return (
-      <div className="p-1.5 bg-white dark:bg-[#1f1f1f] border border-gray-200 dark:border-[#303030] rounded-md shadow-sm flex flex-wrap justify-between items-center gap-2">
+      <div className="p-1.5 bg-white dark:bg-[#191b21] border border-gray-200 dark:border-[#2b2e38] rounded-md shadow-sm flex flex-wrap justify-between items-center gap-2">
         <div className="flex items-center gap-2">
           <AssigneeScopeIndicator />
           {/* Grouping Mode Selector */}

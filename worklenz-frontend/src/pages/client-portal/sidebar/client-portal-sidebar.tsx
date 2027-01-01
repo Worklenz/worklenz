@@ -92,7 +92,7 @@ const ClientPortalSidebar = () => {
             left: 16,
             zIndex: 1001,
             background: themeWiseColor('#fff', colors.darkGray, themeMode),
-            border: `1px solid ${themeWiseColor('#f0f0f0', '#303030', themeMode)}`,
+            border: `1px solid ${themeWiseColor('#eceef2', '#2b2e38', themeMode)}`,
             borderRadius: 8,
             boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
           }}
@@ -105,7 +105,7 @@ const ClientPortalSidebar = () => {
           width={280}
           styles={{
             body: { padding: 0 },
-            header: { borderBottom: `1px solid ${themeWiseColor('#f0f0f0', '#303030', themeMode)}` },
+            header: { borderBottom: `1px solid ${themeWiseColor('#eceef2', '#2b2e38', themeMode)}` },
           }}
         >
           {navRail}

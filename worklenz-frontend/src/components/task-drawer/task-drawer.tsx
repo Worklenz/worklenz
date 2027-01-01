@@ -254,7 +254,7 @@ const TaskDrawer = () => {
             onClick={handlePremiumTabClick}
           >
             <span>{t('taskTimeLogTab.title', { defaultValue: 'Time Log' })}</span>
-            <CrownOutlined style={{ fontSize: '14px', color: '#faad14' }} />
+            <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
           </div>
         </Tooltip>
       ) : (
@@ -279,7 +279,7 @@ const TaskDrawer = () => {
             onClick={handlePremiumTabClick}
           >
             <span>{t('taskActivityLogTab.title', { defaultValue: 'Activity Log' })}</span>
-            <CrownOutlined style={{ fontSize: '14px', color: '#faad14' }} />
+            <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
           </div>
         </Tooltip>
       ) : (

@@ -475,7 +475,7 @@ const InviteTeamMembers = () => {
                     icon={linkCopied ? <CheckOutlined /> : <CopyOutlined />}
                     onClick={handleGenerateAndCopyLink}
                     disabled={isInviteRestricted}
-                    style={{ color: linkCopied ? '#52c41a' : undefined }}
+                    style={{ color: linkCopied ? '#2b9a66' : undefined }}
                   />
                 )
               }

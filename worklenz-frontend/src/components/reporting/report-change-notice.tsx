@@ -12,7 +12,7 @@ const ReportChangeNotice: React.FC<ReportChangeNoticeProps> = ({ changed, remove
   const { t } = useTranslation('time-report');
   if (!changed && !removed) return null;
   return (
-    <div role="status" style={{ color: '#faad14' }}>
+    <div role="status" style={{ color: '#e09a17' }}>
       {!!changed && (
         <div>
           {t('periodChangedNotice', {

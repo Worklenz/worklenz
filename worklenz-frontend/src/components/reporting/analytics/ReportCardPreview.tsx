@@ -286,7 +286,7 @@ const BudgetPreview: React.FC<{ palette: PreviewPalette; series: number[] }> = (
   const width = 200;
   const height = 72;
   const budgetColor = palette.primary;
-  const spentColor = '#eb2f96';
+  const spentColor = '#d8468f';
   const budget = clampSeries(
     series.map((v, i) => Math.min(100, Math.max(45, v + (i % 3) * 6))),
     5
@@ -490,7 +490,7 @@ export const ReportCardPreview: React.FC<ReportCardPreviewProps> = ({
 
   const palette: PreviewPalette = {
     primary: token.colorPrimary,
-    secondary: '#69b1ff',
+    secondary: '#85b4fb',
     success: token.colorSuccess,
     warning: token.colorWarning,
     danger: token.colorError,

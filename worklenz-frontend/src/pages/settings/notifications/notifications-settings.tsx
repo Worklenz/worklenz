@@ -269,7 +269,7 @@ const NotificationsSettings = () => {
 
   const subTextStyle: React.CSSProperties = {
     fontSize: 14,
-    color: themeMode === 'dark' ? '#9CA3AF' : '#00000073',
+    color: themeMode === 'dark' ? '#9ba2b0' : '#00000073',
   };
 
   return (

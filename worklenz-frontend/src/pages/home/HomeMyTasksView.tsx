@@ -401,7 +401,7 @@ const HomeMyTasksView: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{
               width: 8, height: 8, borderRadius: '50%',
-              background: record.project_color || '#8c8c8c',
+              background: record.project_color || '#7c8392',
               flexShrink: 0, display: 'inline-block',
             }} />
             <span style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 }}>
@@ -674,9 +674,9 @@ const HomeMyTasksView: React.FC = () => {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 16, marginBottom: 20, flexShrink: 0 }}>
           {[
             { label: t('myTasksView.statTotalTasks', { defaultValue: 'Total Tasks' }), value: statTotal,      color: token.colorText },
-            { label: t('tasks.overdue', { defaultValue: 'Overdue' }),              value: statOverdue,    color: '#ff4d4f' },
-            { label: t('myTasksView.statDueToday', { defaultValue: 'Due Today' }),   value: statDueToday,   color: '#1677ff' },
-            { label: t('myTasksView.statInProgress', { defaultValue: 'In Progress' }), value: statInProgress, color: '#52c41a' },
+            { label: t('tasks.overdue', { defaultValue: 'Overdue' }),              value: statOverdue,    color: '#e5484d' },
+            { label: t('myTasksView.statDueToday', { defaultValue: 'Due Today' }),   value: statDueToday,   color: '#1f65e0' },
+            { label: t('myTasksView.statInProgress', { defaultValue: 'In Progress' }), value: statInProgress, color: '#2b9a66' },
           ].map(s => (
             <div key={s.label} style={{
               borderRadius: 10,

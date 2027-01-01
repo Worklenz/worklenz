@@ -376,14 +376,14 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('timeTracking.totalTime')}
           <Tooltip title={t('timeTracking.totalTimeTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1890ff', cursor: 'help' }} />
+            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
           </Tooltip>
         </Space>
       ),
       dataIndex: 'total_time_minutes',
       key: 'total_time',
       render: (seconds: number | string | null | undefined) => (
-        <Text strong style={{ color: '#1890ff' }}>
+        <Text strong style={{ color: '#1f65e0' }}>
           {formatDuration(seconds)}
         </Text>
       ),
@@ -394,7 +394,7 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('timeTracking.logsCount')}
           <Tooltip title={t('timeTracking.logsCountTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1890ff', cursor: 'help' }} />
+            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
           </Tooltip>
         </Space>
       ),
@@ -407,7 +407,7 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('timeTracking.projects')}
           <Tooltip title={t('timeTracking.projectsTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1890ff', cursor: 'help' }} />
+            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
           </Tooltip>
         </Space>
       ),
@@ -420,7 +420,7 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('timeTracking.activeDays')}
           <Tooltip title={t('timeTracking.activeDaysTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1890ff', cursor: 'help' }} />
+            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
           </Tooltip>
         </Space>
       ),
@@ -494,7 +494,7 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('performance.completionRate')}
           <Tooltip title={t('performance.completionRateTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1890ff', cursor: 'help' }} />
+            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
           </Tooltip>
         </Space>
       ),
@@ -506,7 +506,7 @@ const TeamLeadReports: React.FC = () => {
         return (
           <Text
             style={{
-              color: numPercentage >= 80 ? '#52c41a' : numPercentage >= 60 ? '#faad14' : '#ff4d4f',
+              color: numPercentage >= 80 ? '#2b9a66' : numPercentage >= 60 ? '#e09a17' : '#e5484d',
             }}
           >
             {numPercentage.toFixed(1)}%
@@ -520,7 +520,7 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('performance.timeLogged')}
           <Tooltip title={t('performance.timeLoggedTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1890ff', cursor: 'help' }} />
+            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
           </Tooltip>
         </Space>
       ),
@@ -534,7 +534,7 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('performance.activeProjects')}
           <Tooltip title={t('performance.activeProjectsTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1890ff', cursor: 'help' }} />
+            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
           </Tooltip>
         </Space>
       ),
@@ -799,7 +799,7 @@ const TeamLeadReports: React.FC = () => {
                   <Space>
                     {t('summary.totalMembers')}
                     <Tooltip title={t('summary.totalMembersTooltip')}>
-                      <InfoCircleOutlined style={{ color: '#1890ff', cursor: 'help' }} />
+                      <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
                     </Tooltip>
                   </Space>
                 }
@@ -815,7 +815,7 @@ const TeamLeadReports: React.FC = () => {
                   <Space>
                     {t('summary.totalTimeLogged')}
                     <Tooltip title={t('summary.totalTimeLoggedTooltip')}>
-                      <InfoCircleOutlined style={{ color: '#1890ff', cursor: 'help' }} />
+                      <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
                     </Tooltip>
                   </Space>
                 }
@@ -831,7 +831,7 @@ const TeamLeadReports: React.FC = () => {
                   <Space>
                     {t('summary.activeProjects')}
                     <Tooltip title={t('summary.activeProjectsTooltip')}>
-                      <InfoCircleOutlined style={{ color: '#1890ff', cursor: 'help' }} />
+                      <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
                     </Tooltip>
                   </Space>
                 }

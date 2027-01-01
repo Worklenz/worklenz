@@ -202,12 +202,12 @@ const BoardViewCreateTaskCard = ({
       style={{
         width: '100%',
         padding: 12,
-        backgroundColor: themeMode === 'dark' ? '#292929' : '#fafafa',
+        backgroundColor: themeMode === 'dark' ? '#25272d' : '#f9fafb',
         borderRadius: 6,
         cursor: 'pointer',
         overflow: 'hidden',
       }}
-      className={`outline-1 ${themeWiseColor('outline-[#edeae9]', 'outline-[#6a696a]', themeMode)} hover:outline-solid`}
+      className={`outline-1 ${themeWiseColor('outline-[#e6e8ec]', 'outline-[#6a696a]', themeMode)} hover:outline-solid`}
       onBlur={handleCancelNewCard}
     >
       <Input

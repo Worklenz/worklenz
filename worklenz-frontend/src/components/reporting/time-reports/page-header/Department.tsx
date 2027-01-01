@@ -45,17 +45,17 @@ const Department: React.FC<DepartmentProps> = ({ disabled = false }) => {
 
   const isDark = token.colorBgContainer !== '#ffffff';
   const colors = {
-    headerText: isDark ? '#8c8c8c' : '#595959',
-    borderColor: isDark ? '#404040' : '#f0f0f0',
-    linkActive: isDark ? '#d9d9d9' : '#1890ff',
-    linkDisabled: isDark ? '#8c8c8c' : '#d9d9d9',
-    errorColor: isDark ? '#ff4d4f' : '#ff4d4f',
-    buttonBorder: isDark ? '#303030' : '#d9d9d9',
-    buttonText: allSelected ? (isDark ? '#d9d9d9' : '#595959') : isDark ? 'white' : '#262626',
-    buttonBg: allSelected ? (isDark ? '#141414' : 'white') : isDark ? '#434343' : '#f5f5f5',
-    dropdownBg: isDark ? '#1f1f1f' : 'white',
-    dropdownBorder: isDark ? '#303030' : '#d9d9d9',
-    successColor: isDark ? '#52c41a' : '#52c41a',
+    headerText: isDark ? '#7c8392' : '#555b69',
+    borderColor: isDark ? '#3b3f4b' : '#eceef2',
+    linkActive: isDark ? '#d9dce3' : '#1f65e0',
+    linkDisabled: isDark ? '#7c8392' : '#d9dce3',
+    errorColor: isDark ? '#e5484d' : '#e5484d',
+    buttonBorder: isDark ? '#2b2e38' : '#d9dce3',
+    buttonText: allSelected ? (isDark ? '#d9dce3' : '#555b69') : isDark ? 'white' : '#22252c',
+    buttonBg: allSelected ? (isDark ? '#111318' : 'white') : isDark ? '#3b3f4b' : '#f5f6f8',
+    dropdownBg: isDark ? '#191b21' : 'white',
+    dropdownBorder: isDark ? '#2b2e38' : '#d9dce3',
+    successColor: isDark ? '#2b9a66' : '#2b9a66',
   };
 
   return (

@@ -449,7 +449,7 @@ const VelocityPage: React.FC<VelocityPageProps> = ({
             {
               label: t('kpiAvgVelocity', { defaultValue: 'Avg velocity' }),
               value: String(data.kpis.avg_velocity),
-              tone: '#1890ff',
+              tone: '#1f65e0',
             },
             {
               label: t('kpiCommitment', { defaultValue: 'Commitment accuracy' }),
@@ -457,7 +457,7 @@ const VelocityPage: React.FC<VelocityPageProps> = ({
                 data.kpis.commitment_accuracy_pct == null
                   ? '—'
                   : `${data.kpis.commitment_accuracy_pct}%`,
-              tone: '#faad14',
+              tone: '#e09a17',
             },
             {
               label: t('kpiLastSprint', { defaultValue: 'Last sprint' }),
@@ -465,12 +465,12 @@ const VelocityPage: React.FC<VelocityPageProps> = ({
                 data.kpis.last_sprint_velocity == null
                   ? '—'
                   : String(data.kpis.last_sprint_velocity),
-              tone: '#52c41a',
+              tone: '#2b9a66',
             },
             {
               label: t('kpiSprints', { defaultValue: 'Sprints' }),
               value: String(data.kpis.completed_sprint_count),
-              tone: '#722ed1',
+              tone: '#7a4fd6',
             },
           ],
         });

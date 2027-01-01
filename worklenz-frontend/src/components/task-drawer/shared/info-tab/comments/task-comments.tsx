@@ -611,7 +611,7 @@ const TaskComments = ({ taskId, t, isGuest = false }: { taskId?: string; t: TFun
     <div className="comment-time-separator">
       <span
         style={{
-          backgroundColor: themeWiseColor('#fff', '#1e1e1e', themeMode),
+          backgroundColor: themeWiseColor('#fff', '#181a20', themeMode),
         }}
       >
         {formatDateForSeparator(date, t)}
@@ -651,7 +651,7 @@ const TaskComments = ({ taskId, t, isGuest = false }: { taskId?: string; t: TFun
           <>
             {lockedCommentsCount > 0 && (
               <div style={{ marginBottom: 12, display: 'flex', justifyContent: 'space-between' }}>
-                <p style={{ margin: 0, fontSize: 12, color: '#8c8c8c' }}>
+                <p style={{ margin: 0, fontSize: 12, color: '#7c8392' }}>
                   {t('taskInfoTab.comments.historyLockedBoundary', {
                     defaultValue: 'Comment history is limited to the last 90 days on this plan',
                   })}
@@ -719,11 +719,11 @@ const TaskComments = ({ taskId, t, isGuest = false }: { taskId?: string; t: TFun
                         borderRadius: 6,
                         transition: 'background-color 0.4s ease',
                         backgroundColor: themeMode === 'dark'
-                          ? 'rgba(24, 144, 255, 0.18)'
-                          : 'rgba(24, 144, 255, 0.12)',
+                          ? 'rgba(31, 101, 224, 0.18)'
+                          : 'rgba(31, 101, 224, 0.12)',
                         outline: themeMode === 'dark'
-                          ? '1.5px solid rgba(24, 144, 255, 0.45)'
-                          : '1.5px solid rgba(24, 144, 255, 0.35)',
+                          ? '1.5px solid rgba(31, 101, 224, 0.45)'
+                          : '1.5px solid rgba(31, 101, 224, 0.35)',
                       }
                       : { transition: 'background-color 0.4s ease', outline: '1.5px solid transparent' }
 

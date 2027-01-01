@@ -86,7 +86,7 @@ export const TimeReportTable: React.FC<TimeReportTableProps> = ({ rows, loading 
                 width: 8,
                 height: 8,
                 borderRadius: 2,
-                background: record.project_color || '#1890ff',
+                background: record.project_color || '#1f65e0',
                 flexShrink: 0,
               }}
             />

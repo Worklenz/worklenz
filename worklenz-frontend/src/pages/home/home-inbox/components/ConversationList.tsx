@@ -41,7 +41,7 @@ const ConversationList: React.FC<ConversationListProps> = ({
         <Input
           placeholder={t('searchPlaceholder', { defaultValue: 'Search chats' })}
           prefix={
-            <SearchOutlined style={{ color: themeWiseColor('#bfbfbf', '#6b6b6b', themeMode) }} />
+            <SearchOutlined style={{ color: themeWiseColor('#b5bac5', '#636873', themeMode) }} />
           }
           value={search}
           onChange={e => onSearchChange(e.target.value)}
@@ -49,7 +49,7 @@ const ConversationList: React.FC<ConversationListProps> = ({
           size="small"
           style={{
             borderRadius: 8,
-            backgroundColor: themeWiseColor('#fafafa', '#1f1f1f', themeMode),
+            backgroundColor: themeWiseColor('#f9fafb', '#191b21', themeMode),
           }}
         />
         <Button

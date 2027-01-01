@@ -218,7 +218,7 @@ export const LogoCropModal: React.FC<LogoCropModalProps> = ({
           alignItems: 'center',
           width: '100%',
           maxHeight: 380,
-          background: '#141414',
+          background: '#111318',
           borderRadius: 8,
           overflow: 'hidden',
           padding: 8,

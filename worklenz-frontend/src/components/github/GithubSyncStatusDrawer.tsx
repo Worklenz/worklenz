@@ -122,7 +122,7 @@ export const GithubSyncStatusDrawer = ({ open, onClose }: GithubSyncStatusDrawer
                 title={t('sync.failed', { defaultValue: 'Failed' })}
                 value={counts.failed ?? 0}
                 valueStyle={
-                  counts.failed ? { color: 'var(--ant-color-error, #ff4d4f)' } : undefined
+                  counts.failed ? { color: 'var(--ant-color-error, #e5484d)' } : undefined
                 }
               />
             </Flex>

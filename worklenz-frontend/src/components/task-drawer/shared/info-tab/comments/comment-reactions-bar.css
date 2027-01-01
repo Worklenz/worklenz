@@ -27,41 +27,41 @@
 }
 
 .reaction-badge.theme-light {
-  border-color: #d9d9d9;
+  border-color: #d9dce3;
   background-color: #ffffff;
-  color: #595959;
+  color: #555b69;
 }
 
 .reaction-badge.theme-light:hover {
-  border-color: #1890ff;
-  background-color: #e6f7ff;
+  border-color: #1f65e0;
+  background-color: #ebf3ff;
   transform: translateY(-1px);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
 }
 
 .reaction-badge.theme-light.user-reacted {
-  border-color: #1890ff;
-  background-color: #e6f7ff;
-  color: #1890ff;
+  border-color: #1f65e0;
+  background-color: #ebf3ff;
+  color: #1f65e0;
 }
 
 .reaction-badge.theme-dark {
-  border-color: #434343;
-  background-color: #1f1f1f;
-  color: #d9d9d9;
+  border-color: #3b3f4b;
+  background-color: #191b21;
+  color: #d9dce3;
 }
 
 .reaction-badge.theme-dark:hover {
-  border-color: #177ddc;
+  border-color: #3f7fee;
   background-color: #111b26;
   transform: translateY(-1px);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 .reaction-badge.theme-dark.user-reacted {
-  border-color: #177ddc;
+  border-color: #3f7fee;
   background-color: #111b26;
-  color: #177ddc;
+  color: #3f7fee;
 }
 
 .reaction-badge-emoji {
@@ -94,29 +94,29 @@
 }
 
 .add-reaction-button.theme-light {
-  border-color: #d9d9d9;
+  border-color: #d9dce3;
   background-color: #ffffff;
-  color: #8c8c8c;
+  color: #7c8392;
 }
 
 .add-reaction-button.theme-light:hover {
-  border-color: #1890ff;
-  background-color: #e6f7ff;
-  color: #1890ff;
+  border-color: #1f65e0;
+  background-color: #ebf3ff;
+  color: #1f65e0;
   transform: translateY(-1px);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
 }
 
 .add-reaction-button.theme-dark {
-  border-color: #434343;
-  background-color: #1f1f1f;
-  color: #8c8c8c;
+  border-color: #3b3f4b;
+  background-color: #191b21;
+  color: #7c8392;
 }
 
 .add-reaction-button.theme-dark:hover {
-  border-color: #177ddc;
+  border-color: #3f7fee;
   background-color: #111b26;
-  color: #177ddc;
+  color: #3f7fee;
   transform: translateY(-1px);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
@@ -134,12 +134,12 @@
 
 .reaction-picker-popover.theme-light .ant-popover-inner {
   background-color: #ffffff;
-  border: 1px solid #e8e8e8;
+  border: 1px solid #e6e8ec;
 }
 
 .reaction-picker-popover.theme-dark .ant-popover-inner {
-  background-color: #2a2a2a;
-  border: 1px solid #3a3a3a;
+  background-color: #262932;
+  border: 1px solid #353944;
 }
 
 /* Reaction Picker Content */
@@ -168,11 +168,11 @@
 }
 
 .reaction-picker-content.theme-light .reaction-picker-button:hover {
-  background-color: #f5f5f5;
+  background-color: #f5f6f8;
 }
 
 .reaction-picker-content.theme-dark .reaction-picker-button:hover {
-  background-color: #3a3a3a;
+  background-color: #353944;
 }
 
 .reaction-picker-emoji {
@@ -190,11 +190,11 @@
 }
 
 .reaction-picker-content.theme-light .no-reactions-message span {
-  color: #8c8c8c;
+  color: #7c8392;
 }
 
 .reaction-picker-content.theme-dark .no-reactions-message span {
-  color: #8c8c8c;
+  color: #7c8392;
 }
 
 /* Ensure comment bubble has relative positioning for absolute positioning of reactions bar */

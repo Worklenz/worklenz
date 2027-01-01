@@ -69,7 +69,7 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
   const currentSession = useMemo(() => authService.getCurrentSession(), [authService]);
   const currentUser = useAppSelector(state => (state as any).userReducer);
 
-  const border = themeWiseColor('#f0f0f0', '#303030', themeMode);
+  const border = themeWiseColor('#eceef2', '#2b2e38', themeMode);
 
   // Get clientId from chat object or extract from chatId
   const clientId = React.useMemo(() => {
@@ -299,7 +299,7 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
         gap={12}
         style={{
           padding: '12px 20px',
-          borderBottom: `1px solid ${themeWiseColor('#f0f0f0', '#303030', themeMode)}`,
+          borderBottom: `1px solid ${themeWiseColor('#eceef2', '#2b2e38', themeMode)}`,
           backgroundColor: token.colorBgContainer,
         }}
       >
@@ -566,7 +566,7 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
               margin: '0 auto 6px',
               width: '100%',
               padding: '6px 20px',
-              backgroundColor: themeWiseColor('#f5f5f5', '#1f1f1f', themeMode),
+              backgroundColor: themeWiseColor('#f5f6f8', '#191b21', themeMode),
               fontSize: 12,
             }}
           >
@@ -622,8 +622,8 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
               borderRadius: 20,
               padding: '8px 16px',
               resize: 'none',
-              backgroundColor: themeWiseColor('#fff', '#1f1f1f', themeMode),
-              border: `1px solid ${themeWiseColor('#d9d9d9', '#434343', themeMode)}`,
+              backgroundColor: themeWiseColor('#fff', '#191b21', themeMode),
+              border: `1px solid ${themeWiseColor('#d9dce3', '#3b3f4b', themeMode)}`,
             }}
           />
 
@@ -639,8 +639,8 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
               paddingInline: 24,
               flexShrink: 0,
               fontWeight: 500,
-              backgroundColor: !message.trim() && !pendingFile ? themeWiseColor('#d9d9d9', '#434343', themeMode) : '#1677ff',
-              borderColor: !message.trim() && !pendingFile ? themeWiseColor('#d9d9d9', '#434343', themeMode) : '#1677ff',
+              backgroundColor: !message.trim() && !pendingFile ? themeWiseColor('#d9dce3', '#3b3f4b', themeMode) : '#1f65e0',
+              borderColor: !message.trim() && !pendingFile ? themeWiseColor('#d9dce3', '#3b3f4b', themeMode) : '#1f65e0',
               color: !message.trim() && !pendingFile ? themeWiseColor('rgba(0, 0, 0, 0.25)', '#ffffff', themeMode) : '#fff',
               opacity: 1,
             }}

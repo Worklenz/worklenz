@@ -589,8 +589,8 @@ const AddGuestModal = ({ open, onClose, source = 'add_guest_modal' }: AddGuestMo
         style={{
           padding: 12,
           borderRadius: 8,
-          background: 'rgba(24, 144, 255, 0.05)',
-          border: '1px solid rgba(24, 144, 255, 0.2)',
+          background: 'rgba(31, 101, 224, 0.05)',
+          border: '1px solid rgba(31, 101, 224, 0.2)',
         }}
       >
         <Typography.Text strong style={{ fontSize: 13 }}>
@@ -665,7 +665,7 @@ const AddGuestModal = ({ open, onClose, source = 'add_guest_modal' }: AddGuestMo
                 size="small"
                 icon={linkCopied ? <CheckOutlined /> : <CopyOutlined />}
                 onClick={handleCopyLink}
-                style={{ color: linkCopied ? '#52c41a' : undefined }}
+                style={{ color: linkCopied ? '#2b9a66' : undefined }}
               />
             )
           }
@@ -689,8 +689,8 @@ const AddGuestModal = ({ open, onClose, source = 'add_guest_modal' }: AddGuestMo
         style={{
           padding: 12,
           borderRadius: 8,
-          background: 'rgba(24, 144, 255, 0.05)',
-          border: '1px solid rgba(24, 144, 255, 0.2)',
+          background: 'rgba(31, 101, 224, 0.05)',
+          border: '1px solid rgba(31, 101, 224, 0.2)',
         }}
       >
         <Typography.Text strong style={{ fontSize: 13 }}>

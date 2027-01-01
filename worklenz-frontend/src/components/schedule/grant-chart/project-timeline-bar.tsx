@@ -173,8 +173,8 @@ const ProjectTimelineBar = ({
         // }}
         // handleClasses={{
         //   right:
-        //     'hidden group-hover:flex -translate-x-[5px] bg-[#1890ff] px-1 justify-center rounded-tr rounded-br',
-        //   left: 'hidden group-hover:flex translate-x-[5px] bg-[#1890ff] px-1 justify-center rounded-tl rounded-bl',
+        //     'hidden group-hover:flex -translate-x-[5px] bg-[#1f65e0] px-1 justify-center rounded-tr rounded-br',
+        //   left: 'hidden group-hover:flex translate-x-[5px] bg-[#1f65e0] px-1 justify-center rounded-tl rounded-bl',
         // }}
         className="group hover:shadow-md"
         style={{
@@ -187,7 +187,7 @@ const ProjectTimelineBar = ({
           borderRadius: 6,
           border: `1px solid ${themeWiseColor(
             'rgba(149, 197, 248, 1)',
-            'rgba(24, 144, 255, 1)',
+            'rgba(31, 101, 224, 1)',
             themeMode
           )}`,
           display: 'flex',
@@ -236,7 +236,7 @@ const ProjectTimelineBar = ({
             <Typography.Text
               style={{
                 fontSize: '11px',
-                color: themeWiseColor('#666', '#999', themeMode),
+                color: themeWiseColor('#5e636e', '#9196a1', themeMode),
               }}
               ellipsis={{ expanded: false }}
             >

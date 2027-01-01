@@ -39,7 +39,7 @@ type CalendarViewType = 'month' | 'week' | 'year';
 
 // Matches the status-category colors used by HomeProgressDonut so the calendar's
 // todo/doing/done counts read consistently with the rest of the Home page.
-const STATUS_CATEGORY_COLORS = { todo: '#faad14', doing: '#1677ff', done: '#52c41a' };
+const STATUS_CATEGORY_COLORS = { todo: '#e09a17', doing: '#1f65e0', done: '#2b9a66' };
 
 interface HomeCalendarProps {
   onTimeOffClick?: (entry: TimeOffEntry) => void;
@@ -253,7 +253,7 @@ const HomeCalendar: React.FC<HomeCalendarProps> = ({ onTimeOffClick }) => {
             >
               <span
                 className="home-calendar-day-popover-item-dot"
-                style={{ backgroundColor: task.status_color || '#8c8c8c' }}
+                style={{ backgroundColor: task.status_color || '#7c8392' }}
               />
               <span className="home-calendar-day-popover-item-name">{decodeHtmlEntities(task.name)}</span>
               {task.project_name && (

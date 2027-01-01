@@ -186,7 +186,7 @@ const PhaseDrawer = () => {
                 <Button type="primary" icon={<PlusOutlined />} onClick={handleAddOptions} disabled>
                   {t('addOption')}
                 </Button>
-                <CrownOutlined style={{ fontSize: '14px', color: '#faad14' }} />
+                <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
               </div>
             </Tooltip>
           ) : (

@@ -63,7 +63,7 @@ const InvoicesPreviewMockup: React.FC = () => {
             <Statistic
               title={statusLabel.Paid}
               value={32300}
-              valueStyle={{ color: '#52c41a' }}
+              valueStyle={{ color: '#2b9a66' }}
               prefix={<CheckCircleOutlined />}
             />
           </Card>
@@ -73,7 +73,7 @@ const InvoicesPreviewMockup: React.FC = () => {
             <Statistic
               title={statusLabel.Pending}
               value={8200}
-              valueStyle={{ color: '#faad14' }}
+              valueStyle={{ color: '#e09a17' }}
               prefix={<ClockCircleOutlined />}
             />
           </Card>
@@ -83,7 +83,7 @@ const InvoicesPreviewMockup: React.FC = () => {
             <Statistic
               title={statusLabel.Overdue}
               value={5600}
-              valueStyle={{ color: '#ff4d4f' }}
+              valueStyle={{ color: '#e5484d' }}
               prefix={<ExclamationCircleOutlined />}
             />
           </Card>

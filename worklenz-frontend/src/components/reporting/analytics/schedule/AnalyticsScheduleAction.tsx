@@ -127,7 +127,7 @@ export const AnalyticsScheduleAction: React.FC<AnalyticsScheduleActionProps> = (
           <span>{t('actionSchedule', { defaultValue: 'Schedule' })}</span>
           {!canSchedule && (
             <CrownOutlined
-              style={{ fontSize: 14, color: '#faad14' }}
+              style={{ fontSize: 14, color: '#e09a17' }}
               aria-hidden
             />
           )}

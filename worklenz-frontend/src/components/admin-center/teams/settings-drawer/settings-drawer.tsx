@@ -197,7 +197,7 @@ const SettingTeamDrawer: React.FC<SettingTeamDrawerProps> = ({
                 <Typography.Text
                   style={{
                     cursor: isPending ? 'not-allowed' : 'pointer',
-                    borderBottom: isPending ? 'none' : '1px dashed #d9d9d9',
+                    borderBottom: isPending ? 'none' : '1px dashed #d9dce3',
                     paddingBottom: 1,
                   }}
                   onClick={() => !isPending && startEditingName(record)}

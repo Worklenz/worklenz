@@ -466,8 +466,8 @@ const HomeAddTaskModal = ({ open, defaultDate, defaultProjectId, onClose, onTask
                             fontSize: 12,
                             cursor: 'pointer',
                             fontWeight: active ? 700 : 400,
-                            background: active ? '#1677ff1A' : 'transparent',
-                            borderLeft: active ? '3px solid #1677ff' : '3px solid transparent',
+                            background: active ? '#1f65e01a' : 'transparent',
+                            borderLeft: active ? '3px solid #1f65e0' : '3px solid transparent',
                           }}
                         >
                           {task.task_key && (

@@ -114,7 +114,7 @@ const TaskDrawerTimeLog = () => {
               position: 'absolute',
               top: 0,
               width: '120%',
-              backgroundColor: themeWiseColor('#ebebeb', '#3a3a3a', themeMode),
+              backgroundColor: themeWiseColor('#e9eaed', '#353944', themeMode),
             }}
           />
           <Button

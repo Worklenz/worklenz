@@ -8,7 +8,7 @@ import type { TimeInStatusIssueRow } from '@/types/reporting/analytics-time-in-s
 
 const { Text } = Typography;
 
-const OUTLIER_BG = 'rgba(255, 77, 79, 0.08)';
+const OUTLIER_BG = 'rgba(229, 72, 77, 0.08)';
 
 interface TisPerIssueTableProps {
   issues: TimeInStatusIssueRow[];
@@ -35,7 +35,7 @@ export const TisPerIssueTable: React.FC<TisPerIssueTableProps> = ({ issues }) =>
       key: 'task_key',
       width: 120,
       render: (key: string, row) => (
-        <Text strong={row.is_outlier} style={{ color: row.is_outlier ? '#ff4d4f' : undefined }}>
+        <Text strong={row.is_outlier} style={{ color: row.is_outlier ? '#e5484d' : undefined }}>
           {key}
         </Text>
       ),
@@ -67,7 +67,7 @@ export const TisPerIssueTable: React.FC<TisPerIssueTableProps> = ({ issues }) =>
       align: 'right',
       width: 110,
       render: (days: number, row) => (
-        <Text style={{ color: row.is_outlier ? '#ff4d4f' : undefined }}>{days}</Text>
+        <Text style={{ color: row.is_outlier ? '#e5484d' : undefined }}>{days}</Text>
       ),
     },
     {

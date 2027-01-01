@@ -162,7 +162,7 @@ export const CLIENT_PORTAL_API_BASE_URL = '/api/client-portal';
 // Fixed brand blue for primary button backgrounds on the login, signup, and
 // account-setup pages specifically - same value in both light and dark mode,
 // deliberately not tied to the app-wide theme.config.ts colorPrimary token.
-export const AUTH_PRIMARY_BUTTON_COLOR = '#067efc';
+export const AUTH_PRIMARY_BUTTON_COLOR = '#1f65e0';
 
 export const DEFAULT_TASK_NAME = 'Untitled Task';
 

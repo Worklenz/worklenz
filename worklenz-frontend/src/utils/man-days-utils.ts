@@ -172,7 +172,7 @@ export const formatEffortVariance = (varianceManDays: number, precision: number 
  * @returns Color code for UI display
  */
 export const getVarianceColor = (varianceManDays: number): string => {
-  if (varianceManDays === 0) return '#52c41a'; // Green - on track
-  if (varianceManDays > 0) return '#ff4d4f'; // Red - over estimate
-  return '#1890ff'; // Blue - under estimate
+  if (varianceManDays === 0) return '#2b9a66'; // Green - on track
+  if (varianceManDays > 0) return '#e5484d'; // Red - over estimate
+  return '#1f65e0'; // Blue - under estimate
 };

@@ -19,7 +19,7 @@ interface MockBarChartProps {
 // instead of pulling in a charting library.
 const MockBarChart: React.FC<MockBarChartProps> = ({ data, barAreaHeight = 120 }) => (
   <Flex gap={16} style={{ padding: '0 4px' }}>
-    {data.map(({ label, value, color = '#1677ff' }) => (
+    {data.map(({ label, value, color = '#1f65e0' }) => (
       <Flex
         key={label}
         vertical

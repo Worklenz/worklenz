@@ -56,13 +56,13 @@
 
 @keyframes glow {
   0% {
-    box-shadow: 0 10px 40px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 10px 40px rgba(31, 101, 224, 0.4);
   }
   50% {
-    box-shadow: 0 15px 60px rgba(102, 126, 234, 0.6);
+    box-shadow: 0 15px 60px rgba(31, 101, 224, 0.6);
   }
   100% {
-    box-shadow: 0 10px 40px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 10px 40px rgba(31, 101, 224, 0.4);
   }
 }
 
@@ -72,7 +72,7 @@
 
 .business-trial-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 15px 60px rgba(102, 126, 234, 0.6) !important;
+  box-shadow: 0 15px 60px rgba(31, 101, 224, 0.6) !important;
 }
 
 .trial-feature-icon {

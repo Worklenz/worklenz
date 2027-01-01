@@ -32,9 +32,9 @@ const ChartLoadingFallback = () => (
       justifyContent: 'center',
       alignItems: 'center',
       height: '400px',
-      background: '#fafafa',
+      background: '#f9fafb',
       borderRadius: '8px',
-      border: '1px solid #f0f0f0',
+      border: '1px solid #eceef2',
     }}
   >
     <Spin size="large" />
@@ -164,7 +164,7 @@ const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef>((_, ref) => {
           },
         },
         grid: {
-          color: themeMode === 'dark' ? '#2c2f38' : '#e5e5e5',
+          color: themeMode === 'dark' ? '#2b2e38' : '#e2e4e8',
           lineWidth: 1,
         },
       },
@@ -178,7 +178,7 @@ const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef>((_, ref) => {
           },
         },
         grid: {
-          color: themeMode === 'dark' ? '#2c2f38' : '#e5e5e5',
+          color: themeMode === 'dark' ? '#2b2e38' : '#e2e4e8',
           lineWidth: 1,
         },
       },
@@ -259,7 +259,7 @@ const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef>((_, ref) => {
       tempCanvas.height = canvas.height;
 
       // Fill background based on theme
-      tempCtx.fillStyle = themeMode === 'dark' ? '#1f1f1f' : '#ffffff';
+      tempCtx.fillStyle = themeMode === 'dark' ? '#191b21' : '#ffffff';
       tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
 
       // Draw the original chart on top

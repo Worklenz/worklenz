@@ -129,7 +129,7 @@ export const FinanceInvoicesPage = () => {
         key: 'paid_amount',
         render: (value: number, record) =>
           value > 0 ? (
-            <Text strong style={{ color: '#52c41a' }}>
+            <Text strong style={{ color: '#2b9a66' }}>
               {fmtMoney(value, record.currency)}
             </Text>
           ) : (
@@ -163,7 +163,7 @@ export const FinanceInvoicesPage = () => {
             <Text
               style={{
                 fontSize: 12,
-                color: record.payment_status === 'overdue' ? '#ff4d4f' : undefined,
+                color: record.payment_status === 'overdue' ? '#e5484d' : undefined,
               }}
             >
               {dayjs(value).format('MMM D, YYYY')}
@@ -214,7 +214,7 @@ export const FinanceInvoicesPage = () => {
           <FinanceKpiCard
             title={t('invoices.kpi.totalPaid', { defaultValue: 'Total paid' })}
             value={fmtMoney(summary.total_paid)}
-            valueColor="#52c41a"
+            valueColor="#2b9a66"
             loading={loading}
           />
         </Col>
@@ -222,7 +222,7 @@ export const FinanceInvoicesPage = () => {
           <FinanceKpiCard
             title={t('invoices.kpi.totalOutstanding', { defaultValue: 'Total outstanding' })}
             value={fmtMoney(summary.total_outstanding)}
-            valueColor="#ff4d4f"
+            valueColor="#e5484d"
             loading={loading}
           />
         </Col>

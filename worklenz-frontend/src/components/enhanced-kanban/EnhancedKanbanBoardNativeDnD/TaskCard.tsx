@@ -168,8 +168,8 @@ const TaskCard: React.FC<TaskCardProps> = memo(
     );
     const { token } = theme.useToken();
     const archived = useSelector((state: RootState) => state.enhancedKanbanReducer.archived);
-    const background = themeWiseColor('#fff', '#1e1e1e', themeMode);
-    const color = themeWiseColor('#181818', '#fff', themeMode);
+    const background = themeWiseColor('#fff', '#181a20', themeMode);
+    const color = themeWiseColor('#15171c', '#fff', themeMode);
     const dispatch = useAppDispatch();
     const { t } = useTranslation('kanban-board');
 
@@ -484,7 +484,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
       
       // Remove alpha channel from color for better visibility (last 2 characters if hex color)
       const cleanColor = (color: string | undefined) => {
-        if (!color) return '#d9d9d9';
+        if (!color) return '#d9dce3';
         // If color has alpha channel (8 characters like #RRGGBBAA), remove it
         if (color.length === 9 && color.startsWith('#')) {
           return color.substring(0, 7);
@@ -559,7 +559,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                 top: contextMenu.y,
                 left: contextMenu.x,
                 zIndex: 99999,
-                background: themeWiseColor('#fff', '#1e1e1e', themeMode),
+                background: themeWiseColor('#fff', '#181a20', themeMode),
                 borderRadius: 8,
                 boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
                 padding: 0,
@@ -568,14 +568,14 @@ const TaskCard: React.FC<TaskCardProps> = memo(
             >
               <Button
                 type="text"
-                icon={<UserAddOutlined style={{ color: '#3b82f6', fontSize: 16 }} />}
+                icon={<UserAddOutlined style={{ color: '#3a7eee', fontSize: 16 }} />}
                 style={{
-                  color: '#3b82f6',
+                  color: '#3a7eee',
                   width: '100%',
                   textAlign: 'left',
                   padding: '8px 16px',
                   fontWeight: 500,
-                  borderBottom: `1px solid ${themeWiseColor('#f3f4f6', '#374151', themeMode)}`,
+                  borderBottom: `1px solid ${themeWiseColor('#f2f3f6', '#2f333d', themeMode)}`,
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
@@ -587,14 +587,14 @@ const TaskCard: React.FC<TaskCardProps> = memo(
               </Button>
               <Button
                 type="text"
-                icon={<InboxOutlined style={{ color: '#6b7280', fontSize: 16 }} />}
+                icon={<InboxOutlined style={{ color: '#6c7382', fontSize: 16 }} />}
                 style={{
-                  color: !canCreateTask ? '#9ca3af' : '#6b7280',
+                  color: !canCreateTask ? '#9ba2b0' : '#6c7382',
                   width: '100%',
                   textAlign: 'left',
                   padding: '8px 16px',
                   fontWeight: 500,
-                  borderBottom: `1px solid ${themeWiseColor('#f3f4f6', '#374151', themeMode)}`,
+                  borderBottom: `1px solid ${themeWiseColor('#f2f3f6', '#2f333d', themeMode)}`,
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
@@ -611,9 +611,9 @@ const TaskCard: React.FC<TaskCardProps> = memo(
               </Button>
               <Button
                 type="text"
-                icon={<DeleteOutlined style={{ color: !canCreateTask ? '#fca5a5' : '#ef4444', fontSize: 16 }} />}
+                icon={<DeleteOutlined style={{ color: !canCreateTask ? '#fca5a5' : '#e5484d', fontSize: 16 }} />}
                 style={{
-                  color: !canCreateTask ? '#fca5a5' : '#ef4444',
+                  color: !canCreateTask ? '#fca5a5' : '#e5484d',
                   width: '100%',
                   textAlign: 'left',
                   padding: '8px 16px',
@@ -753,7 +753,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                     }`}
                     style={{
                       fontSize: 10,
-                      color: '#888',
+                      color: '#808590',
                       marginRight: 8,
                       whiteSpace: 'nowrap',
                       display: 'inline-block',
@@ -896,10 +896,10 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                         'ml-2 px-2 py-0.5 rounded-full flex items-center gap-1 text-xs font-medium transition-colors ' +
                         (task.show_sub_tasks
                           ? 'bg-gray-100 dark:bg-gray-800'
-                          : 'bg-white dark:bg-[#1e1e1e] hover:bg-gray-50 dark:hover:bg-gray-700')
+                          : 'bg-white dark:bg-[#181a20] hover:bg-gray-50 dark:hover:bg-gray-700')
                       }
                       style={{
-                        backgroundColor: themeWiseColor('white', '#1e1e1e', themeMode),
+                        backgroundColor: themeWiseColor('white', '#181a20', themeMode),
                         border: 'none',
                         outline: 'none',
                       }}
@@ -912,7 +912,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                     >
                       {/* Fork/branch icon */}
                       <svg
-                        style={{ color: '#888' }}
+                        style={{ color: '#808590' }}
                         className="w-2 h-2"
                         fill="none"
                         stroke="currentColor"
@@ -928,7 +928,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                       <span
                         style={{
                           fontSize: 10,
-                          color: '#888',
+                          color: '#808590',
                           whiteSpace: 'nowrap',
                           display: 'inline-block',
                         }}

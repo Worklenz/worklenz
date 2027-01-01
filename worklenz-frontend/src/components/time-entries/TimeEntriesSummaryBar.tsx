@@ -6,12 +6,12 @@ import { formatLoggedDuration } from './time-entries-format';
 import '@/pages/time-entries/time-entries.css';
 
 const STAT_DEFS: { key: keyof IMySummary; label: string; color: string }[] = [
-  { key: 'today_total', label: 'Today Total', color: '#1677ff' },
-  { key: 'today_billable', label: 'Today Billable', color: '#52c41a' },
-  { key: 'today_non_billable', label: 'Today Non-Billable', color: '#ff4d4f' },
-  { key: 'week_total', label: 'This Week Total', color: '#1677ff' },
-  { key: 'week_billable', label: 'Week Billable', color: '#52c41a' },
-  { key: 'week_non_billable', label: 'Week Non-Billable', color: '#ff4d4f' },
+  { key: 'today_total', label: 'Today Total', color: '#1f65e0' },
+  { key: 'today_billable', label: 'Today Billable', color: '#2b9a66' },
+  { key: 'today_non_billable', label: 'Today Non-Billable', color: '#e5484d' },
+  { key: 'week_total', label: 'This Week Total', color: '#1f65e0' },
+  { key: 'week_billable', label: 'Week Billable', color: '#2b9a66' },
+  { key: 'week_non_billable', label: 'Week Non-Billable', color: '#e5484d' },
 ];
 
 interface TimeEntriesSummaryBarProps {

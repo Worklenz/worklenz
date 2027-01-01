@@ -40,7 +40,7 @@ const HomeInboxView: React.FC = () => {
   const [pinnedPanelOpen, setPinnedPanelOpen] = useState(false);
   const [startChatClient, setStartChatClient] = useState<{ id: string; name: string } | null>(null);
 
-  const border = themeWiseColor('#e8e8e8', '#303030', themeMode);
+  const border = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
 
   // The pinned panel renders as a persistent third column on desktop and a
   // full-screen Drawer on mobile — closing it on breakpoint changes prevents
@@ -168,7 +168,7 @@ const HomeInboxView: React.FC = () => {
           cursor: 'pointer',
           fontSize: 12,
           fontWeight: 500,
-          background: isActive ? '#1677ff' : 'transparent',
+          background: isActive ? '#1f65e0' : 'transparent',
           color: isActive ? '#fff' : undefined,
           transition: 'all .15s',
           whiteSpace: 'nowrap',
@@ -179,7 +179,7 @@ const HomeInboxView: React.FC = () => {
         {tab.badge > 0 && (
           <span
             style={{
-              background: isActive ? 'rgba(255,255,255,.25)' : '#1677ff',
+              background: isActive ? 'rgba(255,255,255,.25)' : '#1f65e0',
               color: '#fff',
               borderRadius: 10,
               fontSize: 10,
@@ -273,7 +273,7 @@ const HomeInboxView: React.FC = () => {
                 gap={8}
                 style={{ flex: 1, padding: 24, textAlign: 'center' }}
               >
-                <LockOutlined style={{ fontSize: 20, color: '#bfbfbf' }} />
+                <LockOutlined style={{ fontSize: 20, color: '#b5bac5' }} />
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                   {t('clientChatLockedBody', {
                     defaultValue:
@@ -312,7 +312,7 @@ const HomeInboxView: React.FC = () => {
                 gap={12}
                 style={{ flex: 1, padding: 32, textAlign: 'center' }}
               >
-                <LockOutlined style={{ fontSize: 32, color: '#bfbfbf' }} />
+                <LockOutlined style={{ fontSize: 32, color: '#b5bac5' }} />
                 <Typography.Text strong style={{ fontSize: 16 }}>
                   {t('clientChatLockedTitle', { defaultValue: 'Client Chat Locked' })}
                 </Typography.Text>

@@ -11,10 +11,10 @@ interface CfdKpiTilesProps {
 }
 
 const TONES = {
-  primary: '#1890ff',
-  success: '#52c41a',
-  warn: '#faad14',
-  purple: '#722ed1',
+  primary: '#1f65e0',
+  success: '#2b9a66',
+  warn: '#e09a17',
+  purple: '#7a4fd6',
 } as const;
 
 const formatDays = (value: number | null): string => {
@@ -27,7 +27,7 @@ export const CfdKpiTiles: React.FC<CfdKpiTilesProps> = ({ indicators }) => {
   const { token } = theme.useToken();
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const isDark = themeMode === 'dark';
-  const borderColor = isDark ? '#303030' : '#f0f0f0';
+  const borderColor = isDark ? '#2b2e38' : '#eceef2';
   const muted = token.colorTextSecondary;
 
   const tiles = [

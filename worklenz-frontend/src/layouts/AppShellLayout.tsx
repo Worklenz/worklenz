@@ -71,7 +71,7 @@ const AppShellLayout = memo(() => {
 
       <Layout.Header
         className={`sticky top-0 z-[999] flex items-center p-0 ${
-          hasLeftRail ? '' : themeMode === 'dark' ? 'shadow-md border-b border-[#303030]' : 'shadow-md shadow-[#18181811]'
+          hasLeftRail ? '' : themeMode === 'dark' ? 'shadow-md border-b border-[#2b2e38]' : 'shadow-md shadow-[#15171c11]'
         }`}
         style={{
           height: 52,

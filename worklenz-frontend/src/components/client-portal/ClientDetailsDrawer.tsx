@@ -258,7 +258,7 @@ const ClientDetailsDrawer = () => {
             <Avatar
               size={52}
               icon={<UserOutlined />}
-              style={{ backgroundColor: '#1890ff', flexShrink: 0 }}
+              style={{ backgroundColor: '#1f65e0', flexShrink: 0 }}
             />
             <div>
               <Title level={4} style={{ margin: 0, lineHeight: 1.3 }}>

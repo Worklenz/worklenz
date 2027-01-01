@@ -249,7 +249,7 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({ group, groupBy, scope, expand
           ...flexCol(ROLLUP_COLUMN_WIDTHS.billableTime),
           fontSize: 12,
           fontWeight: 500,
-          color: '#52c41a',
+          color: '#2b9a66',
         }}
       >
         {formatLoggedDuration(group.billable_time)}

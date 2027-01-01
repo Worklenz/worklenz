@@ -76,7 +76,7 @@ export const PlanRibbon: React.FC<PlanRibbonProps> = ({
         return isRecommended
           ? {
               text: t('pricing-modal:ribbon.recommended', 'Recommended'),
-              backgroundColor: themeMode === 'dark' ? '#1890ff' : '#1890ff',
+              backgroundColor: themeMode === 'dark' ? '#1f65e0' : '#1f65e0',
               textColor: '#ffffff',
             }
           : null;
@@ -84,7 +84,7 @@ export const PlanRibbon: React.FC<PlanRibbonProps> = ({
         return isRecommended
           ? {
               text: t('pricing-modal:ribbon.recommended', 'Recommended'),
-              backgroundColor: themeMode === 'dark' ? '#52c41a' : '#52c41a',
+              backgroundColor: themeMode === 'dark' ? '#2b9a66' : '#2b9a66',
               textColor: '#ffffff',
             }
           : null;

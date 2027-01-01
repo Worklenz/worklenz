@@ -45,7 +45,7 @@ const Avatar: React.FC<AvatarProps> = ({
     '#ed8936',
     '#9f7aea',
     '#ed64a6',
-    '#667eea',
+    '#1f65e0',
     '#38b2ac',
     '#f6ad55',
     '#4fd1c7',

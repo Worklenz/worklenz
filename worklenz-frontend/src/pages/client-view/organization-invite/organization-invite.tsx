@@ -67,7 +67,7 @@ const OrganizationInvitePage: React.FC = () => {
       case 'success':
         return (
           <Result
-            icon={<CheckCircleOutlined style={{ color: '#52c41a', fontSize: 48 }} />}
+            icon={<CheckCircleOutlined style={{ color: '#2b9a66', fontSize: 48 }} />}
             title="Invitation Accepted!"
             subTitle="Redirecting you to the portal..."
           />
@@ -116,7 +116,7 @@ const OrganizationInvitePage: React.FC = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#f5f5f5',
+        backgroundColor: '#f5f6f8',
         padding: '20px',
       }}
     >

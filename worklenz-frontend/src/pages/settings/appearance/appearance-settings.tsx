@@ -43,7 +43,7 @@ const AppearanceSettings = () => {
           </Typography.Title>
         </Flex>
         <Typography.Text
-          style={{ fontSize: 14, color: themeMode === 'dark' ? '#9CA3AF' : '#00000073' }}
+          style={{ fontSize: 14, color: themeMode === 'dark' ? '#9ba2b0' : '#00000073' }}
         >
           {t('darkModeDescription')}
         </Typography.Text>

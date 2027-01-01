@@ -39,16 +39,16 @@ interface TisPerIssueChartProps {
 }
 
 const FALLBACK_PALETTE = [
-  '#1890ff',
-  '#52c41a',
-  '#faad14',
-  '#eb2f96',
-  '#13c2c2',
-  '#722ed1',
-  '#fa541c',
-  '#2f54eb',
+  '#1f65e0',
+  '#2b9a66',
+  '#e09a17',
+  '#d8468f',
+  '#12a0a8',
+  '#7a4fd6',
+  '#e2612f',
+  '#3451c6',
 ];
-const OUTLIER_RED = 'rgba(255, 77, 79, 0.85)';
+const OUTLIER_RED = 'rgba(229, 72, 77, 0.85)';
 
 function hexOrFallback(color: string | null, index: number): string {
   if (color) return color.startsWith('#') ? color : `#${color}`;

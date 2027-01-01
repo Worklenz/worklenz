@@ -108,24 +108,24 @@ const SwitchTeamButton = () => {
 
     if (normalized === 'owner') {
       return {
-        backgroundColor: isDark ? 'rgba(212, 136, 6, 0.2)' : '#fffbe6',
-        color: isDark ? '#ffc53d' : '#874d00',
-        border: `1px solid ${isDark ? '#874d00' : '#ffe58f'}`,
+        backgroundColor: isDark ? 'rgba(212, 136, 6, 0.2)' : '#fdf7e9',
+        color: isDark ? '#edb041' : '#874d00',
+        border: `1px solid ${isDark ? '#874d00' : '#f6dca2'}`,
       };
     }
 
     if (normalized === 'admin') {
       return {
-        backgroundColor: isDark ? 'rgba(24, 144, 255, 0.2)' : '#e6f7ff',
-        color: isDark ? '#69c0ff' : '#096dd9',
-        border: `1px solid ${isDark ? '#003a8c' : '#91d5ff'}`,
+        backgroundColor: isDark ? 'rgba(31, 101, 224, 0.2)' : '#ebf3ff',
+        color: isDark ? '#85b4fb' : '#1a51b8',
+        border: `1px solid ${isDark ? '#003a8c' : '#98c0fd'}`,
       };
     }
 
     return {
-      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f5f5f5',
-      color: isDark ? '#d9d9d9' : '#595959',
-      border: `1px solid ${isDark ? '#434343' : '#d9d9d9'}`,
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f5f6f8',
+      color: isDark ? '#d9dce3' : '#555b69',
+      border: `1px solid ${isDark ? '#3b3f4b' : '#d9dce3'}`,
     };
   };
 
@@ -306,8 +306,8 @@ const SwitchTeamButton = () => {
           align="center"
           justify="center"
           style={{
-            color: themeMode === 'dark' ? '#e6f7ff' : colors.skyBlue,
-            backgroundColor: themeMode === 'dark' ? '#153450' : colors.paleBlue,
+            color: themeMode === 'dark' ? '#ebf3ff' : colors.skyBlue,
+            backgroundColor: themeMode === 'dark' ? '#162a4d' : colors.paleBlue,
             fontWeight: 500,
             borderRadius: '50rem',
             padding: '10px 16px',
@@ -316,7 +316,7 @@ const SwitchTeamButton = () => {
           }}
         >
           <BankOutlined />
-          <Typography.Text strong style={{ color: colors.skyBlue, cursor: 'pointer' }}>
+          <Typography.Text strong style={{ color: themeMode === 'dark' ? '#8fbaff' : colors.skyBlue, cursor: 'pointer' }}>
             {session?.team_name}
           </Typography.Text>
           <CaretDownFilled />

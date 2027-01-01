@@ -79,7 +79,7 @@ const getDefaultDates = (
  * Adjust color brightness for dark/light mode
  */
 const adjustColorForTheme = (color: string, isDarkMode: boolean): string => {
-  if (!color) return isDarkMode ? '#4a5568' : '#e2e8f0';
+  if (!color) return isDarkMode ? '#4a5568' : '#e6e8ec';
 
   // Add alpha for background
   if (color.startsWith('#') && color.length === 7) {
@@ -157,7 +157,7 @@ export const transformTasksToGanttFormat = (
       hideChildren: false,
       styles: {
         progressColor: firstTask.project_color || '#3b82f6',
-        progressSelectedColor: firstTask.project_color || '#2563eb',
+        progressSelectedColor: firstTask.project_color || '#1f65e0',
         backgroundColor: adjustColorForTheme(firstTask.project_color, isDarkMode),
       },
     };
@@ -178,7 +178,7 @@ export const transformTasksToGanttFormat = (
         project: `project-${projectId}`,
         styles: {
           progressColor: task.status_color || '#10b981',
-          progressSelectedColor: task.status_color || '#059669',
+          progressSelectedColor: task.status_color || '#218358',
           backgroundColor: adjustColorForTheme(task.status_color, isDarkMode),
         },
       };
@@ -208,8 +208,8 @@ export const transformTimeOffToGanttFormat = (
     type: 'milestone' as const,
     styles: {
       progressColor: isDarkMode ? '#ef4444' : '#dc2626',
-      progressSelectedColor: isDarkMode ? '#f87171' : '#ef4444',
-      backgroundColor: isDarkMode ? 'rgba(239, 68, 68, 0.3)' : 'rgba(220, 38, 38, 0.2)',
+      progressSelectedColor: isDarkMode ? '#ee7c80' : '#e5484d',
+      backgroundColor: isDarkMode ? 'rgba(229, 72, 77, 0.3)' : 'rgba(220, 38, 38, 0.2)',
     },
   }));
 };

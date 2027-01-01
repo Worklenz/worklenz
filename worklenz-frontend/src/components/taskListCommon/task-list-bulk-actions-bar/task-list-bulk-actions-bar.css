@@ -14,7 +14,7 @@
   border-radius: 25px;
   padding: 0 25px;
   box-shadow:
-    0 0 0 1px #edeae9,
+    0 0 0 1px #e6e8ec,
     0 5px 20px 0 rgba(109, 110, 111, 0.08);
   transition: transform 0.2s ease-in;
   opacity: 0;
@@ -53,7 +53,7 @@
   &:after {
     position: absolute;
     content: "";
-    background: #e7e7e769;
+    background: #e4e6ea69;
     top: 0;
     left: 0;
     right: 0;

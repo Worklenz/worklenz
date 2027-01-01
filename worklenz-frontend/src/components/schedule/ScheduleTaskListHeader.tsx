@@ -8,8 +8,8 @@ const ScheduleTaskListHeader: React.FC = () => {
   const isDarkMode = themeMode === 'dark';
 
   const headerStyle = {
-    backgroundColor: isDarkMode ? '#141414' : '#f9fafb',
-    borderBottom: `1px solid ${isDarkMode ? '#434343' : '#e5e7eb'}`,
+    backgroundColor: isDarkMode ? '#111318' : '#f8f9fb',
+    borderBottom: `1px solid ${isDarkMode ? '#3b3f4b' : '#e6e8ec'}`,
   };
 
   const columnHeaderClass =

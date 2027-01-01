@@ -261,7 +261,7 @@ const Navbar = () => {
             <Tooltip title={tCommon('upgrade-plan')} placement="bottom">
               <span style={{ cursor: 'pointer', fontWeight: 500 }}>
                 {defaultLabel}
-                <CrownOutlined style={{ fontSize: '14px', color: '#faad14', marginLeft: '4px' }} />
+                <CrownOutlined style={{ fontSize: '14px', color: '#e09a17', marginLeft: '4px' }} />
               </span>
             </Tooltip>
           ) : (

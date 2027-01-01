@@ -4,14 +4,14 @@
 }
 
 .rich-text-editor .ql-toolbar.ql-snow {
-  border: 1px solid #d9d9d9;
+  border: 1px solid #d9dce3;
   border-bottom: 0;
   border-radius: 6px 6px 0 0;
-  background: #f9fafb;
+  background: #f8f9fb;
 }
 
 .rich-text-editor .ql-container.ql-snow {
-  border: 1px solid #d9d9d9;
+  border: 1px solid #d9dce3;
   border-radius: 0 0 6px 6px;
 }
 
@@ -32,28 +32,28 @@
 }
 
 .rich-text-editor.dark .ql-toolbar.ql-snow {
-  border-color: #3a3a3a;
-  background: #262626;
+  border-color: #353944;
+  background: #22252c;
 }
 
 .rich-text-editor.dark .ql-toolbar.ql-snow .ql-stroke {
-  stroke: #d6d6d6;
+  stroke: #d3d5d9;
 }
 
 .rich-text-editor.dark .ql-toolbar.ql-snow .ql-fill {
-  fill: #d6d6d6;
+  fill: #d3d5d9;
 }
 
 .rich-text-editor.dark .ql-toolbar.ql-snow .ql-picker {
-  color: #d6d6d6;
+  color: #d3d5d9;
 }
 
 .rich-text-editor.dark .ql-container.ql-snow {
-  border-color: #3a3a3a;
-  background: #1f1f1f;
-  color: #f0f0f0;
+  border-color: #353944;
+  background: #191b21;
+  color: #eceef2;
 }
 
 .rich-text-editor.dark .ql-editor.ql-blank::before {
-  color: #8b8b8b;
+  color: #838893;
 }

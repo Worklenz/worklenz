@@ -72,7 +72,7 @@ export const AnalyticsTemplateActions: React.FC<AnalyticsTemplateActionsProps> =
           <span>{t('saveReport', { defaultValue: 'Save Report' })}</span>
           {!canSaveTemplate && (
             <CrownOutlined
-              style={{ fontSize: 14, color: '#faad14' }}
+              style={{ fontSize: 14, color: '#e09a17' }}
               aria-hidden
             />
           )}

@@ -78,15 +78,15 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
             : 'optimal');
     const statusConfigs = {
       under: {
-        color: '#faad14',
+        color: '#e09a17',
         text: formatUtilizationRange(t, 'under', utilizationMinThreshold, utilizationMaxThreshold),
       },
       optimal: {
-        color: '#52c41a',
+        color: '#2b9a66',
         text: formatUtilizationRange(t, 'optimal', utilizationMinThreshold, utilizationMaxThreshold),
       },
       over: {
-        color: '#ff4d4f',
+        color: '#e5484d',
         text: formatUtilizationRange(t, 'over', utilizationMinThreshold, utilizationMaxThreshold),
       },
     };
@@ -106,21 +106,21 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
   const colors = useMemo(
     () => ({
       card: {
-        bg: isDark ? '#1f1f1f' : '#fff',
-        border: isDark ? '#303030' : '#f0f0f0',
+        bg: isDark ? '#191b21' : '#fff',
+        border: isDark ? '#2b2e38' : '#eceef2',
         shadow: isDark ? '0 2px 8px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.06)',
       },
       text: {
-        primary: isDark ? '#fff' : '#262626',
-        secondary: isDark ? '#bfbfbf' : '#8c8c8c',
-        tertiary: isDark ? '#8c8c8c' : '#595959',
+        primary: isDark ? '#fff' : '#22252c',
+        secondary: isDark ? '#b5bac5' : '#7c8392',
+        tertiary: isDark ? '#7c8392' : '#555b69',
       },
-      progress: isDark ? '#262626' : '#f5f5f5',
+      progress: isDark ? '#22252c' : '#f5f6f8',
       variance: {
-        bgPos: isDark ? '#0f1b0f' : '#f6ffed',
-        bgNeg: isDark ? '#1f0f0f' : '#fff2f0',
-        colPos: isDark ? '#73d13d' : '#389e0d',
-        colNeg: isDark ? '#ff7875' : '#a8071a',
+        bgPos: isDark ? '#0f1b0f' : '#edf8f2',
+        bgNeg: isDark ? '#1f0f0f' : '#fff0f0',
+        colPos: isDark ? '#46b37f' : '#218358',
+        colNeg: isDark ? '#ee7c80' : '#a01f25',
       },
     }),
     [isDark]
@@ -295,7 +295,7 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
                   style={{ fontSize: 10, color: colors.text.secondary }}
                 >
                   <span>0%</span>
-                  <span style={{ color: '#52c41a' }}>
+                  <span style={{ color: '#2b9a66' }}>
                     {utilizationMinThreshold}% - {utilizationMaxThreshold}%
                   </span>
                   <span>150%+</span>

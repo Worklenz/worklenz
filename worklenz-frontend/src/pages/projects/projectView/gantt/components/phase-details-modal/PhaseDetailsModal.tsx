@@ -157,13 +157,13 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
     const status = getDateStatus();
     switch (status) {
       case 'upcoming':
-        return '#1890ff';
+        return '#1f65e0';
       case 'active':
-        return '#52c41a';
+        return '#2b9a66';
       case 'overdue':
-        return '#ff4d4f';
+        return '#e5484d';
       default:
-        return '#8c8c8c';
+        return '#7c8392';
     }
   };
 
@@ -237,11 +237,11 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
     const priorityLower = priority?.toLowerCase();
     switch (priorityLower) {
       case 'low':
-        return '#52c41a';
+        return '#2b9a66';
       case 'medium':
-        return '#faad14';
+        return '#e09a17';
       case 'high':
-        return '#ff4d4f';
+        return '#e5484d';
       default:
         return token.colorTextTertiary;
     }
@@ -390,8 +390,8 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
                     fontSize: '11px',
                     color:
                       (editedValues.name ?? localPhase.name ?? '').length >= 50
-                        ? '#ff4d4f'
-                        : '#8c8c8c',
+                        ? '#e5484d'
+                        : '#7c8392',
                   }}
                 >
                   {(editedValues.name ?? localPhase.name ?? '').length}/50

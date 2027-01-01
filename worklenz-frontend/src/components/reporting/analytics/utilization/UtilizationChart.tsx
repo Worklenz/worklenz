@@ -42,8 +42,8 @@ interface UtilizationChartProps {
 }
 
 /** Capacity = working hours; Logged = logged time */
-const CAPACITY_COLOR = '#1890ff';
-const LOGGED_COLOR = '#13c2c2';
+const CAPACITY_COLOR = '#1f65e0';
+const LOGGED_COLOR = '#12a0a8';
 
 const shortLabel = (name: string, max = 14): string => {
   if (name.length <= max) return name;

@@ -100,7 +100,7 @@ const TablePagination: React.FC<TablePaginationProps> = ({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    background: active ? '#1677ff' : 'transparent',
+    background: active ? '#1f65e0' : 'transparent',
     color: active ? '#fff' : disabled ? token.colorTextDisabled : token.colorText,
     transition: 'all .1s',
     padding: '0 4px',

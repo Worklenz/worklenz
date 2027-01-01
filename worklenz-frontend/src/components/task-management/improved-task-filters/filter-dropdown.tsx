@@ -304,7 +304,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
                               size={20}
                               style={{
                                 backgroundColor:
-                                  AvatarNamesMap[option.label[0]?.toUpperCase()] || '#9e9e9e',
+                                  AvatarNamesMap[option.label[0]?.toUpperCase()] || '#969ba6',
                                 width: 20,
                                 height: 20,
                                 fontSize: 10,

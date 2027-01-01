@@ -330,7 +330,7 @@ export const Filters: React.FC<FilterOptionsProps> = ({
               checked={showArchived}
               onChange={onToggleArchived}
               className={`w-3.5 h-3.5 rounded focus:ring-2 focus:ring-blue-500 ${isDarkMode
-                ? 'border-[#303030] bg-[#141414] focus:ring-offset-gray-800'
+                ? 'border-[#2b2e38] bg-[#111318] focus:ring-offset-gray-800'
                 : 'border-gray-300 bg-white focus:ring-offset-white'
                 }`}
             />
@@ -367,8 +367,8 @@ export const Filters: React.FC<FilterOptionsProps> = ({
           body: {
             padding: '12px 14px',
             borderRadius: 8,
-            backgroundColor: isDarkMode ? '#1f1f1f' : '#ffffff',
-            border: `1px solid ${isDarkMode ? '#303030' : '#e5e7eb'}`,
+            backgroundColor: isDarkMode ? '#191b21' : '#ffffff',
+            border: `1px solid ${isDarkMode ? '#2b2e38' : '#e6e8ec'}`,
             boxShadow: isDarkMode
               ? '0 6px 16px 0 rgba(0, 0, 0, 0.48)'
               : '0 6px 16px 0 rgba(0, 0, 0, 0.08)',
@@ -477,7 +477,7 @@ const OptionRow: React.FC<OptionRowProps> = ({
           <Avatar
             size={20}
             style={{
-              backgroundColor: AvatarNamesMap[initial] || '#9e9e9e',
+              backgroundColor: AvatarNamesMap[initial] || '#969ba6',
               fontSize: 10,
             }}
           >

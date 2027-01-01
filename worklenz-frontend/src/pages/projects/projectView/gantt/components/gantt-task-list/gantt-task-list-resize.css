@@ -17,7 +17,7 @@
 }
 
 .gantt-resize-handle:hover {
-  background-color: rgba(24, 144, 255, 0.1);
+  background-color: rgba(31, 101, 224, 0.1);
 }
 
 .gantt-resize-handle::before {
@@ -25,28 +25,28 @@
   position: absolute;
   width: 3px;
   height: 40px;
-  background-color: #d9d9d9;
+  background-color: #d9dce3;
   border-radius: 1.5px;
   transition: background-color 0.2s ease;
   cursor: col-resize;
 }
 
 .gantt-resize-handle:hover::before {
-  background-color: #1890ff;
+  background-color: #1f65e0;
 }
 
 .gantt-resize-handle.dragging::before {
-  background-color: #1890ff;
+  background-color: #1f65e0;
 }
 
 /* Dark mode support */
 .dark .gantt-resize-handle::before {
-  background-color: #595959;
+  background-color: #555b69;
 }
 
 .dark .gantt-resize-handle:hover::before,
 .dark .gantt-resize-handle.dragging::before {
-  background-color: #177ddc;
+  background-color: #3f7fee;
 }
 
 .gantt-left-panel {

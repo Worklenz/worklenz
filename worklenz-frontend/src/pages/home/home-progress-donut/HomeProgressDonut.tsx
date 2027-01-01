@@ -121,9 +121,9 @@ const HomeProgressDonut: React.FC<HomeProgressDonutProps> = ({ period }) => {
   // Same status-category buckets (and colors) as the reporting module's
   // project task-progress bars: To Do / Doing / Done.
   const segments = [
-    { label: t('progressDonut.done', { defaultValue: 'Done' }), count: counts.done, color: '#52c41a' },
-    { label: t('progressDonut.doing', { defaultValue: 'Doing' }), count: counts.doing, color: '#1677ff' },
-    { label: t('progressDonut.toDo', { defaultValue: 'To Do' }), count: counts.todo, color: '#faad14' },
+    { label: t('progressDonut.done', { defaultValue: 'Done' }), count: counts.done, color: '#2b9a66' },
+    { label: t('progressDonut.doing', { defaultValue: 'Doing' }), count: counts.doing, color: '#1f65e0' },
+    { label: t('progressDonut.toDo', { defaultValue: 'To Do' }), count: counts.todo, color: '#e09a17' },
   ].filter(s => s.count > 0);
 
   const assignedLabel = period === 'today' ? t('progressDonut.assignedToday', { defaultValue: 'Assigned Today' }) : t('progressDonut.assignedThisWeek', { defaultValue: 'Assigned This Week' });
@@ -140,7 +140,7 @@ const HomeProgressDonut: React.FC<HomeProgressDonutProps> = ({ period }) => {
               cy={cy}
               r={r}
               fill="none"
-              stroke="var(--colorBorder, #f0f0f0)"
+              stroke="var(--colorBorder, #eceef2)"
               strokeWidth={STROKE_WIDTH}
             />
             {total > 0 &&
@@ -193,9 +193,9 @@ const HomeProgressDonut: React.FC<HomeProgressDonutProps> = ({ period }) => {
           </div>
           {total > 0 ? (
             [
-              { label: t('progressDonut.doing', { defaultValue: 'Doing' }), count: counts.doing, color: '#1677ff' },
-              { label: t('progressDonut.done', { defaultValue: 'Done' }), count: counts.done, color: '#52c41a' },
-              { label: t('progressDonut.toDo', { defaultValue: 'To Do' }), count: counts.todo, color: '#faad14' },
+              { label: t('progressDonut.doing', { defaultValue: 'Doing' }), count: counts.doing, color: '#1f65e0' },
+              { label: t('progressDonut.done', { defaultValue: 'Done' }), count: counts.done, color: '#2b9a66' },
+              { label: t('progressDonut.toDo', { defaultValue: 'To Do' }), count: counts.todo, color: '#e09a17' },
             ].map(s => (
               <div key={s.label} style={legendRowStyle}>
                 <span

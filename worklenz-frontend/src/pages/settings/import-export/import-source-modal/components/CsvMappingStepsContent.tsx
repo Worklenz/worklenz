@@ -366,7 +366,7 @@ export const CsvMappingStepsContent: React.FC<CsvMappingStepsContentProps> = ({
       border: themeToken.colorBorder,
       infoBg: themeToken.colorInfoBg || themeToken.colorBgElevated,
       infoBorder: themeToken.colorInfoBorder || themeToken.colorBorder,
-      success: themeToken.colorSuccess || '#22c55e',
+      success: themeToken.colorSuccess || '#2b9a66',
     }),
     [themeToken]
   );

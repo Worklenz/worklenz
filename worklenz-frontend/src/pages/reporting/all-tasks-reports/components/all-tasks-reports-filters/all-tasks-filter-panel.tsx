@@ -110,7 +110,7 @@ const AllTasksFilterPanel = () => {
     >
       <Button
         icon={<FilterOutlined />}
-        className={`transition-colors duration-300 ${panelOpen || activeFilterCount > 0 ? 'border-[#1890ff] text-[#1890ff]' : ''
+        className={`transition-colors duration-300 ${panelOpen || activeFilterCount > 0 ? 'border-[#1f65e0] text-[#1f65e0]' : ''
           }`}
         style={{ height: 30, fontSize: 12, borderRadius: 7, paddingInline: 12 }}
       >
@@ -119,7 +119,7 @@ const AllTasksFilterPanel = () => {
           <Badge
             count={activeFilterCount}
             size="small"
-            style={{ marginLeft: 4, backgroundColor: '#1890ff' }}
+            style={{ marginLeft: 4, backgroundColor: '#1f65e0' }}
           />
         )}
       </Button>

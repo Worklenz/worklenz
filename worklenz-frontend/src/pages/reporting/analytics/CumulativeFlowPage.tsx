@@ -407,12 +407,12 @@ const CumulativeFlowPage: React.FC<CumulativeFlowPageProps> = ({
             {
               label: t('cfdKpiWip', { defaultValue: 'Current WIP' }),
               value: String(data.indicators.current_wip),
-              tone: '#1890ff',
+              tone: '#1f65e0',
             },
             {
               label: t('cfdKpiThroughput', { defaultValue: 'Throughput' }),
               value: String(data.indicators.avg_throughput_per_day),
-              tone: '#52c41a',
+              tone: '#2b9a66',
             },
             {
               label: t('cfdKpiCycle', { defaultValue: 'Avg cycle time' }),
@@ -420,7 +420,7 @@ const CumulativeFlowPage: React.FC<CumulativeFlowPageProps> = ({
                 data.indicators.avg_cycle_days == null
                   ? '—'
                   : String(data.indicators.avg_cycle_days),
-              tone: '#faad14',
+              tone: '#e09a17',
             },
             {
               label: t('cfdKpiLead', { defaultValue: 'Avg lead time' }),
@@ -428,7 +428,7 @@ const CumulativeFlowPage: React.FC<CumulativeFlowPageProps> = ({
                 data.indicators.avg_lead_days == null
                   ? '—'
                   : String(data.indicators.avg_lead_days),
-              tone: '#722ed1',
+              tone: '#7a4fd6',
             },
           ],
         });

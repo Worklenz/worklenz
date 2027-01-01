@@ -218,10 +218,10 @@ const MobilePricingDrawer: React.FC<MobilePricingDrawerProps> = ({
                   style={{
                     backgroundColor:
                       plan.badge === 'most_popular'
-                        ? '#1890ff'
+                        ? '#1f65e0'
                         : plan.badge === 'recommended'
-                          ? '#52c41a'
-                          : '#fa8c16',
+                          ? '#2b9a66'
+                          : '#e97a1f',
                     fontSize: '10px',
                   }}
                 />
@@ -240,13 +240,13 @@ const MobilePricingDrawer: React.FC<MobilePricingDrawerProps> = ({
             {discountApplied && (
               <Typography.Text
                 delete
-                style={{ fontSize: '12px', color: '#8c8c8c', display: 'block' }}
+                style={{ fontSize: '12px', color: '#7c8392', display: 'block' }}
               >
                 ${(totalCost + discountApplied.amount).toFixed(2)}
               </Typography.Text>
             )}
 
-            <Typography.Title level={5} style={{ margin: 0, color: '#1890ff' }}>
+            <Typography.Title level={5} style={{ margin: 0, color: '#1f65e0' }}>
               {plan.id === 'free' ? 'Free' : plan.id === 'enterprise' ? '' : `$${totalCost.toFixed(2)}`}
             </Typography.Title>
 
@@ -274,7 +274,7 @@ const MobilePricingDrawer: React.FC<MobilePricingDrawerProps> = ({
               renderItem={feature => (
                 <List.Item style={{ padding: '4px 0', border: 'none' }}>
                   <Space>
-                    <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '12px' }} />
+                    <CheckCircleOutlined style={{ color: '#2b9a66', fontSize: '12px' }} />
                     <Typography.Text style={{ fontSize: '12px' }}>{feature}</Typography.Text>
                   </Space>
                 </List.Item>

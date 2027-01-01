@@ -80,19 +80,19 @@ export const FinanceProfitabilityPage = () => {
         {
           label: t('profitability.legend.revenue', { defaultValue: 'Revenue' }),
           data: trend.map(point => point.revenue),
-          backgroundColor: '#1677ff88',
+          backgroundColor: '#1f65e088',
           borderRadius: 4,
         },
         {
           label: t('profitability.legend.profit', { defaultValue: 'Profit' }),
           data: trend.map(point => point.profit),
-          backgroundColor: '#52c41a88',
+          backgroundColor: '#2b9a6688',
           borderRadius: 4,
         },
         {
           label: t('profitability.legend.cost', { defaultValue: 'Cost' }),
           data: trend.map(point => point.cost),
-          backgroundColor: '#faad1488',
+          backgroundColor: '#e09a1788',
           borderRadius: 4,
         },
       ],
@@ -226,7 +226,7 @@ export const FinanceProfitabilityPage = () => {
           <FinanceKpiCard
             title={t('profitability.kpi.revenue', { defaultValue: 'Revenue' })}
             value={fmtMoney(summary.revenue)}
-            valueColor="#52c41a"
+            valueColor="#2b9a66"
             loading={loading}
           />
         </Col>
@@ -241,7 +241,7 @@ export const FinanceProfitabilityPage = () => {
           <FinanceKpiCard
             title={t('profitability.kpi.profit', { defaultValue: 'Profit' })}
             value={fmtMoney(summary.profit)}
-            valueColor={summary.profit < 0 ? '#ff4d4f' : '#1677ff'}
+            valueColor={summary.profit < 0 ? '#e5484d' : '#1f65e0'}
             loading={loading}
           />
         </Col>
@@ -256,7 +256,7 @@ export const FinanceProfitabilityPage = () => {
           <FinanceKpiCard
             title={t('profitability.kpi.billableUtil', { defaultValue: 'Billable Util.' })}
             value={`${summary.billable_utilization_pct}%`}
-            valueColor="#722ed1"
+            valueColor="#7a4fd6"
             loading={loading}
           />
         </Col>
@@ -289,7 +289,7 @@ export const FinanceProfitabilityPage = () => {
                 <Progress
                   percent={Math.round((item.amount / breakdownTotal) * 100)}
                   showInfo={false}
-                  strokeColor={item.key === 'fixed' ? '#1677ff' : '#52c41a'}
+                  strokeColor={item.key === 'fixed' ? '#1f65e0' : '#2b9a66'}
                   size="small"
                 />
               </div>

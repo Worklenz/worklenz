@@ -15,7 +15,7 @@ const Progress: React.FC<ProgressProps> = ({
   percent,
   type = 'line',
   size = 24,
-  strokeColor = '#1890ff',
+  strokeColor = '#1f65e0',
   strokeWidth = 2,
   showInfo = true,
   isDarkMode = false,
@@ -37,7 +37,7 @@ const Progress: React.FC<ProgressProps> = ({
             cx={size / 2}
             cy={size / 2}
             r={radius}
-            stroke={isDarkMode ? '#4b5563' : '#e5e7eb'}
+            stroke={isDarkMode ? '#4b5160' : '#e6e8ec'}
             strokeWidth={strokeWidth}
             fill="none"
           />
@@ -45,7 +45,7 @@ const Progress: React.FC<ProgressProps> = ({
             cx={size / 2}
             cy={size / 2}
             r={radius}
-            stroke={normalizedPercent === 100 ? '#52c41a' : strokeColor}
+            stroke={normalizedPercent === 100 ? '#2b9a66' : strokeColor}
             strokeWidth={strokeWidth}
             fill="none"
             strokeDasharray={strokeDasharray}
@@ -73,7 +73,7 @@ const Progress: React.FC<ProgressProps> = ({
         className="h-2 rounded-full transition-all duration-300"
         style={{
           width: `${normalizedPercent}%`,
-          backgroundColor: normalizedPercent === 100 ? '#52c41a' : strokeColor,
+          backgroundColor: normalizedPercent === 100 ? '#2b9a66' : strokeColor,
         }}
       />
       {showInfo && (

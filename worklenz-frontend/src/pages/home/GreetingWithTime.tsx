@@ -28,10 +28,10 @@ const TIME_META = {
   },
   afternoon: {
     icon: '🌤️',
-    lightBg:   'linear-gradient(135deg, rgba(22,119,255,.09) 0%, rgba(82,196,26,.05) 100%)',
-    lightBorder: 'rgba(22,119,255,.16)',
-    darkBg:    'linear-gradient(135deg, rgba(22,119,255,.12) 0%, rgba(82,196,26,.06) 100%)',
-    darkBorder: 'rgba(22,119,255,.2)',
+    lightBg:   'linear-gradient(135deg, rgba(31,101,224,.09) 0%, rgba(43,154,102,.05) 100%)',
+    lightBorder: 'rgba(31,101,224,.16)',
+    darkBg:    'linear-gradient(135deg, rgba(31,101,224,.12) 0%, rgba(43,154,102,.06) 100%)',
+    darkBorder: 'rgba(31,101,224,.2)',
   },
   evening: {
     icon: '🌅',

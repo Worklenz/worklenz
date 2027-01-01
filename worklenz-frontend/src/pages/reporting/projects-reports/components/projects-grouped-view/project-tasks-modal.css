@@ -5,8 +5,8 @@
 
 .project-tasks-modal .ant-modal-header {
   padding: 20px 24px;
-  border-bottom: 1px solid #f0f0f0;
-  background: linear-gradient(to right, #fafafa, #ffffff);
+  border-bottom: 1px solid #eceef2;
+  background: linear-gradient(to right, #f9fafb, #ffffff);
 }
 
 .project-tasks-modal .ant-modal-body {
@@ -24,7 +24,7 @@
 .project-tasks-modal .stat-card {
   border-radius: 8px;
   transition: all 0.2s ease;
-  border: 1px solid #f0f0f0;
+  border: 1px solid #eceef2;
 }
 
 .project-tasks-modal .stat-card:hover {
@@ -34,7 +34,7 @@
 
 .project-tasks-modal .stat-card .ant-statistic-title {
   font-size: 13px;
-  color: #8c8c8c;
+  color: #7c8392;
 }
 
 .project-tasks-modal .stat-card .ant-statistic-content {
@@ -50,11 +50,11 @@
 .project-tasks-modal .ant-table-wrapper {
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid #f0f0f0;
+  border: 1px solid #eceef2;
 }
 
 .project-tasks-modal .ant-table-thead > tr > th {
-  background: #fafafa;
+  background: #f9fafb;
   font-weight: 600;
   font-size: 13px;
   padding: 12px 16px;
@@ -70,7 +70,7 @@
 }
 
 .project-tasks-modal .ant-table-tbody > tr:hover > td {
-  background: #f5f5f5;
+  background: #f5f6f8;
 }
 
 /* Filter bar */
@@ -89,17 +89,17 @@
 
 /* Dark theme support */
 .dark .project-tasks-modal .ant-modal-content {
-  background: #1f1f1f;
+  background: #191b21;
 }
 
 .dark .project-tasks-modal .ant-modal-header {
-  border-bottom-color: #303030;
-  background: linear-gradient(to right, #1a1a1a, #1f1f1f);
+  border-bottom-color: #2b2e38;
+  background: linear-gradient(to right, #16181d, #191b21);
 }
 
 .dark .project-tasks-modal .stat-card {
-  background: #262626;
-  border-color: #303030;
+  background: #22252c;
+  border-color: #2b2e38;
 }
 
 .dark .project-tasks-modal .stat-card:hover {
@@ -107,15 +107,15 @@
 }
 
 .dark .project-tasks-modal .ant-table-wrapper {
-  border-color: #303030;
+  border-color: #2b2e38;
 }
 
 .dark .project-tasks-modal .ant-table-thead > tr > th {
-  background: #1a1a1a;
+  background: #16181d;
 }
 
 .dark .project-tasks-modal .ant-table-tbody > tr:hover > td {
-  background: #262626;
+  background: #22252c;
 }
 
 /* Responsive adjustments */

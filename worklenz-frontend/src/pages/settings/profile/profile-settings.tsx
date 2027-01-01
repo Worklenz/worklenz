@@ -489,7 +489,7 @@ const ProfileSettings = () => {
             position: 'relative',
             width: '100%',
             height: 360,
-            background: '#1a1a1a',
+            background: '#16181d',
             borderRadius: 8,
             overflow: 'hidden',
           }}

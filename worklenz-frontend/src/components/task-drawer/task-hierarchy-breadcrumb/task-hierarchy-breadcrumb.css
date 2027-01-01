@@ -12,13 +12,13 @@
 }
 
 .task-hierarchy-breadcrumb .ant-breadcrumb-separator {
-  color: #8c8c8c;
+  color: #7c8392;
   margin: 0 4px;
 }
 
 /* Dark mode styles */
 [data-theme="dark"] .task-hierarchy-breadcrumb .ant-breadcrumb-separator {
-  color: #595959;
+  color: #555b69;
 }
 
 /* Back button styles */
@@ -40,11 +40,11 @@
 }
 
 .task-hierarchy-breadcrumb .ant-btn-link:hover {
-  color: #40a9ff;
+  color: #5693f5;
 }
 
 [data-theme="dark"] .task-hierarchy-breadcrumb .ant-btn-link:hover {
-  color: #40a9ff;
+  color: #5693f5;
 }
 
 /* Current task name styles */

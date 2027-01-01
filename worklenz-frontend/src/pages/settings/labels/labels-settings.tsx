@@ -170,7 +170,7 @@ const LabelsSettings = () => {
                       <br />
                       <Typography.Text
                         strong
-                        style={{ marginTop: 8, display: 'block', color: '#ff4d4f' }}
+                        style={{ marginTop: 8, display: 'block', color: '#e5484d' }}
                       >
                         {t('labelDeleteWarning', {
                           count: usageCount,

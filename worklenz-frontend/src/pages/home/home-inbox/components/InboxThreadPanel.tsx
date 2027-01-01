@@ -24,7 +24,7 @@ const InboxThreadPanel: React.FC<InboxThreadPanelProps> = ({
 }) => {
   const { t } = useTranslation('home-inbox');
   const themeMode = useAppSelector(state => state.themeReducer.mode);
-  const border = themeWiseColor('#e8e8e8', '#303030', themeMode);
+  const border = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
 
   const backButton = onBack && (
     <button
@@ -90,7 +90,7 @@ const InboxThreadPanel: React.FC<InboxThreadPanelProps> = ({
               height: 10,
               borderRadius: '50%',
               flexShrink: 0,
-              background: selected.colorCode || '#1677ff',
+              background: selected.colorCode || '#1f65e0',
             }}
           />
           <Typography.Text strong style={{ fontSize: 14 }} ellipsis>
@@ -105,7 +105,7 @@ const InboxThreadPanel: React.FC<InboxThreadPanelProps> = ({
               background: 'transparent',
               cursor: 'pointer',
               fontSize: 15,
-              color: pinnedPanelOpen ? '#1677ff' : undefined,
+              color: pinnedPanelOpen ? '#1f65e0' : undefined,
             }}
           >
             {pinnedPanelOpen ? <PushpinFilled /> : <PushpinOutlined />}

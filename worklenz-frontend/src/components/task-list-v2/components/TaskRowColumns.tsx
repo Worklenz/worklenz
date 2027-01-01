@@ -308,9 +308,9 @@ export const DescriptionColumn: React.FC<DescriptionColumnProps> = memo(
             height: '40px',
             padding: '0 4px',
             // Border lives on the wrapper so the native input focus ring never shows.
-            border: '1px solid #1677ff',
+            border: '1px solid #1f65e0',
             borderRadius: '3px',
-            boxShadow: '0 0 0 2px rgba(22, 119, 255, 0.1)',
+            boxShadow: '0 0 0 2px rgba(31, 101, 224, 0.1)',
             boxSizing: 'border-box',
           }}
           onClick={e => e.stopPropagation()}
@@ -570,7 +570,7 @@ export const ProgressColumn: React.FC<ProgressColumnProps> = memo(({ width, task
               className="text-green-500"
               style={{
                 fontSize: '20px',
-                color: '#52c41a',
+                color: '#2b9a66',
               }}
             />
           </div>
@@ -717,7 +717,7 @@ export const EstimationColumn: React.FC<EstimationColumnProps> = memo(({ width, 
       
       <Flex gap={8} style={{ marginBottom: 16 }}>
         <div style={{ flex: 1 }}>
-          <Typography.Text style={{ color: '#8c8c8c', fontSize: 12, display: 'block', marginBottom: 4 }}>
+          <Typography.Text style={{ color: '#7c8392', fontSize: 12, display: 'block', marginBottom: 4 }}>
             {t('taskInfoTab.details.hours', { defaultValue: 'Hours' })}
           </Typography.Text>
           <InputNumber
@@ -730,7 +730,7 @@ export const EstimationColumn: React.FC<EstimationColumnProps> = memo(({ width, 
           />
         </div>
         <div style={{ flex: 1 }}>
-          <Typography.Text style={{ color: '#8c8c8c', fontSize: 12, display: 'block', marginBottom: 4 }}>
+          <Typography.Text style={{ color: '#7c8392', fontSize: 12, display: 'block', marginBottom: 4 }}>
             {t('taskInfoTab.details.minutes', { defaultValue: 'Minutes' })}
           </Typography.Text>
           <InputNumber
@@ -774,7 +774,7 @@ export const EstimationColumn: React.FC<EstimationColumnProps> = memo(({ width, 
 
   return (
     <div
-      className="flex items-center justify-center px-2 border-r border-gray-200 dark:border-gray-700 transition-colors hover:bg-gray-50 dark:hover:bg-[#2a2a2a]"
+      className="flex items-center justify-center px-2 border-r border-gray-200 dark:border-gray-700 transition-colors hover:bg-gray-50 dark:hover:bg-[#262932]"
       style={{ width }}
     >
       <Popover

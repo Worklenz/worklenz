@@ -310,7 +310,7 @@ const EstimatedVsActualTimeSheet = forwardRef<
       tempCanvas.height = canvas.height;
 
       // Fill background based on theme
-      tempCtx.fillStyle = themeMode === 'dark' ? '#1f1f1f' : '#ffffff';
+      tempCtx.fillStyle = themeMode === 'dark' ? '#191b21' : '#ffffff';
       tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
 
       // Draw the original chart on top

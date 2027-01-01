@@ -119,7 +119,7 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
       : group.name
   );
 
-  const headerBackgroundColor = group.color || '#F0F0F0';
+  const headerBackgroundColor = group.color || '#eceef2';
   const headerTextColor = getContrastColor(headerBackgroundColor);
 
   const currentGroup = useMemo(() => {
@@ -673,7 +673,7 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
                               (currentGrouping === 'phase'
                                 ? PHASE_NAME_MAX_LENGTH
                                 : STATUS_NAME_MAX_LENGTH)
-                              ? '#ff4d4f'
+                              ? '#e5484d'
                               : headerTextColor,
                           whiteSpace: 'nowrap',
                         }}

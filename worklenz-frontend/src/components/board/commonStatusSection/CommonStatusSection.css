@@ -1,9 +1,9 @@
 .todo-wraper:hover {
-  border: 1px solid #f0f0f0;
+  border: 1px solid #eceef2;
 }
 
 .todo-wraper.dark-mode:hover {
-  border: 1px solid #3a3a3a;
+  border: 1px solid #353944;
 }
 
 .todo-threedot-dropdown .ant-dropdown-menu-item {

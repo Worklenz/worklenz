@@ -87,12 +87,12 @@ const TaskTimelineFilters: React.FC<TaskTimelineFiltersProps> = ({
       wrap="wrap"
       style={{
         padding: '12px 16px',
-        backgroundColor: themeWiseColor('#fafafa', '#1f1f1f', themeMode),
+        backgroundColor: themeWiseColor('#f9fafb', '#191b21', themeMode),
         borderRadius: '8px',
         marginBottom: '16px',
       }}
     >
-      <FilterOutlined style={{ color: themeWiseColor('#666', '#999', themeMode) }} />
+      <FilterOutlined style={{ color: themeWiseColor('#5e636e', '#9196a1', themeMode) }} />
 
       {/* Project Filter */}
       <Select
@@ -203,7 +203,7 @@ const TaskTimelineFilters: React.FC<TaskTimelineFiltersProps> = ({
           type="text"
           icon={<ClearOutlined />}
           onClick={onClearFilters}
-          style={{ color: themeWiseColor('#666', '#999', themeMode) }}
+          style={{ color: themeWiseColor('#5e636e', '#9196a1', themeMode) }}
         >
           {t('clearFilters', { defaultValue: 'Clear' })}
         </Button>

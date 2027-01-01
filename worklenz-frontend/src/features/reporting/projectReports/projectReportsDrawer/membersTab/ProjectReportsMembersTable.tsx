@@ -41,34 +41,34 @@ const ProjectReportsMembersTable = ({ membersData, loading }: ProjectReportsMemb
       },
       dataIndex: 'name',
       width: 260,
-      className: 'group-hover:text-[#1890ff]',
+      className: 'group-hover:text-[#1f65e0]',
       fixed: 'left' as const,
     },
     {
       key: 'tasksCount',
       title: <CustomTableTitle title={t('tasksCountColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'tasks_count',
       width: 120,
     },
     {
       key: 'completedTasks',
       title: <CustomTableTitle title={t('completedTasksColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'completed',
       width: 120,
     },
     {
       key: 'incompleteTasks',
       title: <CustomTableTitle title={t('incompleteTasksColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'incompleted',
       width: 120,
     },
     {
       key: 'overdueTasks',
       title: <CustomTableTitle title={t('overdueTasksColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'overdue',
       width: 120,
     },
@@ -91,7 +91,7 @@ const ProjectReportsMembersTable = ({ membersData, loading }: ProjectReportsMemb
     {
       key: 'loggedTime',
       title: <CustomTableTitle title={t('loggedTimeColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'time_logged',
       width: 120,
     },
@@ -108,7 +108,7 @@ const ProjectReportsMembersTable = ({ membersData, loading }: ProjectReportsMemb
         onRow={record => {
           return {
             style: { height: 38, cursor: 'pointer' },
-            className: 'group even:bg-[#4e4e4e10]',
+            className: 'group even:bg-[#464b5610]',
           };
         }}
       />

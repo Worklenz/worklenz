@@ -156,7 +156,7 @@ const StaticLicenseExpired = memo(() => {
       style={{
         marginTop: 65,
         minHeight: '90vh',
-        backgroundColor: '#f5f5f5',
+        backgroundColor: '#f5f6f8',
         padding: '20px',
         display: 'flex',
         justifyContent: 'center',
@@ -173,15 +173,15 @@ const StaticLicenseExpired = memo(() => {
           maxWidth: '600px',
         }}
       >
-        <h1 style={{ fontSize: '24px', color: '#faad14', marginBottom: '16px' }}>
+        <h1 style={{ fontSize: '24px', color: '#e09a17', marginBottom: '16px' }}>
           Your Worklenz trial has expired!
         </h1>
-        <p style={{ fontSize: '16px', color: '#555', marginBottom: '24px' }}>
+        <p style={{ fontSize: '16px', color: '#4d525d', marginBottom: '24px' }}>
           Please upgrade now to continue using Worklenz.
         </p>
         <button
           style={{
-            backgroundColor: '#1890ff',
+            backgroundColor: '#1f65e0',
             color: 'white',
             border: 'none',
             padding: '8px 16px',

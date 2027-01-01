@@ -380,7 +380,7 @@ const TaskDrawerRecurringConfig = ({ task, disabled = false }: { task: ITaskView
                 onClick={() => dispatch(toggleUpgradeModal('task_drawer_recurring_config'))}
               >
                 <Switch checked={false} disabled />
-                <CrownOutlined style={{ fontSize: '14px', color: '#faad14' }} />
+                <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
               </div>
             </Tooltip>
           ) : (

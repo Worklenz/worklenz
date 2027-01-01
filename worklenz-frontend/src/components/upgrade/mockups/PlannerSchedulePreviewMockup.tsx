@@ -43,7 +43,7 @@ const MEMBERS: MemberRow[] = [
   {
     name: 'Alex Morgan',
     initial: 'A',
-    avatarBg: '#1677ff',
+    avatarBg: '#1f65e0',
     total: '26h 30min',
     days: [
       { blocks: [{ hours: '2.0h', label: 'Onboarding Flow', sub: 'Design', ...CHIP_COLORS.green }], total: '2.0' },
@@ -56,7 +56,7 @@ const MEMBERS: MemberRow[] = [
   {
     name: 'Priya Nair',
     initial: 'P',
-    avatarBg: '#722ed1',
+    avatarBg: '#7a4fd6',
     total: '31h 30min',
     days: [
       { blocks: [{ hours: '3.0h', label: 'Client Sync', sub: 'Nimbus', ...CHIP_COLORS.green }], total: '3.0' },
@@ -76,7 +76,7 @@ const MEMBERS: MemberRow[] = [
   {
     name: 'Daniel Reyes',
     initial: 'D',
-    avatarBg: '#13c2c2',
+    avatarBg: '#12a0a8',
     total: '20h 00min',
     days: [
       { blocks: [{ hours: '2.0h', label: 'Standup Prep', sub: 'Ops', ...CHIP_COLORS.gray }], total: '2.0' },
@@ -89,7 +89,7 @@ const MEMBERS: MemberRow[] = [
   {
     name: 'Liam Carter',
     initial: 'L',
-    avatarBg: '#fa8c16',
+    avatarBg: '#e97a1f',
     total: '30h 30min',
     days: [
       { blocks: [{ hours: '2.5h', label: 'Design Handoff', sub: 'UI Kit', ...CHIP_COLORS.purple }], total: '2.5' },
@@ -102,7 +102,7 @@ const MEMBERS: MemberRow[] = [
   {
     name: 'Sofia Marchetti',
     initial: 'S',
-    avatarBg: '#eb2f96',
+    avatarBg: '#d8468f',
     total: '19h 00min',
     days: [
       { blocks: [{ hours: '3.0h', label: 'Content Review', sub: 'Blog', ...CHIP_COLORS.yellow }], total: '3.0' },
@@ -115,7 +115,7 @@ const MEMBERS: MemberRow[] = [
   {
     name: 'Noah Bennett',
     initial: 'N',
-    avatarBg: '#2f54eb',
+    avatarBg: '#3451c6',
     total: '28h 00min',
     days: [
       { blocks: [{ hours: '4.0h', label: 'Bug Bash', sub: 'QA', ...CHIP_COLORS.yellow }], total: '4.0' },
@@ -128,7 +128,7 @@ const MEMBERS: MemberRow[] = [
   {
     name: 'Elena Cruz',
     initial: 'E',
-    avatarBg: '#fa541c',
+    avatarBg: '#e2612f',
     total: '24h 30min',
     days: [
       { blocks: [{ hours: '3.0h', label: 'Client Workshop', sub: 'Beacon', ...CHIP_COLORS.purple }], total: '3.0' },
@@ -141,7 +141,7 @@ const MEMBERS: MemberRow[] = [
   {
     name: 'Marcus Chen',
     initial: 'M',
-    avatarBg: '#13c2c2',
+    avatarBg: '#12a0a8',
     total: '22h 00min',
     days: [
       { blocks: [{ hours: '4.0h', label: 'Infra Migration', sub: 'Platform', ...CHIP_COLORS.green }], total: '4.0' },

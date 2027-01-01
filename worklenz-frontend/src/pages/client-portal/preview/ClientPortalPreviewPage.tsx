@@ -320,8 +320,8 @@ const ClientPortalPreviewPage = () => {
                 colorPrimary: brandColor,
                 borderRadius: 6,
                 fontFamily: token.fontFamily,
-                colorBgLayout: isDarkPortal ? '#141414' : '#f5f5f5',
-                colorBgContainer: isDarkPortal ? '#1f1f1f' : '#ffffff',
+                colorBgLayout: isDarkPortal ? '#111318' : '#f5f6f8',
+                colorBgContainer: isDarkPortal ? '#191b21' : '#ffffff',
                 colorText: isDarkPortal
                   ? 'rgba(255, 255, 255, 0.85)'
                   : 'rgba(0, 0, 0, 0.88)',

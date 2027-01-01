@@ -182,8 +182,8 @@ const LabelsSettings = () => {
     const isInUse = usageCount > 0;
 
     const isDark = themeMode === 'dark';
-    const textColor = isDark ? '#d9d9d9' : '#262626';
-    const secondaryTextColor = isDark ? '#8c8c8c' : '#595959';
+    const textColor = isDark ? '#d9dce3' : '#22252c';
+    const secondaryTextColor = isDark ? '#7c8392' : '#555b69';
 
     const plural = !i18n.resolvedLanguage?.startsWith('it') && usageCount > 1 ? 's' : '';
 
@@ -203,7 +203,7 @@ const LabelsSettings = () => {
                 })}
               </Typography.Text>
               <br />
-              <Typography.Text strong style={{ marginTop: 8, display: 'block', color: '#ff4d4f' }}>
+              <Typography.Text strong style={{ marginTop: 8, display: 'block', color: '#e5484d' }}>
                 {t('labelDeleteWarning', {
                   count: usageCount,
                   plural,

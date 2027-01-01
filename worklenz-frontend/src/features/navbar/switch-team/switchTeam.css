@@ -7,7 +7,7 @@
 }
 
 [data-theme='dark'] .switch-team-dropdown-panel {
-  background-color: #1f1f1f;
+  background-color: #191b21;
 }
 
 .switch-team-search {
@@ -103,7 +103,7 @@
 /* 2. Light Mode Hover (covers entire item) */
 .navbar-switch-team-dropdown .switch-team-menu .ant-dropdown-menu-item:hover .switch-team-card,
 .navbar-switch-team-dropdown.theme-light .switch-team-menu .ant-dropdown-menu-item:hover .switch-team-card {
-  background-color: rgba(22, 119, 255, 0.15) !important;
+  background-color: rgba(31, 101, 224, 0.15) !important;
 }
 
 /* 3. Dark Mode Hover (covers entire item with visible translucent light tint) */
@@ -114,7 +114,7 @@
 
 /* Dark mode panel background override for the portal */
 .navbar-switch-team-dropdown.theme-dark .switch-team-dropdown-panel {
-  background-color: #1f1f1f;
+  background-color: #191b21;
 }
 
 .navbar-switch-team-dropdown.theme-dark .switch-team-search {

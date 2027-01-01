@@ -88,8 +88,8 @@
 
 /* Danger button styling */
 .bulk-action-button.danger:hover {
-  background-color: rgba(239, 68, 68, 0.1) !important;
-  color: #ef4444 !important;
+  background-color: rgba(229, 72, 77, 0.1) !important;
+  color: #e5484d !important;
 }
 
 /* Dark mode optimizations */
@@ -98,7 +98,7 @@
 }
 
 .dark .bulk-action-button.danger:hover {
-  background-color: rgba(239, 68, 68, 0.1) !important;
+  background-color: rgba(229, 72, 77, 0.1) !important;
 }
 
 /* Divider styling for better visual separation */
@@ -202,12 +202,12 @@
 
 /* Focus management for accessibility */
 .bulk-action-button:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #1f65e0;
   outline-offset: 2px;
 }
 
 .dark .bulk-action-button:focus-visible {
-  outline-color: #3b82f6;
+  outline-color: #3a7eee;
 }
 
 /* Performance optimization classes */

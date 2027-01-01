@@ -36,9 +36,9 @@ interface PvaTasksChartProps {
 }
 
 /** Prototype colors: Planned c1, Completed c2, Overdue c5 */
-const PLANNED_COLOR = '#1890ff';
-const COMPLETED_COLOR = '#13c2c2';
-const OVERDUE_COLOR = '#eb2f96';
+const PLANNED_COLOR = '#1f65e0';
+const COMPLETED_COLOR = '#12a0a8';
+const OVERDUE_COLOR = '#d8468f';
 
 export const PvaTasksChart = forwardRef<PvaTasksChartHandle, PvaTasksChartProps>(
   ({ projects }, ref) => {

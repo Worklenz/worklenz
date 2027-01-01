@@ -82,7 +82,7 @@ const ChatList = ({ chatList, setOpenedChatId, selectedChatId }: ChatListProps) 
         width: 320,
         minWidth: 320,
         height: '100%',
-        borderRight: `1px solid ${themeWiseColor('#f0f0f0', '#303030', themeMode)}`,
+        borderRight: `1px solid ${themeWiseColor('#eceef2', '#2b2e38', themeMode)}`,
       }}
     >
       {/* Header */}
@@ -91,7 +91,7 @@ const ChatList = ({ chatList, setOpenedChatId, selectedChatId }: ChatListProps) 
         align="center"
         style={{
           padding: '16px',
-          borderBottom: `1px solid ${themeWiseColor('#f0f0f0', '#303030', themeMode)}`,
+          borderBottom: `1px solid ${themeWiseColor('#eceef2', '#2b2e38', themeMode)}`,
         }}
       >
         <Typography.Text strong style={{ fontSize: 14 }}>
@@ -104,14 +104,14 @@ const ChatList = ({ chatList, setOpenedChatId, selectedChatId }: ChatListProps) 
         <Input
           placeholder={t('searchConversations')}
           prefix={
-            <SearchOutlined style={{ color: themeWiseColor('#bfbfbf', '#6b6b6b', themeMode) }} />
+            <SearchOutlined style={{ color: themeWiseColor('#b5bac5', '#636873', themeMode) }} />
           }
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
           allowClear
           style={{
             borderRadius: 8,
-            backgroundColor: themeWiseColor('#fafafa', '#1f1f1f', themeMode),
+            backgroundColor: themeWiseColor('#f9fafb', '#191b21', themeMode),
           }}
         />
       </div>
@@ -143,17 +143,17 @@ const ChatList = ({ chatList, setOpenedChatId, selectedChatId }: ChatListProps) 
                 cursor: 'pointer',
                 backgroundColor:
                   selectedChatId === chat.id
-                    ? themeWiseColor('#e6f4ff', '#111d2c', themeMode)
+                    ? themeWiseColor('#ebf3ff', '#131c2e', themeMode)
                     : 'transparent',
                 borderLeft:
-                  selectedChatId === chat.id ? '3px solid #1890ff' : '3px solid transparent',
+                  selectedChatId === chat.id ? '3px solid #1f65e0' : '3px solid transparent',
                 transition: 'all 0.2s ease',
               }}
               onMouseEnter={e => {
                 if (selectedChatId !== chat.id) {
                   e.currentTarget.style.backgroundColor = themeWiseColor(
-                    '#fafafa',
-                    '#262626',
+                    '#f9fafb',
+                    '#22252c',
                     themeMode
                   );
                 }
@@ -194,7 +194,7 @@ const ChatList = ({ chatList, setOpenedChatId, selectedChatId }: ChatListProps) 
                     fontSize: 13,
                     fontWeight: chat.unreadCount ? 500 : 400,
                     color: chat.unreadCount
-                      ? themeWiseColor('#262626', '#d9d9d9', themeMode)
+                      ? themeWiseColor('#22252c', '#d9dce3', themeMode)
                       : undefined,
                   }}
                   ellipsis

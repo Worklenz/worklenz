@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  border: 1px solid var(--rce-border, #d9d9d9);
+  border: 1px solid var(--rce-border, #d9dce3);
   background-color: var(--rce-bg, #ffffff);
   color: var(--rce-text, #000000);
   border-radius: var(--rce-radius, 8px);
@@ -14,18 +14,18 @@
 }
 
 .rich-comment-editor-wrapper:focus-within {
-  border-color: var(--rce-focus-border, #1890ff);
-  box-shadow: 0 0 0 2px var(--rce-focus-ring, rgba(24, 144, 255, 0.2));
+  border-color: var(--rce-focus-border, #1f65e0);
+  box-shadow: 0 0 0 2px var(--rce-focus-ring, rgba(31, 101, 224, 0.2));
 }
 
 .rich-comment-editor-wrapper.has-error {
-  border-color: var(--rce-error-color, #ff4d4f);
+  border-color: var(--rce-error-color, #e5484d);
 }
 
 .rich-comment-editor-wrapper.is-disabled {
   opacity: 0.6;
   cursor: not-allowed;
-  background-color: var(--rce-disabled-bg, #f5f5f5);
+  background-color: var(--rce-disabled-bg, #f5f6f8);
 }
 
 /* Toolbar */
@@ -35,7 +35,7 @@
   align-items: center;
   gap: 2px;
   padding: 4px 6px;
-  border-bottom: 1px solid var(--rce-border-secondary, #f0f0f0);
+  border-bottom: 1px solid var(--rce-border-secondary, #eceef2);
   background-color: var(--rce-toolbar-bg, transparent);
   border-top-left-radius: inherit;
   border-top-right-radius: inherit;
@@ -50,7 +50,7 @@
   padding: 0;
   font-size: 14px;
   border-radius: 4px;
-  color: var(--rce-text-secondary, #595959);
+  color: var(--rce-text-secondary, #555b69);
 }
 
 .rich-comment-toolbar .ant-btn:hover {
@@ -59,14 +59,14 @@
 }
 
 .rich-comment-toolbar .ant-btn.is-active {
-  color: var(--rce-primary, #1890ff);
-  background-color: var(--rce-active-bg, rgba(24, 144, 255, 0.12));
+  color: var(--rce-primary, #1f65e0);
+  background-color: var(--rce-active-bg, rgba(31, 101, 224, 0.12));
 }
 
 .rich-comment-toolbar-divider {
   width: 1px;
   height: 16px;
-  background-color: var(--rce-border-secondary, #e8e8e8);
+  background-color: var(--rce-border-secondary, #e6e8ec);
   margin: 0 4px;
 }
 
@@ -103,7 +103,7 @@
 .rich-comment-content .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
-  color: var(--rce-placeholder, #bfbfbf);
+  color: var(--rce-placeholder, #b5bac5);
   pointer-events: none;
   height: 0;
 }
@@ -115,7 +115,7 @@
   padding: 1px 4px;
   border-radius: 4px;
   background-color: var(--rce-code-bg, rgba(0, 0, 0, 0.06));
-  color: var(--rce-code-text, #eb2f96);
+  color: var(--rce-code-text, #d8468f);
 }
 
 .rich-comment-content pre,
@@ -142,10 +142,10 @@
 /* Blockquote */
 .rich-comment-content blockquote,
 .rich-comment-rendered blockquote {
-  border-left: 3px solid var(--rce-primary, #1890ff);
+  border-left: 3px solid var(--rce-primary, #1f65e0);
   margin: 6px 0;
   padding-left: 10px;
-  color: var(--rce-text-secondary, #595959);
+  color: var(--rce-text-secondary, #555b69);
   font-style: italic;
   opacity: 0.9;
 }
@@ -200,7 +200,7 @@
   cursor: pointer;
   width: 14px;
   height: 14px;
-  accent-color: var(--rce-primary, #1890ff);
+  accent-color: var(--rce-primary, #1f65e0);
 }
 
 .rich-task-item > .rich-task-item-content,
@@ -213,13 +213,13 @@
 .rich-task-item.is-checked > div,
 li[data-checked="true"] > div {
   text-decoration: line-through;
-  color: var(--rce-text-tertiary, #8c8c8c);
+  color: var(--rce-text-tertiary, #7c8392);
 }
 
 /* Links */
 .rich-comment-content a,
 .rich-comment-rendered a {
-  color: var(--rce-primary, #1890ff);
+  color: var(--rce-primary, #1f65e0);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -240,8 +240,8 @@ li[data-checked="true"] > div {
   padding: 0 4px;
   border-radius: 4px;
   font-weight: 500;
-  background-color: var(--rce-mention-bg, rgba(24, 144, 255, 0.12));
-  color: var(--rce-mention-color, #1890ff);
+  background-color: var(--rce-mention-bg, rgba(31, 101, 224, 0.12));
+  color: var(--rce-mention-color, #1f65e0);
   margin-inline: 1px;
 }
 
@@ -278,7 +278,7 @@ li[data-checked="true"] > div {
   max-height: 220px;
   overflow-y: auto;
   background: var(--rce-menu-bg, #ffffff);
-  border: 1px solid var(--rce-menu-border, #d9d9d9);
+  border: 1px solid var(--rce-menu-border, #d9dce3);
   border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   padding: 4px;
@@ -301,13 +301,13 @@ li[data-checked="true"] > div {
 
 .rich-comment-mention-item:hover,
 .rich-comment-mention-item.is-selected {
-  background-color: var(--rce-menu-hover-bg, rgba(24, 144, 255, 0.1));
-  color: var(--rce-primary, #1890ff);
+  background-color: var(--rce-menu-hover-bg, rgba(31, 101, 224, 0.1));
+  color: var(--rce-primary, #1f65e0);
 }
 
 .rich-comment-mention-empty {
   padding: 8px 12px;
-  color: var(--rce-text-tertiary, #8c8c8c);
+  color: var(--rce-text-tertiary, #7c8392);
   font-size: 12px;
   text-align: center;
 }
@@ -317,5 +317,5 @@ li[data-checked="true"] > div {
   font-size: 11px;
   padding: 2px 8px 4px;
   text-align: right;
-  color: var(--rce-text-tertiary, #8c8c8c);
+  color: var(--rce-text-tertiary, #7c8392);
 }

@@ -18,9 +18,9 @@ const ReportingLayout = () => {
   const dispatch = useAppDispatch();
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const isDark = themeMode === 'dark';
-  const shellBg = isDark ? '#141414' : '#f5f5f5';
-  const borderColor = isDark ? '#303030' : '#f0f0f0';
-  const contentBg = isDark ? '#1f1f1f' : '#ffffff';
+  const shellBg = isDark ? '#111318' : '#f5f6f8';
+  const borderColor = isDark ? '#2b2e38' : '#eceef2';
+  const contentBg = isDark ? '#191b21' : '#ffffff';
 
   const fetchCurrentOrganization = async () => {
     try {

@@ -110,7 +110,7 @@ const NewChatModal: React.FC<NewChatModalProps> = ({
     <Modal
       title={
         <Space>
-          <MessageOutlined style={{ fontSize: '18px', color: '#1890ff' }} />
+          <MessageOutlined style={{ fontSize: '18px', color: '#1f65e0' }} />
           <Typography.Text strong style={{ fontSize: '16px' }}>
             {t('newChat') || 'New Chat'}
           </Typography.Text>

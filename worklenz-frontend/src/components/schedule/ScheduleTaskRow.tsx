@@ -72,7 +72,7 @@ const ScheduleTaskRow: React.FC<ScheduleTaskRowProps> = ({ task, onClick }) => {
     // Fallback: use the task.status value as-is (might be a name already)
     return {
       name: task.status,
-      color: task.status_color || '#1890ff',
+      color: task.status_color || '#1f65e0',
     };
   }, [task.status, task.status_color, statusList, isDarkMode]);
 
@@ -116,15 +116,15 @@ const ScheduleTaskRow: React.FC<ScheduleTaskRowProps> = ({ task, onClick }) => {
 
     // Fallback colors
     const fallbackColors: Record<string, string> = {
-      critical: '#f5222d',
-      high: '#ff4d4f',
-      medium: '#faad14',
-      low: '#52c41a',
+      critical: '#dc3e42',
+      high: '#e5484d',
+      medium: '#e09a17',
+      low: '#2b9a66',
     };
 
     return {
       name: task.priority,
-      color: task.priority_color || fallbackColors[priorityName] || '#d9d9d9',
+      color: task.priority_color || fallbackColors[priorityName] || '#d9dce3',
     };
   }, [task.priority, task.priority_color, priorityList, isDarkMode]);
 

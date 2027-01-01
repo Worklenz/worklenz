@@ -132,8 +132,8 @@ const TaskPriorityDropdown: React.FC<TaskPriorityDropdownProps> = ({
   const priorityColor = currentPriority
     ? getPriorityColor(currentPriority)
     : isDarkMode
-      ? '#4b5563'
-      : '#9ca3af';
+      ? '#4b5160'
+      : '#9ba2b0';
   const isInline = variant === 'inline';
 
   return (

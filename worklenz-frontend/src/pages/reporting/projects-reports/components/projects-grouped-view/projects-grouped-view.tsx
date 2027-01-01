@@ -239,7 +239,7 @@ const ProjectsGroupedView = () => {
                 percent={percentDone}
                 size="small"
                 style={{ flex: 1, minWidth: 120 }}
-                strokeColor={percentDone === 100 ? '#52c41a' : '#1890ff'}
+                strokeColor={percentDone === 100 ? '#2b9a66' : '#1f65e0'}
                 showInfo={false}
                 strokeWidth={6}
               />
@@ -286,7 +286,7 @@ const ProjectsGroupedView = () => {
                   percent={percentDone}
                   size="small"
                   style={{ width: 100 }}
-                  strokeColor={percentDone === 100 ? '#52c41a' : '#1890ff'}
+                  strokeColor={percentDone === 100 ? '#2b9a66' : '#1f65e0'}
                 />
               </Tooltip>
               <Typography.Text type="secondary" style={{ minWidth: 70, textAlign: 'right' }}>
@@ -412,7 +412,7 @@ const ProjectsGroupedView = () => {
                             percent={group.progressPercent}
                             size="small"
                             style={{ flex: 1, minWidth: 120 }}
-                            strokeColor={group.progressPercent === 100 ? '#52c41a' : '#1890ff'}
+                            strokeColor={group.progressPercent === 100 ? '#2b9a66' : '#1f65e0'}
                             showInfo={false}
                             strokeWidth={6}
                           />
@@ -437,7 +437,7 @@ const ProjectsGroupedView = () => {
                     percent={group.progressPercent}
                     size="small"
                     style={{ width: 80 }}
-                    strokeColor={group.progressPercent === 100 ? '#52c41a' : '#1890ff'}
+                    strokeColor={group.progressPercent === 100 ? '#2b9a66' : '#1f65e0'}
                   />
                 </Tooltip>
               </Flex>

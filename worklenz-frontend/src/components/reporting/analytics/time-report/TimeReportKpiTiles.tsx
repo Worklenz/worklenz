@@ -11,11 +11,11 @@ interface TimeReportKpiTilesProps {
 }
 
 const TONES = {
-  neutral: '#1890ff',
-  ok: '#52c41a',
-  bad: '#ff4d4f',
-  warn: '#faad14',
-  estimated: '#722ed1',
+  neutral: '#1f65e0',
+  ok: '#2b9a66',
+  bad: '#e5484d',
+  warn: '#e09a17',
+  estimated: '#7a4fd6',
 } as const;
 
 const fmtHours = (value: number): string => `${Number(value.toFixed(1))}h`;
@@ -25,7 +25,7 @@ export const TimeReportKpiTiles: React.FC<TimeReportKpiTilesProps> = ({ kpis }) 
   const { token } = theme.useToken();
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const isDark = themeMode === 'dark';
-  const borderColor = isDark ? '#303030' : '#f0f0f0';
+  const borderColor = isDark ? '#2b2e38' : '#eceef2';
   const muted = token.colorTextSecondary;
 
   const tiles = [

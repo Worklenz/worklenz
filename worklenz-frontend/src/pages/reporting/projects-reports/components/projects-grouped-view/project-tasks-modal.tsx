@@ -274,7 +274,7 @@ const ProjectTasksModal = ({ open, project, onClose }: ProjectTasksModalProps) =
           <Flex align="center" gap={8}>
             {record.is_overdue && (
               <Tooltip title={t('overdueText')}>
-                <ClockCircleOutlined style={{ color: '#ff4d4f' }} />
+                <ClockCircleOutlined style={{ color: '#e5484d' }} />
               </Tooltip>
             )}
             <Typography.Text ellipsis={{ tooltip: name }}>{name}</Typography.Text>
@@ -381,7 +381,7 @@ const ProjectTasksModal = ({ open, project, onClose }: ProjectTasksModalProps) =
             <Progress
               percent={Math.round(progress)}
               size="small"
-              strokeColor={progress === 100 ? '#52c41a' : '#1890ff'}
+              strokeColor={progress === 100 ? '#2b9a66' : '#1f65e0'}
             />
           );
         },
@@ -410,7 +410,7 @@ const ProjectTasksModal = ({ open, project, onClose }: ProjectTasksModalProps) =
             title={t('tasksText')}
             value={taskStats.total}
             prefix={<ProjectOutlined />}
-            valueStyle={{ color: '#1890ff' }}
+            valueStyle={{ color: '#1f65e0' }}
           />
         </Card>
         <Card size="small" className="stat-card" style={{ flex: 1 }}>
@@ -418,7 +418,7 @@ const ProjectTasksModal = ({ open, project, onClose }: ProjectTasksModalProps) =
             title={t('taskCompletedText')}
             value={taskStats.completed}
             prefix={<CheckCircleOutlined />}
-            valueStyle={{ color: '#52c41a' }}
+            valueStyle={{ color: '#2b9a66' }}
           />
         </Card>
         <Card size="small" className="stat-card" style={{ flex: 1 }}>
@@ -426,7 +426,7 @@ const ProjectTasksModal = ({ open, project, onClose }: ProjectTasksModalProps) =
             title={t('inProgressText')}
             value={taskStats.inProgress}
             prefix={<SyncOutlined />}
-            valueStyle={{ color: '#faad14' }}
+            valueStyle={{ color: '#e09a17' }}
           />
         </Card>
         <Card size="small" className="stat-card" style={{ flex: 1 }}>
@@ -434,7 +434,7 @@ const ProjectTasksModal = ({ open, project, onClose }: ProjectTasksModalProps) =
             title={t('overdueText')}
             value={taskStats.overdue}
             prefix={<ExclamationCircleOutlined />}
-            valueStyle={{ color: taskStats.overdue > 0 ? '#ff4d4f' : '#8c8c8c' }}
+            valueStyle={{ color: taskStats.overdue > 0 ? '#e5484d' : '#7c8392' }}
           />
         </Card>
       </Flex>
@@ -447,7 +447,7 @@ const ProjectTasksModal = ({ open, project, onClose }: ProjectTasksModalProps) =
       <Flex gap={12} style={{ marginBottom: 16 }} wrap="wrap" align="center">
         <Input
           placeholder={t('searchTasksPlaceholder')}
-          prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
+          prefix={<SearchOutlined style={{ color: '#b5bac5' }} />}
           value={searchQuery}
           onChange={e => handleSearchChange(e.target.value)}
           style={{ width: 280 }}

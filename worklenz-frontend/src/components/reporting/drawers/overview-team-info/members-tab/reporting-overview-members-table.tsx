@@ -51,47 +51,47 @@ const OverviewReportsMembersReportsTable = ({
     {
       key: 'name',
       title: <CustomTableTitle title={t('nameColumn')} />,
-      className: 'group-hover:text-[#1890ff]',
+      className: 'group-hover:text-[#1f65e0]',
       dataIndex: 'name',
     },
     {
       key: 'email',
       title: <CustomTableTitle title={t('emailColumn')} />,
-      className: 'group-hover:text-[#1890ff]',
+      className: 'group-hover:text-[#1f65e0]',
       dataIndex: 'email',
     },
     {
       key: 'projects',
       title: <CustomTableTitle title={t('projectsColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'projects',
       width: 80,
     },
     {
       key: 'tasks',
       title: <CustomTableTitle title={t('tasksColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'tasks',
       width: 80,
     },
     {
       key: 'overdueTasks',
       title: <CustomTableTitle title={t('overdueTasksColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'overdue',
       width: 120,
     },
     {
       key: 'completedTasks',
       title: <CustomTableTitle title={t('completedTasksColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'completed',
       width: 140,
     },
     {
       key: 'ongoingTasks',
       title: <CustomTableTitle title={t('ongoingTasksColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'ongoing',
       width: 120,
     },
@@ -116,7 +116,7 @@ const OverviewReportsMembersReportsTable = ({
         onRow={record => {
           return {
             style: { height: 38, cursor: 'pointer' },
-            className: 'group even:bg-[#4e4e4e10]',
+            className: 'group even:bg-[#464b5610]',
           };
         }}
       />

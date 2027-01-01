@@ -161,7 +161,7 @@ const CommonPhaseSection: React.FC<CommonPhaseSectionProps> = ({
           padding: '8px',
           borderRadius: '25px',
           maxHeight: 'calc(100vh - 250px)',
-          backgroundColor: themeMode === 'dark' ? '#282828' : '#F8FAFC',
+          backgroundColor: themeMode === 'dark' ? '#24262c' : '#f8f9fb',
         }}
       >
         <div
@@ -198,7 +198,7 @@ const CommonPhaseSection: React.FC<CommonPhaseSectionProps> = ({
                   size="small"
                   shape="circle"
                   style={{
-                    backgroundColor: themeMode === 'dark' ? '#383838' : 'white',
+                    backgroundColor: themeMode === 'dark' ? '#333742' : 'white',
                   }}
                 >
                   {dataSource.length}
@@ -220,7 +220,7 @@ const CommonPhaseSection: React.FC<CommonPhaseSectionProps> = ({
                   />
                   <span style={{
                     fontSize: '11px',
-                    color: name.length >= 50 ? '#ff4d4f' : '#8c8c8c',
+                    color: name.length >= 50 ? '#e5484d' : '#7c8392',
                     textAlign: 'right',
                     paddingRight: '4px',
                     lineHeight: 1,
@@ -232,7 +232,7 @@ const CommonPhaseSection: React.FC<CommonPhaseSectionProps> = ({
                 <Typography.Text
                   style={{
                     textTransform: 'capitalize',
-                    color: themeMode === 'dark' ? '#383838' : '',
+                    color: themeMode === 'dark' ? '#333742' : '',
                   }}
                 >
                   {name}
@@ -245,7 +245,7 @@ const CommonPhaseSection: React.FC<CommonPhaseSectionProps> = ({
                 size="small"
                 shape="circle"
                 onClick={handleTopAddTaskClick}
-                style={{ color: themeMode === 'dark' ? '#383838' : '' }}
+                style={{ color: themeMode === 'dark' ? '#333742' : '' }}
               >
                 <PlusOutlined />
               </Button>
@@ -260,7 +260,7 @@ const CommonPhaseSection: React.FC<CommonPhaseSectionProps> = ({
                     style={{
                       rotate: '90deg',
                       fontSize: '25px',
-                      color: themeMode === 'dark' ? '#383838' : '',
+                      color: themeMode === 'dark' ? '#333742' : '',
                     }}
                   />
                 </Button>
@@ -292,7 +292,7 @@ const CommonPhaseSection: React.FC<CommonPhaseSectionProps> = ({
           style={{
             textAlign: 'center',
             margin: '7px 8px 8px 8px',
-            backgroundColor: themeMode === 'dark' ? '#383838' : 'white',
+            backgroundColor: themeMode === 'dark' ? '#333742' : 'white',
             padding: '0',
           }}
         >

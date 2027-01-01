@@ -348,7 +348,7 @@ const WithStartAndEndDates = () => {
                               style={{
                                 padding: '24px',
                                 textAlign: 'center',
-                                color: '#999',
+                                color: '#9196a1',
                                 fontStyle: 'italic',
                               }}
                             >

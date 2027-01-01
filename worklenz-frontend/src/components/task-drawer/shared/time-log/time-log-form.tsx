@@ -789,7 +789,7 @@ const TimeLogForm = ({
             position: 'absolute',
             top: 0,
             width: '100%',
-            backgroundColor: themeWiseColor('#ebebeb', '#3a3a3a', themeMode),
+            backgroundColor: themeWiseColor('#e9eaed', '#353944', themeMode),
           }}
         />
       )}
@@ -998,7 +998,7 @@ const TimeLogForm = ({
                 <span>
                   {t('taskTimeLogTab.timeLogForm.moveToProject', { defaultValue: 'Move to Project' })}
                   <Tooltip title={t('taskTimeLogTab.timeLogForm.moveToProjectTooltip', { defaultValue: 'Reassign this time log to a different project' })}>
-                    <InfoCircleOutlined style={{ marginLeft: 6, color: '#8c8c8c', fontSize: 13 }} />
+                    <InfoCircleOutlined style={{ marginLeft: 6, color: '#7c8392', fontSize: 13 }} />
                   </Tooltip>
 
                 </span>
@@ -1050,7 +1050,7 @@ const TimeLogForm = ({
                   <span>
                     {t('taskTimeLogTab.timeLogForm.moveToTask', { defaultValue: 'Move to Task' })}
                     <Tooltip title={t('taskTimeLogTab.timeLogForm.moveToTaskTooltip', { defaultValue: 'Reassign this time log to a different task' })}>
-                      <InfoCircleOutlined style={{ marginLeft: 6, color: '#8c8c8c', fontSize: 13 }} />
+                      <InfoCircleOutlined style={{ marginLeft: 6, color: '#7c8392', fontSize: 13 }} />
                     </Tooltip>
 
                   </span>

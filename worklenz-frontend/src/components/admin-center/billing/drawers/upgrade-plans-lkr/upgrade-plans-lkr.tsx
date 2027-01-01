@@ -160,7 +160,7 @@ const UpgradePlansLKR: React.FC = () => {
   };
 
   const cardStyles = {
-    checkIcon: { color: '#52c41a', fontSize: '16px' },
+    checkIcon: { color: '#2b9a66', fontSize: '16px' },
     title: {
       fontWeight: 600,
       fontSize: '18px',
@@ -178,9 +178,9 @@ const UpgradePlansLKR: React.FC = () => {
   const getCardStyle = (isSelected: boolean) => ({
     height: '100%',
     cursor: 'pointer',
-    border: isSelected ? '2px solid #1890ff' : '1px solid #d9d9d9',
+    border: isSelected ? '2px solid #1f65e0' : '1px solid #d9dce3',
     boxShadow: isSelected
-      ? '0 4px 12px rgba(24, 144, 255, 0.15)'
+      ? '0 4px 12px rgba(31, 101, 224, 0.15)'
       : '0 1px 2px 0 rgba(0,0,0,0.03)',
     transition: 'all 0.2s',
     display: 'flex' as const,
@@ -576,7 +576,7 @@ const UpgradePlansLKR: React.FC = () => {
                     renderPrice('pro', plans.pro.tagline)
                   ) : (
                     <div style={{ textAlign: 'center' as const }}>
-                      <Typography.Title level={3} style={{ margin: 0, color: '#8c8c8c' }}>Contact Sales</Typography.Title>
+                      <Typography.Title level={3} style={{ margin: 0, color: '#7c8392' }}>Contact Sales</Typography.Title>
                       <Typography.Text type="secondary" style={{ fontSize: '14px' }}>Custom pricing available</Typography.Text>
                     </div>
                   )}
@@ -624,7 +624,7 @@ const UpgradePlansLKR: React.FC = () => {
                     renderPrice('startup', plans.startup.tagline)
                   ) : (
                     <div style={{ textAlign: 'center' as const }}>
-                      <Typography.Title level={3} style={{ margin: 0, color: '#8c8c8c' }}>Contact Sales</Typography.Title>
+                      <Typography.Title level={3} style={{ margin: 0, color: '#7c8392' }}>Contact Sales</Typography.Title>
                       <Typography.Text type="secondary" style={{ fontSize: '14px' }}>Custom pricing available</Typography.Text>
                     </div>
                   )}

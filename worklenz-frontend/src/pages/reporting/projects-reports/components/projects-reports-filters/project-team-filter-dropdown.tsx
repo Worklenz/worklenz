@@ -50,19 +50,19 @@ const ProjectTeamFilterDropdown: React.FC<ProjectTeamFilterDropdownProps> = ({
   // Theme-aware colors
   const isDark = isDarkMode;
   const colors = {
-    headerText: isDark ? '#8c8c8c' : '#595959',
-    borderColor: isDark ? '#404040' : '#f0f0f0',
-    linkActive: isDark ? '#d9d9d9' : '#1890ff',
-    linkDisabled: isDark ? '#8c8c8c' : '#d9d9d9',
-    successColor: isDark ? '#52c41a' : '#52c41a',
-    errorColor: isDark ? '#ff4d4f' : '#ff4d4f',
-    buttonBorder: isDark ? '#303030' : '#d9d9d9',
+    headerText: isDark ? '#7c8392' : '#555b69',
+    borderColor: isDark ? '#3b3f4b' : '#eceef2',
+    linkActive: isDark ? '#d9dce3' : '#1f65e0',
+    linkDisabled: isDark ? '#7c8392' : '#d9dce3',
+    successColor: isDark ? '#2b9a66' : '#2b9a66',
+    errorColor: isDark ? '#e5484d' : '#e5484d',
+    buttonBorder: isDark ? '#2b2e38' : '#d9dce3',
     buttonText:
-      activeFiltersCount > 0 ? (isDark ? 'white' : '#262626') : isDark ? '#d9d9d9' : '#595959',
+      activeFiltersCount > 0 ? (isDark ? 'white' : '#22252c') : isDark ? '#d9dce3' : '#555b69',
     buttonBg:
-      activeFiltersCount > 0 ? (isDark ? '#434343' : '#f5f5f5') : isDark ? '#141414' : 'white',
-    dropdownBg: isDark ? '#1f1f1f' : 'white',
-    dropdownBorder: isDark ? '#303030' : '#d9d9d9',
+      activeFiltersCount > 0 ? (isDark ? '#3b3f4b' : '#f5f6f8') : isDark ? '#111318' : 'white',
+    dropdownBg: isDark ? '#191b21' : 'white',
+    dropdownBorder: isDark ? '#2b2e38' : '#d9dce3',
   };
 
   const handleCheckboxChange = async (key: string, checked: boolean) => {

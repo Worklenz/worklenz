@@ -15,7 +15,7 @@ const CustomSearchbar = ({
   return (
     <div style={{ position: 'relative', width: '100%', maxWidth: 240 }}>
       <Input
-        prefix={<SearchOutlined style={{ fontSize: 14, color: '#8c8c8c' }} />}
+        prefix={<SearchOutlined style={{ fontSize: 14, color: '#7c8392' }} />}
         placeholder={placeholderText}
         value={searchQuery}
         onChange={e => setSearchQuery(e.currentTarget.value)}

@@ -8,118 +8,118 @@
 /* Light mode confirmation modal styling (default) */
 .ant-modal-confirm .ant-modal-content {
   background-color: #ffffff;
-  border: 1px solid #f0f0f0;
+  border: 1px solid #eceef2;
 }
 
 .ant-modal-confirm .ant-modal-header {
   background-color: #ffffff;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid #eceef2;
 }
 
 .ant-modal-confirm .ant-modal-body {
   background-color: #ffffff;
-  color: #262626;
+  color: #22252c;
 }
 
 .ant-modal-confirm .ant-modal-footer {
   background-color: #ffffff;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid #eceef2;
 }
 
 .ant-modal-confirm .ant-modal-confirm-title {
-  color: #262626;
+  color: #22252c;
 }
 
 .ant-modal-confirm .ant-modal-confirm-content {
-  color: #595959;
+  color: #555b69;
 }
 
 /* Dark mode confirmation modal styling */
 .dark .ant-modal-confirm .ant-modal-content,
 [data-theme="dark"] .ant-modal-confirm .ant-modal-content,
 html.dark .ant-modal-confirm .ant-modal-content {
-  background-color: #1f1f1f !important;
-  border: 1px solid #303030 !important;
+  background-color: #191b21 !important;
+  border: 1px solid #2b2e38 !important;
 }
 
 .dark .ant-modal-confirm .ant-modal-header,
 [data-theme="dark"] .ant-modal-confirm .ant-modal-header,
 html.dark .ant-modal-confirm .ant-modal-header {
-  background-color: #1f1f1f !important;
-  border-bottom: 1px solid #303030 !important;
+  background-color: #191b21 !important;
+  border-bottom: 1px solid #2b2e38 !important;
 }
 
 .dark .ant-modal-confirm .ant-modal-body,
 [data-theme="dark"] .ant-modal-confirm .ant-modal-body,
 html.dark .ant-modal-confirm .ant-modal-body {
-  background-color: #1f1f1f !important;
-  color: #d9d9d9 !important;
+  background-color: #191b21 !important;
+  color: #d9dce3 !important;
 }
 
 .dark .ant-modal-confirm .ant-modal-footer,
 [data-theme="dark"] .ant-modal-confirm .ant-modal-footer,
 html.dark .ant-modal-confirm .ant-modal-footer {
-  background-color: #1f1f1f !important;
-  border-top: 1px solid #303030 !important;
+  background-color: #191b21 !important;
+  border-top: 1px solid #2b2e38 !important;
 }
 
 .dark .ant-modal-confirm .ant-modal-confirm-title,
 [data-theme="dark"] .ant-modal-confirm .ant-modal-confirm-title,
 html.dark .ant-modal-confirm .ant-modal-confirm-title {
-  color: #d9d9d9 !important;
+  color: #d9dce3 !important;
 }
 
 .dark .ant-modal-confirm .ant-modal-confirm-content,
 [data-theme="dark"] .ant-modal-confirm .ant-modal-confirm-content,
 html.dark .ant-modal-confirm .ant-modal-confirm-content {
-  color: #8c8c8c !important;
+  color: #7c8392 !important;
 }
 
 .dark .ant-modal-confirm .ant-btn-default,
 [data-theme="dark"] .ant-modal-confirm .ant-btn-default,
 html.dark .ant-modal-confirm .ant-btn-default {
-  background-color: #141414 !important;
-  border-color: #303030 !important;
-  color: #d9d9d9 !important;
+  background-color: #111318 !important;
+  border-color: #2b2e38 !important;
+  color: #d9dce3 !important;
 }
 
 .dark .ant-modal-confirm .ant-btn-default:hover,
 [data-theme="dark"] .ant-modal-confirm .ant-btn-default:hover,
 html.dark .ant-modal-confirm .ant-btn-default:hover {
-  background-color: #262626 !important;
-  border-color: #40a9ff !important;
-  color: #d9d9d9 !important;
+  background-color: #22252c !important;
+  border-color: #5693f5 !important;
+  color: #d9dce3 !important;
 }
 
 .dark .ant-modal-confirm .ant-btn-primary,
 [data-theme="dark"] .ant-modal-confirm .ant-btn-primary,
 html.dark .ant-modal-confirm .ant-btn-primary {
-  background-color: #1890ff !important;
-  border-color: #1890ff !important;
+  background-color: #1f65e0 !important;
+  border-color: #1f65e0 !important;
   color: #ffffff !important;
 }
 
 .dark .ant-modal-confirm .ant-btn-primary:hover,
 [data-theme="dark"] .ant-modal-confirm .ant-btn-primary:hover,
 html.dark .ant-modal-confirm .ant-btn-primary:hover {
-  background-color: #40a9ff !important;
-  border-color: #40a9ff !important;
+  background-color: #5693f5 !important;
+  border-color: #5693f5 !important;
   color: #ffffff !important;
 }
 
 .dark .ant-modal-confirm .ant-btn-dangerous,
 [data-theme="dark"] .ant-modal-confirm .ant-btn-dangerous,
 html.dark .ant-modal-confirm .ant-btn-dangerous {
-  background-color: #ff4d4f !important;
-  border-color: #ff4d4f !important;
+  background-color: #e5484d !important;
+  border-color: #e5484d !important;
   color: #ffffff !important;
 }
 
 .dark .ant-modal-confirm .ant-btn-dangerous:hover,
 [data-theme="dark"] .ant-modal-confirm .ant-btn-dangerous:hover,
 html.dark .ant-modal-confirm .ant-btn-dangerous:hover {
-  background-color: #ff7875 !important;
-  border-color: #ff7875 !important;
+  background-color: #ee7c80 !important;
+  border-color: #ee7c80 !important;
   color: #ffffff !important;
 }
 
@@ -127,27 +127,27 @@ html.dark .ant-modal-confirm .ant-btn-dangerous:hover {
 .dark .ant-modal-error .ant-modal-content,
 [data-theme="dark"] .ant-modal-error .ant-modal-content,
 html.dark .ant-modal-error .ant-modal-content {
-  background-color: #1f1f1f !important;
-  border: 1px solid #303030 !important;
+  background-color: #191b21 !important;
+  border: 1px solid #2b2e38 !important;
 }
 
 .dark .ant-modal-error .ant-modal-body,
 [data-theme="dark"] .ant-modal-error .ant-modal-body,
 html.dark .ant-modal-error .ant-modal-body {
-  background-color: #1f1f1f !important;
-  color: #d9d9d9 !important;
+  background-color: #191b21 !important;
+  color: #d9dce3 !important;
 }
 
 .dark .ant-modal-error .ant-modal-confirm-title,
 [data-theme="dark"] .ant-modal-error .ant-modal-confirm-title,
 html.dark .ant-modal-error .ant-modal-confirm-title {
-  color: #d9d9d9 !important;
+  color: #d9dce3 !important;
 }
 
 .dark .ant-modal-error .ant-modal-confirm-content,
 [data-theme="dark"] .ant-modal-error .ant-modal-content,
 html.dark .ant-modal-error .ant-modal-confirm-content {
-  color: #8c8c8c !important;
+  color: #7c8392 !important;
 }
 
 .task-group {
@@ -155,17 +155,17 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .task-group.drag-over {
-  border-color: #1890ff !important;
-  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+  border-color: #1f65e0 !important;
+  box-shadow: 0 0 0 2px rgba(31, 101, 224, 0.2);
 }
 
 .task-group .group-header {
-  background: #fafafa;
-  border-bottom: 1px solid #f0f0f0;
+  background: #f9fafb;
+  border-bottom: 1px solid #eceef2;
 }
 
 .task-group .group-header:hover {
-  background: #f5f5f5;
+  background: #f5f6f8;
 }
 
 .task-row {
@@ -174,13 +174,13 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .task-row:hover {
-  background-color: #f9f9f9 !important;
-  border-left-color: #d9d9d9;
+  background-color: #f7f8fb !important;
+  border-left-color: #d9dce3;
 }
 
 .task-row.selected {
-  background-color: #e6f7ff !important;
-  border-left-color: #1890ff;
+  background-color: #ebf3ff !important;
+  border-left-color: #1f65e0;
 }
 
 .task-row .drag-handle {
@@ -230,8 +230,8 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #e6f7ff;
-  border: 1px solid #91d5ff;
+  background: #ebf3ff;
+  border: 1px solid #98c0fd;
   border-radius: 6px;
   margin-bottom: 16px;
 }
@@ -244,7 +244,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 /* Drag overlay */
 .task-row.drag-overlay {
   background: white;
-  border: 1px solid #d9d9d9;
+  border: 1px solid #d9dce3;
   border-radius: 6px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
   transform: rotate(5deg);
@@ -273,7 +273,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 .task-subtasks {
   margin-left: 32px;
   padding-left: 16px;
-  border-left: 2px solid #f0f0f0;
+  border-left: 2px solid #eceef2;
 }
 
 .task-subtasks .task-row {
@@ -329,17 +329,17 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .task-groups-container::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: #eff0f3;
   border-radius: 3px;
 }
 
 .task-groups-container::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
+  background: #b9bec9;
   border-radius: 3px;
 }
 
 .task-groups-container::-webkit-scrollbar-thumb:hover {
-  background: #a8a8a8;
+  background: #a0a5b0;
 }
 
 /* Loading states */
@@ -354,56 +354,56 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 
 /* Focus styles for accessibility */
 .task-row:focus-within {
-  outline: 2px solid #1890ff;
+  outline: 2px solid #1f65e0;
   outline-offset: 2px;
 }
 
 .drag-handle:focus {
-  outline: 2px solid #1890ff;
+  outline: 2px solid #1f65e0;
   outline-offset: 2px;
 }
 
 /* Dark mode support using class-based selectors */
 .dark .task-list-board {
-  background-color: #141414;
+  background-color: #111318;
   color: rgba(255, 255, 255, 0.85);
 }
 
 .dark .task-group {
-  background-color: #1f1f1f;
-  border-color: #303030;
+  background-color: #191b21;
+  border-color: #2b2e38;
 }
 
 .dark .task-group.drag-over {
-  border-color: #1890ff !important;
-  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.3);
-  background-color: rgba(24, 144, 255, 0.1);
+  border-color: #1f65e0 !important;
+  box-shadow: 0 0 0 2px rgba(31, 101, 224, 0.3);
+  background-color: rgba(31, 101, 224, 0.1);
 }
 
 .dark .task-group .group-header {
-  background: #262626;
-  border-bottom-color: #303030;
+  background: #22252c;
+  border-bottom-color: #2b2e38;
   color: rgba(255, 255, 255, 0.85);
 }
 
 .dark .task-group .group-header:hover {
-  background: #2f2f2f;
+  background: #2b2d33;
 }
 
 .dark .task-row {
-  background-color: #1f1f1f;
+  background-color: #191b21;
   color: rgba(255, 255, 255, 0.85);
-  border-color: #303030;
+  border-color: #2b2e38;
 }
 
 .dark .task-row:hover {
-  background-color: #262626 !important;
-  border-left-color: #595959;
+  background-color: #22252c !important;
+  border-left-color: #555b69;
 }
 
 .dark .task-row.selected {
-  background-color: rgba(24, 144, 255, 0.15) !important;
-  border-left-color: #1890ff;
+  background-color: rgba(31, 101, 224, 0.15) !important;
+  border-left-color: #1f65e0;
 }
 
 .dark .task-row .drag-handle {
@@ -415,8 +415,8 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .bulk-action-bar {
-  background: rgba(24, 144, 255, 0.15);
-  border-color: rgba(24, 144, 255, 0.3);
+  background: rgba(31, 101, 224, 0.15);
+  border-color: rgba(31, 101, 224, 0.3);
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -441,17 +441,17 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .ant-card {
-  background-color: #1f1f1f;
-  border-color: #303030;
+  background-color: #191b21;
+  border-color: #2b2e38;
 }
 
 .dark .ant-card-head {
-  background-color: #262626;
-  border-bottom-color: #303030;
+  background-color: #22252c;
+  border-bottom-color: #2b2e38;
 }
 
 .dark .ant-card-body {
-  background-color: #1f1f1f;
+  background-color: #191b21;
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -460,23 +460,23 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .ant-btn:hover {
-  background-color: #2f2f2f;
-  border-color: #505050;
+  background-color: #2b2d33;
+  border-color: #484d58;
 }
 
 .dark .ant-btn-primary {
-  background-color: #1890ff;
-  border-color: #1890ff;
+  background-color: #1f65e0;
+  border-color: #1f65e0;
 }
 
 .dark .ant-btn-primary:hover {
-  background-color: #40a9ff;
-  border-color: #40a9ff;
+  background-color: #5693f5;
+  border-color: #5693f5;
 }
 
 .dark .ant-dropdown-menu {
-  background-color: #1f1f1f;
-  border-color: #303030;
+  background-color: #191b21;
+  border-color: #2b2e38;
 }
 
 .dark .ant-dropdown-menu-item {
@@ -484,12 +484,12 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .ant-dropdown-menu-item:hover {
-  background-color: #262626;
+  background-color: #22252c;
 }
 
 .dark .ant-select-selector {
-  background-color: #262626 !important;
-  border-color: #404040 !important;
+  background-color: #22252c !important;
+  border-color: #3b3f4b !important;
   color: rgba(255, 255, 255, 0.85) !important;
 }
 
@@ -502,70 +502,70 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .ant-checkbox-inner {
-  background-color: #262626;
-  border-color: #404040;
+  background-color: #22252c;
+  border-color: #3b3f4b;
 }
 
 .dark .ant-checkbox-checked .ant-checkbox-inner {
-  background-color: #1890ff;
-  border-color: #1890ff;
+  background-color: #1f65e0;
+  border-color: #1f65e0;
 }
 
 .dark .ant-tag {
-  background-color: #262626;
-  border-color: #404040;
+  background-color: #22252c;
+  border-color: #3b3f4b;
   color: rgba(255, 255, 255, 0.85);
 }
 
 .dark .ant-avatar {
-  background-color: #404040;
+  background-color: #3b3f4b;
   color: rgba(255, 255, 255, 0.85);
 }
 
 .dark .ant-tooltip-inner {
-  background-color: #1f1f1f;
+  background-color: #191b21;
   color: rgba(255, 255, 255, 0.85);
 }
 
 .dark .ant-tooltip-arrow-content {
-  background-color: #1f1f1f;
+  background-color: #191b21;
 }
 
 .dark .ant-popover-inner {
-  background-color: #1f1f1f;
+  background-color: #191b21;
   color: rgba(255, 255, 255, 0.85);
 }
 
 .dark .ant-popover-arrow-content {
-  background-color: #1f1f1f;
+  background-color: #191b21;
 }
 
 .dark .task-subtasks {
-  border-left-color: #303030;
+  border-left-color: #2b2e38;
 }
 
 .dark .task-subtasks .task-row {
-  background-color: #141414;
+  background-color: #111318;
 }
 
 .dark .task-subtasks .task-row:hover {
-  background-color: #1a1a1a;
+  background-color: #16181d;
 }
 
 .dark .task-groups-container::-webkit-scrollbar-track {
-  background-color: #262626;
+  background-color: #22252c;
 }
 
 .dark .task-groups-container::-webkit-scrollbar-thumb {
-  background-color: #404040;
+  background-color: #3b3f4b;
 }
 
 .dark .task-groups-container::-webkit-scrollbar-thumb:hover {
-  background-color: #505050;
+  background-color: #484d58;
 }
 
 .dark .ant-spin-dot-item {
-  background-color: #1890ff;
+  background-color: #1f65e0;
 }
 
 .dark .ant-empty {
@@ -577,39 +577,39 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .task-row:focus-within {
-  outline-color: #1890ff;
+  outline-color: #1f65e0;
 }
 
 .dark .drag-handle:focus {
-  outline-color: #1890ff;
+  outline-color: #1f65e0;
 }
 
 .dark .border-gray-100 {
-  border-color: #262626 !important;
+  border-color: #22252c !important;
 }
 
 .dark .border-gray-200 {
-  border-color: #303030 !important;
+  border-color: #2b2e38 !important;
 }
 
 .dark .border-gray-300 {
-  border-color: #404040 !important;
+  border-color: #3b3f4b !important;
 }
 
 .dark .bg-gray-50 {
-  background-color: #141414 !important;
+  background-color: #111318 !important;
 }
 
 .dark .bg-gray-100 {
-  background-color: #1a1a1a !important;
+  background-color: #16181d !important;
 }
 
 .dark .bg-white {
-  background-color: #1f1f1f !important;
+  background-color: #191b21 !important;
 }
 
 .dark .text-red-500 {
-  color: #ff7875 !important;
+  color: #ee7c80 !important;
 }
 
 .dark .text-orange-500 {
@@ -617,7 +617,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .task-group .group-header .bg-gray-200 {
-  background-color: #262626 !important;
+  background-color: #22252c !important;
 }
 
 /* System preference fallback - only apply when explicitly in dark mode */
@@ -627,17 +627,17 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
   }
 
   .task-group.dark:not(.light) {
-    background-color: #1f1f1f;
+    background-color: #191b21;
   }
 
   .task-row.dark:not(.light) {
-    background-color: #1f1f1f;
+    background-color: #191b21;
     color: rgba(255, 255, 255, 0.85);
-    border-color: #303030;
+    border-color: #2b2e38;
   }
 
   .task-row.dark:not(.light):hover {
-    background-color: #262626 !important;
-    border-left-color: #595959;
+    background-color: #22252c !important;
+    border-left-color: #555b69;
   }
 }

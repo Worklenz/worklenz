@@ -208,9 +208,9 @@ const TimeWiseFilter = () => {
               margin: '2px 4px',
               backgroundColor:
                 selectedTimeFrame === item.label && themeMode === 'dark'
-                  ? '#434343'
+                  ? '#3b3f4b'
                   : selectedTimeFrame === item.label && themeMode === 'light'
-                    ? '#e6f4ff'
+                    ? '#ebf3ff'
                     : 'transparent',
               borderRadius: 6,
               border:
@@ -223,7 +223,7 @@ const TimeWiseFilter = () => {
             onMouseEnter={e => {
               if (selectedTimeFrame !== item.label) {
                 e.currentTarget.style.backgroundColor =
-                  themeMode === 'dark' ? '#2a2a2a' : '#f5f5f5';
+                  themeMode === 'dark' ? '#262932' : '#f5f6f8';
               }
             }}
             onMouseLeave={e => {
@@ -236,7 +236,7 @@ const TimeWiseFilter = () => {
             <Space size={8}>
               <CalendarOutlined
                 style={{
-                  color: selectedTimeFrame === item.label ? colors.skyBlue : '#8c8c8c',
+                  color: selectedTimeFrame === item.label ? colors.skyBlue : '#7c8392',
                   fontSize: 14,
                 }}
               />
@@ -356,9 +356,9 @@ const TimeWiseFilter = () => {
           height: 36,
           borderRadius: 6,
           fontWeight: 500,
-          border: isDropdownOpen ? '1px solid #1890ff' : '1px solid #d9d9d9',
-          color: isDropdownOpen ? '#1890ff' : 'inherit',
-          boxShadow: isDropdownOpen ? '0 0 0 2px rgba(24, 144, 255, 0.1)' : 'none',
+          border: isDropdownOpen ? '1px solid #1f65e0' : '1px solid #d9dce3',
+          color: isDropdownOpen ? '#1f65e0' : 'inherit',
+          boxShadow: isDropdownOpen ? '0 0 0 2px rgba(31, 101, 224, 0.1)' : 'none',
           transition: 'all 0.2s ease',
         }}
         className="transition-all duration-200 hover:border-blue-400 hover:text-blue-500"

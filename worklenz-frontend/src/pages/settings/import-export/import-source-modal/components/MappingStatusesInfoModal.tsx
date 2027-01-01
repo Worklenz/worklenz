@@ -133,7 +133,7 @@ export const MappingStatusesInfoModal: React.FC<MappingStatusesInfoModalProps> =
               </Typography.Text>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <CheckCircleOutlined style={{ color: themeToken.colorSuccess || '#22c55e' }} />
+              <CheckCircleOutlined style={{ color: themeToken.colorSuccess || '#2b9a66' }} />
               <Typography.Text style={{ fontSize: 13 }}>
                 <strong>{t('importStep.statusDone', { defaultValue: 'Done' })}:</strong>{' '}
                 <span style={{ color: themeToken.colorTextSecondary }}>

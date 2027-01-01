@@ -67,15 +67,15 @@ const SAFE_URL_REGEX = /^(?:https?:\/\/|mailto:)/i;
 
 const COLOR_PALETTE = [
   { key: 'Default', label: 'Default', value: '' },
-  { key: 'Blue', label: 'Blue', value: '#1890ff' },
-  { key: 'Purple', label: 'Purple', value: '#722ed1' },
-  { key: 'Cyan', label: 'Cyan', value: '#13c2c2' },
-  { key: 'Green', label: 'Green', value: '#52c41a' },
-  { key: 'Yellow', label: 'Yellow', value: '#faad14' },
-  { key: 'Orange', label: 'Orange', value: '#fa8c16' },
-  { key: 'Red', label: 'Red', value: '#f5222d' },
-  { key: 'Magenta', label: 'Magenta', value: '#eb2f96' },
-  { key: 'Gray', label: 'Gray', value: '#8c8c8c' },
+  { key: 'Blue', label: 'Blue', value: '#1f65e0' },
+  { key: 'Purple', label: 'Purple', value: '#7a4fd6' },
+  { key: 'Cyan', label: 'Cyan', value: '#12a0a8' },
+  { key: 'Green', label: 'Green', value: '#2b9a66' },
+  { key: 'Yellow', label: 'Yellow', value: '#e09a17' },
+  { key: 'Orange', label: 'Orange', value: '#e97a1f' },
+  { key: 'Red', label: 'Red', value: '#dc3e42' },
+  { key: 'Magenta', label: 'Magenta', value: '#d8468f' },
+  { key: 'Gray', label: 'Gray', value: '#7c8392' },
 ];
 
 /**
@@ -379,22 +379,22 @@ export const RichCommentEditor = ({
     '--rce-text': isDark ? token.colorText : 'rgba(0, 0, 0, 0.88)',
     '--rce-text-secondary': isDark ? token.colorTextSecondary : 'rgba(0, 0, 0, 0.65)',
     '--rce-text-tertiary': token.colorTextTertiary,
-    '--rce-border': isDark ? token.colorBorder : '#d9d9d9',
-    '--rce-border-secondary': isDark ? token.colorBorderSecondary : '#f0f0f0',
+    '--rce-border': isDark ? token.colorBorder : '#d9dce3',
+    '--rce-border-secondary': isDark ? token.colorBorderSecondary : '#eceef2',
     '--rce-focus-border': token.colorPrimary,
     '--rce-focus-ring': token.controlOutline,
     '--rce-primary': token.colorPrimary,
     '--rce-placeholder': token.colorTextPlaceholder,
     '--rce-hover-bg': isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
-    '--rce-active-bg': isDark ? 'rgba(24, 144, 255, 0.2)' : 'rgba(24, 144, 255, 0.12)',
+    '--rce-active-bg': isDark ? 'rgba(31, 101, 224, 0.2)' : 'rgba(31, 101, 224, 0.12)',
     '--rce-code-bg': isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.06)',
-    '--rce-code-text': isDark ? '#ff7875' : '#eb2f96',
-    '--rce-pre-bg': isDark ? '#141414' : '#282c34',
-    '--rce-pre-text': isDark ? '#d9d9d9' : '#abb2bf',
+    '--rce-code-text': isDark ? '#ee7c80' : '#d8468f',
+    '--rce-pre-bg': isDark ? '#111318' : '#282c34',
+    '--rce-pre-text': isDark ? '#d9dce3' : '#abb2bf',
     '--rce-menu-bg': token.colorBgElevated,
     '--rce-menu-border': token.colorBorderSecondary,
     '--rce-menu-hover-bg': token.colorFillTertiary,
-    '--rce-mention-bg': isDark ? 'rgba(24, 144, 255, 0.25)' : 'rgba(24, 144, 255, 0.12)',
+    '--rce-mention-bg': isDark ? 'rgba(31, 101, 224, 0.25)' : 'rgba(31, 101, 224, 0.12)',
     '--rce-mention-color': token.colorPrimary,
     '--rce-min-height': `${minHeight}px`,
     '--rce-max-height': `${maxHeight}px`,
@@ -713,7 +713,7 @@ const ColorControl = ({
               title={t(`color${item.key}`, { defaultValue: item.label })}
               style={{
                 backgroundColor: item.value || 'transparent',
-                borderColor: item.value ? 'transparent' : '#bfbfbf',
+                borderColor: item.value ? 'transparent' : '#b5bac5',
               }}
               onClick={() => {
                 if (item.value) {
@@ -724,7 +724,7 @@ const ColorControl = ({
                 setOpen(false);
               }}
             >
-              {!item.value && <span style={{ fontSize: 10, color: '#8c8c8c' }}>✕</span>}
+              {!item.value && <span style={{ fontSize: 10, color: '#7c8392' }}>✕</span>}
             </button>
           ))}
         </div>

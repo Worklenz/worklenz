@@ -142,7 +142,7 @@ const AccountDeletion: React.FC = () => {
       <Modal
         title={
           <Space>
-            <ExclamationCircleOutlined style={{ color: '#ff4d4f' }} />
+            <ExclamationCircleOutlined style={{ color: '#e5484d' }} />
             <span>{t('confirmDeletionTitle')}</span>
           </Space>
         }

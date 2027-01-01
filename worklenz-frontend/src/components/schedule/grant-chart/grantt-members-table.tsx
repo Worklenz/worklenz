@@ -85,15 +85,15 @@ const GranttMembersTable = React.memo(
     const getStatusColor = (status: WorkloadStatus) => {
       switch (status) {
         case 'available':
-          return '#52c41a'; // Green
+          return '#2b9a66'; // Green
         case 'normal':
-          return '#1890ff'; // Blue
+          return '#1f65e0'; // Blue
         case 'fully-allocated':
-          return '#faad14'; // Orange
+          return '#e09a17'; // Orange
         case 'overallocated':
-          return '#f5222d'; // Red
+          return '#dc3e42'; // Red
         default:
-          return '#d9d9d9'; // Gray
+          return '#d9dce3'; // Gray
       }
     };
 
@@ -122,7 +122,7 @@ const GranttMembersTable = React.memo(
         style={{
           width: 370,
           marginBlockStart: 60,
-          borderTop: themeMode === 'dark' ? '1px solid #303030' : '1px solid #e5e7eb',
+          borderTop: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #e6e8ec',
         }}
       >
         {/* right side of the table */}
@@ -131,7 +131,7 @@ const GranttMembersTable = React.memo(
           style={{
             position: 'fixed',
             top: 0,
-            backgroundColor: themeMode === 'dark' ? '#141414' : '#fff',
+            backgroundColor: themeMode === 'dark' ? '#111318' : '#fff',
           }}
         ></div>
 
@@ -335,7 +335,7 @@ const GranttMembersTable = React.memo(
                     style={{
                       paddingInline: 12,
                       height: 65,
-                      color: themeMode === 'dark' ? '#666' : '#999',
+                      color: themeMode === 'dark' ? '#5e636e' : '#9196a1',
                     }}
                   >
                     {t('noProjects', { defaultValue: 'No projects assigned' })}

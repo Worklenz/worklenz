@@ -759,8 +759,8 @@ const PlannerScheduleView: React.FC = () => {
             style={{
               fontSize: 12,
               fontWeight: 700,
-              color: '#ff4d4f',
-              background: 'rgba(255,77,79,.12)',
+              color: '#e5484d',
+              background: 'rgba(229,72,77,.12)',
               borderRadius: 3,
               padding: '3px 6px',
               marginBottom: 6,
@@ -787,7 +787,7 @@ const PlannerScheduleView: React.FC = () => {
           {isWorkingDay(date) && (
             <div>
               <span style={{ opacity: 0.65 }}>{t('estHoursPerDay', { defaultValue: 'Estimated Hours' })}: </span>
-              <span style={{ color: overCapacity ? '#ff4d4f' : undefined, fontWeight: overCapacity ? 700 : undefined }}>
+              <span style={{ color: overCapacity ? '#e5484d' : undefined, fontWeight: overCapacity ? 700 : undefined }}>
                 {hours.toFixed(1)}h
               </span>
             </div>
@@ -800,7 +800,7 @@ const PlannerScheduleView: React.FC = () => {
                   display: 'inline-block',
                   padding: '0 6px',
                   borderRadius: 3,
-                  background: task.status_color || '#888',
+                  background: task.status_color || '#808590',
                   color: '#fff',
                   fontSize: 12,
                 }}
@@ -1288,9 +1288,9 @@ const PlannerScheduleView: React.FC = () => {
     </div>
   );
 
-  const bg = themeWiseColor('#fff', '#141414', themeMode);
-  const cardBg = themeWiseColor('#fff', '#1f1f1f', themeMode);
-  const borderColor = themeWiseColor('#e8e8e8', '#303030', themeMode);
+  const bg = themeWiseColor('#fff', '#111318', themeMode);
+  const cardBg = themeWiseColor('#fff', '#191b21', themeMode);
+  const borderColor = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
   const todayStr = dayjs().format('YYYY-MM-DD');
 
   // Matches src/pages/home/home-continue-card/HomeContinueCard.tsx's tab-pill group
@@ -1838,11 +1838,11 @@ const PlannerScheduleView: React.FC = () => {
                             borderRight: `1px solid ${borderColor}`,
                             padding: '6px 5px',
                             background: over
-                              ? 'rgba(255,77,79,.06)'
+                              ? 'rgba(229,72,77,.06)'
                               : isFullDayTimeOff
                                 ? themeMode === 'dark'
-                                  ? 'repeating-linear-gradient(45deg, rgba(250, 173, 20, 0.08) 0 4px, transparent 4px 8px)'
-                                  : 'repeating-linear-gradient(45deg, rgba(250, 173, 20, 0.24) 0 4px, rgba(250, 173, 20, 0.06) 4px 8px)'
+                                  ? 'repeating-linear-gradient(45deg, rgba(224, 154, 23, 0.08) 0 4px, transparent 4px 8px)'
+                                  : 'repeating-linear-gradient(45deg, rgba(224, 154, 23, 0.24) 0 4px, rgba(224, 154, 23, 0.06) 4px 8px)'
                                 : nonWorkingDay
                                   ? token.colorFillQuaternary
                                   : undefined,
@@ -2146,17 +2146,17 @@ const PlannerScheduleView: React.FC = () => {
                             )}
                           </div>
                           {isFullDayTimeOff && (
-                            <div style={{ fontSize: 11, color: '#fa8c16', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
+                            <div style={{ fontSize: 11, color: '#e97a1f', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
                               🔵 {t('timeOff', { defaultValue: 'Time Off' })}
                             </div>
                           )}
                           {isHoliday && effectiveDayCap === 0 && !isFullDayTimeOff && (
-                            <div style={{ fontSize: 11, color: '#faad14', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
+                            <div style={{ fontSize: 11, color: '#e09a17', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
                               🎉 {t('holiday', { defaultValue: 'Holiday' })}
                             </div>
                           )}
                           {isPartialTimeOff && (
-                            <div style={{ fontSize: 10, color: '#fa8c16', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
+                            <div style={{ fontSize: 10, color: '#e97a1f', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
                               {capInfo.time_off_hours}h {t('timeOff', { defaultValue: 'Time Off' })}
                             </div>
                           )}
@@ -2166,7 +2166,7 @@ const PlannerScheduleView: React.FC = () => {
                                 fontSize: 12,
                                 fontWeight: over ? 700 : 400,
                                 opacity: over ? 1 : 0.4,
-                                color: over ? '#ff4d4f' : undefined,
+                                color: over ? '#e5484d' : undefined,
                                 textAlign: 'center',
                                 marginTop: cfg.dense === 'full' ? 6 : 3,
                               }}

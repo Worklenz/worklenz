@@ -30,7 +30,7 @@ const ProjectStatusCell = ({ currentStatus, projectId }: ProjectStatusCellProps)
     label: (
       <Typography.Text
         style={{ display: 'flex', alignItems: 'center', gap: 4 }}
-        className="group-hover:text-[#1890ff]"
+        className="group-hover:text-[#1f65e0]"
       >
         {getStatusIcon(status.icon || '', status.color_code || '')}
         {t(`${status.name}`)}

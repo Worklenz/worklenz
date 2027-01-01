@@ -88,9 +88,9 @@ const Timeline = () => {
               justifyContent: 'center',
               height: 60,
               background: day.isWeekend
-                ? 'rgba(217, 217, 217, 0.4)'
+                ? 'rgba(217, 220, 227, 0.4)'
                 : day.isToday
-                  ? 'rgba(24, 144, 255, 1)'
+                  ? 'rgba(31, 101, 224, 1)'
                   : '',
             }}
           >

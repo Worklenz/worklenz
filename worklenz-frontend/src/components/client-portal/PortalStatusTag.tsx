@@ -25,32 +25,32 @@ const PORTAL_STATUS_COLORS: Record<
   { light: StatusColorSet; dark: StatusColorSet }
 > = {
   active: {
-    light: { backgroundColor: '#f6ffed', borderColor: '#b7eb8f', color: '#389e0d' },
-    dark: { backgroundColor: '#0f1b0f', borderColor: '#274916', color: '#73d13d' },
+    light: { backgroundColor: '#edf8f2', borderColor: '#b5e0cb', color: '#218358' },
+    dark: { backgroundColor: '#0f1b0f', borderColor: '#274916', color: '#46b37f' },
   },
   expired: {
-    light: { backgroundColor: '#fff2f0', borderColor: '#ffccc7', color: '#cf1322' },
-    dark: { backgroundColor: '#1f0f0f', borderColor: '#58181c', color: '#ff7875' },
+    light: { backgroundColor: '#fff0f0', borderColor: '#fad4d5', color: '#c62a2f' },
+    dark: { backgroundColor: '#1f0f0f', borderColor: '#58181c', color: '#ee7c80' },
   },
   // An admin turned this company user off. Shares the red family with Expired (both need action),
   // the label tells them apart.
   disabled: {
-    light: { backgroundColor: '#fff2f0', borderColor: '#ffccc7', color: '#cf1322' },
-    dark: { backgroundColor: '#1f0f0f', borderColor: '#58181c', color: '#ff7875' },
+    light: { backgroundColor: '#fff0f0', borderColor: '#fad4d5', color: '#c62a2f' },
+    dark: { backgroundColor: '#1f0f0f', borderColor: '#58181c', color: '#ee7c80' },
   },
   invited: {
-    light: { backgroundColor: '#fff7e6', borderColor: '#ffd591', color: '#d46b08' },
-    dark: { backgroundColor: '#2b2111', borderColor: '#594214', color: '#ffc53d' },
+    light: { backgroundColor: '#fdf4e7', borderColor: '#ffd591', color: '#c7620f' },
+    dark: { backgroundColor: '#2b2111', borderColor: '#594214', color: '#edb041' },
   },
   not_invited: {
     light: {
-      backgroundColor: '#fafafa',
-      borderColor: '#d9d9d9',
+      backgroundColor: '#f9fafb',
+      borderColor: '#d9dce3',
       color: 'rgba(0, 0, 0, 0.65)',
     },
     dark: {
       backgroundColor: 'rgba(255, 255, 255, 0.08)',
-      borderColor: '#424242',
+      borderColor: '#3b3f4b',
       color: 'rgba(255, 255, 255, 0.65)',
     },
   },

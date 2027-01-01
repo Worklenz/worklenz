@@ -167,7 +167,7 @@ const NavRail: React.FC<NavRailProps> = ({
                         {renderGroupLabel(group.label)}
                       </div>
                     )}
-                    <div style={{ height: 1, background: isDark ? '#303030' : '#e8e8e8' }} />
+                    <div style={{ height: 1, background: isDark ? '#2b2e38' : '#e6e8ec' }} />
                   </div>
                 )}
                 <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>

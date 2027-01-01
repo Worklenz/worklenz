@@ -247,7 +247,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           titleColor: themeMode === 'dark' ? '#ffffff' : '#000000',
           bodyColor: themeMode === 'dark' ? '#ffffff' : '#000000',
           footerColor: themeMode === 'dark' ? '#ffffff' : '#000000',
-          borderColor: themeMode === 'dark' ? '#4a5568' : '#e2e8f0',
+          borderColor: themeMode === 'dark' ? '#4a5568' : '#e6e8ec',
           cornerRadius: 8,
           padding: 12,
           displayColors: false,
@@ -326,7 +326,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             },
           },
           grid: {
-            color: themeMode === 'dark' ? '#2c2f38' : '#e5e5e5',
+            color: themeMode === 'dark' ? '#2b2e38' : '#e2e4e8',
             lineWidth: 1,
           },
         },
@@ -340,7 +340,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             },
           },
           grid: {
-            color: themeMode === 'dark' ? '#2c2f38' : '#e5e5e5',
+            color: themeMode === 'dark' ? '#2b2e38' : '#e2e4e8',
             lineWidth: 1,
           },
         },
@@ -657,7 +657,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
       if (!ctx) return;
 
       // Fill background
-      ctx.fillStyle = themeMode === 'dark' ? '#1f1f1f' : '#ffffff';
+      ctx.fillStyle = themeMode === 'dark' ? '#191b21' : '#ffffff';
       ctx.fillRect(0, 0, offscreenCanvas.width, offscreenCanvas.height);
 
       // Create a temporary chart instance for the full export
@@ -712,11 +712,11 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           scales: {
             x: {
               title: { display: true, text: t('loggedTime') },
-              grid: { color: themeMode === 'dark' ? '#2c2f38' : '#e5e5e5' },
+              grid: { color: themeMode === 'dark' ? '#2b2e38' : '#e2e4e8' },
             },
             y: {
               title: { display: true, text: t('member') },
-              grid: { color: themeMode === 'dark' ? '#2c2f38' : '#e5e5e5' },
+              grid: { color: themeMode === 'dark' ? '#2b2e38' : '#e2e4e8' },
             },
           },
         },
@@ -768,7 +768,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: themeMode === 'dark' ? 'rgba(20, 20, 20, 0.55)' : 'rgba(255, 255, 255, 0.6)',
+              background: themeMode === 'dark' ? 'rgba(17, 19, 24, 0.55)' : 'rgba(255, 255, 255, 0.6)',
             }}
           >
             <Spin size="large" />
@@ -798,7 +798,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
                   flexShrink: 0,
                   marginBottom: 12,
                   fontSize: '14px',
-                  color: themeMode === 'dark' ? '#a0a0a0' : '#666',
+                  color: themeMode === 'dark' ? '#989da8' : '#5e636e',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',

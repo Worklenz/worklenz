@@ -59,7 +59,7 @@ const { TextArea } = Input;
 //
 //   INSERT INTO holiday_types (id, name, description, color_code, created_at, updated_at)
 //   VALUES (gen_random_uuid(), 'Federal Holiday', 'Official US Federal Holidays',
-//           '#1890ff', NOW(), NOW());
+//           '#1f65e0', NOW(), NOW());
 // ---------------------------------------------------------------------------
 const PREDEFINED_HOLIDAY_DISPLAY: Array<Omit<IHolidayType, 'id'> & { tempId: string }> = [
   {
@@ -427,8 +427,8 @@ const HolidayCalendar: React.FC<HolidayCalendarProps> = ({ themeMode, workingDay
                     display: 'block',
                     fontWeight: isCustom ? 600 : 500,
                     border: isCustom
-                      ? '1px solid rgba(82, 196, 26, 0.6)'
-                      : '1px solid rgba(24, 144, 255, 0.4)',
+                      ? '1px solid rgba(43, 154, 102, 0.6)'
+                      : '1px solid rgba(31, 101, 224, 0.4)',
                     position: 'relative',
                   }}
                   title={`${holiday.name}${isOfficial ? ' (Official Holiday)' : ' (Custom Holiday)'}`}
@@ -514,7 +514,7 @@ const HolidayCalendar: React.FC<HolidayCalendarProps> = ({ themeMode, workingDay
         />
         {type.name}
         {isTempId(type.id) && (
-          <span style={{ marginLeft: 6, fontSize: 10, color: '#faad14' }}>(loading…)</span>
+          <span style={{ marginLeft: 6, fontSize: 10, color: '#e09a17' }}>(loading…)</span>
         )}
       </div>
     </Option>
@@ -538,12 +538,12 @@ const HolidayCalendar: React.FC<HolidayCalendarProps> = ({ themeMode, workingDay
           {holidaySettings?.country_code && (
             <Typography.Text type="secondary" style={{ fontSize: '13px', fontWeight: 500 }}>
               {t('officialHolidaysFrom') || 'Official holidays from'}:{' '}
-              <span style={{ color: themeMode === 'dark' ? '#40a9ff' : '#1890ff' }}>
+              <span style={{ color: themeMode === 'dark' ? '#5693f5' : '#1f65e0' }}>
                 {holidaySettings.country_code}
                 {holidaySettings.state_code && ` (${holidaySettings.state_code})`}
               </span>
               {isPopulatingHolidays && (
-                <span style={{ marginLeft: 8, color: '#faad14' }}>
+                <span style={{ marginLeft: 8, color: '#e09a17' }}>
                   🔄 Populating official holidays...
                 </span>
               )}
@@ -557,16 +557,16 @@ const HolidayCalendar: React.FC<HolidayCalendarProps> = ({ themeMode, workingDay
           style={{
             borderRadius: '8px',
             fontWeight: 500,
-            boxShadow: '0 2px 8px rgba(24, 144, 255, 0.2)',
+            boxShadow: '0 2px 8px rgba(31, 101, 224, 0.2)',
             transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
           }}
           onMouseEnter={e => {
             e.currentTarget.style.transform = 'translateY(-1px)';
-            e.currentTarget.style.boxShadow = '0 4px 12px rgba(24, 144, 255, 0.3)';
+            e.currentTarget.style.boxShadow = '0 4px 12px rgba(31, 101, 224, 0.3)';
           }}
           onMouseLeave={e => {
             e.currentTarget.style.transform = 'translateY(0)';
-            e.currentTarget.style.boxShadow = '0 2px 8px rgba(24, 144, 255, 0.2)';
+            e.currentTarget.style.boxShadow = '0 2px 8px rgba(31, 101, 224, 0.2)';
           }}
         >
           {t('addCustomHoliday') || 'Add Custom Holiday'}

@@ -104,7 +104,7 @@ const PlannerLayout: React.FC = () => {
     trackMixpanelEvent(evt_schedule_page_visit);
   }, [trackMixpanelEvent]);
 
-  const contentBg = themeWiseColor('#fff', '#1f1f1f', themeMode);
+  const contentBg = themeWiseColor('#fff', '#191b21', themeMode);
   // Backs the small area the content pane's rounded corner cuts away — must
   // match the rail's own background (not the content's), or that cutout
   // exposes a mismatched patch right at the curve instead of a clean seam.

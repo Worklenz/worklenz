@@ -43,8 +43,8 @@
   inset: 0;
   z-index: 100;
   border-radius: 8px;
-  border: 2px dashed var(--ant-color-primary, #1890ff);
-  background-color: var(--ant-color-primary-bg, rgba(24, 144, 255, 0.06));
+  border: 2px dashed var(--ant-color-primary, #1f65e0);
+  background-color: var(--ant-color-primary-bg, rgba(31, 101, 224, 0.06));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -56,7 +56,7 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  color: var(--ant-color-primary, #1890ff);
+  color: var(--ant-color-primary, #1f65e0);
   font-size: 15px;
   font-weight: 500;
   user-select: none;
@@ -64,5 +64,5 @@
 
 .task-drawer-info-tab-drop-icon {
   font-size: 48px;
-  color: var(--ant-color-primary, #1890ff);
+  color: var(--ant-color-primary, #1f65e0);
 }

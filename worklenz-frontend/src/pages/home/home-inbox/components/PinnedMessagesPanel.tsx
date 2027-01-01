@@ -28,7 +28,7 @@ const PinnedMessagesPanel: React.FC<PinnedMessagesPanelProps> = ({ projectId, on
   const [pinned, setPinned] = useState<IPinnedProjectComment[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const border = themeWiseColor('#e8e8e8', '#303030', themeMode);
+  const border = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
   const textSec = themeWiseColor('rgba(0,0,0,.45)', 'rgba(255,255,255,.45)', themeMode);
 
   const fetchPinned = useCallback(async () => {
@@ -83,7 +83,7 @@ const PinnedMessagesPanel: React.FC<PinnedMessagesPanelProps> = ({ projectId, on
         style={{ padding: '12px 14px', borderBottom: `1px solid ${border}` }}
       >
         <Typography.Text strong style={{ fontSize: 13 }}>
-          <PushpinFilled style={{ marginRight: 6, color: '#1677ff' }} />
+          <PushpinFilled style={{ marginRight: 6, color: '#1f65e0' }} />
           {t('pinnedMessages', { defaultValue: 'Pinned messages' })}
         </Typography.Text>
         <button

@@ -439,7 +439,7 @@ const WorkloadChart = ({ data }: WorkloadChartProps) => {
             height: 8px;
           }
           .workload-chart-container::-webkit-scrollbar-track {
-            background: #f1f5f9;
+            background: #f2f3f6;
             border-radius: 4px;
           }
           .workload-chart-container::-webkit-scrollbar-thumb {
@@ -447,7 +447,7 @@ const WorkloadChart = ({ data }: WorkloadChartProps) => {
             border-radius: 4px;
           }
           .workload-chart-container::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
+            background: #9ba2b0;
           }
         `}
       </style>

@@ -48,20 +48,20 @@ const ProjectRoadmapGantt: React.FC<ProjectRoadmapGanttProps> = ({
   // Theme-aware colors
   const ganttColors = useMemo(() => {
     return {
-      background: themeWiseColor('#ffffff', '#1f2937', themeMode),
-      surface: themeWiseColor('#f8f9fa', '#374151', themeMode),
-      border: themeWiseColor('#e5e7eb', '#4b5563', themeMode),
-      taskBar: themeWiseColor('#3b82f6', '#60a5fa', themeMode),
-      taskBarHover: themeWiseColor('#2563eb', '#93c5fd', themeMode),
-      progressBar: themeWiseColor('#10b981', '#34d399', themeMode),
-      milestone: themeWiseColor('#f59e0b', '#fbbf24', themeMode),
-      criticalPath: themeWiseColor('#ef4444', '#f87171', themeMode),
+      background: themeWiseColor('#ffffff', '#1e2027', themeMode),
+      surface: themeWiseColor('#f8f9fb', '#2f333d', themeMode),
+      border: themeWiseColor('#e6e8ec', '#4b5160', themeMode),
+      taskBar: themeWiseColor('#3a7eee', '#629cf6', themeMode),
+      taskBarHover: themeWiseColor('#1f65e0', '#98c0fd', themeMode),
+      progressBar: themeWiseColor('#2b9a66', '#5bbf90', themeMode),
+      milestone: themeWiseColor('#e09a17', '#edb041', themeMode),
+      criticalPath: themeWiseColor('#e5484d', '#ee7c80', themeMode),
       text: {
-        primary: themeWiseColor('#111827', '#f9fafb', themeMode),
-        secondary: themeWiseColor('#6b7280', '#d1d5db', themeMode),
+        primary: themeWiseColor('#15171c', '#f8f9fb', themeMode),
+        secondary: themeWiseColor('#6c7382', '#d3d7de', themeMode),
       },
-      grid: themeWiseColor('#f3f4f6', '#4b5563', themeMode),
-      today: themeWiseColor('rgba(59, 130, 246, 0.1)', 'rgba(96, 165, 250, 0.2)', themeMode),
+      grid: themeWiseColor('#f2f3f6', '#4b5160', themeMode),
+      today: themeWiseColor('rgba(31, 101, 224, 0.1)', 'rgba(98, 156, 246, 0.2)', themeMode),
     };
   }, [themeMode]);
 
@@ -102,8 +102,8 @@ const ProjectRoadmapGantt: React.FC<ProjectRoadmapGanttProps> = ({
               progressColor: ganttColors.taskBar,
               progressSelectedColor: ganttColors.taskBarHover,
               backgroundColor: themeWiseColor(
-                'rgba(59, 130, 246, 0.1)',
-                'rgba(96, 165, 250, 0.2)',
+                'rgba(31, 101, 224, 0.1)',
+                'rgba(98, 156, 246, 0.2)',
                 themeMode
               ),
             },
@@ -131,8 +131,8 @@ const ProjectRoadmapGantt: React.FC<ProjectRoadmapGanttProps> = ({
                 ? ganttColors.criticalPath
                 : ganttColors.progressBar,
               backgroundColor: milestone.criticalPath
-                ? themeWiseColor('rgba(239, 68, 68, 0.1)', 'rgba(248, 113, 113, 0.2)', themeMode)
-                : themeWiseColor('rgba(16, 185, 129, 0.1)', 'rgba(52, 211, 153, 0.2)', themeMode),
+                ? themeWiseColor('rgba(229, 72, 77, 0.1)', 'rgba(248, 113, 113, 0.2)', themeMode)
+                : themeWiseColor('rgba(43, 154, 102, 0.1)', 'rgba(91, 191, 144, 0.2)', themeMode),
             },
           };
           tasks.push(milestoneTask);
@@ -207,13 +207,13 @@ const ProjectRoadmapGantt: React.FC<ProjectRoadmapGanttProps> = ({
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'completed':
-        return '#52c41a';
+        return '#2b9a66';
       case 'in-progress':
-        return '#1890ff';
+        return '#1f65e0';
       case 'on-hold':
-        return '#faad14';
+        return '#e09a17';
       default:
-        return '#d9d9d9';
+        return '#d9dce3';
     }
   };
 
@@ -331,8 +331,8 @@ const ProjectRoadmapGantt: React.FC<ProjectRoadmapGanttProps> = ({
                 todayColor={ganttColors.today}
                 projectProgressColor={ganttColors.progressBar}
                 projectBackgroundColor={themeWiseColor(
-                  'rgba(82, 196, 26, 0.1)',
-                  'rgba(52, 211, 153, 0.2)',
+                  'rgba(43, 154, 102, 0.1)',
+                  'rgba(91, 191, 144, 0.2)',
                   themeMode
                 )}
               />

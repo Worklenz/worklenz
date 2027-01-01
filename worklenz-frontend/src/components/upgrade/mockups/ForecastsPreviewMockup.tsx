@@ -5,12 +5,12 @@ import { CompassOutlined } from '@ant-design/icons';
 import MockBarChart from './MockBarChart';
 
 const FORECAST_TREND = [
-  { label: 'Mar', value: 45, color: '#91caff' },
-  { label: 'Apr', value: 55, color: '#91caff' },
-  { label: 'May', value: 62, color: '#91caff' },
-  { label: 'Jun', value: 74, color: '#1677ff' },
-  { label: 'Jul', value: 88, color: '#1677ff' },
-  { label: 'Aug', value: 100, color: '#1677ff' },
+  { label: 'Mar', value: 45, color: '#98c0fd' },
+  { label: 'Apr', value: 55, color: '#98c0fd' },
+  { label: 'May', value: 62, color: '#98c0fd' },
+  { label: 'Jun', value: 74, color: '#1f65e0' },
+  { label: 'Jul', value: 88, color: '#1f65e0' },
+  { label: 'Aug', value: 100, color: '#1f65e0' },
 ];
 
 const ForecastsPreviewMockup: React.FC = () => {
@@ -36,7 +36,7 @@ const ForecastsPreviewMockup: React.FC = () => {
               title={tp('projectedMargin', 'Projected Margin')}
               value={31.0}
               suffix="%"
-              valueStyle={{ color: '#52c41a' }}
+              valueStyle={{ color: '#2b9a66' }}
               prefix={<ArrowUpOutlined />}
             />
           </Card>

@@ -41,13 +41,13 @@ const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
 
   // Default status colors for common statuses (fallback when backend doesn't provide colors)
   const defaultStatusColors: Record<string, string> = {
-    todo: '#6b7280', // gray-500
-    'to do': '#6b7280',
-    to_do: '#6b7280',
-    doing: '#3b82f6', // blue-500
-    'in progress': '#3b82f6',
-    in_progress: '#3b82f6',
-    done: '#10b981', // emerald-500
+    todo: '#6c7382', // gray-500
+    'to do': '#6c7382',
+    to_do: '#6c7382',
+    doing: '#3a7eee', // blue-500
+    'in progress': '#3a7eee',
+    in_progress: '#3a7eee',
+    done: '#2b9a66', // emerald-500
   };
 
   // Find current status details

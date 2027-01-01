@@ -86,7 +86,7 @@ export const FinanceUtilizationPage = () => {
         dataIndex: 'billable_hours',
         key: 'billable_hours',
         render: (value: number) => (
-          <Text strong style={{ color: '#52c41a' }}>
+          <Text strong style={{ color: '#2b9a66' }}>
             {fmtHours(value)}
           </Text>
         ),
@@ -179,7 +179,7 @@ export const FinanceUtilizationPage = () => {
           <FinanceKpiCard
             title={t('utilization.kpi.team', { defaultValue: 'Team utilization' })}
             value={`${summary.team_utilization_pct}%`}
-            valueColor="#1677ff"
+            valueColor="#1f65e0"
             loading={loading}
           />
         </Col>
@@ -187,7 +187,7 @@ export const FinanceUtilizationPage = () => {
           <FinanceKpiCard
             title={t('utilization.kpi.billable', { defaultValue: 'Billable hours' })}
             value={fmtHours(summary.billable_hours)}
-            valueColor="#52c41a"
+            valueColor="#2b9a66"
             loading={loading}
           />
         </Col>
@@ -195,7 +195,7 @@ export const FinanceUtilizationPage = () => {
           <FinanceKpiCard
             title={t('utilization.kpi.nonBillable', { defaultValue: 'Non-billable' })}
             value={fmtHours(summary.non_billable_hours)}
-            valueColor="#faad14"
+            valueColor="#e09a17"
             loading={loading}
           />
         </Col>
@@ -206,7 +206,7 @@ export const FinanceUtilizationPage = () => {
               defaultValue: '{{count}} members',
               count: summary.overallocated_count,
             })}
-            valueColor="#ff4d4f"
+            valueColor="#e5484d"
             loading={loading}
           />
         </Col>

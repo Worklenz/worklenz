@@ -11,10 +11,10 @@ const AT_RISK_PATTERNS = ['risk', 'block', 'watch'];
 
 const getHealthColor = (healthName?: string): string => {
   const h = (healthName || '').toLowerCase();
-  if (h.includes('risk')) return '#ff4d4f';
-  if (h.includes('block')) return '#8c8c8c';
-  if (h.includes('watch')) return '#faad14';
-  return '#52c41a';
+  if (h.includes('risk')) return '#e5484d';
+  if (h.includes('block')) return '#7c8392';
+  if (h.includes('watch')) return '#e09a17';
+  return '#2b9a66';
 };
 
 const isAtRisk = (p: IProjectViewModel): boolean => {

@@ -86,7 +86,7 @@ const TimeSheetTable: React.FC = () => {
     const root = document.documentElement;
     if (themeMode === 'dark') {
       root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.1)');
-      root.style.setProperty('--background-color', '#141414');
+      root.style.setProperty('--background-color', '#111318');
     } else {
       root.style.setProperty('--border-color', 'rgba(0, 0, 0, 0.06)');
       root.style.setProperty('--background-color', '#fff');

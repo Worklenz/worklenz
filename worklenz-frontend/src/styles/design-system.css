@@ -1,0 +1,279 @@
+/* Worklenz design system.
+   Values mirror src/config/design-tokens.ts. Selectors are prefixed with
+   `html` so they outrank Ant Design's runtime styles without !important. */
+
+:root,
+html[data-theme="light"] {
+  --wl-primary: #1f65e0;
+  --wl-primary-hover: #3274ea;
+  --wl-primary-bg: #ebf3ff;
+  --wl-primary-text: #1a51b8;
+  --wl-canvas: #f5f6f8;
+  --wl-surface: #ffffff;
+  --wl-raised: #ffffff;
+  --wl-subtle: #f9fafb;
+  --wl-line: #e6e8ec;
+  --wl-border: #d9dce3;
+  --wl-border-strong: #b5bac5;
+  --wl-text: #1e2027;
+  --wl-text-2: #555b69;
+  --wl-text-3: #6b7281;
+  --wl-hover: rgba(30, 36, 54, 0.05);
+  --wl-active: rgba(30, 36, 54, 0.08);
+  --wl-ring: rgba(31, 101, 224, 0.45);
+  --wl-scroll: rgba(30, 36, 54, 0.18);
+  --wl-scroll-hover: rgba(30, 36, 54, 0.34);
+  --wl-shadow-sm: 0 1px 2px rgba(23, 28, 44, 0.06);
+  --wl-shadow-md: 0 1px 2px rgba(23, 28, 44, 0.05), 0 6px 16px -4px rgba(23, 28, 44, 0.1);
+  --wl-shadow-lg:
+    0 0 0 1px rgba(23, 28, 44, 0.05), 0 4px 10px -2px rgba(23, 28, 44, 0.08),
+    0 18px 40px -12px rgba(23, 28, 44, 0.2);
+}
+
+html[data-theme="dark"] {
+  --wl-primary: #3f80f0;
+  --wl-primary-hover: #5a93f5;
+  --wl-primary-bg: #162a4d;
+  --wl-primary-text: #8fbaff;
+  --wl-canvas: #111318;
+  --wl-surface: #191b21;
+  --wl-raised: #20232a;
+  --wl-subtle: #15171c;
+  --wl-line: #2b2e38;
+  --wl-border: #3b3f4b;
+  --wl-border-strong: #555b69;
+  --wl-text: #e8eaee;
+  --wl-text-2: #a7adba;
+  --wl-text-3: #7f8695;
+  --wl-hover: rgba(226, 232, 255, 0.06);
+  --wl-active: rgba(226, 232, 255, 0.1);
+  --wl-ring: rgba(98, 156, 246, 0.6);
+  --wl-scroll: rgba(226, 232, 255, 0.16);
+  --wl-scroll-hover: rgba(226, 232, 255, 0.3);
+  --wl-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --wl-shadow-md: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 20px -4px rgba(0, 0, 0, 0.45);
+  --wl-shadow-lg: 0 0 0 1px rgba(226, 232, 255, 0.08), 0 20px 48px -12px rgba(0, 0, 0, 0.7);
+}
+
+:root {
+  --wl-font:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --wl-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --wl-ease: cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+/* Ant Design runs without CSS variable output, so the --ant-* names used
+   across component styles resolve through these aliases. */
+:root,
+html[data-theme] {
+  --ant-color-primary: var(--wl-primary);
+  --ant-primary-color: var(--wl-primary);
+  --ant-color-primary-bg: var(--wl-primary-bg);
+  --ant-color-primary-border: var(--wl-ring);
+  --ant-color-info: var(--wl-primary);
+  --ant-color-success: #2b9a66;
+  --ant-color-warning: #e09a17;
+  --ant-color-warning-hover: #edb041;
+  --ant-color-warning-text: #ffffff;
+  --ant-color-error: #d93a3f;
+  --ant-color-text: var(--wl-text);
+  --ant-color-text-secondary: var(--wl-text-2);
+  --ant-color-text-tertiary: var(--wl-text-3);
+  --ant-color-text-quaternary: var(--wl-text-3);
+  --ant-color-bg-container: var(--wl-surface);
+  --ant-color-bg-elevated: var(--wl-raised);
+  --ant-color-fill-quaternary: var(--wl-hover);
+  --ant-color-border: var(--wl-border);
+  --ant-color-border-secondary: var(--wl-line);
+  --ant-color-split: var(--wl-line);
+  --ant-color-shadow: rgba(23, 28, 44, 0.12);
+}
+
+/* ── Type ─────────────────────────────────────────────────────────────── */
+body {
+  font-feature-settings: "cv11", "ss03", "calt";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+html h1.ant-typography,
+html h2.ant-typography,
+html h3.ant-typography {
+  letter-spacing: -0.02em;
+}
+
+html h4.ant-typography,
+html h5.ant-typography {
+  letter-spacing: -0.012em;
+}
+
+html .ant-table,
+html .ant-statistic-content,
+html .ant-badge-count,
+html .ant-pagination {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: rgba(58, 126, 238, 0.24);
+}
+
+/* ── Focus ────────────────────────────────────────────────────────────── */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[role="menuitem"]:focus-visible {
+  outline: 2px solid var(--wl-ring);
+  outline-offset: 1px;
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────────── */
+html .ant-btn {
+  letter-spacing: -0.003em;
+}
+
+html .ant-btn:not(:disabled):active {
+  transform: translateY(0.5px);
+}
+
+html .ant-btn-default:not(:disabled):not(.ant-btn-dangerous) {
+  box-shadow: var(--wl-shadow-sm);
+}
+
+/* ── Cards ────────────────────────────────────────────────────────────── */
+html .ant-card.ant-card-bordered {
+  border-color: var(--wl-line);
+}
+
+html .ant-card .ant-card-head {
+  border-bottom-color: var(--wl-line);
+}
+
+html .ant-card .ant-card-head-title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+html .ant-card.ant-card-hoverable:hover {
+  border-color: var(--wl-border);
+  box-shadow: var(--wl-shadow-md);
+}
+
+/* ── Tables ───────────────────────────────────────────────────────────── */
+html .ant-table-wrapper .ant-table-thead > tr > th,
+html .ant-table-wrapper .ant-table-thead > tr > td {
+  font-size: 12px;
+  font-weight: 500;
+  padding-block: 9px;
+  white-space: nowrap;
+}
+
+html .ant-table-wrapper .ant-table-tbody > tr:last-child > td {
+  border-bottom-color: transparent;
+}
+
+/* ── Overlays ─────────────────────────────────────────────────────────── */
+html .ant-dropdown .ant-dropdown-menu-item,
+html .ant-dropdown .ant-dropdown-menu-submenu-title {
+  font-size: 13px;
+  line-height: 20px;
+}
+
+html .ant-select-dropdown {
+  padding: 6px;
+  border-radius: 10px;
+}
+
+html .ant-select-item {
+  font-size: 13px;
+}
+
+html .ant-modal .ant-modal-title,
+html .ant-drawer .ant-drawer-title {
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+html .ant-modal .ant-modal-close,
+html .ant-drawer .ant-drawer-close {
+  border-radius: 8px;
+}
+
+html .ant-drawer-content-wrapper {
+  box-shadow: var(--wl-shadow-lg);
+}
+
+html .ant-drawer .ant-drawer-header {
+  border-bottom-color: var(--wl-line);
+}
+
+/* ── Forms ────────────────────────────────────────────────────────────── */
+html .ant-form-item .ant-form-item-label > label {
+  font-weight: 500;
+}
+
+html .ant-checkbox-inner {
+  border-radius: 5px;
+}
+
+html .ant-checkbox:not(.ant-checkbox-checked) .ant-checkbox-inner {
+  border-color: var(--wl-border-strong);
+}
+
+/* ── Tabs ─────────────────────────────────────────────────────────────── */
+html .ant-tabs .ant-tabs-tab {
+  font-weight: 500;
+}
+
+html .ant-tabs-top > .ant-tabs-nav::before {
+  border-bottom-color: var(--wl-line);
+}
+
+html .ant-tabs-top > .ant-tabs-nav .ant-tabs-ink-bar {
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+}
+
+html .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  text-shadow: none;
+}
+
+/* ── Tags, badges, segmented ──────────────────────────────────────────── */
+html .ant-tag {
+  font-weight: 500;
+  line-height: 20px;
+}
+
+html .ant-badge .ant-badge-count {
+  font-weight: 600;
+  box-shadow: 0 0 0 2px var(--wl-canvas);
+}
+
+html .ant-segmented .ant-segmented-item-selected {
+  box-shadow:
+    0 0 0 1px var(--wl-active),
+    var(--wl-shadow-sm);
+}
+
+html .ant-segmented .ant-segmented-item-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ── Empty states ─────────────────────────────────────────────────────── */
+html .ant-empty .ant-empty-description {
+  color: var(--wl-text-3);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

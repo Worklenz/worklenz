@@ -16,7 +16,7 @@ const ProjectCell = ({ project, projectColor }: ProjectCellProps) => {
           <Typography.Text
             style={{ width: 160 }}
             ellipsis={{ expanded: false }}
-            className="group-hover:text-[#1890ff]"
+            className="group-hover:text-[#1f65e0]"
           >
             {project}
           </Typography.Text>

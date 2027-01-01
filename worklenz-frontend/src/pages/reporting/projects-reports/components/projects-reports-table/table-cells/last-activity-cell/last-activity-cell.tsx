@@ -7,7 +7,7 @@ const LastActivityCell = ({ activity }: { activity: string }) => {
       <Typography.Text
         style={{ cursor: 'pointer' }}
         ellipsis={{ expanded: false }}
-        className="group-hover:text-[#1890ff]"
+        className="group-hover:text-[#1f65e0]"
       >
         {activity ? activity : '-'}
       </Typography.Text>

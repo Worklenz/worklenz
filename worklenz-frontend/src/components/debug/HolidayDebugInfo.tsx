@@ -24,8 +24,8 @@ const HolidayDebugInfo: React.FC<HolidayDebugInfoProps> = ({ show = false }) => 
       style={{
         marginBottom: 16,
         fontSize: '12px',
-        backgroundColor: '#f8f9fa',
-        border: '1px dashed #ccc',
+        backgroundColor: '#f8f9fb',
+        border: '1px dashed #c4c9d4',
       }}
     >
       <Space direction="vertical" size="small" style={{ width: '100%' }}>

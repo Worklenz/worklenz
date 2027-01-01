@@ -27,18 +27,18 @@ interface ProjectRow {
 }
 
 const PROJECTS: ProjectRow[] = [
-  { name: 'Nimbus Retail Website', range: '2025-01 – 2026-07', color: '#1677ff', light: '#bae0ff', kind: 'bar', start: 0, solidWidth: 25, hatchWidth: 35 },
-  { name: 'Beacon Logistics Platform', range: '2025-01 – 2025-09', color: '#ff4d4f', light: '#ffccc7', kind: 'bar', start: 0, solidWidth: 15, hatchWidth: 20 },
-  { name: 'Solace Patient Portal', range: '2025-04-23', color: '#faad14', light: '#faad14', kind: 'marker', start: 18 },
-  { name: 'Vertex Inventory System', range: '2025-05 – 2028-07', color: '#1677ff', light: '#bae0ff', kind: 'bar', start: 15, solidWidth: 20, hatchWidth: 30 },
-  { name: 'Reporting Revamp', range: '2025-06 – 2027-01', color: '#722ed1', light: '#efdbff', kind: 'planned', start: 22, hatchWidth: 33 },
-  { name: 'Kanban Board Testing', range: '2025-07 – 2027-06', color: '#1677ff', light: '#bae0ff', kind: 'bar', start: 20, solidWidth: 25, hatchWidth: 25 },
-  { name: 'Northwind Studio Refresh', range: '2025-07-30', color: '#ff4d4f', light: '#ff4d4f', kind: 'marker', start: 40 },
-  { name: 'Client Onboarding Flow', range: '2025-08 – 2026-12', color: '#52c41a', light: '#d9f7be', kind: 'bar', start: 25, solidWidth: 10, hatchWidth: 40 },
-  { name: 'Mobile App Revamp', range: '2025-09 – 2027-03', color: '#722ed1', light: '#efdbff', kind: 'bar', start: 28, solidWidth: 18, hatchWidth: 32 },
-  { name: 'Billing Automation', range: '2025-10-14', color: '#faad14', light: '#faad14', kind: 'marker', start: 30 },
-  { name: 'Vendor Portal Launch', range: '2025-11 – 2027-08', color: '#13c2c2', light: '#b5f5ec', kind: 'bar', start: 32, solidWidth: 22, hatchWidth: 30 },
-  { name: 'Data Warehouse Migration', range: '2026-01 – 2026-10', color: '#2f54eb', light: '#adc6ff', kind: 'planned', start: 45, hatchWidth: 25 },
+  { name: 'Nimbus Retail Website', range: '2025-01 – 2026-07', color: '#1f65e0', light: '#c2daff', kind: 'bar', start: 0, solidWidth: 25, hatchWidth: 35 },
+  { name: 'Beacon Logistics Platform', range: '2025-01 – 2025-09', color: '#e5484d', light: '#fad4d5', kind: 'bar', start: 0, solidWidth: 15, hatchWidth: 20 },
+  { name: 'Solace Patient Portal', range: '2025-04-23', color: '#e09a17', light: '#e09a17', kind: 'marker', start: 18 },
+  { name: 'Vertex Inventory System', range: '2025-05 – 2028-07', color: '#1f65e0', light: '#c2daff', kind: 'bar', start: 15, solidWidth: 20, hatchWidth: 30 },
+  { name: 'Reporting Revamp', range: '2025-06 – 2027-01', color: '#7a4fd6', light: '#e9dffb', kind: 'planned', start: 22, hatchWidth: 33 },
+  { name: 'Kanban Board Testing', range: '2025-07 – 2027-06', color: '#1f65e0', light: '#c2daff', kind: 'bar', start: 20, solidWidth: 25, hatchWidth: 25 },
+  { name: 'Northwind Studio Refresh', range: '2025-07-30', color: '#e5484d', light: '#e5484d', kind: 'marker', start: 40 },
+  { name: 'Client Onboarding Flow', range: '2025-08 – 2026-12', color: '#2b9a66', light: '#d6efe2', kind: 'bar', start: 25, solidWidth: 10, hatchWidth: 40 },
+  { name: 'Mobile App Revamp', range: '2025-09 – 2027-03', color: '#7a4fd6', light: '#e9dffb', kind: 'bar', start: 28, solidWidth: 18, hatchWidth: 32 },
+  { name: 'Billing Automation', range: '2025-10-14', color: '#e09a17', light: '#e09a17', kind: 'marker', start: 30 },
+  { name: 'Vendor Portal Launch', range: '2025-11 – 2027-08', color: '#12a0a8', light: '#b5f5ec', kind: 'bar', start: 32, solidWidth: 22, hatchWidth: 30 },
+  { name: 'Data Warehouse Migration', range: '2026-01 – 2026-10', color: '#3451c6', light: '#adc6ff', kind: 'planned', start: 45, hatchWidth: 25 },
 ];
 
 const PlannerTimelinePreviewMockup: React.FC = () => {

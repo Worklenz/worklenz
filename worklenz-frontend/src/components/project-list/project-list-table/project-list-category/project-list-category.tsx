@@ -24,7 +24,7 @@ export const CategoryCell: React.FC<{
     dispatch(setRequestParams(newParams));
   };
 
-  const bgColor = record.category_color || '#a9a9a9';
+  const bgColor = record.category_color || '#a1a6b1';
   const textColor = getContrastColor(bgColor);
   const decodedCategoryName = decodeHtmlEntities(record.category_name);
 

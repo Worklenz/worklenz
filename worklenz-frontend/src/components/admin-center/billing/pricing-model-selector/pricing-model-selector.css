@@ -13,12 +13,12 @@
 .pricing-model-card:hover {
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
   transform: translateY(-2px);
-  border-color: #d9d9d9;
+  border-color: #d9dce3;
 }
 
 .pricing-model-card.selected {
-  border-color: #1890ff;
-  box-shadow: 0 6px 16px rgba(24, 144, 255, 0.2);
+  border-color: #1f65e0;
+  box-shadow: 0 6px 16px rgba(31, 101, 224, 0.2);
   transform: translateY(-2px);
 }
 
@@ -29,14 +29,14 @@
   left: 0;
   right: 0;
   height: 4px;
-  background: linear-gradient(90deg, #1890ff, #40a9ff);
+  background: linear-gradient(90deg, #1f65e0, #5693f5);
   border-radius: 6px 6px 0 0;
 }
 
 .pricing-header {
   margin-bottom: 20px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid #eceef2;
 }
 
 .pricing-details {
@@ -47,21 +47,21 @@
 .pricing-details .price {
   font-size: 32px;
   font-weight: bold;
-  color: #1890ff;
+  color: #1f65e0;
   display: block;
   line-height: 1.2;
 }
 
 .pricing-details .price-label {
   font-size: 14px;
-  color: #666;
+  color: #5e636e;
   display: block;
   margin-top: 4px;
 }
 
 .pricing-details .subtitle {
   font-size: 13px;
-  color: #8c8c8c;
+  color: #7c8392;
   display: block;
   margin-top: 8px;
   font-style: italic;
@@ -75,7 +75,7 @@
 
 .features li {
   padding: 6px 0;
-  color: #666;
+  color: #5e636e;
   font-size: 14px;
   display: flex;
   align-items: flex-start;
@@ -83,7 +83,7 @@
 
 .features li:before {
   content: "✓";
-  color: #52c41a;
+  color: #2b9a66;
   font-weight: bold;
   margin-right: 12px;
   font-size: 16px;
@@ -116,34 +116,34 @@
 
 /* Dark mode support */
 [data-theme="dark"] .pricing-model-card {
-  background: #1f1f1f;
-  border-color: #434343;
+  background: #191b21;
+  border-color: #3b3f4b;
 }
 
 [data-theme="dark"] .pricing-model-card:hover {
-  border-color: #717171;
+  border-color: #696e79;
   box-shadow: 0 6px 16px rgba(255, 255, 255, 0.1);
 }
 
 [data-theme="dark"] .pricing-model-card.selected {
-  border-color: #1890ff;
-  box-shadow: 0 6px 16px rgba(24, 144, 255, 0.3);
+  border-color: #1f65e0;
+  box-shadow: 0 6px 16px rgba(31, 101, 224, 0.3);
 }
 
 [data-theme="dark"] .pricing-header {
-  border-bottom-color: #434343;
+  border-bottom-color: #3b3f4b;
 }
 
 [data-theme="dark"] .pricing-details .price-label {
-  color: #a6a6a6;
+  color: #9ea3ae;
 }
 
 [data-theme="dark"] .pricing-details .subtitle {
-  color: #8c8c8c;
+  color: #7c8392;
 }
 
 [data-theme="dark"] .features li {
-  color: #d9d9d9;
+  color: #d9dce3;
 }
 
 /* Animation for selection state */

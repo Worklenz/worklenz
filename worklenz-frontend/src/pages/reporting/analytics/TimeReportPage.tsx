@@ -416,23 +416,23 @@ const TimeReportPage: React.FC<TimeReportPageProps> = ({
             {
               label: t('trStatLogged', { defaultValue: 'Logged' }),
               value: `${data.kpis.logged_hours}h`,
-              tone: '#1890ff',
+              tone: '#1f65e0',
             },
             {
               label: t('trStatEstimated', { defaultValue: 'Estimated' }),
               value: `${data.kpis.estimated_hours}h`,
-              tone: '#8c8c8c',
+              tone: '#7c8392',
             },
             {
               label: t('trStatBillable', { defaultValue: 'Billable' }),
               value: `${data.kpis.billable_hours}h`,
               sub: `${data.kpis.billable_pct}%`,
-              tone: '#52c41a',
+              tone: '#2b9a66',
             },
             {
               label: t('trStatOverEstimate', { defaultValue: 'Over estimate' }),
               value: `${data.kpis.over_estimate_hours}h`,
-              tone: '#faad14',
+              tone: '#e09a17',
             },
           ],
         });

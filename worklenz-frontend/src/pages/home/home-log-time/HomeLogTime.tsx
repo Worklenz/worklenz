@@ -143,12 +143,12 @@ const HomeLogTime: React.FC = () => {
   };
 
   const STAT_DEFS = useMemo(() => [
-    { key: 'today_total' as const, label: t('logTime.todayTotal', { defaultValue: 'Today Total' }), color: '#1677ff' },
-    { key: 'today_billable' as const, label: t('logTime.todayBillable', { defaultValue: 'Today Billable' }), color: '#52c41a' },
-    { key: 'today_non_billable' as const, label: t('logTime.todayNonBillable', { defaultValue: 'Today Non-Billable' }), color: '#ff4d4f' },
-    { key: 'week_total' as const, label: t('logTime.weekTotal', { defaultValue: 'Week Total' }), color: '#1677ff' },
-    { key: 'week_billable' as const, label: t('logTime.weekBillable', { defaultValue: 'Week Billable' }), color: '#52c41a' },
-    { key: 'week_non_billable' as const, label: t('logTime.weekNonBillable', { defaultValue: 'Week Non-Billable' }), color: '#ff4d4f' },
+    { key: 'today_total' as const, label: t('logTime.todayTotal', { defaultValue: 'Today Total' }), color: '#1f65e0' },
+    { key: 'today_billable' as const, label: t('logTime.todayBillable', { defaultValue: 'Today Billable' }), color: '#2b9a66' },
+    { key: 'today_non_billable' as const, label: t('logTime.todayNonBillable', { defaultValue: 'Today Non-Billable' }), color: '#e5484d' },
+    { key: 'week_total' as const, label: t('logTime.weekTotal', { defaultValue: 'Week Total' }), color: '#1f65e0' },
+    { key: 'week_billable' as const, label: t('logTime.weekBillable', { defaultValue: 'Week Billable' }), color: '#2b9a66' },
+    { key: 'week_non_billable' as const, label: t('logTime.weekNonBillable', { defaultValue: 'Week Non-Billable' }), color: '#e5484d' },
   ], [t]);
 
   const WEEKDAY_LABELS = useMemo(() => [
@@ -826,7 +826,7 @@ const HomeLogTime: React.FC = () => {
         onFilter: (value, record) => (record.billable ? 'yes' : 'no') === value,
         render: (_, record) => (
           <Tag
-            color={record.billable ? '#52c41a' : undefined}
+            color={record.billable ? '#2b9a66' : undefined}
             style={{ margin: 0, fontSize: 11 }}
           >
             {record.billable ? t('logTime.yes', { defaultValue: 'Yes' }) : t('logTime.no', { defaultValue: 'No' })}
@@ -838,7 +838,7 @@ const HomeLogTime: React.FC = () => {
         title: t('logTime.timeColumn', { defaultValue: 'Time' }),...getLogSortProps('time_spent'),
         width: '10%',
         render: (_, record) => (
-          <Tag color="#1677ff" style={{ margin: 0, fontSize: 11 }}>
+          <Tag color="#1f65e0" style={{ margin: 0, fontSize: 11 }}>
             {formatSeconds(record.time_spent || 0)}
           </Tag>
         ),
@@ -1186,10 +1186,10 @@ const HomeLogTime: React.FC = () => {
                <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>{t('logTime.thisWeek', { defaultValue: 'This Week' })}</div>
                <div style={{ display: 'flex', gap: 10, marginBottom: 8, fontSize: 10 }}>
                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                   <span style={{ width: 8, height: 8, borderRadius: 2, background: '#52c41a', display: 'inline-block' }} />{t('logTime.billableLegend', { defaultValue: 'Billable' })}
+                   <span style={{ width: 8, height: 8, borderRadius: 2, background: '#2b9a66', display: 'inline-block' }} />{t('logTime.billableLegend', { defaultValue: 'Billable' })}
                  </span>
                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                   <span style={{ width: 8, height: 8, borderRadius: 2, background: '#ff7875', display: 'inline-block' }} />{t('logTime.nonBillableLegend', { defaultValue: 'Non-Billable' })}
+                   <span style={{ width: 8, height: 8, borderRadius: 2, background: '#ee7c80', display: 'inline-block' }} />{t('logTime.nonBillableLegend', { defaultValue: 'Non-Billable' })}
                  </span>
                </div>
               <div style={{ display: 'flex', gap: 4, alignItems: 'flex-end', flex: 1, paddingBottom: 4 }}>
@@ -1205,8 +1205,8 @@ const HomeLogTime: React.FC = () => {
                   return (
                     <div key={d.day} style={{ textAlign: 'center', flex: 1 }}>
                       <div style={{ height: 80, background: token.colorFillTertiary, borderRadius: 4, position: 'relative', overflow: 'hidden', marginBottom: 4, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-                        <div style={{ width: '100%', height: `${nonPct}%`, background: '#ff7875' }} />
-                        <div style={{ width: '100%', height: `${billPct}%`, background: '#52c41a' }} />
+                        <div style={{ width: '100%', height: `${nonPct}%`, background: '#ee7c80' }} />
+                        <div style={{ width: '100%', height: `${billPct}%`, background: '#2b9a66' }} />
                       </div>
                       <div style={{ fontSize: 9, opacity: 0.55 }}>{WEEKDAY_LABELS[i] || dayjs(d.day).format('ddd')}</div>
                       <div style={{ fontSize: 10, fontWeight: 600 }}>{total.toFixed(1)}h</div>

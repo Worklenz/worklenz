@@ -465,13 +465,13 @@ const ProjectViewFinance = () => {
           <Flex gap={16} align="center">
             <Flex style={!hasBusinessAccess ? { filter: 'blur(2px)' } : undefined}>
               <Button
-                className={`${activeTab === 'finance' && 'border-[#1890ff] text-[#1890ff]'} rounded-r-none`}
+                className={`${activeTab === 'finance' && 'border-[#1f65e0] text-[#1f65e0]'} rounded-r-none`}
                 onClick={() => hasBusinessAccess && dispatch(setActiveTab('finance'))}
               >
                 {t('financeText', { defaultValue: 'Finance' })}
               </Button>
               <Button
-                className={`${activeTab === 'ratecard' && 'border-[#1890ff] text-[#1890ff]'} rounded-l-none`}
+                className={`${activeTab === 'ratecard' && 'border-[#1f65e0] text-[#1f65e0]'} rounded-l-none`}
                 onClick={() => hasBusinessAccess && dispatch(setActiveTab('ratecard'))}
               >
                 {t('ratecardSingularText', { defaultValue: 'Rate Card' })}
@@ -644,7 +644,7 @@ const ProjectViewFinance = () => {
                                   padding: '0 4px',
                                   height: '16px',
                                   fontSize: '12px',
-                                  color: '#666',
+                                  color: '#5e636e',
                                 }}
                               />
                             )}
@@ -654,7 +654,7 @@ const ProjectViewFinance = () => {
                         precision={2}
                         prefix={projectCurrency.toUpperCase()}
                         valueStyle={{
-                          color: budgetStatistics.hasManualBudget ? '#1890ff' : '#d9d9d9',
+                          color: budgetStatistics.hasManualBudget ? '#1f65e0' : '#d9dce3',
                           fontSize: '16px',
                         }}
                       />
@@ -674,7 +674,7 @@ const ProjectViewFinance = () => {
                       value={budgetStatistics.totalActualCost}
                       precision={2}
                       prefix={projectCurrency.toUpperCase()}
-                      valueStyle={{ color: '#52c41a', fontSize: '16px' }}
+                      valueStyle={{ color: '#2b9a66', fontSize: '16px' }}
                       style={{ textAlign: 'center' }}
                     />
                   </Tooltip>
@@ -693,10 +693,10 @@ const ProjectViewFinance = () => {
                       valueStyle={{
                         color:
                           budgetStatistics.totalVariance < 0
-                            ? '#ff4d4f'
+                            ? '#e5484d'
                             : budgetStatistics.totalVariance > 0
-                              ? '#52c41a'
-                              : '#666666',
+                              ? '#2b9a66'
+                              : '#5e636e',
                         fontSize: '16px',
                         fontWeight: 'bold',
                       }}
@@ -720,10 +720,10 @@ const ProjectViewFinance = () => {
                       valueStyle={{
                         color:
                           budgetStatistics.budgetUtilization > 100
-                            ? '#ff4d4f'
+                            ? '#e5484d'
                             : budgetStatistics.budgetUtilization > 80
-                              ? '#faad14'
-                              : '#52c41a',
+                              ? '#e09a17'
+                              : '#2b9a66',
                         fontSize: '16px',
                       }}
                       style={{ textAlign: 'center' }}
@@ -743,7 +743,7 @@ const ProjectViewFinance = () => {
                       value={budgetStatistics.totalEstimatedHours}
                       precision={1}
                       suffix="h"
-                      valueStyle={{ color: '#722ed1', fontSize: '16px' }}
+                      valueStyle={{ color: '#7a4fd6', fontSize: '16px' }}
                       style={{ textAlign: 'center' }}
                     />
                   </Tooltip>
@@ -759,7 +759,7 @@ const ProjectViewFinance = () => {
                       value={budgetStatistics.totalFixedCost}
                       precision={2}
                       prefix={projectCurrency.toUpperCase()}
-                      valueStyle={{ color: '#fa8c16', fontSize: '16px' }}
+                      valueStyle={{ color: '#e97a1f', fontSize: '16px' }}
                       style={{ textAlign: 'center' }}
                     />
                   </Tooltip>
@@ -777,7 +777,7 @@ const ProjectViewFinance = () => {
                       value={budgetStatistics.totalTimeBasedCost}
                       precision={2}
                       prefix={projectCurrency.toUpperCase()}
-                      valueStyle={{ color: '#13c2c2', fontSize: '16px' }}
+                      valueStyle={{ color: '#12a0a8', fontSize: '16px' }}
                       style={{ textAlign: 'center' }}
                     />
                   </Tooltip>
@@ -796,7 +796,7 @@ const ProjectViewFinance = () => {
                       precision={2}
                       prefix={`${budgetStatistics.totalVariance >= 0 ? '+' : '-'} ${projectCurrency.toUpperCase()}`}
                       valueStyle={{
-                        color: budgetStatistics.totalVariance >= 0 ? '#52c41a' : '#ff4d4f',
+                        color: budgetStatistics.totalVariance >= 0 ? '#2b9a66' : '#e5484d',
                         fontSize: '16px',
                         fontWeight: 'bold',
                       }}

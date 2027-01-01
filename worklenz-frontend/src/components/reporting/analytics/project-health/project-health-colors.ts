@@ -6,8 +6,8 @@ import type { ProjectHealthTone } from '@/types/reporting/analytics-project-heal
  * can disagree with these semantics and desync cards vs chart.
  */
 export const PROJECT_HEALTH_TONE_COLORS: Record<ProjectHealthTone, string> = {
-  on_track: '#52c41a',
-  at_risk: '#faad14',
-  off_track: '#ff4d4f',
-  not_set: '#8c8c8c',
+  on_track: '#2b9a66',
+  at_risk: '#e09a17',
+  off_track: '#e5484d',
+  not_set: '#7c8392',
 };

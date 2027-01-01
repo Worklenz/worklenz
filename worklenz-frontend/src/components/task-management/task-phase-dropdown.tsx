@@ -271,8 +271,8 @@ const TaskPhaseDropdown: React.FC<TaskPhaseDropdownProps> = ({
     hasPhase && currentPhase
       ? getPhaseColor(currentPhase)
       : isDarkMode
-        ? '#4b5563'
-        : '#9ca3af';
+        ? '#4b5160'
+        : '#9ba2b0';
   const phaseTextColor = getContrastColor(phaseBackgroundColor);
 
   const phaseButton = (
@@ -383,7 +383,7 @@ const TaskPhaseDropdown: React.FC<TaskPhaseDropdownProps> = ({
                   className={`w-3 h-3 rounded-full shadow-sm border-2 ${
                     isDarkMode ? 'border-gray-800/30' : 'border-white/20'
                   }`}
-                  style={{ backgroundColor: isDarkMode ? '#4b5563' : '#9ca3af' }}
+                  style={{ backgroundColor: isDarkMode ? '#4b5160' : '#9ba2b0' }}
                 />
 
                 <span className="flex-1 truncate">{emptyPhaseLabel}</span>

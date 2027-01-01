@@ -55,9 +55,9 @@ const ClassicSidebarLink: React.FC<ClassicNavLinkProps> = ({
   const label = t(item.name, { defaultValue: item.defaultValue });
 
   const cssVars = {
-    '--analytics-sider-active-bg': isDark ? 'rgba(24, 144, 255, 0.18)' : 'rgba(24, 144, 255, 0.1)',
+    '--analytics-sider-active-bg': isDark ? 'rgba(31, 101, 224, 0.18)' : 'rgba(31, 101, 224, 0.1)',
     '--analytics-sider-active-color': token.colorPrimary,
-    '--analytics-sider-hover-bg': isDark ? 'rgba(24, 144, 255, 0.12)' : 'rgba(24, 144, 255, 0.08)',
+    '--analytics-sider-hover-bg': isDark ? 'rgba(31, 101, 224, 0.12)' : 'rgba(31, 101, 224, 0.08)',
     '--analytics-sider-hover-color': token.colorPrimary,
     '--analytics-sider-text': isDark ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.65)',
   } as React.CSSProperties;
@@ -150,8 +150,8 @@ const ReportingSider = () => {
       className={`analytics-sider${collapsed ? ' is-collapsed' : ''}`}
       aria-label={t('classicNavAria', { defaultValue: 'Classic reports navigation' })}
       style={{
-        background: isDark ? '#141414' : '#fafafa',
-        borderRightColor: isDark ? '#303030' : '#f0f0f0',
+        background: isDark ? '#111318' : '#f9fafb',
+        borderRightColor: isDark ? '#2b2e38' : '#eceef2',
         color: token.colorText,
       }}
     >

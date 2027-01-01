@@ -31,7 +31,7 @@ const MobileAppSettings = () => {
             value={WORKLENZ_MOBILE_APP_URL}
             size={180}
             color={isDark ? '#ffffff' : '#000000'}
-            bgColor={isDark ? '#1f1f1f' : '#ffffff'}
+            bgColor={isDark ? '#191b21' : '#ffffff'}
           />
 
           <Flex gap={12} wrap>

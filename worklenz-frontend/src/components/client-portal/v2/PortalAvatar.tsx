@@ -11,7 +11,7 @@ interface PortalAvatarProps {
   shape?: 'circle' | 'square';
 }
 
-const FALLBACK_COLOR = '#ececec';
+const FALLBACK_COLOR = '#eaebee';
 
 interface PortalPersonProps {
   name?: string | null;

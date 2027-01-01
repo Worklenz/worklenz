@@ -62,13 +62,13 @@ export const FinanceForecastsPage = () => {
         {
           label: t('forecasts.legend.revenue', { defaultValue: 'Revenue' }),
           data: chart.map(point => point.revenue),
-          backgroundColor: chart.map(point => (point.projected ? '#1677ff55' : '#1677ff')),
+          backgroundColor: chart.map(point => (point.projected ? '#1f65e055' : '#1f65e0')),
           borderRadius: 4,
         },
         {
           label: t('forecasts.legend.profit', { defaultValue: 'Profit' }),
           data: chart.map(point => point.profit),
-          backgroundColor: chart.map(point => (point.projected ? '#52c41a55' : '#52c41a')),
+          backgroundColor: chart.map(point => (point.projected ? '#2b9a6655' : '#2b9a66')),
           borderRadius: 4,
         },
       ],
@@ -132,11 +132,11 @@ export const FinanceForecastsPage = () => {
                 defaultValue: 'Projected Revenue (Next Month)',
               })}
             </Text>
-            <div style={{ fontSize: 28, fontWeight: 600, color: '#52c41a', marginTop: 4 }}>
+            <div style={{ fontSize: 28, fontWeight: 600, color: '#2b9a66', marginTop: 4 }}>
               {fmtMoney(summary.projected_revenue)}
             </div>
             {hasDelta(summary.revenue_delta_pct) ? (
-              <Text style={{ color: summary.revenue_delta_pct >= 0 ? '#52c41a' : '#ff4d4f' }}>
+              <Text style={{ color: summary.revenue_delta_pct >= 0 ? '#2b9a66' : '#e5484d' }}>
                 {t('forecasts.vsPrevious', {
                   defaultValue: '{{value}}% vs this month',
                   value: formatDelta(summary.revenue_delta_pct),
@@ -156,11 +156,11 @@ export const FinanceForecastsPage = () => {
                 defaultValue: 'Projected Profit (Next Month)',
               })}
             </Text>
-            <div style={{ fontSize: 28, fontWeight: 600, color: '#1677ff', marginTop: 4 }}>
+            <div style={{ fontSize: 28, fontWeight: 600, color: '#1f65e0', marginTop: 4 }}>
               {fmtMoney(summary.projected_profit)}
             </div>
             {hasDelta(summary.profit_delta_pct) ? (
-              <Text style={{ color: summary.profit_delta_pct >= 0 ? '#52c41a' : '#ff4d4f' }}>
+              <Text style={{ color: summary.profit_delta_pct >= 0 ? '#2b9a66' : '#e5484d' }}>
                 {t('forecasts.vsPrevious', {
                   defaultValue: '{{value}}% vs this month',
                   value: formatDelta(summary.profit_delta_pct),

@@ -13,7 +13,7 @@ interface TagProps {
 const Tag: React.FC<TagProps> = ({
   children,
   color = 'white',
-  backgroundColor = '#1890ff',
+  backgroundColor = '#1f65e0',
   className = '',
   size = 'default',
   variant = 'default',

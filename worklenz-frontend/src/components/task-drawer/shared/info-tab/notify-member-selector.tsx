@@ -254,7 +254,7 @@ const NotifyMemberSelector = ({ task, t, disabled = false }: NotifyMemberSelecto
                 />
               }
             />
-            <CrownOutlined style={{ fontSize: '14px', color: '#faad14' }} />
+            <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
           </div>
         </Tooltip>
       </Flex>

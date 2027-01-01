@@ -97,7 +97,7 @@ const MembersReportsTable = () => {
           tooltip={t('tasksAssignedColumnTooltip')}
         />
       ),
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'tasks',
       width: 180,
     },
@@ -109,7 +109,7 @@ const MembersReportsTable = () => {
           tooltip={t('overdueTasksColumnTooltip')}
         />
       ),
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'overdue',
       width: 180,
     },
@@ -121,7 +121,7 @@ const MembersReportsTable = () => {
           tooltip={t('completedTasksColumnTooltip')}
         />
       ),
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'completed',
       width: 180,
     },
@@ -133,7 +133,7 @@ const MembersReportsTable = () => {
           tooltip={t('ongoingTasksColumnTooltip')}
         />
       ),
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'ongoing',
       width: 180,
     },
@@ -175,7 +175,7 @@ const MembersReportsTable = () => {
         onRow={record => {
           return {
             style: { height: 48, cursor: 'pointer' },
-            className: 'group even:bg-[#4e4e4e10]',
+            className: 'group even:bg-[#464b5610]',
           };
         }}
       />

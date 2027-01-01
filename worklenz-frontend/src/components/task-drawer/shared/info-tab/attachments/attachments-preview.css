@@ -7,7 +7,7 @@
   left: -7px;
   border-radius: 4px;
   padding: 3px 0px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid #d9dce3;
 }
 
 ngx-doc-viewer {
@@ -76,7 +76,7 @@ nz-spin {
 /* Item styling */
 .ant-upload-list-item {
   padding: 8px;
-  border: 1px solid #5f5f5f;
+  border: 1px solid #575c67;
   border-radius: 2px;
   position: relative;
   height: 100%;
@@ -188,7 +188,7 @@ nz-spin {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed #d9dce3;
   border-radius: 2px;
   cursor: pointer;
   transition: border-color 0.3s;
@@ -200,7 +200,7 @@ nz-spin {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed #d9dce3;
   border-radius: 2px;
   cursor: pointer;
   transition: border-color 0.3s;
@@ -209,7 +209,7 @@ nz-spin {
 
 .upload-button-container:hover,
 .upload-button-container-centered:hover {
-  border-color: #1890ff;
+  border-color: #1f65e0;
 }
 
 .upload-button {
@@ -217,7 +217,7 @@ nz-spin {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #8c8c8c;
+  color: #7c8392;
 }
 
 .upload-button .anticon {

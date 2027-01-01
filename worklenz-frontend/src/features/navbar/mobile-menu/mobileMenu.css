@@ -32,15 +32,15 @@
 }
 
 .mobile-menu-card .ant-card-body a:hover .ant-typography {
-  color: #1890ff !important;
+  color: #1f65e0 !important;
 }
 
 html[data-theme="dark"] .mobile-menu-card .ant-card-body a:hover {
-  background-color: #333 !important;
+  background-color: #30343e !important;
 }
 
 html[data-theme="dark"] .mobile-menu-card .ant-card-body a:hover .ant-typography {
-  color: #1890ff !important;
+  color: #1f65e0 !important;
 }
 
 .mobile-menu-card {

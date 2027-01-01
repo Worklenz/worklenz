@@ -45,7 +45,7 @@ export const applyThemeToDocument = (themeMode: ThemeType): void => {
 
   const root = document.documentElement;
   const oppositeTheme = themeMode === 'dark' ? 'light' : 'dark';
-  const themeColor = themeMode === 'dark' ? '#181818' : '#ffffff';
+  const themeColor = themeMode === 'dark' ? '#15171c' : '#ffffff';
 
   [root, document.body].forEach(element => {
     element.classList.remove(oppositeTheme);

@@ -122,9 +122,9 @@ const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({ type, date }) => {
   // Theme-aware colors
   const ganttColors = useMemo(
     () => ({
-      todayColor: isDarkMode ? 'rgba(96, 165, 250, 0.2)' : 'rgba(59, 130, 246, 0.1)',
-      projectProgressColor: isDarkMode ? '#34d399' : '#10b981',
-      projectBackgroundColor: isDarkMode ? 'rgba(52, 211, 153, 0.2)' : 'rgba(16, 185, 129, 0.1)',
+      todayColor: isDarkMode ? 'rgba(98, 156, 246, 0.2)' : 'rgba(31, 101, 224, 0.1)',
+      projectProgressColor: isDarkMode ? '#5bbf90' : '#2b9a66',
+      projectBackgroundColor: isDarkMode ? 'rgba(91, 191, 144, 0.2)' : 'rgba(43, 154, 102, 0.1)',
     }),
     [isDarkMode]
   );
@@ -255,9 +255,9 @@ const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({ type, date }) => {
       {ganttTasks.length > 0 ? (
         <div
           style={{
-            backgroundColor: themeWiseColor('#fff', '#141414', themeMode),
+            backgroundColor: themeWiseColor('#fff', '#111318', themeMode),
             borderRadius: 8,
-            border: `1px solid ${themeWiseColor('#e5e7eb', '#303030', themeMode)}`,
+            border: `1px solid ${themeWiseColor('#e6e8ec', '#2b2e38', themeMode)}`,
             overflow: 'hidden',
           }}
         >
@@ -282,7 +282,7 @@ const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({ type, date }) => {
           align="center"
           style={{
             height: 300,
-            backgroundColor: themeWiseColor('#fafafa', '#1f1f1f', themeMode),
+            backgroundColor: themeWiseColor('#f9fafb', '#191b21', themeMode),
             borderRadius: 8,
           }}
         >

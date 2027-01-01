@@ -870,9 +870,9 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           <div
             className="h-full rounded-lg flex items-center text-xs text-white font-bold shadow-lg border-2 relative overflow-hidden"
             style={{
-              background: `linear-gradient(135deg, ${task.color || '#3b82f6'} 0%, ${addAlphaToHex(task.color || '#3b82f6', 0.8)} 100%)`,
-              borderColor: task.color || '#3b82f6',
-              boxShadow: `0 4px 12px ${addAlphaToHex(task.color || '#3b82f6', 0.3)}`,
+              background: `linear-gradient(135deg, ${task.color || '#3a7eee'} 0%, ${addAlphaToHex(task.color || '#3a7eee', 0.8)} 100%)`,
+              borderColor: task.color || '#3a7eee',
+              boxShadow: `0 4px 12px ${addAlphaToHex(task.color || '#3a7eee', 0.3)}`,
             }}
           >
             {/* Left accent stripe */}
@@ -1179,7 +1179,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
             style={{
               left: `${HOVER_CONTROL_SLOP}px`,
               width: `${width}px`,
-              backgroundColor: showHoverControls ? token.colorBgContainer : task.color || '#6b7280',
+              backgroundColor: showHoverControls ? token.colorBgContainer : task.color || '#6c7382',
               color: showHoverControls ? token.colorText : '#ffffff',
               border: showHoverControls ? `2px solid ${accentColor}` : undefined,
               opacity: isResizing || isDragging ? 0.8 : 1,

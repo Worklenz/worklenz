@@ -38,7 +38,7 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const [hovered, setHovered] = useState(false);
 
-  const border = themeWiseColor('#e8e8e8', '#303030', themeMode);
+  const border = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
   const hoverBg = themeWiseColor('rgba(0,0,0,.04)', 'rgba(255,255,255,.06)', themeMode);
   const textSec = themeWiseColor('rgba(0,0,0,.45)', 'rgba(255,255,255,.45)', themeMode);
   const tagBg = themeWiseColor('rgba(0,0,0,.06)', 'rgba(255,255,255,.1)', themeMode);
@@ -74,7 +74,7 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
                 height: 8,
                 borderRadius: '50%',
                 flexShrink: 0,
-                background: conversation.colorCode || '#1677ff',
+                background: conversation.colorCode || '#1f65e0',
               }}
             />
           )}
@@ -115,7 +115,7 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
                 cursor: 'pointer',
                 padding: 0,
                 lineHeight: 1,
-                color: isPinned ? '#1677ff' : textSec,
+                color: isPinned ? '#1f65e0' : textSec,
                 fontSize: 12,
               }}
             >
@@ -125,7 +125,7 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
           {!!conversation.unreadCount && (
             <span
               style={{
-                background: '#1677ff',
+                background: '#1f65e0',
                 color: '#fff',
                 borderRadius: 10,
                 fontSize: 10,

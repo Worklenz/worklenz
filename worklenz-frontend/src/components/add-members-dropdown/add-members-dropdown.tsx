@@ -97,7 +97,7 @@ const AddMembersDropdown: React.FC = () => {
           textAlign: 'right',
           backgroundColor: 'white',
           borderTop: '1px solid rgba(0, 0, 0, 0.15)',
-          color: '#1890ff',
+          color: '#1f65e0',
         }}
       >
         <Button

@@ -110,7 +110,7 @@ const ClientPortalLayout = () => {
           flex: 1,
           minWidth: 0,
           overflow: 'auto',
-          background: themeWiseColor(NAV_RAIL_BG_LIGHT, '#1f1f1f', themeMode),
+          background: themeWiseColor(NAV_RAIL_BG_LIGHT, '#191b21', themeMode),
           ...(isMobile
             ? {}
             : {

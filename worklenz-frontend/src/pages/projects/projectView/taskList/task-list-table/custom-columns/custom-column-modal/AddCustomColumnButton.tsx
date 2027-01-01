@@ -131,7 +131,7 @@ const AddCustomColumnButton = () => {
     <>
       <Tooltip title={tooltipTitle}>
         <Button
-          icon={isFree ? <CrownOutlined style={{ color: '#faad14' }} /> : <PlusOutlined />}
+          icon={isFree ? <CrownOutlined style={{ color: '#e09a17' }} /> : <PlusOutlined />}
           style={{
             background: 'transparent',
             border: 'none',

@@ -135,7 +135,7 @@ const TaskDrawerStatusDropdown = ({ statuses, task, teamId, disabled = false }: 
         task.status_color
         : selectedStatus?.color_code || task.status_color || task.status_color_dark;
 
-    return statusColor || (themeMode === 'dark' ? '#4b5563' : '#9ca3af');
+    return statusColor || (themeMode === 'dark' ? '#4b5160' : '#9ba2b0');
   }, [
     selectedStatus?.color_code,
     selectedStatus?.color_code_dark,
@@ -145,7 +145,7 @@ const TaskDrawerStatusDropdown = ({ statuses, task, teamId, disabled = false }: 
   ]);
   const resolvedStatusTextColor = getContrastColor(
     resolvedStatusBackground,
-    themeMode === 'dark' ? '#1f1f1f' : '#ffffff'
+    themeMode === 'dark' ? '#191b21' : '#ffffff'
   );
 
   return (

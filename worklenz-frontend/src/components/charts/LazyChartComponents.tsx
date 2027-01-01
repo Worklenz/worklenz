@@ -31,9 +31,9 @@ const ChartLoadingFallback = () => (
       justifyContent: 'center',
       alignItems: 'center',
       height: '300px',
-      background: '#fafafa',
+      background: '#f9fafb',
       borderRadius: '8px',
-      border: '1px solid #f0f0f0',
+      border: '1px solid #eceef2',
     }}
   >
     <Spin size="large" />

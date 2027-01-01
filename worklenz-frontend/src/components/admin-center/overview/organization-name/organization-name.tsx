@@ -82,7 +82,7 @@ const OrganizationName = ({ themeMode, name, t, refetch }: OrganizationNameProps
                 placeholder={t('enterOrganizationName')}
               />
               <Button
-                icon={<EnterOutlined style={{ color: '#1890ff' }} />}
+                icon={<EnterOutlined style={{ color: '#1f65e0' }} />}
                 type="text"
                 style={{
                   position: 'absolute',
@@ -90,7 +90,7 @@ const OrganizationName = ({ themeMode, name, t, refetch }: OrganizationNameProps
                   top: '50%',
                   transform: 'translateY(-50%)',
                   padding: '4px 8px',
-                  color: '#1890ff',
+                  color: '#1f65e0',
                 }}
                 onClick={handleBlur}
               />
@@ -105,7 +105,7 @@ const OrganizationName = ({ themeMode, name, t, refetch }: OrganizationNameProps
                     size="small"
                     type="text"
                     icon={<EditOutlined />}
-                    style={{ padding: '4px', color: '#1890ff' }}
+                    style={{ padding: '4px', color: '#1f65e0' }}
                   />
                 </Tooltip>
               </div>

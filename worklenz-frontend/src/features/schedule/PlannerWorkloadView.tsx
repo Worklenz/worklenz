@@ -63,7 +63,7 @@ const RANGE_CFG: Record<RangeKey, { label: string; spanDays: number }> = {
 
 const WEEKDAY_KEYS = ['mondayShort', 'tuesdayShort', 'wednesdayShort', 'thursdayShort', 'fridayShort', 'saturdayShort', 'sundayShort'] as const;
 
-const capColor = (pct: number) => (pct > 100 ? '#ff4d4f' : pct >= 80 ? '#faad14' : '#52c41a');
+const capColor = (pct: number) => (pct > 100 ? '#e5484d' : pct >= 80 ? '#e09a17' : '#2b9a66');
 
 // Same 80% / 100% thresholds as capColor, exposed as filterable buckets for the
 // Utilization filter (member axis only — LOAD on the project axis isn't a
@@ -183,7 +183,7 @@ interface ToastState {
   undo?: () => void;
 }
 
-const FALLBACK_PROJECT_COLORS = ['#1677ff', '#722ed1', '#13a8a8', '#eb2f96', '#fa8c16', '#52c41a'];
+const FALLBACK_PROJECT_COLORS = ['#1f65e0', '#7a4fd6', '#13a8a8', '#d8468f', '#e97a1f', '#2b9a66'];
 const colorForId = (id: string) => {
   let hash = 0;
   for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
@@ -202,12 +202,12 @@ const PlannerWorkloadView: React.FC = () => {
 
   const weekdayShort = useMemo(() => WEEKDAY_KEYS.map(k => t(k, { defaultValue: k.replace('Short', '') })), [t]);
 
-  const bg = themeWiseColor('#fff', '#141414', themeMode);
-  const cardBg = themeWiseColor('#fff', '#1f1f1f', themeMode);
-  const borderColor = themeWiseColor('#e8e8e8', '#303030', themeMode);
+  const bg = themeWiseColor('#fff', '#111318', themeMode);
+  const cardBg = themeWiseColor('#fff', '#191b21', themeMode);
+  const borderColor = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
   // Opaque shade for the sticky "Team Total" row — colorFillTertiary is a translucent
   // token meant for overlays, so using it directly let scrolled-past rows show through.
-  const totalRowBg = themeWiseColor('#fafafa', '#262626', themeMode);
+  const totalRowBg = themeWiseColor('#f9fafb', '#22252c', themeMode);
 
   // ── Shared workspace settings — same values Schedule/Resources use, not a second copy ──
   const workingHours = useAppSelector(state => state.scheduleReducer.workingHours) || 8;
@@ -740,8 +740,8 @@ const PlannerWorkloadView: React.FC = () => {
             style={{
               fontSize: 12,
               fontWeight: 700,
-              color: '#ff4d4f',
-              background: 'rgba(255,77,79,.12)',
+              color: '#e5484d',
+              background: 'rgba(229,72,77,.12)',
               borderRadius: 3,
               padding: '3px 6px',
               marginBottom: 6,
@@ -767,7 +767,7 @@ const PlannerWorkloadView: React.FC = () => {
           )}
           <div>
             <span style={{ opacity: 0.65 }}>{t('estHoursPerDay', { defaultValue: 'Estimated Hours' })}: </span>
-            <span style={{ color: overCapacity ? '#ff4d4f' : undefined, fontWeight: overCapacity ? 700 : undefined }}>
+            <span style={{ color: overCapacity ? '#e5484d' : undefined, fontWeight: overCapacity ? 700 : undefined }}>
               {hours.toFixed(1)}h{wl.estHours == null ? ' *' : ''}
             </span>
           </div>
@@ -779,7 +779,7 @@ const PlannerWorkloadView: React.FC = () => {
                   display: 'inline-block',
                   padding: '0 6px',
                   borderRadius: 3,
-                  background: wl.statusColor || '#888',
+                  background: wl.statusColor || '#808590',
                   color: '#fff',
                   fontSize: 12,
                 }}
@@ -1159,7 +1159,7 @@ const PlannerWorkloadView: React.FC = () => {
                   height: 9,
                   borderRadius: 2,
                   marginRight: 4,
-                  background: 'repeating-linear-gradient(45deg, #faad14 0 2px, #faad1440 2px 4px)',
+                  background: 'repeating-linear-gradient(45deg, #e09a17 0 2px, #e09a1740 2px 4px)',
                 }}
               />
               {t('timeOffOrHoliday', { defaultValue: 'Time off / Holiday' })}
@@ -1344,11 +1344,11 @@ const PlannerWorkloadView: React.FC = () => {
                             borderRight: `1px solid ${borderColor}`,
                             padding: '6px 5px',
                             background: over
-                              ? 'rgba(255,77,79,.06)'
+                              ? 'rgba(229,72,77,.06)'
                               : isFullDayTimeOff
                                 ? themeMode === 'dark'
-                                  ? 'repeating-linear-gradient(45deg, rgba(250, 173, 20, 0.08) 0 4px, transparent 4px 8px)'
-                                  : 'repeating-linear-gradient(45deg, rgba(250, 173, 20, 0.24) 0 4px, rgba(250, 173, 20, 0.06) 4px 8px)'
+                                  ? 'repeating-linear-gradient(45deg, rgba(224, 154, 23, 0.08) 0 4px, transparent 4px 8px)'
+                                  : 'repeating-linear-gradient(45deg, rgba(224, 154, 23, 0.24) 0 4px, rgba(224, 154, 23, 0.06) 4px 8px)'
                                 : undefined,
                             display: 'flex',
                             flexDirection: 'column',
@@ -1407,17 +1407,17 @@ const PlannerWorkloadView: React.FC = () => {
                             </div>
                           )}
                           {isFullDayTimeOff && (
-                            <div style={{ fontSize: 11, color: '#fa8c16', fontWeight: 600, textAlign: 'center' }}>
+                            <div style={{ fontSize: 11, color: '#e97a1f', fontWeight: 600, textAlign: 'center' }}>
                               🔵 {t('timeOff', { defaultValue: 'Time Off' })}
                             </div>
                           )}
                           {isHoliday && effectiveDayCap === 0 && !isFullDayTimeOff && (
-                            <div style={{ fontSize: 11, color: '#faad14', fontWeight: 600, textAlign: 'center' }}>
+                            <div style={{ fontSize: 11, color: '#e09a17', fontWeight: 600, textAlign: 'center' }}>
                               🎉 {t('holiday', { defaultValue: 'Holiday' })}
                             </div>
                           )}
                           {isPartialTimeOff && (
-                            <div style={{ fontSize: 10, color: '#fa8c16', fontWeight: 600, textAlign: 'center' }}>
+                            <div style={{ fontSize: 10, color: '#e97a1f', fontWeight: 600, textAlign: 'center' }}>
                               {dayCapInfo.time_off_hours}h {t('timeOff', { defaultValue: 'Time Off' })}
                             </div>
                           )}
@@ -1427,7 +1427,7 @@ const PlannerWorkloadView: React.FC = () => {
                                 marginTop: 'auto',
                                 fontSize: 12,
                                 opacity: over ? 1 : 0.35,
-                                color: over ? '#ff4d4f' : undefined,
+                                color: over ? '#e5484d' : undefined,
                                 fontWeight: over ? 700 : 400,
                                 textAlign: 'center',
                               }}
@@ -1623,7 +1623,7 @@ const PlannerWorkloadView: React.FC = () => {
                   fontSize: 13,
                   borderRadius: 5,
                   textAlign: 'left',
-                  color: o.danger ? '#ff4d4f' : token.colorText,
+                  color: o.danger ? '#e5484d' : token.colorText,
                 }}
               >
                 {o.label}
@@ -1660,7 +1660,7 @@ const PlannerWorkloadView: React.FC = () => {
                 toast.undo?.();
                 setToast(null);
               }}
-              style={{ background: 'transparent', border: 'none', color: '#69b1ff', fontWeight: 700, cursor: 'pointer', fontSize: 13 }}
+              style={{ background: 'transparent', border: 'none', color: '#85b4fb', fontWeight: 700, cursor: 'pointer', fontSize: 13 }}
             >
               {t('undo', { defaultValue: 'Undo' })}
             </button>

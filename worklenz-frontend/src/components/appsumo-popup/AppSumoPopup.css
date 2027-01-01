@@ -5,7 +5,7 @@
   background: #ffffff;
   border-radius: 12px;
   overflow: hidden;
-  color: #0f172a;
+  color: #15171c;
 }
 
 .wl-banner--drawer {
@@ -22,7 +22,7 @@
   border-radius: 50%;
   border: 2px solid #ffffff;
   background: #ffffff;
-  color: #0f172a;
+  color: #15171c;
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
@@ -33,12 +33,12 @@
 }
 
 .wl-close:hover {
-  background: #f8fafc;
+  background: #f8f9fb;
   transform: scale(1.06);
 }
 
 .wl-close:focus-visible {
-  outline: 3px solid #fbbf24;
+  outline: 3px solid #edb041;
   outline-offset: 2px;
 }
 
@@ -48,8 +48,8 @@
 
 .wl-tag {
   display: inline-block;
-  background: #fbbf24;
-  color: #0f172a;
+  background: #edb041;
+  color: #15171c;
   font-weight: 700;
   font-size: 12px;
   letter-spacing: 0.04em;
@@ -67,7 +67,7 @@
 }
 
 .wl-title span {
-  color: #1d4ed8;
+  color: #1a51b8;
 }
 
 .wl-sub {
@@ -92,21 +92,21 @@
   gap: 10px;
   align-items: flex-start;
   padding: 10px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e6e8ec;
   border-radius: 10px;
   background: #fff;
   transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
 }
 
 .wl-feature:hover {
-  border-color: #1d4ed8;
+  border-color: #1a51b8;
   box-shadow: 0 4px 14px rgba(29, 78, 216, 0.12);
   transform: translateY(-1px);
 }
 
 .wl-feature.wide {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  background: #f3f8ff;
+  border-color: #c2daff;
   grid-column: 1 / -1;
 }
 
@@ -117,8 +117,8 @@
   border-radius: 8px;
   display: grid;
   place-items: center;
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: #dceaff;
+  color: #1a51b8;
   font-size: 14px;
 }
 
@@ -139,7 +139,7 @@
 
 .wl-right {
   position: relative;
-  background: linear-gradient(160deg, #1d4ed8 0%, #0b1f4d 100%);
+  background: linear-gradient(160deg, #1a51b8 0%, #0b1f4d 100%);
   color: #fff;
   padding: 28px 28px 24px;
   display: flex;
@@ -152,8 +152,8 @@
   position: absolute;
   top: 56px;
   right: 18px;
-  background: #fbbf24;
-  color: #0f172a;
+  background: #edb041;
+  color: #15171c;
   border-radius: 50%;
   width: 88px;
   height: 88px;
@@ -192,7 +192,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #fbbf24;
+  color: #edb041;
 }
 
 .wl-price-row {
@@ -213,7 +213,7 @@
   font-size: 0.45em;
   vertical-align: top;
   margin-right: 2px;
-  color: #fbbf24;
+  color: #edb041;
 }
 
 .wl-per {
@@ -227,7 +227,7 @@
 }
 
 .wl-old s {
-  text-decoration-color: #f87171;
+  text-decoration-color: #ee7c80;
   text-decoration-thickness: 2px;
 }
 
@@ -237,7 +237,7 @@
 }
 
 .wl-save b {
-  color: #fbbf24;
+  color: #edb041;
 }
 
 .wl-toggle {
@@ -267,7 +267,7 @@
 }
 
 .wl-toggle button:focus-visible {
-  outline: 3px solid #fbbf24;
+  outline: 3px solid #edb041;
   outline-offset: 2px;
 }
 
@@ -276,7 +276,7 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: #16a34a;
+  background: #218358;
   color: #fff;
   border: 0;
   border-radius: 999px;
@@ -299,7 +299,7 @@
 }
 
 .wl-cta:focus-visible {
-  outline: 3px solid #fbbf24;
+  outline: 3px solid #edb041;
   outline-offset: 2px;
 }
 

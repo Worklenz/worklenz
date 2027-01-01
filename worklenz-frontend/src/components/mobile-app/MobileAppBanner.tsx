@@ -52,8 +52,8 @@ export const MobileAppBanner = () => {
         style={{
           width: '100%',
           padding: '6px 48px',
-          borderBottom: '1px solid rgba(24, 144, 255, 0.2)',
-          background: 'rgba(24, 144, 255, 0.06)',
+          borderBottom: '1px solid rgba(31, 101, 224, 0.2)',
+          background: 'rgba(31, 101, 224, 0.06)',
         }}
       >
         <Alert
@@ -69,7 +69,7 @@ export const MobileAppBanner = () => {
                   size="small"
                   icon={<CloseOutlined />}
                   onClick={handleDismiss}
-                  style={{ color: '#595959' }}
+                  style={{ color: '#555b69' }}
                   aria-label={t('bannerDismiss')}
                 />
               </Space>

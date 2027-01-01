@@ -33,7 +33,7 @@ export const SurveySettingsCard: React.FC = () => {
       >
         {hasCompletedSurvey ? (
           <Result
-            icon={<CheckCircleOutlined style={{ color: '#52c41a' }} />}
+            icon={<CheckCircleOutlined style={{ color: '#2b9a66' }} />}
             title="Survey Completed"
             subTitle="Thank you for completing the personalization survey. Your responses help us improve Worklenz."
             extra={<Button onClick={() => setShowModal(true)}>Update Your Responses</Button>}

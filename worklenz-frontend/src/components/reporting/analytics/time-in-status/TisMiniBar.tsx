@@ -8,8 +8,8 @@ interface TisMiniBarProps {
   isOutlier?: boolean;
 }
 
-const FALLBACK = '#1890ff';
-const OUTLIER = '#ff4d4f';
+const FALLBACK = '#1f65e0';
+const OUTLIER = '#e5484d';
 
 function hex(color: string | null): string {
   if (!color) return FALLBACK;

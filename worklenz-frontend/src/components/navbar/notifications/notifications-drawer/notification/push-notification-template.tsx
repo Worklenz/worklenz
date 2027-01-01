@@ -54,14 +54,14 @@ const PushNotificationTemplate = ({
           display: 'flex',
           alignItems: 'center',
           marginBottom: '8px',
-          color: '#262626',
+          color: '#22252c',
           fontSize: '14px',
           fontWeight: 500,
         }}
       >
         {notificationData.team && (
           <>
-            <BankOutlined style={{ marginRight: '8px', color: '#1890ff' }} />
+            <BankOutlined style={{ marginRight: '8px', color: '#1f65e0' }} />
             {decodeHtmlEntities(notificationData.team)}
           </>
         )}
@@ -69,7 +69,7 @@ const PushNotificationTemplate = ({
       </div>
       <div
         style={{
-          color: '#595959',
+          color: '#555b69',
           fontSize: '13px',
           lineHeight: '1.5',
           marginTop: '4px',

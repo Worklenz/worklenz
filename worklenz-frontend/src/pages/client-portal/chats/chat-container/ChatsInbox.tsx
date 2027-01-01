@@ -24,7 +24,7 @@ export const ChatsInbox: React.FC = () => {
   const [isNewChatModalOpen, setIsNewChatModalOpen] = useState(false);
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const { isDesktop } = useResponsive();
-  const border = themeWiseColor('#e8e8e8', '#303030', themeMode);
+  const border = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
 
   const { data, isLoading, isError, refetch } = useGetChatConversationsQuery(undefined, {
     refetchOnMountOrArgChange: true,
@@ -91,7 +91,7 @@ export const ChatsInbox: React.FC = () => {
   if (isError) {
     return renderStatePanel(
       <Flex vertical align="center" gap={12} style={{ textAlign: 'center', padding: 24 }}>
-        <InboxOutlined style={{ fontSize: 28, color: '#ff4d4f' }} />
+        <InboxOutlined style={{ fontSize: 28, color: '#e5484d' }} />
         <Typography.Text strong>
           {t('errorLoadingChats', { defaultValue: 'Unable to Load Messages' })}
         </Typography.Text>
@@ -160,7 +160,7 @@ export const ChatsInbox: React.FC = () => {
               <MessageOutlined
                 style={{
                   fontSize: 28,
-                  color: themeWiseColor('#bfbfbf', '#595959', themeMode),
+                  color: themeWiseColor('#b5bac5', '#555b69', themeMode),
                 }}
               />
               <Typography.Text type="secondary">

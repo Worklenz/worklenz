@@ -35,8 +35,8 @@ interface ProjectHealthChartProps {
   projects: ProjectHealthRow[];
 }
 
-const PROGRESS_COLOR = '#1890ff';
-const BUDGET_COLOR = '#fa8c16';
+const PROGRESS_COLOR = '#1f65e0';
+const BUDGET_COLOR = '#e97a1f';
 
 export const ProjectHealthChart = forwardRef<ProjectHealthChartHandle, ProjectHealthChartProps>(
   ({ projects }, ref) => {

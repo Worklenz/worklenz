@@ -41,8 +41,8 @@ const ProjectTableShowFieldsDropdown = () => {
           aria-label={t('showFieldsText')}
           icon={<EyeOutlined />}
           className={`transition-colors duration-300 ${isDropdownOpen
-              ? 'border-[#1890ff] text-[#1890ff]'
-              : 'hover:text-[#1890ff] hover:border-[#1890ff]'
+              ? 'border-[#1f65e0] text-[#1f65e0]'
+              : 'hover:text-[#1f65e0] hover:border-[#1f65e0]'
             }`}
           style={{ width: 30, height: 30, padding: 0, fontSize: 14, borderRadius: 7 }}
         />

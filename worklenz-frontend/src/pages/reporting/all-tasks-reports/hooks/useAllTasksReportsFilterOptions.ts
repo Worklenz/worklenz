@@ -19,9 +19,9 @@ interface IProject {
 }
 
 const STATUS_CATEGORIES = [
-  { key: 'todo', label: 'todoStatus', color: '#d9d9d9' },
-  { key: 'doing', label: 'doingStatus', color: '#1890ff' },
-  { key: 'done', label: 'doneStatus', color: '#52c41a' },
+  { key: 'todo', label: 'todoStatus', color: '#d9dce3' },
+  { key: 'doing', label: 'doingStatus', color: '#1f65e0' },
+  { key: 'done', label: 'doneStatus', color: '#2b9a66' },
 ] as const;
 
 export interface IAllTasksFilterOptions {

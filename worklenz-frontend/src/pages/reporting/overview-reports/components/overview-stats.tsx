@@ -114,7 +114,7 @@ const OverviewStats = () => {
                 lineHeight: '1.5',
                 color:
                   stat.type === 'danger'
-                    ? '#ff4d4f'
+                    ? '#e5484d'
                     : stat.type === 'secondary'
                       ? token.colorTextSecondary
                       : token.colorText,
@@ -197,7 +197,7 @@ const OverviewStats = () => {
         style={{
           color: colors.skyBlue,
           fontSize: 42,
-          filter: 'drop-shadow(0 2px 4px rgba(24, 144, 255, 0.3))',
+          filter: 'drop-shadow(0 2px 4px rgba(31, 101, 224, 0.3))',
         }}
       />
     ),
@@ -210,7 +210,7 @@ const OverviewStats = () => {
         style={{
           color: colors.limeGreen,
           fontSize: 42,
-          filter: 'drop-shadow(0 2px 4px rgba(82, 196, 26, 0.3))',
+          filter: 'drop-shadow(0 2px 4px rgba(43, 154, 102, 0.3))',
         }}
       />
     ),

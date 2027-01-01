@@ -491,7 +491,7 @@ export const DirectIntegrationStepContent: React.FC<DirectIntegrationStepContent
           key: 'importAttachments',
           title: t('importStep.importAttachments', 'Import all attachments'),
           description: t('importStep.importAttachmentsDesc', 'Pulls files and images from tasks'),
-          iconBg: '#f59e0b',
+          iconBg: '#e09a17',
           icon: <PaperClipOutlined style={{ color: '#fff' }} />,
           action: undefined,
           control: <Switch checked={importAttachments} onChange={setImportAttachments} />,

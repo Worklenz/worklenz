@@ -120,14 +120,14 @@ const ClientPortalSettingsPreviewMockup: React.FC = () => {
             <Card
               title={
                 <Flex align="center" gap={6}>
-                  <CheckCircleOutlined style={{ color: '#52c41a' }} /> {t('benefitsTitle', { defaultValue: 'Benefits' })}
+                  <CheckCircleOutlined style={{ color: '#2b9a66' }} /> {t('benefitsTitle', { defaultValue: 'Benefits' })}
                 </Flex>
               }
             >
               <Flex vertical gap={8}>
                 {BENEFITS.map(benefit => (
                   <Flex key={benefit} align="flex-start" gap={8}>
-                    <CheckCircleOutlined style={{ color: '#52c41a', marginTop: 3, flexShrink: 0 }} />
+                    <CheckCircleOutlined style={{ color: '#2b9a66', marginTop: 3, flexShrink: 0 }} />
                     <Text style={{ fontSize: 13 }}>{benefit}</Text>
                   </Flex>
                 ))}

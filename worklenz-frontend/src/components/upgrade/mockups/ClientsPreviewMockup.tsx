@@ -101,7 +101,7 @@ const ClientsPreviewMockup: React.FC = () => {
               title={t('totalClientsLabel', { defaultValue: 'Total Clients' })}
               value={13}
               prefix={<UserOutlined />}
-              valueStyle={{ color: '#1677ff' }}
+              valueStyle={{ color: '#1f65e0' }}
             />
           </Card>
         </Col>
@@ -111,7 +111,7 @@ const ClientsPreviewMockup: React.FC = () => {
               title={t('activeClientsLabel', { defaultValue: 'Active Clients' })}
               value={2}
               prefix={<TeamOutlined />}
-              valueStyle={{ color: '#52c41a' }}
+              valueStyle={{ color: '#2b9a66' }}
             />
           </Card>
         </Col>
@@ -121,7 +121,7 @@ const ClientsPreviewMockup: React.FC = () => {
               title={t('totalProjectsLabel', { defaultValue: 'Total Projects' })}
               value={16}
               prefix={<ProjectOutlined />}
-              valueStyle={{ color: '#722ed1' }}
+              valueStyle={{ color: '#7a4fd6' }}
             />
           </Card>
         </Col>
@@ -131,7 +131,7 @@ const ClientsPreviewMockup: React.FC = () => {
               title={t('totalTeamMembersLabel', { defaultValue: 'Team Members' })}
               value={0}
               prefix={<TeamOutlined />}
-              valueStyle={{ color: '#eb2f96' }}
+              valueStyle={{ color: '#d8468f' }}
             />
           </Card>
         </Col>

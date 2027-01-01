@@ -437,7 +437,7 @@ const BoardSectionCardHeader: React.FC<BoardSectionCardHeaderProps> = ({
             minWidth: 26,
             height: 26,
             borderRadius: 120,
-            backgroundColor: themeWiseColor('white', '#1e1e1e', themeMode),
+            backgroundColor: themeWiseColor('white', '#181a20', themeMode),
           }}
         >
           {tasksCount}
@@ -450,7 +450,7 @@ const BoardSectionCardHeader: React.FC<BoardSectionCardHeaderProps> = ({
             value={name}
             variant="borderless"
             style={{
-              backgroundColor: themeWiseColor('white', '#1e1e1e', themeMode),
+              backgroundColor: themeWiseColor('white', '#181a20', themeMode),
             }}
             onChange={handleChange}
             onBlur={handleBlur}
@@ -466,7 +466,7 @@ const BoardSectionCardHeader: React.FC<BoardSectionCardHeaderProps> = ({
               style={{
                 minWidth: 200,
                 textTransform: 'capitalize',
-                color: themeMode === 'dark' ? '#383838' : '',
+                color: themeMode === 'dark' ? '#333742' : '',
                 display: 'inline-block',
                 overflow: 'hidden',
               }}
@@ -482,7 +482,7 @@ const BoardSectionCardHeader: React.FC<BoardSectionCardHeaderProps> = ({
           type="text"
           size="small"
           shape="circle"
-          style={{ color: themeMode === 'dark' ? '#383838' : '' }}
+          style={{ color: themeMode === 'dark' ? '#333742' : '' }}
           onClick={() => setShowNewCard(true)}
         >
           <PlusOutlined />
@@ -500,7 +500,7 @@ const BoardSectionCardHeader: React.FC<BoardSectionCardHeaderProps> = ({
                 style={{
                   rotate: '90deg',
                   fontSize: '25px',
-                  color: themeMode === 'dark' ? '#383838' : '',
+                  color: themeMode === 'dark' ? '#333742' : '',
                 }}
               />
             </Button>

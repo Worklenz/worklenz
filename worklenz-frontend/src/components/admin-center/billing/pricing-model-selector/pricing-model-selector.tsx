@@ -134,7 +134,7 @@ const PricingModelSelector: React.FC<PricingModelSelectorProps> = ({
                   {t('recommended', 'Recommended')}
                 </Tag>
               )}
-              {isSelected && <CheckCircleFilled style={{ color: '#52c41a', fontSize: '16px' }} />}
+              {isSelected && <CheckCircleFilled style={{ color: '#2b9a66', fontSize: '16px' }} />}
             </Space>
           </div>
 
@@ -197,7 +197,7 @@ const PricingModelSelector: React.FC<PricingModelSelectorProps> = ({
                   <Tooltip
                     title={t('teamSizeTooltip', 'Select your current or expected team size')}
                   >
-                    <InfoCircleOutlined style={{ color: '#8c8c8c' }} />
+                    <InfoCircleOutlined style={{ color: '#7c8392' }} />
                   </Tooltip>
                 </Space>
               }

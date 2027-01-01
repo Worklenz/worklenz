@@ -29,7 +29,7 @@ const NotificationItem = ({
   const { t: tNotifications } = useTranslation('notifications');
   const [loading, setLoading] = useState(false);
   const isDarkMode =
-    token.colorBgContainer === '#141414' ||
+    token.colorBgContainer === '#111318' ||
     token.colorBgContainer.includes('dark') ||
     document.documentElement.getAttribute('data-theme') === 'dark';
 

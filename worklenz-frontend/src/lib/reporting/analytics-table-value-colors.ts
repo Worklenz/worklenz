@@ -1,10 +1,10 @@
 /** Matches on-page table value colors for analytics PDF exports. */
 
 export const ANALYTICS_VALUE_COLORS = {
-  danger: '#ff4d4f',
-  success: '#52c41a',
-  warning: '#faad14',
-  secondary: '#8c8c8c',
+  danger: '#e5484d',
+  success: '#2b9a66',
+  warning: '#e09a17',
+  secondary: '#7c8392',
 } as const;
 
 export function varianceDaysColor(days: number): string {

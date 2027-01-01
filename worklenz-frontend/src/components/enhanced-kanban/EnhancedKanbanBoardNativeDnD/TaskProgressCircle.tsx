@@ -21,7 +21,7 @@ const TaskProgressCircle: React.FC<{ task: IProjectTask; size?: number }> = ({
         cx={size / 2}
         cy={size / 2}
         r={radius}
-        stroke={progress === 100 ? '#22c55e' : '#3b82f6'}
+        stroke={progress === 100 ? '#2b9a66' : '#3a7eee'}
         strokeWidth={strokeWidth}
         fill="none"
         strokeDasharray={circumference}
@@ -32,7 +32,7 @@ const TaskProgressCircle: React.FC<{ task: IProjectTask; size?: number }> = ({
       {progress === 100 ? (
         // Green checkmark icon
         <g>
-          <circle cx={size / 2} cy={size / 2} r={radius} fill="#22c55e" opacity="0.15" />
+          <circle cx={size / 2} cy={size / 2} r={radius} fill="#2b9a66" opacity="0.15" />
           <svg
             x={size / 2 - size * 0.22}
             y={size / 2 - size * 0.22}
@@ -42,7 +42,7 @@ const TaskProgressCircle: React.FC<{ task: IProjectTask; size?: number }> = ({
           >
             <path
               d="M5 13l4 4L19 7"
-              stroke="#22c55e"
+              stroke="#2b9a66"
               strokeWidth="2.2"
               fill="none"
               strokeLinecap="round"
@@ -58,7 +58,7 @@ const TaskProgressCircle: React.FC<{ task: IProjectTask; size?: number }> = ({
             textAnchor="middle"
             dominantBaseline="central"
             fontSize={size * 0.38}
-            fill="#3b82f6"
+            fill="#3a7eee"
             fontWeight="bold"
           >
             {Math.round(progress)}

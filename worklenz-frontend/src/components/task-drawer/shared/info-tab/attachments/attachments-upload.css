@@ -14,7 +14,7 @@
   width: 100%;
   min-width: 100%;
   height: 140px;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed #d9dce3;
   border-radius: 8px;
   cursor: pointer;
   transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
@@ -26,9 +26,9 @@
 }
 
 .task-drawer-attachments-upload .ant-upload-select-picture-card .ant-upload:hover {
-  border-color: #1890ff;
-  background-color: rgba(24, 144, 255, 0.08);
-  box-shadow: 0 0 0 3px rgba(24, 144, 255, 0.12) inset;
+  border-color: #1f65e0;
+  background-color: rgba(31, 101, 224, 0.08);
+  box-shadow: 0 0 0 3px rgba(31, 101, 224, 0.12) inset;
 }
 
 .task-drawer-attachments-upload .ant-upload-select-picture-card .ant-upload > div {

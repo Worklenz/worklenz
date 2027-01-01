@@ -243,10 +243,10 @@ const FinanceTableWrapper: React.FC<FinanceTableWrapperProps> = ({ activeTablesL
   };
 
   const customColumnHeaderStyles = (key: FinanceTableColumnKeys) =>
-    `px-2 ${key === FinanceTableColumnKeys.TASK ? 'text-left sticky left-0 z-10' : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10  after:h-[68px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} ${themeMode === 'dark' ? 'bg-[#1d1d1d] border-[#303030]' : 'bg-[#fafafa]'}`;
+    `px-2 ${key === FinanceTableColumnKeys.TASK ? 'text-left sticky left-0 z-10' : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10  after:h-[68px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} ${themeMode === 'dark' ? 'bg-[#17191f] border-[#2b2e38]' : 'bg-[#f9fafb]'}`;
 
   const customColumnStyles = (key: FinanceTableColumnKeys) =>
-    `px-2 ${key === FinanceTableColumnKeys.TASK ? `text-left sticky left-0 z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[56px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[56px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} ${themeMode === 'dark' ? 'bg-[#141414]' : 'bg-[#fbfbfb]'}`;
+    `px-2 ${key === FinanceTableColumnKeys.TASK ? `text-left sticky left-0 z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[56px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[56px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} ${themeMode === 'dark' ? 'bg-[#111318]' : 'bg-[#f9fafd]'}`;
 
   // Check if there are any tasks across all groups
   const hasAnyTasks = activeTablesList.some(table => table.tasks && table.tasks.length > 0);
@@ -260,7 +260,7 @@ const FinanceTableWrapper: React.FC<FinanceTableWrapperProps> = ({ activeTablesL
               style={{
                 height: 56,
                 fontWeight: 600,
-                backgroundColor: themeWiseColor('#fafafa', '#1d1d1d', themeMode),
+                backgroundColor: themeWiseColor('#f9fafb', '#17191f', themeMode),
                 borderBlockEnd: `2px solid rgb(0 0 0 / 0.05)`,
               }}
             >
@@ -288,7 +288,7 @@ const FinanceTableWrapper: React.FC<FinanceTableWrapperProps> = ({ activeTablesL
                 style={{
                   height: 56,
                   fontWeight: 500,
-                  backgroundColor: themeWiseColor('#fbfbfb', '#141414', themeMode),
+                  backgroundColor: themeWiseColor('#f9fafd', '#111318', themeMode),
                 }}
               >
                 {activeColumns.map(col => (
@@ -298,7 +298,7 @@ const FinanceTableWrapper: React.FC<FinanceTableWrapperProps> = ({ activeTablesL
                       minWidth: col.width,
                       paddingInline: 16,
                       verticalAlign: 'middle',
-                      backgroundColor: themeWiseColor('#fbfbfb', '#141414', themeMode),
+                      backgroundColor: themeWiseColor('#f9fafd', '#111318', themeMode),
                     }}
                     className={customColumnStyles(col.key)}
                   >

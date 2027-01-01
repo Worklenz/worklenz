@@ -139,15 +139,15 @@ const LicenseExpired = () => {
   const dropdownBorder = isDark ? 'rgba(255,255,255,0.1)' : '#d8ddf0';
   const dropdownText = isDark ? 'rgba(255,255,255,0.45)' : '#9aa3c8';
   const footerColor = isDark ? 'rgba(255,255,255,0.4)' : '#8892b8';
-  const footerLinkColor = isDark ? '#69b1ff' : '#1677ff';
+  const footerLinkColor = isDark ? '#85b4fb' : '#1f65e0';
 const iconCircleBg     = isDark ? 'transparent'  : 'transparent';
-const iconCircleBorder = isDark ? 'rgba(24,144,255,0.4)'  : '#91caff';
+const iconCircleBorder = isDark ? 'rgba(31,101,224,0.4)'  : '#98c0fd';
 
   const featurePills = [
-    { icon: <FolderOutlined style={{ fontSize: 18, color: '#f59e0b' }} />, label: t('license-expired-feature-1') || 'Unlimited Projects' },
-    { icon: <BarChartOutlined style={{ fontSize: 18, color: '#3b82f6' }} />, label: t('license-expired-feature-2') || 'Analytics & Reports' },
-    { icon: <TeamOutlined style={{ fontSize: 18, color: '#374151' }} />, label: t('license-expired-feature-3') || 'Team Collaboration' },
-    { icon: <ThunderboltOutlined style={{ fontSize: 18, color: '#f59e0b' }} />, label: t('license-expired-feature-4') || 'Priority Support' },
+    { icon: <FolderOutlined style={{ fontSize: 18, color: '#e09a17' }} />, label: t('license-expired-feature-1') || 'Unlimited Projects' },
+    { icon: <BarChartOutlined style={{ fontSize: 18, color: '#3a7eee' }} />, label: t('license-expired-feature-2') || 'Analytics & Reports' },
+    { icon: <TeamOutlined style={{ fontSize: 18, color: '#2f333d' }} />, label: t('license-expired-feature-3') || 'Team Collaboration' },
+    { icon: <ThunderboltOutlined style={{ fontSize: 18, color: '#e09a17' }} />, label: t('license-expired-feature-4') || 'Priority Support' },
   ];
 
   //current active team
@@ -222,7 +222,7 @@ const iconCircleBorder = isDark ? 'rgba(24,144,255,0.4)'  : '#91caff';
               marginBottom: 16,
             }}
           >
-            <FieldTimeOutlined style={{ fontSize: 28, color: isDark ? '#69b1ff ':'#1677ff'  }} />          </div>
+            <FieldTimeOutlined style={{ fontSize: 28, color: isDark ? '#85b4fb ':'#1f65e0'  }} />          </div>
 
           <Title
             level={3}
@@ -293,8 +293,8 @@ const iconCircleBorder = isDark ? 'rgba(24,144,255,0.4)'  : '#91caff';
                 height: 48,
                 borderRadius: 10,
                 border: 'none',
-                background: '#1677ff',
-                boxShadow: '0 4px 16px rgba(22,119,255,0.35)',
+                background: '#1f65e0',
+                boxShadow: '0 4px 16px rgba(31,101,224,0.35)',
                 color: '#ffffff',
                 fontSize: 15,
                 fontWeight: 600,
@@ -389,7 +389,7 @@ const iconCircleBorder = isDark ? 'rgba(24,144,255,0.4)'  : '#91caff';
                     width: 34,
                     height: 34,
                     borderRadius: 8,
-             backgroundColor: '#1677ff',
+             backgroundColor: '#1f65e0',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -417,7 +417,7 @@ const iconCircleBorder = isDark ? 'rgba(24,144,255,0.4)'  : '#91caff';
                       padding: '1px 8px',
                       borderRadius: 20,
                       backgroundColor: isDark ? 'rgba(251,146,60,0.15)' : '#fff7ed',
-                      color: '#f97316',
+                      color: '#e97a1f',
                       border: `1px solid ${isDark ? 'rgba(251,146,60,0.3)' : '#fed7aa'}`,
                     }}
                   >

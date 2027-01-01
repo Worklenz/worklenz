@@ -109,9 +109,9 @@ const UpgradePlanButton: React.FC<UpgradePlanButtonProps> = ({
 
   const getBadgeColor = () => {
     if (daysRemaining === null) return undefined;
-    if (daysRemaining === 0) return '#ff4d4f';
-    if (daysRemaining <= 3) return '#faad14';
-    return '#52c41a';
+    if (daysRemaining === 0) return '#e5484d';
+    if (daysRemaining <= 3) return '#e09a17';
+    return '#2b9a66';
   };
 
   const getBadgeText = () => {
@@ -180,7 +180,7 @@ const UpgradePlanButton: React.FC<UpgradePlanButtonProps> = ({
     if (daysRemaining === 0) {
       return {
         ...baseStyles,
-        background: 'linear-gradient(135deg, #ff6b6b 0%, #ff4d4f 100%)',
+        background: 'linear-gradient(135deg, #ff6b6b 0%, #e5484d 100%)',
         color: '#fff',
       };
     }
@@ -188,7 +188,7 @@ const UpgradePlanButton: React.FC<UpgradePlanButtonProps> = ({
     if (daysRemaining !== null && daysRemaining <= 3) {
       return {
         ...baseStyles,
-        background: 'linear-gradient(135deg, #ffc53d 0%, #faad14 100%)',
+        background: 'linear-gradient(135deg, #edb041 0%, #e09a17 100%)',
         color: '#fff',
       };
     }

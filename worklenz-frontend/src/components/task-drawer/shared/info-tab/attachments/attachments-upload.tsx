@@ -63,7 +63,7 @@ const AttachmentsUpload = ({
           role="button"
           onClick={handleClick}
           style={{
-            backgroundColor: themeMode === 'dark' ? '#292929' : '#fafafa',
+            backgroundColor: themeMode === 'dark' ? '#25272d' : '#f9fafb',
           }}
         >
           <input
@@ -90,7 +90,7 @@ const AttachmentsUpload = ({
                 ? t('taskInfoTab.attachments.uploading')
                 : t('taskInfoTab.attachments.chooseOrDropFileToUpload')}
             </div>
-            <div style={{ marginTop: 6, fontSize: 11, color: '#8c8c8c' }}>
+            <div style={{ marginTop: 6, fontSize: 11, color: '#7c8392' }}>
               {t('taskInfoTab.attachments.maxFileSizeText', {
                 maxSize: maxFileSizeMb,
                 defaultValue: 'Max file size: {{maxSize}}MB',
@@ -105,7 +105,7 @@ const AttachmentsUpload = ({
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: '#1677ff',
+                    color: '#1f65e0',
                     padding: 0,
                     cursor: 'pointer',
                     fontSize: 11,
@@ -117,7 +117,7 @@ const AttachmentsUpload = ({
                 </button>
               )}
             </div>
-            <div style={{ marginTop: 2, fontSize: 11, color: '#8c8c8c' }}>
+            <div style={{ marginTop: 2, fontSize: 11, color: '#7c8392' }}>
               {t('taskInfoTab.attachments.pasteHint', {
                 defaultValue: 'You can also paste a file with Ctrl+V',
               })}

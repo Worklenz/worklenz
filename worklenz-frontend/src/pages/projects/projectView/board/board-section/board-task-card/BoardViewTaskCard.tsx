@@ -292,12 +292,12 @@ const BoardViewTaskCard = ({ task, sectionId }: IBoardViewTaskCardProps) => {
         ...style,
         width: '100%',
         padding: 12,
-        backgroundColor: themeMode === 'dark' ? '#292929' : '#fafafa',
+        backgroundColor: themeMode === 'dark' ? '#25272d' : '#f9fafb',
         borderRadius: 6,
         cursor: 'grab',
         overflow: 'hidden',
       }}
-      className={`group outline-1 ${themeWiseColor('outline-[#edeae9]', 'outline-[#6a696a]', themeMode)} hover:outline-solid board-task-card`}
+      className={`group outline-1 ${themeWiseColor('outline-[#e6e8ec]', 'outline-[#6a696a]', themeMode)} hover:outline-solid board-task-card`}
       data-id={task.id}
       data-dragging={isDragging ? 'true' : 'false'}
     >
@@ -351,7 +351,7 @@ const BoardViewTaskCard = ({ task, sectionId }: IBoardViewTaskCardProps) => {
                     display: 'flex',
                     alignItems: 'center',
                     margin: 0,
-                    backgroundColor: themeWiseColor('white', '#1e1e1e', themeMode),
+                    backgroundColor: themeWiseColor('white', '#181a20', themeMode),
                   }}
                 >
                   <ForkOutlined rotate={90} />

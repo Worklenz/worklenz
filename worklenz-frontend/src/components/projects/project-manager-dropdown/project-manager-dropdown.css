@@ -16,7 +16,7 @@
 
 .project-manager-icon {
   display: none;
-  color: #999;
+  color: #9196a1;
 }
 
 .project-manager-container:not(.disabled):hover .project-manager-icon {
@@ -24,7 +24,7 @@
 }
 
 .project-manager-container:not(.disabled):hover {
-  border: 1px solid #40a9ff;
+  border: 1px solid #5693f5;
   border-radius: 6px;
   transition: 0.25s all;
   min-height: 32px;

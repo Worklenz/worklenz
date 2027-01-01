@@ -124,11 +124,11 @@ const PhaseModal: React.FC<PhaseModalProps> = ({ visible, phase, onClose, onUpda
   const getTaskStatusIcon = (status: string) => {
     switch (status) {
       case 'done':
-        return <CheckCircleOutlined style={{ color: '#52c41a' }} />;
+        return <CheckCircleOutlined style={{ color: '#2b9a66' }} />;
       case 'in-progress':
-        return <ClockCircleOutlined style={{ color: '#1890ff' }} />;
+        return <ClockCircleOutlined style={{ color: '#1f65e0' }} />;
       default:
-        return <ExclamationCircleOutlined style={{ color: '#d9d9d9' }} />;
+        return <ExclamationCircleOutlined style={{ color: '#d9dce3' }} />;
     }
   };
 
@@ -208,14 +208,14 @@ const PhaseModal: React.FC<PhaseModalProps> = ({ visible, phase, onClose, onUpda
                 title={<span className="text-gray-600 dark:text-gray-400">Progress</span>}
                 value={phase.progress}
                 suffix="%"
-                valueStyle={{ color: themeWiseColor('#1890ff', '#40a9ff', themeMode) }}
+                valueStyle={{ color: themeWiseColor('#1f65e0', '#5693f5', themeMode) }}
               />
               <Progress
                 percent={phase.progress}
                 showInfo={false}
                 size="small"
-                strokeColor={themeWiseColor('#1890ff', '#40a9ff', themeMode)}
-                trailColor={themeWiseColor('#f0f0f0', '#4b5563', themeMode)}
+                strokeColor={themeWiseColor('#1f65e0', '#5693f5', themeMode)}
+                trailColor={themeWiseColor('#eceef2', '#4b5160', themeMode)}
               />
             </div>
           </Col>
@@ -225,7 +225,7 @@ const PhaseModal: React.FC<PhaseModalProps> = ({ visible, phase, onClose, onUpda
                 title={<span className="text-gray-600 dark:text-gray-400">Tasks</span>}
                 value={phase.completedTaskCount}
                 suffix={`/ ${phase.taskCount}`}
-                valueStyle={{ color: themeWiseColor('#52c41a', '#34d399', themeMode) }}
+                valueStyle={{ color: themeWiseColor('#2b9a66', '#5bbf90', themeMode) }}
               />
             </div>
           </Col>
@@ -235,7 +235,7 @@ const PhaseModal: React.FC<PhaseModalProps> = ({ visible, phase, onClose, onUpda
                 title={<span className="text-gray-600 dark:text-gray-400">Milestones</span>}
                 value={phase.completedMilestoneCount}
                 suffix={`/ ${phase.milestoneCount}`}
-                valueStyle={{ color: themeWiseColor('#722ed1', '#9f7aea', themeMode) }}
+                valueStyle={{ color: themeWiseColor('#7a4fd6', '#9f7aea', themeMode) }}
               />
             </div>
           </Col>
@@ -245,7 +245,7 @@ const PhaseModal: React.FC<PhaseModalProps> = ({ visible, phase, onClose, onUpda
                 title={<span className="text-gray-600 dark:text-gray-400">Team</span>}
                 value={phase.teamMembers.length}
                 suffix="members"
-                valueStyle={{ color: themeWiseColor('#fa8c16', '#fbbf24', themeMode) }}
+                valueStyle={{ color: themeWiseColor('#e97a1f', '#edb041', themeMode) }}
               />
             </div>
           </Col>
@@ -317,7 +317,7 @@ const PhaseModal: React.FC<PhaseModalProps> = ({ visible, phase, onClose, onUpda
           defaultActiveKey="tasks"
           className="dark:bg-gray-800"
           tabBarStyle={{
-            borderBottom: `1px solid ${themeWiseColor('#f0f0f0', '#4b5563', themeMode)}`,
+            borderBottom: `1px solid ${themeWiseColor('#eceef2', '#4b5160', themeMode)}`,
           }}
         >
           <TabPane tab={`Tasks (${phase.taskCount})`} key="tasks">

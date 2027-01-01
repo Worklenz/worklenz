@@ -123,7 +123,7 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
 
   // Custom column styles for sticky positioning
   const customColumnStyles = (key: FinanceTableColumnKeys) =>
-    `px-2 ${key === FinanceTableColumnKeys.TASK ? 'text-left sticky left-0 z-10' : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[40px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} ${themeMode === 'dark' ? 'bg-[#1d1d1d] border-[#303030]' : 'bg-white'}`;
+    `px-2 ${key === FinanceTableColumnKeys.TASK ? 'text-left sticky left-0 z-10' : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[40px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} ${themeMode === 'dark' ? 'bg-[#17191f] border-[#2b2e38]' : 'bg-white'}`;
 
   const customHeaderColumnStyles = (key: FinanceTableColumnKeys) =>
     `px-2 ${key === FinanceTableColumnKeys.TASK ? 'text-left sticky left-0 z-10' : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[40px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'}`;
@@ -332,9 +332,9 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
     const rowIndex = elements.length;
     const defaultBg =
       rowIndex % 2 === 0
-        ? themeWiseColor('#fafafa', '#232323', themeMode)
-        : themeWiseColor('#ffffff', '#181818', themeMode);
-    const hoverBg = themeMode === 'dark' ? 'rgba(64, 169, 255, 0.08)' : 'rgba(24, 144, 255, 0.04)';
+        ? themeWiseColor('#f9fafb', '#1f2127', themeMode)
+        : themeWiseColor('#ffffff', '#15171c', themeMode);
+    const hoverBg = themeMode === 'dark' ? 'rgba(86, 147, 245, 0.08)' : 'rgba(31, 101, 224, 0.04)';
 
     elements.push(
       <tr
@@ -439,7 +439,7 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
                     200 - getTaskIndentation(level) - (task.sub_tasks_count > 0 ? 26 : 18)
                   ),
                   cursor: 'pointer',
-                  color: '#1890ff',
+                  color: '#1f65e0',
                   fontSize: Math.max(12, 14 - level * 0.3), // Slightly smaller font for deeper levels
                   opacity: Math.max(0.85, 1 - level * 0.03), // Slightly faded for deeper levels
                   fontWeight: level > 0 ? 400 : 500, // Slightly lighter weight for nested tasks
@@ -557,7 +557,7 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
               opacity: canEditThisTask ? 1 : 0.7,
               fontSize: Math.max(12, 14 - level * 0.5),
               fontStyle: isParentTask ? 'italic' : 'normal',
-              color: isParentTask ? (themeMode === 'dark' ? '#888' : '#666') : 'inherit',
+              color: isParentTask ? (themeMode === 'dark' ? '#808590' : '#5e636e') : 'inherit',
             }}
             onClick={
               canEditThisTask

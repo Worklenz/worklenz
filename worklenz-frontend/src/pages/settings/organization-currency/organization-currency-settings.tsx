@@ -194,7 +194,7 @@ const OrganizationCurrencySettings = () => {
                 }}
               >
                 <Text strong style={{ fontSize: 13 }}>{code}</Text>
-                <Text style={{ fontSize: 13, color: '#1890ff' }}>{formatRate(rate)}</Text>
+                <Text style={{ fontSize: 13, color: '#1f65e0' }}>{formatRate(rate)}</Text>
               </Flex>
             ))}
           </div>

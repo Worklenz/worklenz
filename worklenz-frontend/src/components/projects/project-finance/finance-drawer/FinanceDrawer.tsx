@@ -80,7 +80,7 @@ const FinanceDrawer = () => {
                 style={{
                   marginBottom: 24,
                   padding: 16,
-                  backgroundColor: themeWiseColor('#f9f9f9', '#1a1a1a', themeMode),
+                  backgroundColor: themeWiseColor('#f7f8fb', '#16181d', themeMode),
                   borderRadius: 8,
                 }}
               >
@@ -164,7 +164,7 @@ const FinanceDrawer = () => {
                 <tr
                   style={{
                     height: 48,
-                    backgroundColor: themeWiseColor('#F5F5F5', '#1d1d1d', themeMode),
+                    backgroundColor: themeWiseColor('#f5f6f8', '#17191f', themeMode),
                   }}
                 >
                   <th
@@ -208,7 +208,7 @@ const FinanceDrawer = () => {
                     {/* Group Header */}
                     <tr
                       style={{
-                        backgroundColor: themeWiseColor('#D9D9D9', '#000', themeMode),
+                        backgroundColor: themeWiseColor('#d9dce3', '#000', themeMode),
                         height: 56,
                       }}
                       className="border-b-[1px] font-semibold"
@@ -228,7 +228,7 @@ const FinanceDrawer = () => {
                           textAlign: 'right',
                           padding: 8,
                           fontWeight: 'bold',
-                          color: '#999',
+                          color: '#9196a1',
                         }}
                       >
                         -

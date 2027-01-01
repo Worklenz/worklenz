@@ -413,22 +413,22 @@ const HomeAddClient: React.FC = () => {
               {
                 label: t('totalClientsLabel', { ns: 'client-portal-clients', defaultValue: 'Total Clients' }),
                 value: totalClients,
-                color: '#1677ff',
+                color: '#1f65e0',
               },
               {
                 label: t('totalProjectsLabel', { ns: 'client-portal-clients', defaultValue: 'Total Projects' }),
                 value: totalProjects,
-                color: '#722ed1',
+                color: '#7a4fd6',
               },
               {
                 label: t('addClient.newThisMonthLabel', { defaultValue: 'New This Month' }),
                 value: newThisMonth,
-                color: '#52c41a',
+                color: '#2b9a66',
               },
               {
                 label: t('addClient.missingContactLabel', { defaultValue: 'Missing Contact' }),
                 value: withoutContact,
-                color: '#faad14',
+                color: '#e09a17',
               },
             ].map(s => (
               <div key={s.label} style={cardStyle}>

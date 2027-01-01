@@ -69,7 +69,7 @@ const MembersReportsPriorityGraph = ({ model, loading }: MembersReportsPriorityG
         <div className="flex min-w-0 flex-1 flex-col gap-2 overflow-hidden">
           {/* total tasks */}
           <Flex gap={4} align="center" className="min-w-0">
-            <Badge color="#a9a9a9" className="shrink-0" />
+            <Badge color="#a1a6b1" className="shrink-0" />
             <Typography.Text ellipsis={{ tooltip: `${t('allText')} (${model?.total})` }} className="min-w-0 flex-1">
               {t('allText')} ({model?.total})
             </Typography.Text>

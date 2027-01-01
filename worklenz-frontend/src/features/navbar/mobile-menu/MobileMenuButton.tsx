@@ -64,7 +64,7 @@ const MobileMenuButton = ({ routes, isFreePlan, showUpgrade }: MobileMenuButtonP
                   {ROUTE_ICONS[route.name] ?? DEFAULT_ROUTE_ICON}
                   {t(route.name, { defaultValue: route.defaultLabel ?? route.name })}
                   {gated && (
-                    <CrownOutlined style={{ fontSize: '14px', color: '#faad14' }} />
+                    <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
                   )}
                 </Space>
               </Typography.Text>

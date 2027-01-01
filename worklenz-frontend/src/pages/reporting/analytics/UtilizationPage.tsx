@@ -385,22 +385,22 @@ const UtilizationPage: React.FC<UtilizationPageProps> = ({
             {
               label: t('utilStatAvg', { defaultValue: 'Avg. Utilization' }),
               value: `${data.kpis.avg_utilization_pct}%`,
-              tone: '#1890ff',
+              tone: '#1f65e0',
             },
             {
               label: t('utilStatTeamSize', { defaultValue: 'Team Size' }),
               value: String(data.kpis.team_size),
-              tone: '#722ed1',
+              tone: '#7a4fd6',
             },
             {
               label: t('utilStatOverutilized', { defaultValue: 'Overutilized' }),
               value: String(data.kpis.overutilized_count),
-              tone: '#ff4d4f',
+              tone: '#e5484d',
             },
             {
               label: t('utilStatUnderutilized', { defaultValue: 'Underutilized' }),
               value: String(data.kpis.underutilized_count),
-              tone: '#faad14',
+              tone: '#e09a17',
             },
           ],
         });

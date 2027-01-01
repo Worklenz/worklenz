@@ -50,21 +50,21 @@ interface CfdChartProps {
 }
 
 const FALLBACK_PALETTE = [
-  '#1890ff',
-  '#52c41a',
-  '#faad14',
-  '#eb2f96',
-  '#13c2c2',
-  '#722ed1',
-  '#fa541c',
-  '#2f54eb',
+  '#1f65e0',
+  '#2b9a66',
+  '#e09a17',
+  '#d8468f',
+  '#12a0a8',
+  '#7a4fd6',
+  '#e2612f',
+  '#3451c6',
 ];
 
-const AMBER = 'rgba(250, 173, 20, 0.55)';
+const AMBER = 'rgba(224, 154, 23, 0.55)';
 
 function hexToRgba(hex: string, alpha: number): string {
   const cleaned = hex.replace('#', '');
-  if (cleaned.length !== 6) return `rgba(24, 144, 255, ${alpha})`;
+  if (cleaned.length !== 6) return `rgba(31, 101, 224, ${alpha})`;
   const r = parseInt(cleaned.slice(0, 2), 16);
   const g = parseInt(cleaned.slice(2, 4), 16);
   const b = parseInt(cleaned.slice(4, 6), 16);
@@ -123,7 +123,7 @@ export const CfdChart = forwardRef<CfdChartHandle, CfdChartProps>(
           tension: 0.2,
           pointRadius: 0,
           borderWidth: isBreached ? 2.5 : 1.5,
-          borderColor: isBreached ? '#d48806' : baseColor,
+          borderColor: isBreached ? '#b87a0c' : baseColor,
           backgroundColor: isBreached ? AMBER : hexToRgba(baseColor, 0.45),
         };
       });

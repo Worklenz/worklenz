@@ -190,7 +190,7 @@ const QuickActionButton: React.FC<QuickActionButtonProps> = ({
         onMouseEnter={e => {
           const el = e.currentTarget as HTMLButtonElement;
           el.style.background = token.colorFillTertiary;
-          el.style.color = '#1677ff';
+          el.style.color = '#1f65e0';
         }}
         onMouseLeave={e => {
           const el = e.currentTarget as HTMLButtonElement;

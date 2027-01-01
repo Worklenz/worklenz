@@ -42,7 +42,7 @@ const MEMBERS: WorkloadMember[] = [
   {
     name: 'Alex Morgan',
     initial: 'A',
-    avatarBg: '#1677ff',
+    avatarBg: '#1f65e0',
     days: [
       { blocks: [{ hours: '3.5h', label: 'Sprint work', ...CHIP_COLORS.green }] },
       { blocks: [{ hours: '2h', label: 'Reviews', ...CHIP_COLORS.yellow }] },
@@ -56,7 +56,7 @@ const MEMBERS: WorkloadMember[] = [
   {
     name: 'Priya Nair',
     initial: 'P',
-    avatarBg: '#722ed1',
+    avatarBg: '#7a4fd6',
     days: [
       { blocks: [{ hours: '2h', label: 'Backlog groom', ...CHIP_COLORS.blue }] },
       { blocks: [{ hours: '3h', label: 'Design QA', ...CHIP_COLORS.yellow }] },
@@ -75,7 +75,7 @@ const MEMBERS: WorkloadMember[] = [
   {
     name: 'Daniel Reyes',
     initial: 'D',
-    avatarBg: '#13c2c2',
+    avatarBg: '#12a0a8',
     days: [
       { blocks: [{ hours: '4.5h', label: 'Migration', ...CHIP_COLORS.blue }] },
       { blocks: [{ hours: '3h', label: 'Vendor Call', ...CHIP_COLORS.green }] },
@@ -89,7 +89,7 @@ const MEMBERS: WorkloadMember[] = [
   {
     name: 'Liam Carter',
     initial: 'L',
-    avatarBg: '#fa8c16',
+    avatarBg: '#e97a1f',
     days: [
       { blocks: [{ hours: '2.5h', label: 'Design Handoff', ...CHIP_COLORS.purple }] },
       { blocks: [{ hours: '3h', label: 'Inventory Audit', ...CHIP_COLORS.green }] },
@@ -103,7 +103,7 @@ const MEMBERS: WorkloadMember[] = [
   {
     name: 'Sofia Marchetti',
     initial: 'S',
-    avatarBg: '#eb2f96',
+    avatarBg: '#d8468f',
     days: [
       { blocks: [{ hours: '6h', label: 'Brand assets', ...CHIP_COLORS.blue }] },
       { blocks: [{ hours: '1h', label: 'Sync', ...CHIP_COLORS.yellow }] },
@@ -117,7 +117,7 @@ const MEMBERS: WorkloadMember[] = [
   {
     name: 'Noah Bennett',
     initial: 'N',
-    avatarBg: '#2f54eb',
+    avatarBg: '#3451c6',
     days: [
       { blocks: [{ hours: '4h', label: 'Bug Bash', ...CHIP_COLORS.yellow }] },
       { blocks: [{ hours: '4h', label: 'Bug Bash', ...CHIP_COLORS.yellow }] },
@@ -131,7 +131,7 @@ const MEMBERS: WorkloadMember[] = [
   {
     name: 'Elena Cruz',
     initial: 'E',
-    avatarBg: '#fa541c',
+    avatarBg: '#e2612f',
     days: [
       { blocks: [{ hours: '3h', label: 'Client Workshop', ...CHIP_COLORS.purple }] },
       { blocks: [{ hours: '2.5h', label: 'Proposal Draft', ...CHIP_COLORS.gray }] },
@@ -145,7 +145,7 @@ const MEMBERS: WorkloadMember[] = [
   {
     name: 'Marcus Chen',
     initial: 'M',
-    avatarBg: '#13c2c2',
+    avatarBg: '#12a0a8',
     days: [
       { blocks: [{ hours: '4h', label: 'Infra Migration', ...CHIP_COLORS.green }] },
       { blocks: [{ hours: '4h', label: 'Infra Migration', ...CHIP_COLORS.green }] },

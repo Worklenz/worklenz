@@ -239,7 +239,7 @@ export const AddCustomColumnButton: React.FC<AddCustomColumnButtonProps> = memo(
           `}
         >
           {isFree ? (
-            <CrownOutlined style={{ fontSize: '16px', color: '#faad14' }} />
+            <CrownOutlined style={{ fontSize: '16px', color: '#e09a17' }} />
           ) : isCreating ? (
             <div className="animate-spin">⟳</div>
           ) : (
@@ -461,7 +461,7 @@ export const CustomColumnHeader: React.FC<{
           <Button
             type="text"
             size="small"
-            icon={<span style={{ color: '#52c41a' }}>✓</span>}
+            icon={<span style={{ color: '#2b9a66' }}>✓</span>}
             onClick={handleSave}
             loading={isSaving}
             style={{ padding: '0 4px', minWidth: 20, flexShrink: 0 }}
@@ -471,7 +471,7 @@ export const CustomColumnHeader: React.FC<{
           <Button
             type="text"
             size="small"
-            icon={<span style={{ color: '#ff4d4f' }}>✕</span>}
+            icon={<span style={{ color: '#e5484d' }}>✕</span>}
             onClick={handleCancel}
             disabled={isSaving}
             style={{ padding: '0 4px', minWidth: 20, flexShrink: 0 }}
@@ -1147,7 +1147,7 @@ export const SelectionCustomColumnCell: React.FC<{
           >
             <div
               className="w-3 h-3 rounded-full border border-white/20 shadow-sm"
-              style={{ backgroundColor: option.selection_color || '#6b7280' }}
+              style={{ backgroundColor: option.selection_color || '#6c7382' }}
             />
             <span className="text-sm font-medium flex-1">{option.selection_name}</span>
             {selectedOption?.selection_id === option.selection_id && (
@@ -1280,7 +1280,7 @@ export const SelectionCustomColumnCell: React.FC<{
               ) : (
                 <div
                   className="w-3 h-3 rounded-full border border-white/20 shadow-sm flex-shrink-0"
-                  style={{ backgroundColor: selectedOption?.selection_color || '#6b7280' }}
+                  style={{ backgroundColor: selectedOption?.selection_color || '#6c7382' }}
                 />
               )}
               <span

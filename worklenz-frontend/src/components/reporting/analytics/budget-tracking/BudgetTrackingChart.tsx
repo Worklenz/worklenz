@@ -35,8 +35,8 @@ interface BudgetTrackingChartProps {
   projects: BudgetTrackingRow[];
 }
 
-const BUDGET_COLOR = '#1890ff';
-const SPENT_COLOR = '#eb2f96';
+const BUDGET_COLOR = '#1f65e0';
+const SPENT_COLOR = '#d8468f';
 
 const fmtMoney = (value: number, currency = 'USD'): string =>
   `${currency.toUpperCase()} ${new Intl.NumberFormat('en-US', {

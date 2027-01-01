@@ -72,7 +72,7 @@ export const PlanSelectionControls: React.FC<PlanSelectionControlsProps> = ({
           </Button.Group>
           {annualSavingsPercent !== undefined && annualSavingsPercent > 0 && (
             <Typography.Text
-              style={{ color: '#52c41a', fontWeight: 600, marginLeft: 8, fontSize: '12px' }}
+              style={{ color: '#2b9a66', fontWeight: 600, marginLeft: 8, fontSize: '12px' }}
             >
               {t('pricing-modal:billing.annualSavingsShortOff', 'Up to {{percent}}% off', {
                 percent: annualSavingsPercent,

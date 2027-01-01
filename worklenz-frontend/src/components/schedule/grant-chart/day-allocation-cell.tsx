@@ -93,39 +93,39 @@ const DayAllocationCell = ({
     switch (effectiveData.status) {
       case 'available':
         return {
-          bg: isDark ? 'rgba(82, 196, 26, 0.2)' : 'rgba(34, 197, 94, 0.2)',
-          border: isDark ? 'rgba(82, 196, 26, 0.4)' : 'rgba(34, 197, 94, 0.4)',
-          text: isDark ? '#95de64' : '#22c55e',
-          indicator: '#22c55e',
+          bg: isDark ? 'rgba(43, 154, 102, 0.2)' : 'rgba(43, 154, 102, 0.2)',
+          border: isDark ? 'rgba(43, 154, 102, 0.4)' : 'rgba(43, 154, 102, 0.4)',
+          text: isDark ? '#74c99f' : '#2b9a66',
+          indicator: '#2b9a66',
         };
       case 'normal':
         return {
-          bg: isDark ? 'rgba(24, 144, 255, 0.2)' : 'rgba(6, 126, 252, 0.4)',
-          border: isDark ? 'rgba(24, 144, 255, 0.4)' : 'rgba(6, 126, 252, 0.6)',
-          text: isDark ? '#69c0ff' : '#3b82f6',
-          indicator: '#3b82f6',
+          bg: isDark ? 'rgba(31, 101, 224, 0.2)' : 'rgba(31, 101, 224, 0.4)',
+          border: isDark ? 'rgba(31, 101, 224, 0.4)' : 'rgba(31, 101, 224, 0.6)',
+          text: isDark ? '#85b4fb' : '#3a7eee',
+          indicator: '#3a7eee',
         };
       case 'fully-allocated':
         return {
-          bg: isDark ? 'rgba(250, 173, 20, 0.2)' : 'rgba(251, 191, 36, 0.4)',
-          border: isDark ? 'rgba(250, 173, 20, 0.4)' : 'rgba(251, 191, 36, 0.6)',
-          text: isDark ? '#ffc53d' : '#f59e0b',
-          indicator: '#f59e0b',
+          bg: isDark ? 'rgba(224, 154, 23, 0.2)' : 'rgba(251, 191, 36, 0.4)',
+          border: isDark ? 'rgba(224, 154, 23, 0.4)' : 'rgba(251, 191, 36, 0.6)',
+          text: isDark ? '#edb041' : '#e09a17',
+          indicator: '#e09a17',
         };
       case 'overallocated':
         return {
-          bg: isDark ? 'rgba(245, 34, 45, 0.2)' : 'rgba(239, 68, 68, 0.4)',
-          border: isDark ? 'rgba(245, 34, 45, 0.4)' : 'rgba(239, 68, 68, 0.6)',
-          text: isDark ? '#ff7875' : '#dc2626',
-          indicator: '#ef4444',
+          bg: isDark ? 'rgba(220, 62, 66, 0.2)' : 'rgba(229, 72, 77, 0.4)',
+          border: isDark ? 'rgba(220, 62, 66, 0.4)' : 'rgba(229, 72, 77, 0.6)',
+          text: isDark ? '#ee7c80' : '#dc3e42',
+          indicator: '#e5484d',
         };
       case 'unavailable':
       default:
         return {
           bg: isDark ? 'rgba(140, 140, 140, 0.2)' : 'rgba(200, 200, 200, 0.35)',
           border: 'transparent',
-          text: isDark ? '#8c8c8c' : '#6b7280',
-          indicator: '#6b7280',
+          text: isDark ? '#7c8392' : '#6c7382',
+          indicator: '#6c7382',
         };
     }
   };
@@ -140,12 +140,12 @@ const DayAllocationCell = ({
         </div>
       )}
       {effectiveData.is_holiday && (
-        <div style={{ color: '#faad14', fontWeight: 600 }}>
+        <div style={{ color: '#e09a17', fontWeight: 600 }}>
           🎉 Holiday {effectiveData.holiday_hours ? `(${effectiveData.holiday_hours}h)` : ''}
         </div>
       )}
       {effectiveData.is_time_off && (
-        <div style={{ color: '#1890ff', fontWeight: 600 }}>
+        <div style={{ color: '#1f65e0', fontWeight: 600 }}>
           🔵 Time Off {effectiveData.time_off_hours ? `(${effectiveData.time_off_hours}h)` : ''}
           {effectiveData.time_off_type ? ` - ${effectiveData.time_off_type}` : ''}
         </div>
@@ -153,7 +153,7 @@ const DayAllocationCell = ({
       {effectiveData.is_weekend && <span>Weekend</span>}
       {!effectiveData.is_weekend && (
         <>
-          <hr style={{ margin: '4px 0', border: 'none', borderTop: '1px solid #ddd' }} />
+          <hr style={{ margin: '4px 0', border: 'none', borderTop: '1px solid #dadce0' }} />
           <span>
             Working Hours: {effectiveData.working_hours}h
             {effectiveData.base_hours && effectiveData.base_hours !== effectiveData.working_hours
@@ -219,7 +219,7 @@ const DayAllocationCell = ({
                 right: 0,
                 height: '4px',
                 background:
-                  'repeating-linear-gradient(45deg, #ef4444, #ef4444 4px, #fbbf24 4px, #fbbf24 8px)',
+                  'repeating-linear-gradient(45deg, #e5484d, #e5484d 4px, #edb041 4px, #edb041 8px)',
                 zIndex: 1,
               }}
             />
@@ -242,7 +242,7 @@ const DayAllocationCell = ({
                   style={{
                     fontSize: '10px',
                     fontWeight: 600,
-                    color: '#fa8c16',
+                    color: '#e97a1f',
                     marginBottom: 2,
                   }}
                 >
@@ -254,7 +254,7 @@ const DayAllocationCell = ({
                   style={{
                     fontSize: '10px',
                     fontWeight: 600,
-                    color: '#faad14',
+                    color: '#e09a17',
                     marginBottom: 2,
                   }}
                 >
@@ -284,7 +284,7 @@ const DayAllocationCell = ({
                 height: '8px',
                 borderRadius: '50%',
                 backgroundColor: colors.indicator,
-                border: `1px solid ${themeWiseColor('#fff', '#141414', themeMode)}`,
+                border: `1px solid ${themeWiseColor('#fff', '#111318', themeMode)}`,
               }}
             />
           )}

@@ -120,8 +120,8 @@ const SortableSubtaskRow = ({ subtask, themeMode, onEdit, onDelete, t, isGuest =
     cursor: 'pointer',
     background: isDragging
       ? themeMode === 'dark'
-        ? '#2a2a2a'
-        : '#f0f0f0'
+        ? '#262932'
+        : '#eceef2'
       : 'transparent',
   };
 
@@ -214,7 +214,7 @@ const SortableSubtaskRow = ({ subtask, themeMode, onEdit, onDelete, t, isGuest =
             placement="top"
           >
             <Tag
-              color={(themeMode === 'dark' ? subtask.phase_color_dark : subtask.phase_color)?.slice(0, 7) || '#1890ff'}
+              color={(themeMode === 'dark' ? subtask.phase_color_dark : subtask.phase_color)?.slice(0, 7) || '#1f65e0'}
               style={{ 
                 textTransform: 'capitalize', 
                 margin: 0,
@@ -231,9 +231,9 @@ const SortableSubtaskRow = ({ subtask, themeMode, onEdit, onDelete, t, isGuest =
           <Tag
             style={{ 
               margin: 0,
-              color: themeMode === 'dark' ? '#8c8c8c' : '#bfbfbf',
-              background: themeMode === 'dark' ? '#262626' : '#f5f5f5',
-              border: `1px solid ${themeMode === 'dark' ? '#434343' : '#d9d9d9'}`,
+              color: themeMode === 'dark' ? '#7c8392' : '#b5bac5',
+              background: themeMode === 'dark' ? '#22252c' : '#f5f6f8',
+              border: `1px solid ${themeMode === 'dark' ? '#3b3f4b' : '#d9dce3'}`,
             }}
           >
             —
@@ -597,13 +597,13 @@ const SubTaskTable = ({
                     padding: '4px 8px',
                     borderRadius: 4,
                     minHeight: 36,
-                    background: themeMode === 'dark' ? '#2a2a2a' : '#f5f5f5',
-                    border: `1px solid ${themeMode === 'dark' ? '#444' : '#d9d9d9'}`,
+                    background: themeMode === 'dark' ? '#262932' : '#f5f6f8',
+                    border: `1px solid ${themeMode === 'dark' ? '#3c414c' : '#d9dce3'}`,
                     boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
                     opacity: 0.95,
                   }}
                 >
-                  <HolderOutlined style={{ color: themeMode === 'dark' ? '#888' : '#bbb', textAlign: 'center' }} />
+                  <HolderOutlined style={{ color: themeMode === 'dark' ? '#808590' : '#b3b8c3', textAlign: 'center' }} />
                   <span style={{ fontSize: 13 }}>{activeSubtask.name}</span>
                 </div>
               )}

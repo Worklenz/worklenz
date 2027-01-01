@@ -18,41 +18,41 @@
 }
 
 .custom-mentions-editable:focus {
-  border-color: #40a9ff !important;
-  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+  border-color: #5693f5 !important;
+  box-shadow: 0 0 0 2px rgba(31, 101, 224, 0.2);
   outline: none;
 }
 
 .custom-mentions-editable.theme-dark:focus {
-  border-color: #177ddc !important;
-  box-shadow: 0 0 0 2px rgba(23, 125, 220, 0.2);
+  border-color: #3f7fee !important;
+  box-shadow: 0 0 0 2px rgba(63, 127, 238, 0.2);
 }
 
 /* Placeholder styling */
 .custom-mentions-editable:empty:before {
   content: attr(data-placeholder);
-  color: #bfbfbf;
+  color: #b5bac5;
   pointer-events: none;
   position: absolute;
 }
 
 .custom-mentions-editable:empty:focus:before {
-  color: #8c8c8c;
+  color: #7c8392;
 }
 
 .custom-mentions-editable.theme-dark:empty:before {
-  color: #595959;
+  color: #555b69;
 }
 
 .custom-mentions-editable.theme-dark:empty:focus:before {
-  color: #8c8c8c;
+  color: #7c8392;
 }
 
 /* ─── Mention highlight ──────────────────────────────────────────────────── */
 
 .mention-highlight-light {
   background-color: #e1f3ff !important;
-  color: #1890ff !important;
+  color: #1f65e0 !important;
   border: 1px solid #c2e4f9 !important;
   border-radius: 4px !important;
   padding: 1px 4px !important;
@@ -71,9 +71,9 @@
 }
 
 .mention-highlight-dark {
-  background-color: #1e3a5f !important;
-  color: #40a9ff !important;
-  border: 1px solid #2a4a6d !important;
+  background-color: #1c3562 !important;
+  color: #5693f5 !important;
+  border: 1px solid #24467e !important;
   border-radius: 4px !important;
   padding: 1px 4px !important;
   margin: 0 1px !important;
@@ -101,11 +101,11 @@
  */
 
 .url-highlight-light {
-  color: #1677ff !important; /* Ant Design blue-6 */
+  color: #1f65e0 !important; /* Ant Design blue-6 */
   text-decoration: underline !important;
   text-underline-offset: 2px !important;
   text-decoration-thickness: 1px !important;
-  text-decoration-color: #91caff !important;
+  text-decoration-color: #98c0fd !important;
   border-radius: 2px !important;
   padding: 0 1px !important;
   margin: 0 !important;
@@ -124,11 +124,11 @@
 }
 
 .url-highlight-dark {
-  color: #4096ff !important; /* Ant Design blue-5 — readable on dark bg */
+  color: #3a7eee !important; /* Ant Design blue-5 — readable on dark bg */
   text-decoration: underline !important;
   text-underline-offset: 2px !important;
   text-decoration-thickness: 1px !important;
-  text-decoration-color: #2a4a6d !important;
+  text-decoration-color: #24467e !important;
   border-radius: 2px !important;
   padding: 0 1px !important;
   margin: 0 !important;
@@ -180,13 +180,13 @@
 
 .mentions-dropdown.theme-light {
   background-color: #fff;
-  border-color: #d9d9d9;
+  border-color: #d9dce3;
   color: rgba(0, 0, 0, 0.85);
 }
 
 .mentions-dropdown.theme-dark {
-  background-color: #1f1f1f;
-  border-color: #434343;
+  background-color: #191b21;
+  border-color: #3b3f4b;
   color: rgba(255, 255, 255, 0.85);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
@@ -199,20 +199,20 @@
 }
 
 .mentions-option:hover {
-  background-color: #f5f5f5;
+  background-color: #f5f6f8;
 }
 
 .mentions-dropdown.theme-dark .mentions-option:hover {
-  background-color: #2a2a2a;
+  background-color: #262932;
 }
 
 .mentions-option.selected {
-  background-color: #f5f5f5;
+  background-color: #f5f6f8;
   font-weight: 500;
 }
 
 .mentions-dropdown.theme-dark .mentions-option.selected {
-  background-color: #2a2a2a;
+  background-color: #262932;
 }
 
 /* ─── Scrollbar ──────────────────────────────────────────────────────────── */
@@ -224,35 +224,35 @@
 
 .custom-mentions-editable::-webkit-scrollbar-track,
 .mentions-dropdown::-webkit-scrollbar-track {
-  background: #f0f0f0;
+  background: #eceef2;
   border-radius: 3px;
 }
 
 .custom-mentions-editable::-webkit-scrollbar-thumb,
 .mentions-dropdown::-webkit-scrollbar-thumb {
-  background: #bfbfbf;
+  background: #b5bac5;
   border-radius: 3px;
   transition: background 0.2s;
 }
 
 .custom-mentions-editable.theme-dark::-webkit-scrollbar-track,
 .mentions-dropdown.theme-dark::-webkit-scrollbar-track {
-  background: #1f1f1f;
+  background: #191b21;
 }
 
 .custom-mentions-editable.theme-dark::-webkit-scrollbar-thumb,
 .mentions-dropdown.theme-dark::-webkit-scrollbar-thumb {
-  background: #434343;
+  background: #3b3f4b;
 }
 
 .custom-mentions-editable::-webkit-scrollbar-thumb:hover,
 .mentions-dropdown::-webkit-scrollbar-thumb:hover {
-  background: #8c8c8c;
+  background: #7c8392;
 }
 
 .custom-mentions-editable.theme-dark::-webkit-scrollbar-thumb:hover,
 .mentions-dropdown.theme-dark::-webkit-scrollbar-thumb:hover {
-  background: #595959;
+  background: #555b69;
 }
 
 /* ─── Animations ─────────────────────────────────────────────────────────── */

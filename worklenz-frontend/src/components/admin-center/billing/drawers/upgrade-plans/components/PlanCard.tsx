@@ -26,7 +26,7 @@ export const PlanCard: React.FC<PlanCardProps> = ({
     className="upgrade-plan-card"
     style={{
       height: '100%',
-      border: selectedPlanType === planType ? '2px solid #1890ff' : '1px solid #d9d9d9',
+      border: selectedPlanType === planType ? '2px solid #1f65e0' : '1px solid #d9dce3',
       padding: '4px',
       display: 'flex',
       flexDirection: 'column',

@@ -34,7 +34,7 @@ const OrganizationOwner = ({ themeMode, organization, t }: OrganizationOwnerProp
             fontSize: 14,
           }}
         >
-          <span style={{ marginRight: '8px', color: themeMode === 'dark' ? '#8c8c8c' : '#8c8c8c' }}>
+          <span style={{ marginRight: '8px', color: themeMode === 'dark' ? '#7c8392' : '#7c8392' }}>
             <Tooltip title="Email Address">
               <MailOutlined />
             </Tooltip>

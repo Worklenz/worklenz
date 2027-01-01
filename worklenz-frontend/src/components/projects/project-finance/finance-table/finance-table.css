@@ -39,7 +39,7 @@
 }
 
 .finance-table-task-name:hover {
-  color: #40a9ff !important;
+  color: #5693f5 !important;
 }
 
 /* Fixed cost input styling */
@@ -48,7 +48,7 @@
 }
 
 .fixed-cost-input:focus {
-  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+  box-shadow: 0 0 0 2px rgba(31, 101, 224, 0.2);
 }
 
 /* Responsive adjustments for nested content */

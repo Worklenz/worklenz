@@ -61,10 +61,10 @@ export const getDueDateColor = (status: DueDateStatus | null): string | undefine
 
   switch (status) {
     case 'overdue':
-      return '#ff4d4f'; // Ant Design red-5
+      return '#e5484d'; // Ant Design red-5
     case 'today':
     case 'tomorrow':
-      return '#52c41a'; // Ant Design green-6
+      return '#2b9a66'; // Ant Design green-6
     case 'upcoming':
     default:
       return undefined;

@@ -74,14 +74,14 @@ const HomeStatCards: React.FC<HomeStatCardsProps> = ({ period }) => {
     period === 'today'
       ? [
           { label: t('statCards.tasksToday', { defaultValue: "Today's Tasks" }),         value: tasksCount,     color: undefined,     tooltip: tasksTooltip },
-          { label: t('statCards.overdue', { defaultValue: 'Overdue' }),             value: overdueCount,   color: '#ff4d4f',     tooltip: overdueTooltip },
-          { label: t('statCards.completedToday', { defaultValue: 'Completed Today' }),     value: completedCount, color: '#52c41a',     tooltip: completedTooltip },
+          { label: t('statCards.overdue', { defaultValue: 'Overdue' }),             value: overdueCount,   color: '#e5484d',     tooltip: overdueTooltip },
+          { label: t('statCards.completedToday', { defaultValue: 'Completed Today' }),     value: completedCount, color: '#2b9a66',     tooltip: completedTooltip },
           { label: t("statCards.todaysFocusTime", { defaultValue: "Today's Focus Time" }),  value: '',             split: focusTimeSplit, tooltip: focusTimeTooltip },
         ]
       : [
           { label: t('statCards.tasksThisWeek', { defaultValue: "This Week's Tasks" }),     value: tasksCount,     color: undefined,     tooltip: tasksTooltip },
-          { label: t('statCards.overdue', { defaultValue: 'Overdue' }),             value: overdueCount,   color: '#ff4d4f',     tooltip: overdueTooltip },
-          { label: t('statCards.completedThisWeek', { defaultValue: 'Completed This Week' }), value: completedCount, color: '#52c41a',     tooltip: completedTooltip },
+          { label: t('statCards.overdue', { defaultValue: 'Overdue' }),             value: overdueCount,   color: '#e5484d',     tooltip: overdueTooltip },
+          { label: t('statCards.completedThisWeek', { defaultValue: 'Completed This Week' }), value: completedCount, color: '#2b9a66',     tooltip: completedTooltip },
           { label: t("statCards.weeksFocusTime", { defaultValue: "This Week's Focus Time" }),   value: '',             split: focusTimeSplit, tooltip: focusTimeTooltip },
         ];
 
@@ -135,7 +135,7 @@ const HomeStatCards: React.FC<HomeStatCardsProps> = ({ period }) => {
           {card.split ? (
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
               <div>
-                <div style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.2, color: '#1677ff' }}>
+                <div style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.2, color: '#1f65e0' }}>
                   {card.split.leftValue}
                 </div>
                 <div style={{ fontSize: 11, color: token.colorTextSecondary, marginTop: 2 }}>

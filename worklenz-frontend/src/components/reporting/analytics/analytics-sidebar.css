@@ -105,7 +105,7 @@
 
 .analytics-sider-link:hover {
   background: var(--analytics-sider-hover-bg);
-  color: var(--analytics-sider-hover-color, #1890ff);
+  color: var(--analytics-sider-hover-color, #1f65e0);
 }
 
 .analytics-sider-link.is-active:hover {
@@ -172,8 +172,8 @@ button.analytics-sider-link {
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: #d46b08;
-  background: rgba(250, 173, 20, 0.15);
+  color: #c7620f;
+  background: rgba(224, 154, 23, 0.15);
   border-radius: 4px;
   padding: 1px 5px;
   flex-shrink: 0;

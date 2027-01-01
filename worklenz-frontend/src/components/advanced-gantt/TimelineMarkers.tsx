@@ -52,8 +52,8 @@ const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
       weekend: themeWiseColor('rgba(0, 0, 0, 0.05)', 'rgba(255, 255, 255, 0.05)', themeMode),
       nonWorkingDay: themeWiseColor('rgba(0, 0, 0, 0.03)', 'rgba(255, 255, 255, 0.03)', themeMode),
       holiday: themeWiseColor('rgba(255, 107, 107, 0.1)', 'rgba(255, 107, 107, 0.15)', themeMode),
-      today: themeWiseColor('rgba(24, 144, 255, 0.15)', 'rgba(64, 169, 255, 0.2)', themeMode),
-      todayLine: themeWiseColor('#1890ff', '#40a9ff', themeMode),
+      today: themeWiseColor('rgba(31, 101, 224, 0.15)', 'rgba(86, 147, 245, 0.2)', themeMode),
+      todayLine: themeWiseColor('#1f65e0', '#5693f5', themeMode),
       holidayBorder: themeWiseColor('#ff6b6b', '#ff8787', themeMode),
     }),
     [themeMode]

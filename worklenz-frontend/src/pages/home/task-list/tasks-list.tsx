@@ -244,7 +244,7 @@ const TasksList: React.FC = React.memo(() => {
         boxShadow:
           themeMode === 'dark'
             ? 'rgba(0, 0, 0, 0.4) 0px 4px 12px, rgba(255, 255, 255, 0.06) 0px 2px 4px'
-            : '#7a7a7a26 0 5px 16px',
+            : '#72778226 0 5px 16px',
       }}
     >
       {/* toggle task view list / calendar */}

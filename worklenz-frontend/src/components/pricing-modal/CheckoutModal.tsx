@@ -318,7 +318,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
             )}
 
             <Descriptions.Item label="Total">
-              <Typography.Title level={4} style={{ margin: 0, color: '#1890ff' }}>
+              <Typography.Title level={4} style={{ margin: 0, color: '#1f65e0' }}>
                 ${totalCost.toFixed(2)}/month
               </Typography.Title>
             </Descriptions.Item>
@@ -368,7 +368,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
         <Typography.Title level={3}>Processing Your Subscription</Typography.Title>
 
-        <Progress percent={checkoutState.progress} strokeColor="#1890ff" trailColor="#f0f0f0" />
+        <Progress percent={checkoutState.progress} strokeColor="#1f65e0" trailColor="#eceef2" />
 
         <Typography.Text type="secondary">
           Please wait while we set up your subscription...

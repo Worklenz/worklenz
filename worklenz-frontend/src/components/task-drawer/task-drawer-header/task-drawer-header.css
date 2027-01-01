@@ -4,7 +4,7 @@
 }
 
 .task-name-input:not(:focus):hover {
-  outline: 1px solid #d9d9d9;
+  outline: 1px solid #d9dce3;
   border-radius: 4px;
 }
 
@@ -34,37 +34,37 @@
 
 /* Task drawer actions dropdown styles */
 .task-drawer-actions-dropdown .ant-dropdown-menu-item-danger {
-  color: #ff4d4f !important;
+  color: #e5484d !important;
 }
 
 .task-drawer-actions-dropdown .ant-dropdown-menu-item-danger:hover {
-  color: #ff4d4f !important;
-  background-color: #fff2f0 !important;
+  color: #e5484d !important;
+  background-color: #fff0f0 !important;
 }
 
 .task-drawer-actions-dropdown .ant-dropdown-menu-item-danger .anticon {
-  color: #ff4d4f !important;
+  color: #e5484d !important;
 }
 
 .task-drawer-actions-dropdown .ant-dropdown-menu-item-danger:hover .anticon {
-  color: #ff4d4f !important;
+  color: #e5484d !important;
 }
 
 [data-theme="dark"] .task-drawer-actions-dropdown .ant-dropdown-menu-item-danger {
-  color: #ff7875 !important;
+  color: #ee7c80 !important;
 }
 
 [data-theme="dark"] .task-drawer-actions-dropdown .ant-dropdown-menu-item-danger:hover {
-  color: #ff7875 !important;
-  background-color: rgba(255, 77, 79, 0.15) !important;
+  color: #ee7c80 !important;
+  background-color: rgba(229, 72, 77, 0.15) !important;
 }
 
 [data-theme="dark"] .task-drawer-actions-dropdown .ant-dropdown-menu-item-danger .anticon {
-  color: #ff7875 !important;
+  color: #ee7c80 !important;
 }
 
 [data-theme="dark"] .task-drawer-actions-dropdown .ant-dropdown-menu-item-danger:hover .anticon {
-  color: #ff7875 !important;
+  color: #ee7c80 !important;
 }
 
 
@@ -185,15 +185,15 @@
 }
 
 .task-drawer-dropdown-item--danger {
-  color: #ff4d4f !important;
+  color: #e5484d !important;
 }
 
 .task-drawer-dropdown-item--danger .anticon {
-  color: #ff4d4f !important;
+  color: #e5484d !important;
 }
 
 .task-drawer-dropdown-item--danger:hover {
-  background: #fff1f0 !important;
+  background: #fff0f0 !important;
 }
 
 [data-theme="dark"] .task-drawer-dropdown-item:hover {
@@ -201,20 +201,20 @@
 }
 
 [data-theme="dark"] .task-drawer-dropdown-item--danger {
-  color: #ff7875 !important;
+  color: #ee7c80 !important;
 }
 
 [data-theme="dark"] .task-drawer-dropdown-item--danger .anticon {
-  color: #ff7875 !important;
+  color: #ee7c80 !important;
 }
 
 [data-theme="dark"] .task-drawer-dropdown-item--danger:hover {
-  background: rgba(255, 77, 79, 0.15) !important;
+  background: rgba(229, 72, 77, 0.15) !important;
 }
 
 .task-drawer-dropdown-item--default:hover {
-  background: #e6f4ff !important;
-  color: #1677ff !important;
+  background: #ebf3ff !important;
+  color: #1f65e0 !important;
 }
 
 .task-drawer-dropdown-item--default:hover .anticon {
@@ -222,7 +222,7 @@
 }
 
 [data-theme="dark"] .task-drawer-dropdown-item--default:hover {
-  background: rgba(22, 119, 255, 0.15) !important;
+  background: rgba(31, 101, 224, 0.15) !important;
   color: #76a8ee !important;
 }
 
@@ -232,28 +232,28 @@
 
 /* Delete confirm button */
 .task-delete-confirm-btn {
-  background: #ff4d4f !important;
-  border-color: #ff4d4f !important;
+  background: #e5484d !important;
+  border-color: #e5484d !important;
   color: #fff !important;
 }
 
 .task-delete-confirm-btn:hover,
 .task-delete-confirm-btn:focus {
-  background: #ff7875 !important;
-  border-color: #ff7875 !important;
+  background: #ee7c80 !important;
+  border-color: #ee7c80 !important;
   color: #fff !important;
 }
 
 /* Dark mode */
 [data-theme='dark'] .task-delete-confirm-btn {
-  background: #ff4d4f !important;
-  border-color: #ff4d4f !important;
+  background: #e5484d !important;
+  border-color: #e5484d !important;
   color: #fff !important;
 }
 
 [data-theme='dark'] .task-delete-confirm-btn:hover,
 [data-theme='dark'] .task-delete-confirm-btn:focus {
-  background: #ff7875 !important;
-  border-color: #ff7875 !important;
+  background: #ee7c80 !important;
+  border-color: #ee7c80 !important;
   color: #fff !important;
 }

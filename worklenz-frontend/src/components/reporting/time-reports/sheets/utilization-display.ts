@@ -19,7 +19,7 @@ export const formatUtilizationRange = (
 };
 
 export const getUtilizationColor = (state: string | undefined): string => {
-  if (state === 'under') return '#faad14';
-  if (state === 'optimal') return '#52c41a';
-  return '#ef4444';
+  if (state === 'under') return '#e09a17';
+  if (state === 'optimal') return '#2b9a66';
+  return '#e5484d';
 };

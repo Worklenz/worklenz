@@ -12,11 +12,11 @@ interface BudgetTrackingKpiTilesProps {
 }
 
 const TONES = {
-  budget: '#1890ff',
-  spent: '#722ed1',
-  remaining: '#52c41a',
-  over: '#ff4d4f',
-  ok: '#52c41a',
+  budget: '#1f65e0',
+  spent: '#7a4fd6',
+  remaining: '#2b9a66',
+  over: '#e5484d',
+  ok: '#2b9a66',
 } as const;
 
 const fmtMoney = (value: number, currency = 'USD'): string =>
@@ -33,7 +33,7 @@ export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
   const { token } = theme.useToken();
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const isDark = themeMode === 'dark';
-  const borderColor = isDark ? '#303030' : '#f0f0f0';
+  const borderColor = isDark ? '#2b2e38' : '#eceef2';
   const muted = token.colorTextSecondary;
 
   const tiles = [

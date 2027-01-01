@@ -632,7 +632,7 @@ const ProjectViewUpdates = ({ projectId: projectIdProp, fullHeight }: ProjectVie
                   justify="space-between"
                   style={{ marginBottom: 12, paddingInline: 16 }}
                 >
-                  <span style={{ fontSize: 12, color: '#8c8c8c' }}>
+                  <span style={{ fontSize: 12, color: '#7c8392' }}>
                     {t('historyLockedBoundary', {
                       defaultValue: 'Chat history is limited to the last 90 days on this plan',
                     })}
@@ -765,7 +765,7 @@ const ProjectViewUpdates = ({ projectId: projectIdProp, fullHeight }: ProjectVie
                                 onClick={() => handlePinToggle(item)}
                               >
                                 {item.pinned_at ? (
-                                  <PushpinFilled style={{ fontSize: 14, color: '#1677ff' }} />
+                                  <PushpinFilled style={{ fontSize: 14, color: '#1f65e0' }} />
                                 ) : (
                                   <PushpinOutlined style={{ fontSize: 14 }} />
                                 )}

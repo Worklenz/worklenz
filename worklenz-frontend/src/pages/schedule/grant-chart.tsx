@@ -81,11 +81,11 @@
 //       style={{
 //         border:
 //           themeMode === 'dark'
-//             ? '1px solid #303030'
+//             ? '1px solid #2b2e38'
 //             : '1px solid rgba(0, 0, 0, 0.2)',
 //         padding: '0 0 10px 0px',
 //         borderRadius: '4px',
-//         backgroundColor: themeMode === 'dark' ? '#141414' : '',
+//         backgroundColor: themeMode === 'dark' ? '#111318' : '',
 //       }}
 //     >
 //       {/* table */}
@@ -96,7 +96,7 @@
 //             height: '60px',
 //             borderBottom:
 //               themeMode === 'dark'
-//                 ? '1px solid #303030'
+//                 ? '1px solid #2b2e38'
 //                 : '1px solid rgba(0, 0, 0, 0.2)',
 //           }}
 //         ></div>
@@ -197,7 +197,7 @@
 //             height: '60px',
 //             borderBottom:
 //               themeMode === 'dark'
-//                 ? '1px solid #303030'
+//                 ? '1px solid #2b2e38'
 //                 : '1px solid rgba(0, 0, 0, 0.2)',
 //           }}
 //         >
@@ -235,7 +235,7 @@
 //                     today &&
 //                     date &&
 //                     today.toDateString() === date.toDateString()
-//                       ? 'rgba(24, 144, 255, 1)'
+//                       ? 'rgba(31, 101, 224, 1)'
 //                       : '',
 //                   borderRadius: '5px',
 //                 }}
@@ -292,7 +292,7 @@
 //                         style={{
 //                           fontSize: '14px',
 //                           backgroundColor: weekends[i]
-//                             ? 'rgba(217, 217, 217, 0.4)'
+//                             ? 'rgba(217, 220, 227, 0.4)'
 //                             : '',
 //                           display: 'flex',
 //                           justifyContent: 'center',
@@ -415,7 +415,7 @@
 //                               style={{
 //                                 fontSize: '14px',
 //                                 backgroundColor: weekends[i]
-//                                   ? 'rgba(217, 217, 217, 0.4)'
+//                                   ? 'rgba(217, 220, 227, 0.4)'
 //                                   : '',
 //                                 display: 'flex',
 //                                 justifyContent: 'center',
@@ -465,7 +465,7 @@
 //                                       borderRadius: '5px',
 //                                       border:
 //                                         themeMode === 'dark'
-//                                           ? '1px solid rgba(24, 144, 255, 1)'
+//                                           ? '1px solid rgba(31, 101, 224, 1)'
 //                                           : '1px solid rgba(149, 197, 248, 1)',
 //                                       position: 'absolute',
 //                                       left: 0,
@@ -676,16 +676,16 @@ export default Grant;
 //         overflow: 'hidden',
 //         height: 'calc(100vh - 206px)',
 //         border:
-//           themeMode === 'dark' ? '1px solid #303030' : '1px solid #e5e7eb',
+//           themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #e6e8ec',
 //         borderRadius: '4px',
-//         backgroundColor: themeMode === 'dark' ? '#141414' : '',
+//         backgroundColor: themeMode === 'dark' ? '#111318' : '',
 //       }}
 //     >
 //       {/* ============================================================================================================================== */}
 //       {/* table */}
 //       <div
 //         style={{
-//           background: themeWiseColor('#fff', '#141414', themeMode),
+//           background: themeWiseColor('#fff', '#111318', themeMode),
 //         }}
 //         className={`after:content relative z-10 after:absolute after:-right-1 after:top-0 after:-z-10 after:h-full after:w-1.5 after:bg-transparent after:bg-linear-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent`}
 //       >
@@ -712,10 +712,10 @@ export default Grant;
 //             left: 0,
 //             right: 0,
 //             zIndex: 100,
-//             backgroundColor: themeWiseColor('#fff', '#141414', themeMode),
+//             backgroundColor: themeWiseColor('#fff', '#111318', themeMode),
 //             scrollbarWidth: 'none',
 //             borderBottom:
-//               themeMode === 'dark' ? '1px solid #303030' : '1px solid #e5e7eb',
+//               themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #e6e8ec',
 //           }}
 //           onScroll={() => syncHorizontalScroll('header')}
 //         >
@@ -745,8 +745,8 @@ export default Grant;
 //                     padding: '8px',
 //                     borderBottom:
 //                       themeMode === 'dark'
-//                         ? '1px solid #303030'
-//                         : '1px solid #e5e7eb',
+//                         ? '1px solid #2b2e38'
+//                         : '1px solid #e6e8ec',
 //                     color:
 //                       today &&
 //                       date &&
@@ -761,11 +761,11 @@ export default Grant;
 //                       today &&
 //                       date &&
 //                       today.toDateString() === date.toDateString()
-//                         ? 'rgba(24, 144, 255, 1)'
+//                         ? 'rgba(31, 101, 224, 1)'
 //                         : weekends[i]
 //                           ? themeMode === 'dark'
 //                             ? 'rgba(200, 200, 200, 0.6)'
-//                             : 'rgba(217, 217, 217, 0.4)'
+//                             : 'rgba(217, 220, 227, 0.4)'
 //                           : '',
 //                     borderRadius:
 //                       today &&
@@ -880,7 +880,7 @@ export default Grant;
 //                             style={{
 //                               fontSize: '14px',
 //                               backgroundColor: weekends[i]
-//                                 ? 'rgba(217, 217, 217, 0.4)'
+//                                 ? 'rgba(217, 220, 227, 0.4)'
 //                                 : '',
 //                               padding: '10px 7px',
 //                               height: '65px',

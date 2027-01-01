@@ -235,7 +235,7 @@ const InviteTeamMembersModal = () => {
                       <Avatar
                         size={32}
                         style={{
-                          backgroundColor: '#1677ff',
+                          backgroundColor: '#1f65e0',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -259,7 +259,7 @@ const InviteTeamMembersModal = () => {
                       <span
                         style={{
                           fontSize: 12,
-                          color: '#52c41a',
+                          color: '#2b9a66',
                           fontWeight: 500,
                         }}
                       >

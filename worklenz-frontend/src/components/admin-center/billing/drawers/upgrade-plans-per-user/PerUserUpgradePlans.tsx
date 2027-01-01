@@ -397,8 +397,8 @@ const PerUserUpgradePlans: React.FC<PerUserUpgradePlansProps> = ({ data }) => {
           aria-labelledby={nameId}
           style={{
             height: '100%',
-            borderColor: isHighlighted ? '#1890ff' : undefined,
-            boxShadow: isHighlighted ? '0 4px 16px rgba(24, 144, 255, 0.18)' : undefined,
+            borderColor: isHighlighted ? '#1f65e0' : undefined,
+            boxShadow: isHighlighted ? '0 4px 16px rgba(31, 101, 224, 0.18)' : undefined,
           }}
           styles={{ body: { height: '100%' } }}
         >
@@ -507,7 +507,7 @@ const PerUserUpgradePlans: React.FC<PerUserUpgradePlansProps> = ({ data }) => {
                 {Array.isArray(features) &&
                   features.map(feature => (
                     <Typography.Text key={feature}>
-                      <CheckCircleFilled style={{ color: '#52c41a', marginRight: 8 }} />
+                      <CheckCircleFilled style={{ color: '#2b9a66', marginRight: 8 }} />
                       {feature}
                     </Typography.Text>
                   ))}

@@ -68,10 +68,10 @@ export const UpgradeOverlayCard: React.FC<UpgradeOverlayCardProps> = ({
             width: 48,
             height: 48,
             borderRadius: '50%',
-            background: 'rgba(250, 173, 20, 0.15)',
+            background: 'rgba(224, 154, 23, 0.15)',
           }}
         >
-          <CrownOutlined style={{ fontSize: 22, color: '#faad14' }} />
+          <CrownOutlined style={{ fontSize: 22, color: '#e09a17' }} />
         </Flex>
 
         <div>
@@ -85,9 +85,9 @@ export const UpgradeOverlayCard: React.FC<UpgradeOverlayCardProps> = ({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: 0.6,
-                background: 'rgba(250, 173, 20, 0.15)',
-                borderColor: 'rgba(250, 173, 20, 0.35)',
-                color: '#d46b08',
+                background: 'rgba(224, 154, 23, 0.15)',
+                borderColor: 'rgba(224, 154, 23, 0.35)',
+                color: '#c7620f',
               }}
             >
               {t('comingSoonTag', { defaultValue: 'Coming Soon' })}
@@ -104,7 +104,7 @@ export const UpgradeOverlayCard: React.FC<UpgradeOverlayCardProps> = ({
         <Flex vertical gap={8} align="flex-start" style={{ width: '100%' }}>
           {features.map(feature => (
             <Flex key={feature} gap={8} align="flex-start">
-              <CheckCircleFilled style={{ color: '#52c41a', marginTop: 3, flexShrink: 0 }} />
+              <CheckCircleFilled style={{ color: '#2b9a66', marginTop: 3, flexShrink: 0 }} />
               <Text style={{ textAlign: 'left' }}>{feature}</Text>
             </Flex>
           ))}

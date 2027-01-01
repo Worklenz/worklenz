@@ -7,13 +7,13 @@
 
 .gantt-container .gantt-header {
   background-color: var(--gantt-background, #ffffff);
-  border-bottom: 1px solid var(--gantt-border, #e5e7eb);
-  color: var(--gantt-text, #111827);
+  border-bottom: 1px solid var(--gantt-border, #e6e8ec);
+  color: var(--gantt-text, #15171c);
 }
 
 .gantt-container .gantt-task-list-wrapper {
   background-color: var(--gantt-background, #ffffff);
-  border-right: 1px solid var(--gantt-border, #e5e7eb);
+  border-right: 1px solid var(--gantt-border, #e6e8ec);
 }
 
 .gantt-container .gantt-task-list-table {
@@ -21,12 +21,12 @@
 }
 
 .gantt-container .gantt-task-list-table-row {
-  color: var(--gantt-text, #111827);
-  border-bottom: 1px solid var(--gantt-grid, #f3f4f6);
+  color: var(--gantt-text, #15171c);
+  border-bottom: 1px solid var(--gantt-grid, #f2f3f6);
 }
 
 .gantt-container .gantt-task-list-table-row:hover {
-  background-color: var(--gantt-grid, #f3f4f6);
+  background-color: var(--gantt-grid, #f2f3f6);
 }
 
 .gantt-container .gantt-gantt {
@@ -43,13 +43,13 @@
 
 .gantt-container .gantt-calendar {
   background-color: var(--gantt-background, #ffffff);
-  border-bottom: 1px solid var(--gantt-border, #e5e7eb);
+  border-bottom: 1px solid var(--gantt-border, #e6e8ec);
 }
 
 .gantt-container .gantt-calendar-row {
-  color: var(--gantt-text, #111827);
+  color: var(--gantt-text, #15171c);
   background-color: var(--gantt-background, #ffffff);
-  border-bottom: 1px solid var(--gantt-grid, #f3f4f6);
+  border-bottom: 1px solid var(--gantt-grid, #f2f3f6);
 }
 
 .gantt-container .gantt-grid-body {
@@ -57,85 +57,85 @@
 }
 
 .gantt-container .gantt-grid-row {
-  border-bottom: 1px solid var(--gantt-grid, #f3f4f6);
+  border-bottom: 1px solid var(--gantt-grid, #f2f3f6);
 }
 
 .gantt-container .gantt-grid-row-line {
-  border-left: 1px solid var(--gantt-grid, #f3f4f6);
+  border-left: 1px solid var(--gantt-grid, #f2f3f6);
 }
 
 /* Dark theme overrides */
 html.dark .gantt-container .gantt-header {
-  background-color: #1f2937;
-  border-bottom-color: #4b5563;
-  color: #f9fafb;
+  background-color: #1e2027;
+  border-bottom-color: #4b5160;
+  color: #f8f9fb;
 }
 
 html.dark .gantt-container .gantt-task-list-wrapper {
-  background-color: #1f2937;
-  border-right-color: #4b5563;
+  background-color: #1e2027;
+  border-right-color: #4b5160;
 }
 
 html.dark .gantt-container .gantt-task-list-table {
-  background-color: #1f2937;
+  background-color: #1e2027;
 }
 
 html.dark .gantt-container .gantt-task-list-table-row {
-  color: #f9fafb;
-  border-bottom-color: #4b5563;
+  color: #f8f9fb;
+  border-bottom-color: #4b5160;
 }
 
 html.dark .gantt-container .gantt-task-list-table-row:hover {
-  background-color: #374151;
+  background-color: #2f333d;
 }
 
 html.dark .gantt-container .gantt-gantt {
-  background-color: #1f2937;
+  background-color: #1e2027;
 }
 
 html.dark .gantt-container .gantt-vertical-container {
-  background-color: #1f2937;
+  background-color: #1e2027;
 }
 
 html.dark .gantt-container .gantt-horizontal-container {
-  background-color: #1f2937;
+  background-color: #1e2027;
 }
 
 html.dark .gantt-container .gantt-calendar {
-  background-color: #1f2937;
-  border-bottom-color: #4b5563;
+  background-color: #1e2027;
+  border-bottom-color: #4b5160;
 }
 
 html.dark .gantt-container .gantt-calendar-row {
-  color: #f9fafb;
-  background-color: #1f2937;
-  border-bottom-color: #4b5563;
+  color: #f8f9fb;
+  background-color: #1e2027;
+  border-bottom-color: #4b5160;
 }
 
 html.dark .gantt-container .gantt-grid-body {
-  background-color: #1f2937;
+  background-color: #1e2027;
 }
 
 html.dark .gantt-container .gantt-grid-row {
-  border-bottom-color: #4b5563;
+  border-bottom-color: #4b5160;
 }
 
 html.dark .gantt-container .gantt-grid-row-line {
-  border-left-color: #4b5563;
+  border-left-color: #4b5160;
 }
 
 /* Tooltip theming */
 .gantt-container .gantt-tooltip {
   background-color: var(--gantt-background, #ffffff);
-  border: 1px solid var(--gantt-border, #e5e7eb);
-  color: var(--gantt-text, #111827);
+  border: 1px solid var(--gantt-border, #e6e8ec);
+  color: var(--gantt-text, #15171c);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
 html.dark .gantt-container .gantt-tooltip {
-  background-color: #374151;
-  border-color: #4b5563;
-  color: #f9fafb;
+  background-color: #2f333d;
+  border-color: #4b5160;
+  color: #f8f9fb;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
 }
 
@@ -146,11 +146,11 @@ html.dark .gantt-container .gantt-tooltip {
 
 .gantt-container .gantt-task-background {
   border-radius: 4px;
-  border: 1px solid var(--gantt-border, #e5e7eb);
+  border: 1px solid var(--gantt-border, #e6e8ec);
 }
 
 html.dark .gantt-container .gantt-task-background {
-  border-color: #4b5563;
+  border-color: #4b5160;
 }
 
 /* Milestone styling */
@@ -170,11 +170,11 @@ html.dark .gantt-container .gantt-milestone {
 }
 
 .gantt-container .gantt-task-selected .gantt-task-background {
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 0 0 2px rgba(31, 101, 224, 0.3);
 }
 
 html.dark .gantt-container .gantt-task-selected .gantt-task-background {
-  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.3);
+  box-shadow: 0 0 0 2px rgba(98, 156, 246, 0.3);
 }
 
 /* Responsive improvements */
@@ -195,27 +195,27 @@ html.dark .gantt-container .gantt-task-selected .gantt-task-background {
 }
 
 .gantt-container ::-webkit-scrollbar-track {
-  background: var(--gantt-grid, #f3f4f6);
+  background: var(--gantt-grid, #f2f3f6);
   border-radius: 4px;
 }
 
 .gantt-container ::-webkit-scrollbar-thumb {
-  background: var(--gantt-border, #e5e7eb);
+  background: var(--gantt-border, #e6e8ec);
   border-radius: 4px;
 }
 
 .gantt-container ::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
+  background: #9ba2b0;
 }
 
 html.dark .gantt-container ::-webkit-scrollbar-track {
-  background: #4b5563;
+  background: #4b5160;
 }
 
 html.dark .gantt-container ::-webkit-scrollbar-thumb {
-  background: #6b7280;
+  background: #6c7382;
 }
 
 html.dark .gantt-container ::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
+  background: #9ba2b0;
 }

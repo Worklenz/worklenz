@@ -245,7 +245,7 @@ export function SlackChannelFormModal({
                 )}
                 {!projectsLoading && projects.length < projectsTotal && (
                   <div
-                    style={{ textAlign: 'center', padding: '8px', color: '#999', fontSize: '12px' }}
+                    style={{ textAlign: 'center', padding: '8px', color: '#9196a1', fontSize: '12px' }}
                   >
                     {t('modal.scrollForMore', { defaultValue: 'Scroll for more...' })}
                   </div>

@@ -63,11 +63,11 @@ const ProjectReportsTasksTable = ({
       render: (_, record) => (
         <Flex>
           {Number(record.sub_tasks_count) > 0 && <DoubleRightOutlined />}
-          <Typography.Text className="group-hover:text-[#1890ff]">{decodeHtmlEntities(record.name)}</Typography.Text>
+          <Typography.Text className="group-hover:text-[#1f65e0]">{decodeHtmlEntities(record.name)}</Typography.Text>
         </Flex>
       ),
       width: 260,
-      className: 'group-hover:text-[#1890ff]',
+      className: 'group-hover:text-[#1f65e0]',
       fixed: 'left' as const,
     },
     {
@@ -110,7 +110,7 @@ const ProjectReportsTasksTable = ({
       key: 'dueDate',
       title: <CustomTableTitle title={t('dueDateColumn')} />,
       render: record => (
-        <Typography.Text className="text-center group-hover:text-[#1890ff]">
+        <Typography.Text className="text-center group-hover:text-[#1f65e0]">
           {record.end_date ? `${dayjs(record.end_date, 'YYYY-MM-DD').format('MMM DD, YYYY')}` : '-'}
         </Typography.Text>
       ),
@@ -120,7 +120,7 @@ const ProjectReportsTasksTable = ({
       key: 'completedOn',
       title: <CustomTableTitle title={t('completedOnColumn')} />,
       render: record => (
-        <Typography.Text className="text-center group-hover:text-[#1890ff]">
+        <Typography.Text className="text-center group-hover:text-[#1f65e0]">
           {record.completed_at ? `${dayjs(record.completed_at).format('MMM DD, YYYY')}` : '-'}
         </Typography.Text>
       ),
@@ -129,28 +129,28 @@ const ProjectReportsTasksTable = ({
     {
       key: 'daysOverdue',
       title: <CustomTableTitle title={t('daysOverdueColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'overdue_days',
       width: 120,
     },
     {
       key: 'estimatedTime',
       title: <CustomTableTitle title={t('estimatedTimeColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'total_time_string',
       width: 130,
     },
     {
       key: 'loggedTime',
       title: <CustomTableTitle title={t('loggedTimeColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'time_spent_string',
       width: 130,
     },
     {
       key: 'overloggedTime',
       title: <CustomTableTitle title={t('overloggedTimeColumn')} />,
-      className: 'text-center group-hover:text-[#1890ff]',
+      className: 'text-center group-hover:text-[#1f65e0]',
       dataIndex: 'overlogged_time_string',
       width: 150,
     },
@@ -187,7 +187,7 @@ const ProjectReportsTasksTable = ({
               scroll={{ x: 'max-content' }}
               onRow={record => ({
                 style: { height: 38, cursor: 'pointer' },
-                className: 'group even:bg-[#4e4e4e10]',
+                className: 'group even:bg-[#464b5610]',
                 onClick: () => handleOpenTaskDrawer(record),
               })}
             />

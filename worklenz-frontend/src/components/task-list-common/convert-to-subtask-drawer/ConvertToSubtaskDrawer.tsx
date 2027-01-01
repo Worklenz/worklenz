@@ -280,7 +280,7 @@ const ConvertToSubtaskDrawer = () => {
                         if (!converting) convertToSubTask(item.id, record.id);
                       },
                       style: { height: 38, cursor: converting ? 'not-allowed' : 'pointer' },
-                      className: 'group even:bg-[#4e4e4e10]',
+                      className: 'group even:bg-[#464b5610]',
                       key: `task-row-${record.id}`,
                     };
                   }}

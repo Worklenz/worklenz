@@ -106,7 +106,7 @@ const TaskCreateCard = forwardRef<InputRef, StatusProps>(({ status, position }, 
       style={{
         zIndex: 99,
         padding: '12px',
-        backgroundColor: themeMode === 'dark' ? '#383838' : 'white',
+        backgroundColor: themeMode === 'dark' ? '#333742' : 'white',
         borderRadius: '4px',
         marginBottom: '12px',
         cursor: 'pointer',
@@ -198,7 +198,7 @@ const TaskCreateCard = forwardRef<InputRef, StatusProps>(({ status, position }, 
                 size="small"
                 style={{
                   backgroundColor: '#fff',
-                  border: '1px dashed #c4c4c4',
+                  border: '1px dashed #bcc1cc',
                   color: '#000000d9',
                   fontSize: '12px',
                 }}

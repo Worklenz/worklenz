@@ -19,16 +19,16 @@
 
 .theme-light .mentions,
 .comment-content-light .mentions {
-  background: #f0f2f5;
-  color: #1890ff;
-  border: 1px solid #e6e6e6;
+  background: #f2f3f6;
+  color: #1f65e0;
+  border: 1px solid #e3e5e9;
 }
 
 .theme-dark .mentions,
 .comment-content-dark .mentions {
   background: #2a3a4a;
-  color: #40a9ff;
-  border: 1px solid #2a4a6d;
+  color: #5693f5;
+  border: 1px solid #24467e;
 }
 
 /* ─── Clickable link styles ──────────────────────────────────────────────── */
@@ -49,46 +49,46 @@
 
 .theme-light .comment-link,
 .comment-content-light .comment-link {
-  color: #1677ff;
-  text-decoration-color: #91caff;
+  color: #1f65e0;
+  text-decoration-color: #98c0fd;
 }
 
 .theme-light .comment-link:hover,
 .comment-content-light .comment-link:hover {
-  color: #0958d9;
-  text-decoration-color: #1677ff;
+  color: #1a51b8;
+  text-decoration-color: #1f65e0;
 }
 
 .theme-dark .comment-link,
 .comment-content-dark .comment-link {
-  color: #4096ff;
-  text-decoration-color: #2a4a6d;
+  color: #3a7eee;
+  text-decoration-color: #24467e;
 }
 
 .theme-dark .comment-link:hover,
 .comment-content-dark .comment-link:hover {
-  color: #69b1ff;
-  text-decoration-color: #4096ff;
+  color: #85b4fb;
+  text-decoration-color: #3a7eee;
 }
 
 .theme-light .current-user-comment .comment-link {
-  color: #0958d9;
-  text-decoration-color: #91caff;
+  color: #1a51b8;
+  text-decoration-color: #98c0fd;
 }
 
 .theme-light .current-user-comment .comment-link:hover {
-  color: #003eb3;
-  text-decoration-color: #0958d9;
+  color: #1a438f;
+  text-decoration-color: #1a51b8;
 }
 
 .theme-dark .current-user-comment .comment-link {
-  color: #69b1ff;
+  color: #85b4fb;
   text-decoration-color: #3a5a7d;
 }
 
 .theme-dark .current-user-comment .comment-link:hover {
   color: #95cbff;
-  text-decoration-color: #69b1ff;
+  text-decoration-color: #85b4fb;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
@@ -100,8 +100,8 @@
 }
 
 .focused {
-  border-color: #1890ff;
-  background-color: #fafafa;
+  border-color: #1f65e0;
+  background-color: #f9fafb;
 }
 
 /* Conversation-like styles */
@@ -132,13 +132,13 @@
 }
 
 .theme-light .ant-comment-content-detail {
-  background-color: #f0f2f5;
-  border: 1px solid #e6e6e6;
+  background-color: #f2f3f6;
+  border: 1px solid #e3e5e9;
 }
 
 .theme-dark .ant-comment-content-detail {
-  background-color: #2a2a2a;
-  border: 1px solid #333;
+  background-color: #262932;
+  border: 1px solid #30343e;
 }
 
 /* Current user comment styles */
@@ -174,7 +174,7 @@
 }
 
 .theme-dark .current-user-comment .ant-comment-content-detail {
-  background-color: #1e3a5f;
+  background-color: #1c3562;
   border: none !important;
   box-shadow: none !important;
 }
@@ -197,7 +197,7 @@
 }
 
 .theme-dark .current-user-comment .mentions {
-  background: #2a4a6d;
+  background: #24467e;
   border-color: #3a5a7d;
 }
 
@@ -226,7 +226,7 @@
 
 /* Comment content */
 .comment-content-light {
-  color: #333;
+  color: #30343e;
   margin-bottom: 0;
 }
 
@@ -241,12 +241,12 @@
 }
 
 .theme-dark .ant-upload-list-item {
-  background-color: #2a2a2a;
-  border-color: #333;
+  background-color: #262932;
+  border-color: #30343e;
 }
 
 .theme-dark .ant-upload-list-item-info {
-  background-color: #2a2a2a;
+  background-color: #262932;
 }
 
 /* Time separator */
@@ -263,12 +263,12 @@
   top: 50%;
   width: 100%;
   height: 1px;
-  background-color: #e6e6e6;
+  background-color: #e3e5e9;
   z-index: 0;
 }
 
 .theme-dark .comment-time-separator::before {
-  background-color: #333;
+  background-color: #30343e;
 }
 
 .comment-time-separator span {
@@ -280,11 +280,11 @@
 
 .theme-light .comment-time-separator span {
   background-color: #fff;
-  color: #707070;
+  color: #686d78;
 }
 
 .theme-dark .comment-time-separator span {
-  background-color: #1e1e1e;
+  background-color: #181a20;
   color: #d1d0d3;
 }
 
@@ -334,12 +334,12 @@
 
 .comment-hover-bar.theme-light {
   background-color: #ffffff;
-  border: 1px solid #e6e6e6;
+  border: 1px solid #e3e5e9;
 }
 
 .comment-hover-bar.theme-dark {
-  background-color: #2a2a2a;
-  border: 1px solid #3a3a3a;
+  background-color: #262932;
+  border: 1px solid #353944;
 }
 
 /* Show bar when the parent ant-comment is hovered */
@@ -398,20 +398,20 @@
 }
 
 .theme-light .quick-emoji:hover {
-  background-color: #f0f2f5;
+  background-color: #f2f3f6;
 }
 
 .theme-dark .quick-emoji:hover {
-  background-color: #3a3a3a;
+  background-color: #353944;
 }
 
 /* Already-reacted emoji — subtle highlight */
 .quick-emoji.reacted-emoji {
-  background-color: #e6f4ff;
+  background-color: #ebf3ff;
 }
 
 .theme-dark .quick-emoji.reacted-emoji {
-  background-color: #1e3a5f;
+  background-color: #1c3562;
 }
 
 /* ─── Divider between reactions and action icon buttons ──────────────────── */
@@ -423,11 +423,11 @@
 }
 
 .hover-divider.theme-light {
-  background-color: #e6e6e6;
+  background-color: #e3e5e9;
 }
 
 .hover-divider.theme-dark {
-  background-color: #3a3a3a;
+  background-color: #353944;
 }
 
 /* ─── Icon action buttons inside the hover bar ───────────────────────────── */
@@ -439,11 +439,11 @@
 }
 
 .theme-light .hover-action-btn:hover {
-  background-color: #f0f2f5 !important;
+  background-color: #f2f3f6 !important;
 }
 
 .theme-dark .hover-action-btn:hover {
-  background-color: #3a3a3a !important;
+  background-color: #353944 !important;
 }
 
 /* ─── Reaction badge row below the bubble ────────────────────────────────── */
@@ -468,27 +468,27 @@
 }
 
 .reaction.theme-light {
-  background-color: #f5f5f5;
-  border: 1px solid #d9d9d9;
-  color: #595959;
+  background-color: #f5f6f8;
+  border: 1px solid #d9dce3;
+  color: #555b69;
 }
 
 .reaction.theme-dark {
-  background-color: #262626;
-  border: 1px solid #434343;
+  background-color: #22252c;
+  border: 1px solid #3b3f4b;
   color: #d1d0d3;
 }
 
 .reaction.reacted.theme-light {
-  background-color: #e6f4ff;
-  border-color: #91caff;
-  color: #0958d9;
+  background-color: #ebf3ff;
+  border-color: #98c0fd;
+  color: #1a51b8;
 }
 
 .reaction.reacted.theme-dark {
-  background-color: #1e3a5f;
-  border-color: #2a4a6d;
-  color: #69b1ff;
+  background-color: #1c3562;
+  border-color: #24467e;
+  color: #85b4fb;
 }
 
 .reaction:hover {
@@ -521,7 +521,7 @@
 }
 
 .comment-edit-input:focus-within {
-  border-color: #1677ff;
+  border-color: #1f65e0;
 }
 
 /* Edit textarea */
@@ -546,22 +546,22 @@
 .theme-light .comment-edit-input .ant-input {
   background: #ffffff;
   color: rgba(0, 0, 0, 0.88);
-  border: 1px solid #d9d9d9;
+  border: 1px solid #d9dce3;
 }
 
 /* Dark mode */
 .theme-dark .comment-edit-input textarea,
 .theme-dark .comment-edit-input .ant-input {
-  background: #1f1f1f;
+  background: #191b21;
   color: #d1d0d3;
-  border: 1px solid #434343;
+  border: 1px solid #3b3f4b;
 }
 
 /* Focus */
 .comment-edit-input textarea:focus,
 .comment-edit-input .ant-input:focus {
-  border-color: #1677ff;
-  box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.12);
+  border-color: #1f65e0;
+  box-shadow: 0 0 0 2px rgba(31, 101, 224, 0.12);
   outline: none;
 }
 
@@ -600,15 +600,15 @@
 
 /* Cancel button */
 .theme-light .comment-edit-actions .ant-btn:not(.ant-btn-primary) {
-  color: #595959;
-  border-color: #d9d9d9;
+  color: #555b69;
+  border-color: #d9dce3;
   background: #ffffff;
 }
 
 .theme-dark .comment-edit-actions .ant-btn:not(.ant-btn-primary) {
   color: #d1d0d3;
-  border-color: #434343;
-  background: #1f1f1f;
+  border-color: #3b3f4b;
+  background: #191b21;
 }
 
 
@@ -628,7 +628,7 @@
 }
 
 .rich-comment-rendered blockquote {
-  border-left: 3px solid #1890ff;
+  border-left: 3px solid #1f65e0;
   margin: 6px 0;
   padding-left: 10px;
   font-style: italic;
@@ -651,8 +651,8 @@
 }
 
 .theme-dark .rich-comment-rendered pre {
-  background-color: #141414;
-  color: #d9d9d9;
+  background-color: #111318;
+  color: #d9dce3;
 }
 
 .rich-comment-rendered code {
@@ -661,12 +661,12 @@
   padding: 1px 4px;
   border-radius: 4px;
   background-color: rgba(0, 0, 0, 0.06);
-  color: #eb2f96;
+  color: #d8468f;
 }
 
 .theme-dark .rich-comment-rendered code {
   background-color: rgba(255, 255, 255, 0.12);
-  color: #ff7875;
+  color: #ee7c80;
 }
 
 .rich-comment-rendered pre code {
@@ -714,7 +714,7 @@
 .rich-comment-rendered li[data-type="taskItem"] > label input[type="checkbox"] {
   width: 14px;
   height: 14px;
-  accent-color: #1890ff;
+  accent-color: #1f65e0;
 }
 
 .rich-comment-rendered li[data-type="taskItem"][data-checked="true"] > div,
@@ -724,7 +724,7 @@
 }
 
 .rich-comment-rendered a {
-  color: #1890ff;
+  color: #1f65e0;
   text-decoration: underline;
   text-underline-offset: 2px;
   word-break: break-all;

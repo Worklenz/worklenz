@@ -188,7 +188,7 @@ export const FinanceBillableTimePage = () => {
         dataIndex: 'value',
         key: 'value',
         render: (value: number, record) => (
-          <Text strong style={{ color: '#52c41a' }}>
+          <Text strong style={{ color: '#2b9a66' }}>
             {fmtMoney(value, record.currency)}
           </Text>
         ),
@@ -256,7 +256,7 @@ export const FinanceBillableTimePage = () => {
           <FinanceKpiCard
             title={t('billableTime.kpi.billable', { defaultValue: 'Billable' })}
             value={fmtHours(summary.billable_hours)}
-            valueColor="#52c41a"
+            valueColor="#2b9a66"
             loading={loading}
           />
         </Col>
@@ -264,7 +264,7 @@ export const FinanceBillableTimePage = () => {
           <FinanceKpiCard
             title={t('billableTime.kpi.nonBillable', { defaultValue: 'Non-billable' })}
             value={fmtHours(summary.non_billable_hours)}
-            valueColor="#faad14"
+            valueColor="#e09a17"
             loading={loading}
           />
         </Col>
@@ -272,7 +272,7 @@ export const FinanceBillableTimePage = () => {
           <FinanceKpiCard
             title={t('billableTime.kpi.value', { defaultValue: 'Billable value' })}
             value={fmtMoney(summary.billable_value)}
-            valueColor="#1677ff"
+            valueColor="#1f65e0"
             loading={loading}
           />
         </Col>

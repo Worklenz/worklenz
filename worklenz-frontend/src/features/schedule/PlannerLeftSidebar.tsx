@@ -207,10 +207,10 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
                 gap: 0,
               }}
             >
-              <span style={{ fontSize: 9, fontWeight: 400, lineHeight: 1.4, color: '#fa541c', textAlign: 'center' }}>
+              <span style={{ fontSize: 9, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
                 {tCommon('sidebarTrialDays', { count: trialDaysLeft, defaultValue: '{{count}} days' })}
               </span>
-              <span style={{ fontSize: 9, fontWeight: 400, lineHeight: 1.4, color: '#fa541c', textAlign: 'center' }}>
+              <span style={{ fontSize: 9, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
                 {tCommon('sidebarTrialLabel', { defaultValue: 'Trial' })}
               </span>
             </button>
@@ -234,7 +234,7 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
                 borderRadius: 7,
                 cursor: 'pointer',
                 border: 'none',
-                background: 'linear-gradient(135deg,#ff4d4f,#ff7875)',
+                background: 'linear-gradient(135deg,#e5484d,#ee7c80)',
                 color: '#fff',
                 fontSize: 9,
                 fontWeight: 700,
@@ -244,11 +244,11 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
                 lineHeight: 1.2,
               }}
               onMouseEnter={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'linear-gradient(135deg,#cf1322,#ff4d4f)';
-                (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 12px rgba(255,77,79,.4)';
+                (e.currentTarget as HTMLButtonElement).style.background = 'linear-gradient(135deg,#c62a2f,#e5484d)';
+                (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 12px rgba(229,72,77,.4)';
               }}
               onMouseLeave={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'linear-gradient(135deg,#ff4d4f,#ff7875)';
+                (e.currentTarget as HTMLButtonElement).style.background = 'linear-gradient(135deg,#e5484d,#ee7c80)';
                 (e.currentTarget as HTMLButtonElement).style.boxShadow = 'none';
               }}
             >

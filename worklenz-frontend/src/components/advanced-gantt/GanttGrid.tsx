@@ -49,14 +49,14 @@ const GanttGrid: React.FC<GanttGridProps> = ({
   // Theme-aware colors
   const colors = useMemo(
     () => ({
-      background: themeWiseColor('#ffffff', '#1f2937', themeMode),
-      alternateRow: themeWiseColor('#f9fafb', '#374151', themeMode),
-      border: themeWiseColor('#e5e7eb', '#4b5563', themeMode),
-      text: themeWiseColor('#111827', '#f9fafb', themeMode),
-      textSecondary: themeWiseColor('#6b7280', '#d1d5db', themeMode),
-      selected: themeWiseColor('#eff6ff', '#1e3a8a', themeMode),
-      hover: themeWiseColor('#f3f4f6', '#4b5563', themeMode),
-      headerBg: themeWiseColor('#f8f9fa', '#374151', themeMode),
+      background: themeWiseColor('#ffffff', '#1e2027', themeMode),
+      alternateRow: themeWiseColor('#f8f9fb', '#2f333d', themeMode),
+      border: themeWiseColor('#e6e8ec', '#4b5160', themeMode),
+      text: themeWiseColor('#15171c', '#f8f9fb', themeMode),
+      textSecondary: themeWiseColor('#6c7382', '#d3d7de', themeMode),
+      selected: themeWiseColor('#f3f8ff', '#1a3870', themeMode),
+      hover: themeWiseColor('#f2f3f6', '#4b5160', themeMode),
+      headerBg: themeWiseColor('#f8f9fb', '#2f333d', themeMode),
     }),
     [themeMode]
   );

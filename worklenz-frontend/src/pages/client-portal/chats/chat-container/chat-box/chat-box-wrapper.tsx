@@ -171,13 +171,13 @@ const ChatBoxWrapper = ({
                 width: 64,
                 height: 64,
                 borderRadius: '50%',
-                backgroundColor: themeWiseColor('#fff1f0', '#2a1215', themeMode),
+                backgroundColor: themeWiseColor('#fff0f0', '#2a1215', themeMode),
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <InboxOutlined style={{ fontSize: 28, color: '#ff4d4f' }} />
+              <InboxOutlined style={{ fontSize: 28, color: '#e5484d' }} />
             </div>
             <Typography.Title level={5} style={{ margin: 0 }}>
               {t('errorLoadingChats')}
@@ -217,13 +217,13 @@ const ChatBoxWrapper = ({
                 width: 80,
                 height: 80,
                 borderRadius: '50%',
-                backgroundColor: themeWiseColor('#e6f4ff', '#111d2c', themeMode),
+                backgroundColor: themeWiseColor('#ebf3ff', '#131c2e', themeMode),
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <MessageOutlined style={{ fontSize: 36, color: '#1890ff' }} />
+              <MessageOutlined style={{ fontSize: 36, color: '#1f65e0' }} />
             </div>
             <div>
               <Typography.Title level={4} style={{ margin: '0 0 8px 0' }}>
@@ -289,7 +289,7 @@ const ChatBoxWrapper = ({
             style={{
               flex: 1,
               height: '100%',
-              backgroundColor: themeWiseColor('#fafafa', '#141414', themeMode),
+              backgroundColor: themeWiseColor('#f9fafb', '#111318', themeMode),
             }}
           >
             <div
@@ -297,7 +297,7 @@ const ChatBoxWrapper = ({
                 width: 64,
                 height: 64,
                 borderRadius: '50%',
-                backgroundColor: themeWiseColor('#f0f0f0', '#262626', themeMode),
+                backgroundColor: themeWiseColor('#eceef2', '#22252c', themeMode),
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -306,7 +306,7 @@ const ChatBoxWrapper = ({
               <MessageOutlined
                 style={{
                   fontSize: 28,
-                  color: themeWiseColor('#bfbfbf', '#595959', themeMode),
+                  color: themeWiseColor('#b5bac5', '#555b69', themeMode),
                 }}
               />
             </div>

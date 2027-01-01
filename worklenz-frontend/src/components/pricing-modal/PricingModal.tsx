@@ -684,10 +684,10 @@ const PricingModal: React.FC<PricingModalProps> = ({
                     style={{
                       backgroundColor:
                         plan.badge === 'most_popular'
-                          ? '#1890ff'
+                          ? '#1f65e0'
                           : plan.badge === 'recommended'
-                            ? '#52c41a'
-                            : '#fa8c16',
+                            ? '#2b9a66'
+                            : '#e97a1f',
                     }}
                   />
                 )}
@@ -709,7 +709,7 @@ const PricingModal: React.FC<PricingModalProps> = ({
           <div className="plan-pricing">
             {plan.id === 'free' ? (
               <div className="price-display">
-                <Typography.Title level={2} style={{ margin: 0, color: '#52c41a' }}>
+                <Typography.Title level={2} style={{ margin: 0, color: '#2b9a66' }}>
                   {t('plans.free.name')}
                 </Typography.Title>
                 <Typography.Text type="secondary">{t('plans.free.forever')}</Typography.Text>
@@ -720,7 +720,7 @@ const PricingModal: React.FC<PricingModalProps> = ({
               <div className="price-display">
                 {discountApplied && (
                   <div className="original-price">
-                    <Typography.Text delete style={{ fontSize: '16px', color: '#8c8c8c' }}>
+                    <Typography.Text delete style={{ fontSize: '16px', color: '#7c8392' }}>
                       ${(totalCost + discountApplied.amount).toFixed(2)}
                     </Typography.Text>
                     <Tag color="red" style={{ marginLeft: 4 }}>
@@ -772,7 +772,7 @@ const PricingModal: React.FC<PricingModalProps> = ({
               renderItem={(feature, index) => (
                 <List.Item style={{ padding: '4px 0', border: 'none' }}>
                   <Space>
-                    <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '14px' }} />
+                    <CheckCircleOutlined style={{ color: '#2b9a66', fontSize: '14px' }} />
                     <Typography.Text style={{ fontSize: '14px' }}>
                       {t(`plans.${plan.id}.features.${index}`, feature)}
                     </Typography.Text>
@@ -1060,7 +1060,7 @@ const PricingModal: React.FC<PricingModalProps> = ({
                     </Typography.Text>
                     <Tooltip title={t('teamSize.help')}>
                       <InfoCircleOutlined
-                        style={{ color: '#8c8c8c' }}
+                        style={{ color: '#7c8392' }}
                         aria-label={t('accessibility.teamSizeHelp')}
                       />
                     </Tooltip>
@@ -1181,7 +1181,7 @@ const PricingModal: React.FC<PricingModalProps> = ({
                       renderItem={(feature, index) => (
                         <List.Item style={{ padding: '8px 0', border: 'none' }}>
                           <Space>
-                            <CheckCircleOutlined style={{ color: '#52c41a' }} />
+                            <CheckCircleOutlined style={{ color: '#2b9a66' }} />
                             <Typography.Text>
                               {t(`plans.${plan.id}.features.${index}`, feature)}
                             </Typography.Text>

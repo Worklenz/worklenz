@@ -49,7 +49,7 @@ const HomeFocusTime: React.FC = () => {
       >
         <div style={{ fontSize: 14, fontWeight: 600 }}>{t('focusTime.title', { defaultValue: 'Focus & Time' })}</div>
         {billablePct > 0 && (
-          <div style={{ fontSize: 11, color: '#52c41a' }}>{billablePct}% {t('focusTime.billable', { defaultValue: 'billable' })}</div>
+          <div style={{ fontSize: 11, color: '#2b9a66' }}>{billablePct}% {t('focusTime.billable', { defaultValue: 'billable' })}</div>
         )}
       </div>
 
@@ -66,7 +66,7 @@ const HomeFocusTime: React.FC = () => {
                   cy={RING_SIZE / 2}
                   r={RING_R}
                   fill="none"
-                  stroke="var(--colorBorder, #f0f0f0)"
+                  stroke="var(--colorBorder, #eceef2)"
                   strokeWidth={6}
                 />
                 <circle
@@ -74,7 +74,7 @@ const HomeFocusTime: React.FC = () => {
                   cy={RING_SIZE / 2}
                   r={RING_R}
                   fill="none"
-                  stroke="#1677ff"
+                  stroke="#1f65e0"
                   strokeWidth={6}
                   strokeDasharray={`${ringDash} ${RING_CIRC}`}
                   strokeLinecap="round"
@@ -107,7 +107,7 @@ const HomeFocusTime: React.FC = () => {
           <button style={{
             width: '100%',
             padding: '6px 0',
-            background: '#1677ff',
+            background: '#1f65e0',
             color: '#fff',
             border: 'none',
             borderRadius: 7,

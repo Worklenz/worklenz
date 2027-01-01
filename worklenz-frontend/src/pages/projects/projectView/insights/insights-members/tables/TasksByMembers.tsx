@@ -107,7 +107,7 @@ const TaskByMembersTable = () => {
         <thead
           style={{
             height: 42,
-            backgroundColor: themeWiseColor('#f8f7f9', '#1d1d1d', themeMode),
+            backgroundColor: themeWiseColor('#f8f7f9', '#17191f', themeMode),
           }}
         >
           <tr>

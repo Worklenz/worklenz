@@ -164,7 +164,7 @@ const CommonMembersSection: React.FC<CommonMembersSectionProps> = ({
           padding: '8px',
           borderRadius: '25px',
           maxHeight: 'calc(100vh - 250px)',
-          backgroundColor: themeMode === 'dark' ? '#282828' : '#F8FAFC',
+          backgroundColor: themeMode === 'dark' ? '#24262c' : '#f8f9fb',
         }}
       >
         <div
@@ -201,7 +201,7 @@ const CommonMembersSection: React.FC<CommonMembersSectionProps> = ({
                   size="small"
                   shape="circle"
                   style={{
-                    backgroundColor: themeMode === 'dark' ? '#383838' : 'white',
+                    backgroundColor: themeMode === 'dark' ? '#333742' : 'white',
                   }}
                 >
                   {dataSource.length}
@@ -223,7 +223,7 @@ const CommonMembersSection: React.FC<CommonMembersSectionProps> = ({
                 <Typography.Text
                   style={{
                     textTransform: 'capitalize',
-                    color: themeMode === 'dark' ? '#383838' : '',
+                    color: themeMode === 'dark' ? '#333742' : '',
                   }}
                 >
                   {name}
@@ -236,7 +236,7 @@ const CommonMembersSection: React.FC<CommonMembersSectionProps> = ({
                 size="small"
                 shape="circle"
                 onClick={handleTopAddTaskClick}
-                style={{ color: themeMode === 'dark' ? '#383838' : '' }}
+                style={{ color: themeMode === 'dark' ? '#333742' : '' }}
               >
                 <PlusOutlined />
               </Button>
@@ -251,7 +251,7 @@ const CommonMembersSection: React.FC<CommonMembersSectionProps> = ({
                     style={{
                       rotate: '90deg',
                       fontSize: '25px',
-                      color: themeMode === 'dark' ? '#383838' : '',
+                      color: themeMode === 'dark' ? '#333742' : '',
                     }}
                   />
                 </Button>
@@ -283,7 +283,7 @@ const CommonMembersSection: React.FC<CommonMembersSectionProps> = ({
           style={{
             textAlign: 'center',
             margin: '7px 8px 8px 8px',
-            backgroundColor: themeMode === 'dark' ? '#383838' : 'white',
+            backgroundColor: themeMode === 'dark' ? '#333742' : 'white',
             padding: '0',
           }}
         >

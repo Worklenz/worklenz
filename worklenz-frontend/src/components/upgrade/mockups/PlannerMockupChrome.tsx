@@ -92,19 +92,19 @@ export const DateNavRow: React.FC<{
 };
 
 // Translucent tint + solid accent text, same convention already used for the
-// crown badge in FeatureUpgradePreview.tsx (`rgba(250,173,20,0.15)` behind a
-// solid `#faad14` icon) — reads correctly on both a white and a near-black
+// crown badge in FeatureUpgradePreview.tsx (`rgba(224,154,23,0.15)` behind a
+// solid `#e09a17` icon) — reads correctly on both a white and a near-black
 // card surface, unlike an opaque pastel fill.
 export const CHIP_COLORS = {
-  green: { bg: 'rgba(82,196,26,0.16)', fg: '#52c41a' },
-  blue: { bg: 'rgba(22,119,255,0.16)', fg: '#1677ff' },
-  purple: { bg: 'rgba(146,84,222,0.16)', fg: '#9254de' },
-  yellow: { bg: 'rgba(250,173,20,0.18)', fg: '#faad14' },
-  gray: { bg: 'rgba(140,140,140,0.2)', fg: '#8c8c8c' },
+  green: { bg: 'rgba(43,154,102,0.16)', fg: '#2b9a66' },
+  blue: { bg: 'rgba(31,101,224,0.16)', fg: '#1f65e0' },
+  purple: { bg: 'rgba(146,84,222,0.16)', fg: '#946ee0' },
+  yellow: { bg: 'rgba(224,154,23,0.18)', fg: '#e09a17' },
+  gray: { bg: 'rgba(140,140,140,0.2)', fg: '#7c8392' },
 } as const;
 
 export const HIGHLIGHT_TINTS = {
-  today: { header: 'rgba(22,119,255,0.12)', body: 'rgba(22,119,255,0.06)', text: '#1677ff' },
-  over: { body: 'rgba(255,77,79,0.14)', text: '#ff4d4f' },
+  today: { header: 'rgba(31,101,224,0.12)', body: 'rgba(31,101,224,0.06)', text: '#1f65e0' },
+  over: { body: 'rgba(229,72,77,0.14)', text: '#e5484d' },
   footer: 'rgba(140,140,140,0.14)',
 } as const;

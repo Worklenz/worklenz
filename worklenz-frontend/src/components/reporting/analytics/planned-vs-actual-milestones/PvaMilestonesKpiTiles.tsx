@@ -11,10 +11,10 @@ interface PvaMilestonesKpiTilesProps {
 }
 
 const TONES = {
-  neutral: '#722ed1',
-  warn: '#faad14',
-  ok: '#52c41a',
-  slip: '#fa8c16',
+  neutral: '#7a4fd6',
+  warn: '#e09a17',
+  ok: '#2b9a66',
+  slip: '#e97a1f',
 } as const;
 
 export const PvaMilestonesKpiTiles: React.FC<PvaMilestonesKpiTilesProps> = ({ kpis }) => {
@@ -22,7 +22,7 @@ export const PvaMilestonesKpiTiles: React.FC<PvaMilestonesKpiTilesProps> = ({ kp
   const { token } = theme.useToken();
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const isDark = themeMode === 'dark';
-  const borderColor = isDark ? '#303030' : '#f0f0f0';
+  const borderColor = isDark ? '#2b2e38' : '#eceef2';
   const muted = token.colorTextSecondary;
 
   const tiles = [

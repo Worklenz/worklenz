@@ -225,7 +225,7 @@ export const CreateBranchModal = ({
           <Flex vertical gap={12}>
             <Flex align="center" gap={8}>
               <CheckCircleFilled
-                style={{ color: 'var(--ant-color-success, #52c41a)' }}
+                style={{ color: 'var(--ant-color-success, #2b9a66)' }}
                 aria-hidden
               />
               <Typography.Text strong>

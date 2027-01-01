@@ -69,7 +69,7 @@ export const AppSumoAlert: React.FC<AppSumoAlertProps> = ({ appSumoDiscountInfo 
                     '💪 Business plans support up to 100 users included'
                   )}
                 </Typography.Text>
-                <Typography.Text style={{ color: '#666' }}>
+                <Typography.Text style={{ color: '#5e636e' }}>
                   {appSumoDiscountInfo.message}
                 </Typography.Text>
               </Space>
@@ -77,7 +77,7 @@ export const AppSumoAlert: React.FC<AppSumoAlertProps> = ({ appSumoDiscountInfo 
             type="info"
             showIcon
             style={{
-              border: '2px solid #1890ff',
+              border: '2px solid #1f65e0',
             }}
           />
         ) : (

@@ -179,9 +179,9 @@ const transformToWorkloadData = (
           startDate: startDateStr,
           endDate: endDateStr,
           priority: task.priority_name || t('calendar.defaultPriority'),
-          priorityColor: task.priority_color || '#1890ff',
+          priorityColor: task.priority_color || '#1f65e0',
           status: task.status_name || t('calendar.defaultStatus'),
-          statusColor: task.status_color || '#52c41a',
+          statusColor: task.status_color || '#2b9a66',
           completionPercentage: 0,
         });
       });

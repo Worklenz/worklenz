@@ -16,11 +16,11 @@ import MockBarChart from './MockBarChart';
 // Fake per-project labels below stand in for real (untranslated) user data,
 // same as on the real page — only the surrounding UI chrome is translated.
 const MARGIN_BY_PROJECT = [
-  { label: 'Nimbus Retail', value: 76, color: '#52c41a' },
-  { label: 'Beacon Logistics', value: 55, color: '#52c41a' },
-  { label: 'Solace Portal', value: 22, color: '#faad14' },
-  { label: 'Vertex Inventory', value: 68, color: '#52c41a' },
-  { label: 'Northwind Studio', value: 12, color: '#ff4d4f' },
+  { label: 'Nimbus Retail', value: 76, color: '#2b9a66' },
+  { label: 'Beacon Logistics', value: 55, color: '#2b9a66' },
+  { label: 'Solace Portal', value: 22, color: '#e09a17' },
+  { label: 'Vertex Inventory', value: 68, color: '#2b9a66' },
+  { label: 'Northwind Studio', value: 12, color: '#e5484d' },
 ];
 
 const ProfitabilityPreviewMockup: React.FC = () => {
@@ -47,7 +47,7 @@ const ProfitabilityPreviewMockup: React.FC = () => {
               title={tp('netProfit', 'Net Profit')}
               value={56400}
               prefix={<ArrowUpOutlined />}
-              valueStyle={{ color: '#52c41a' }}
+              valueStyle={{ color: '#2b9a66' }}
             />
           </Card>
         </Col>

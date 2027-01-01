@@ -15,5 +15,5 @@ export const DEFAULT_ADDITIONAL_USER_PRICE = '0';
 // UI Configuration
 export const PLAN_CARD_SKELETON_ROWS = 8;
 export const PRICE_FONT_SIZE = '36px';
-export const FEATURE_ICON_COLOR = '#1890ff';
-export const APPSUMO_DISCOUNT_COLOR = '#52c41a';
+export const FEATURE_ICON_COLOR = '#1f65e0';
+export const APPSUMO_DISCOUNT_COLOR = '#2b9a66';

@@ -16,12 +16,12 @@
   top: 50%;
   width: 100%;
   height: 1px;
-  background-color: #e6e6e6;
+  background-color: #e3e5e9;
   z-index: 0;
 }
 
 .theme-dark .comment-time-separator::before {
-  background-color: #333;
+  background-color: #30343e;
 }
 
 .comment-time-separator span {
@@ -33,11 +33,11 @@
 
 .theme-light .comment-time-separator span {
   background-color: #fff;
-  color: #707070;
+  color: #686d78;
 }
 
 .theme-dark .comment-time-separator span {
-  background-color: #1e1e1e;
+  background-color: #181a20;
   color: #d1d0d3;
 }
 
@@ -122,7 +122,7 @@
 }
 
 .chat-msg-bubble.mine {
-  background: #1677ff;
+  background: #1f65e0;
   color: #fff;
   border-radius: 10px 10px 2px 10px;
 }
@@ -208,12 +208,12 @@
 
 .theme-light .chat-msg-actions {
   background-color: #ffffff;
-  border: 1px solid #e6e6e6;
+  border: 1px solid #e3e5e9;
 }
 
 .theme-dark .chat-msg-actions {
-  background-color: #2a2a2a;
-  border: 1px solid #3a3a3a;
+  background-color: #262932;
+  border: 1px solid #353944;
 }
 
 .quick-reactions {
@@ -242,11 +242,11 @@
 }
 
 .theme-light .quick-emoji:hover {
-  background-color: #f5f5f5;
+  background-color: #f5f6f8;
 }
 
 .theme-dark .quick-emoji:hover {
-  background-color: #3a3a3a;
+  background-color: #353944;
 }
 
 .hover-divider {
@@ -256,11 +256,11 @@
 }
 
 .theme-light .hover-divider {
-  background-color: #e6e6e6;
+  background-color: #e3e5e9;
 }
 
 .theme-dark .hover-divider {
-  background-color: #3a3a3a;
+  background-color: #353944;
 }
 
 .hover-icon-btn {
@@ -320,7 +320,7 @@
   margin-bottom: 6px;
   border-radius: 6px;
   font-size: 12px;
-  border-left: 3px solid rgba(22, 119, 255, 0.9);
+  border-left: 3px solid rgba(31, 101, 224, 0.9);
 }
 
 .theme-light .chat-msg-bubble.theirs .chat-msg-reply-quote {
@@ -382,12 +382,12 @@
 
 .theme-light .chat-msg-attachment {
   background-color: rgba(0, 0, 0, 0.06);
-  color: #1677ff;
+  color: #1f65e0;
 }
 
 .theme-dark .chat-msg-attachment {
   background-color: rgba(255, 255, 255, 0.1);
-  color: #4096ff;
+  color: #3a7eee;
 }
 
 .chat-msg-bubble.mine .chat-msg-attachment {
@@ -406,8 +406,8 @@
 .theme-light .updates-input-container .send-button.ant-btn-primary.ant-btn-disabled,
 .theme-light .updates-input-container button.send-button.ant-btn-primary[disabled],
 .theme-light .updates-input-container button.send-button.ant-btn-primary.ant-btn-disabled {
-  background-color: #d9d9d9 !important;
-  border-color: #d9d9d9 !important;
+  background-color: #d9dce3 !important;
+  border-color: #d9dce3 !important;
   color: rgba(0, 0, 0, 0.25) !important;
   opacity: 1 !important;
 }
@@ -416,8 +416,8 @@
 .theme-dark .updates-input-container .send-button.ant-btn-primary.ant-btn-disabled,
 .theme-dark .updates-input-container button.send-button.ant-btn-primary[disabled],
 .theme-dark .updates-input-container button.send-button.ant-btn-primary.ant-btn-disabled {
-  background-color: #434343 !important;
-  border-color: #434343 !important;
+  background-color: #3b3f4b !important;
+  border-color: #3b3f4b !important;
   color: #ffffff !important;
   opacity: 1 !important;
 }

@@ -156,7 +156,7 @@ const LabelsFilterDropdown = () => {
           backgroundColor:
             labelsCount > 0
               ? themeMode === 'dark'
-                ? '#003a5c'
+                ? '#172d52'
                 : colors.paleBlue
               : colors.transparent,
 

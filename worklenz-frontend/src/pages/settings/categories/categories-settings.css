@@ -1,5 +1,5 @@
 .category-modal-color-dot[data-color] {
-  background: var(--category-dot-color, #ccc);
+  background: var(--category-dot-color, #c4c9d4);
 }
 
 /* Dynamically set background color using data attribute */
@@ -95,5 +95,5 @@
   height: 16px;
   border-radius: 50%;
   margin-right: 8px;
-  border: 1px solid #ccc;
+  border: 1px solid #c4c9d4;
 }

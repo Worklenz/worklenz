@@ -77,8 +77,8 @@
   border-radius: 4px;
   padding: 0 4px;
   font-weight: 600;
-  background: var(--rich-message-mention-bg, rgba(22, 119, 255, 0.12));
-  color: var(--rich-message-mention-color, #1677ff);
+  background: var(--rich-message-mention-bg, rgba(31, 101, 224, 0.12));
+  color: var(--rich-message-mention-color, #1f65e0);
 }
 
 /* Tailwind's preflight resets list markers, so they are set explicitly. */

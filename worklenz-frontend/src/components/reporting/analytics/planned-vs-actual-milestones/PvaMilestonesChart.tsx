@@ -36,7 +36,7 @@ interface PvaMilestonesChartProps {
 }
 
 /** Prototype color c4 — Days late */
-const VARIANCE_COLOR = '#fa8c16';
+const VARIANCE_COLOR = '#e97a1f';
 
 export const PvaMilestonesChart = forwardRef<PvaMilestonesChartHandle, PvaMilestonesChartProps>(
   ({ milestones }, ref) => {

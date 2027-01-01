@@ -237,7 +237,7 @@ const ProjectInvitePage: React.FC = () => {
       case 'success':
         return (
           <Result
-            icon={<CheckCircleOutlined style={{ color: '#52c41a', fontSize: 48 }} />}
+            icon={<CheckCircleOutlined style={{ color: '#2b9a66', fontSize: 48 }} />}
             title={t('welcomeProject')}
             subTitle={t('successProjectSubtitle')}
           />

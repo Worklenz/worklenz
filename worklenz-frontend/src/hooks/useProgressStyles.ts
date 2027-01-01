@@ -18,11 +18,11 @@ export const useProgressStyles = ({
 }: UseProgressStylesProps): ProgressProps => {
   const getStatusColor = useMemo(() => {
     switch (status) {
-      case 'available': return '#52c41a'; // Green
-      case 'normal': return '#1890ff'; // Blue  
-      case 'fully-allocated': return '#faad14'; // Orange
-      case 'overallocated': return '#f5222d'; // Red
-      default: return '#d9d9d9'; // Gray
+      case 'available': return '#2b9a66'; // Green
+      case 'normal': return '#1f65e0'; // Blue  
+      case 'fully-allocated': return '#e09a17'; // Orange
+      case 'overallocated': return '#dc3e42'; // Red
+      default: return '#d9dce3'; // Gray
     }
   }, [status]);
 
@@ -61,10 +61,10 @@ export const useWorkloadProgress = (utilizationPercent: number) => {
 // Theme-aware progress colors
 export const getThemeAwareProgressColors = (isDarkMode: boolean) => {
   return {
-    available: isDarkMode ? '#73d13d' : '#52c41a',
-    normal: isDarkMode ? '#40a9ff' : '#1890ff',
-    'fully-allocated': isDarkMode ? '#ffec3d' : '#faad14',
-    overallocated: isDarkMode ? '#ff7875' : '#f5222d',
-    default: isDarkMode ? '#434343' : '#d9d9d9',
+    available: isDarkMode ? '#46b37f' : '#2b9a66',
+    normal: isDarkMode ? '#5693f5' : '#1f65e0',
+    'fully-allocated': isDarkMode ? '#ffec3d' : '#e09a17',
+    overallocated: isDarkMode ? '#ee7c80' : '#dc3e42',
+    default: isDarkMode ? '#3b3f4b' : '#d9dce3',
   };
 };

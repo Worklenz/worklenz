@@ -43,7 +43,7 @@ const SIDEBAR_GROUPS: { groupKey: string; defaultGroup: string; color: string; p
   {
     groupKey: 'teamWikiGroup',
     defaultGroup: 'Team Wiki',
-    color: '#1890ff',
+    color: '#1f65e0',
     pages: [
       { key: 'tw-1', titleKey: 'q3Roadmap', defaultTitle: 'Q3 Product Roadmap & Specs', active: true },
       { key: 'tw-2', titleKey: 'sprintRituals', defaultTitle: 'Sprint Planning & Rituals', nested: true },
@@ -53,7 +53,7 @@ const SIDEBAR_GROUPS: { groupKey: string; defaultGroup: string; color: string; p
   {
     groupKey: 'nimbusGroup',
     defaultGroup: 'Nimbus Retail',
-    color: '#52c41a',
+    color: '#2b9a66',
     pages: [
       { key: 'nr-1', titleKey: 'architectureSpec', defaultTitle: 'Checkout API Architecture' },
       { key: 'nr-2', titleKey: 'releaseChecklist', defaultTitle: 'Release Readiness Checklist', nested: true },
@@ -63,7 +63,7 @@ const SIDEBAR_GROUPS: { groupKey: string; defaultGroup: string; color: string; p
   {
     groupKey: 'beaconGroup',
     defaultGroup: 'Beacon Logistics',
-    color: '#722ed1',
+    color: '#7a4fd6',
     pages: [
       { key: 'bl-1', titleKey: 'designSystem', defaultTitle: 'Design System Guidelines' },
       { key: 'bl-2', titleKey: 'qaPlaybook', defaultTitle: 'QA Regression Playbook' },
@@ -161,7 +161,7 @@ const DocsPreviewMockup: React.FC = () => {
                 gap={8}
                 style={{ padding: '5px 8px', borderRadius: token.borderRadius }}
               >
-                <StarFilled style={{ color: '#faad14', fontSize: 12, flexShrink: 0 }} />
+                <StarFilled style={{ color: '#e09a17', fontSize: 12, flexShrink: 0 }} />
                 <Text ellipsis style={{ fontSize: 13 }}>
                   {td(item.titleKey, item.defaultTitle)}
                 </Text>

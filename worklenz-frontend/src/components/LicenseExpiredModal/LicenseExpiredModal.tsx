@@ -106,7 +106,7 @@ export const LicenseExpiredModal = ({
       style={{
         width: '100%',
         cursor: 'pointer',
-        backgroundColor: themeMode === 'dark' ? '#262626' : '#fff',
+        backgroundColor: themeMode === 'dark' ? '#22252c' : '#fff',
         color: themeMode === 'dark' ? '#fff' : '#000',
       }}
     >
@@ -119,7 +119,7 @@ export const LicenseExpiredModal = ({
                 style={{
                   fontSize: 11,
                   fontWeight: 300,
-                  color: themeMode === 'dark' ? '#8c8c8c' : '#8c8c8c',
+                  color: themeMode === 'dark' ? '#7c8392' : '#7c8392',
                 }}
               >
                 {t('owned-by')} {team.owns_by}
@@ -139,7 +139,7 @@ export const LicenseExpiredModal = ({
               color: isActiveTeam(team.id)
                 ? colors.limeGreen
                 : themeMode === 'dark'
-                  ? '#434343'
+                  ? '#3b3f4b'
                   : colors.lightGray,
             }}
           />
@@ -148,7 +148,7 @@ export const LicenseExpiredModal = ({
           <Divider
             style={{
               margin: 0,
-              borderColor: themeMode === 'dark' ? '#303030' : '#f0f0f0',
+              borderColor: themeMode === 'dark' ? '#2b2e38' : '#eceef2',
             }}
           />
         )}

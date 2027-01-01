@@ -279,8 +279,8 @@ export const BusinessPlanTrialAlert = () => {
           width: '100%',
           padding: '12px 48px',
           background:
-            'linear-gradient(90deg, rgba(102,126,234,0.05) 0%, rgba(118,75,162,0.05) 100%)',
-          borderBottom: '1px solid rgba(102,126,234,0.2)',
+            'linear-gradient(90deg, rgba(31,101,224,0.05) 0%, rgba(118,75,162,0.05) 100%)',
+          borderBottom: '1px solid rgba(31,101,224,0.2)',
           textAlign: 'center',
         }}
       >
@@ -328,8 +328,8 @@ export const BusinessPlanTrialAlert = () => {
           width: '100%',
           padding: '8px 48px',
           background:
-            'linear-gradient(90deg, rgba(102,126,234,0.08) 0%, rgba(118,75,162,0.08) 100%)',
-          borderBottom: '1px solid rgba(102,126,234,0.3)',
+            'linear-gradient(90deg, rgba(31,101,224,0.08) 0%, rgba(118,75,162,0.08) 100%)',
+          borderBottom: '1px solid rgba(31,101,224,0.3)',
           backdropFilter: 'blur(10px)',
         }}
       >
@@ -337,7 +337,7 @@ export const BusinessPlanTrialAlert = () => {
           message={
             <Space size="large" style={{ width: '100%', justifyContent: 'space-between' }}>
               <Space>
-                <ClockCircleOutlined style={{ color: '#722ed1' }} />
+                <ClockCircleOutlined style={{ color: '#7a4fd6' }} />
                 <span style={{ fontWeight: 500 }}>
                   {t('business-trial-active', { defaultValue: 'Business Trial Active' })}
                 </span>
@@ -349,7 +349,7 @@ export const BusinessPlanTrialAlert = () => {
                   size="small"
                   onClick={handleUpgrade}
                   style={{
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    background: 'linear-gradient(135deg, #1f65e0 0%, #1a438f 100%)',
                     border: 'none',
                   }}
                 >
@@ -360,7 +360,7 @@ export const BusinessPlanTrialAlert = () => {
                   size="small"
                   icon={<CloseOutlined />}
                   onClick={handleDismiss}
-                  style={{ color: '#595959' }}
+                  style={{ color: '#555b69' }}
                   title={t('business-trial-dismiss', { defaultValue: 'Dismiss' })}
                 />
               </Space>
@@ -432,7 +432,7 @@ export const BusinessPlanTrialAlert = () => {
                   size="small"
                   icon={<CloseOutlined />}
                   onClick={handleDismiss}
-                  style={{ color: '#595959' }}
+                  style={{ color: '#555b69' }}
                   title={t('business-trial-dismiss', { defaultValue: 'Dismiss' })}
                 />
               </Space>

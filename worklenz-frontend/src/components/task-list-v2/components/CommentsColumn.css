@@ -46,12 +46,12 @@
   background: rgba(0, 0, 0, 0.06);
   padding: 1px 4px;
   border-radius: 3px;
-  color: #eb2f96;
+  color: #d8468f;
 }
 
 .dark .comments-column-preview pre code {
   background: rgba(255, 255, 255, 0.12);
-  color: #ff7875;
+  color: #ee7c80;
 }
 
 .comments-column-preview blockquote {

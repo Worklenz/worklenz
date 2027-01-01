@@ -50,8 +50,8 @@ const ExampleBoardTaskCards = ({
           key={i}
           onClick={onClick}
           style={{
-            background: isDarkMode ? '#1e1e1e' : '#ffffff',
-            border: `1px solid ${isDarkMode ? '#404040' : '#e1e4e8'}`,
+            background: isDarkMode ? '#181a20' : '#ffffff',
+            border: `1px solid ${isDarkMode ? '#3b3f4b' : '#e1e4e8'}`,
             borderRadius: 6,
             padding: '10px 12px',
             fontSize: 13,
@@ -63,7 +63,7 @@ const ExampleBoardTaskCards = ({
         >
           <span
             style={{
-              color: isDarkMode ? '#888' : '#aaa',
+              color: isDarkMode ? '#808590' : '#a2a7b2',
               opacity: showText ? 1 : 0,
               transition: 'opacity 0.25s ease-in',
             }}
@@ -186,7 +186,7 @@ const BoardSectionCard = ({ taskGroup }: IBoardSectionCardProps) => {
         ...style,
         minWidth: 375,
         outline: isHover
-          ? `1px solid ${themeWiseColor('#edeae9', '#ffffff12', themeMode)}`
+          ? `1px solid ${themeWiseColor('#e6e8ec', '#ffffff12', themeMode)}`
           : 'none',
         padding: 8,
         borderRadius: 12,

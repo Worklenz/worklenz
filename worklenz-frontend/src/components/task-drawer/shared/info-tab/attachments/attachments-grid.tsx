@@ -173,7 +173,7 @@ const AttachmentsGrid = ({
                 {uploadProgressItems.map(item => (
                   <div
                     key={item.uid}
-                    style={{ border: '1px solid #f0f0f0', borderRadius: 8, padding: 10 }}
+                    style={{ border: '1px solid #eceef2', borderRadius: 8, padding: 10 }}
                   >
                     <TaskAttachmentUploadProgress file={item} />
                   </div>
