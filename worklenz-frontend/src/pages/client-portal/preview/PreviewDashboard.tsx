@@ -20,6 +20,7 @@ import type {
   DashboardLayoutView,
   DashboardWidgetInstance,
   DashboardWidgetType,
+  ProjectSections,
 } from '@/types/client-portal/v2';
 import { ActionRow, DueTag, PageHeader, PreviewListCard, StatTile, useContainerWidth } from './PreviewShared';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -38,6 +39,8 @@ const DEFAULT_CARD_FIELDS = ['status', 'progress', 'phase', 'nextMilestone', 'ex
 /** The widgets and card fields of a section the client may not get. */
 const PROGRESS_WIDGETS: readonly DashboardWidgetType[] = ['tile-upcoming-milestones', 'upcoming-milestones', 'chart-project-progress'];
 const PROGRESS_CARD_FIELDS = ['progress', 'phase', 'nextMilestone'];
+
+const ALL_SECTIONS: ProjectSections = { progress: true, tasks: true, files: true };
 
 const CARD_FILL: CSSProperties = { height: '100%', display: 'flex', flexDirection: 'column' };
 const CARD_BODY_SCROLL = { body: { flex: 1, minHeight: 0, overflow: 'auto' } } as const;
@@ -69,8 +72,8 @@ const defaultLayout = (hasUnpaid: boolean, showsProgress: boolean): DashboardWid
 
 interface DashboardViewProps {
   dashboard: ClientDashboardView;
-  /** The client gets progress and milestones. */
-  showsProgress?: boolean;
+  /** The parts of a project the client gets. */
+  sections?: ProjectSections;
   layout: DashboardLayoutView | null;
   approvals?: ClientApprovalView[];
   changeRequests?: ClientChangeRequestView[];
@@ -88,7 +91,7 @@ interface DashboardViewProps {
 /** The home page: Needs your decision block plus the user's own widget arrangement, rendered read-only. */
 export const PreviewDashboard = ({
   dashboard,
-  showsProgress = true,
+  sections = ALL_SECTIONS,
   layout,
   approvals = [],
   changeRequests = [],
@@ -106,8 +109,8 @@ export const PreviewDashboard = ({
   const { ref, width } = useContainerWidth<HTMLDivElement>();
 
   const hasUnpaid = seesBilling && dashboard.unpaid_by_currency !== undefined;
-  const widgets = (layout?.widgets ?? defaultLayout(hasUnpaid, showsProgress))
-    .filter(widget => showsProgress || !PROGRESS_WIDGETS.includes(widget.type))
+  const widgets = (layout?.widgets ?? defaultLayout(hasUnpaid, sections.progress))
+    .filter(widget => sections.progress || !PROGRESS_WIDGETS.includes(widget.type))
     .filter(widget => widget.type !== 'tile-unpaid' || hasUnpaid)
     .filter(widget => !widget.hidden);
   const isStacked = width > 0 && width < STACK_BELOW_WIDTH;
@@ -148,6 +151,7 @@ export const PreviewDashboard = ({
 
   const body = (widget: DashboardWidgetInstance) => (
     <WidgetBody
+      sections={sections}
       widget={widget}
       dashboard={dashboard}
       canApprove={canApprove}
@@ -568,13 +572,14 @@ const NeedsYourDecisionBlock = ({
 };
 
 interface WidgetBodyProps {
+  sections: ProjectSections;
   widget: DashboardWidgetInstance;
   dashboard: ClientDashboardView;
   canApprove: boolean;
   approvalCanDecide: Map<string, boolean>;
 }
 
-const WidgetBody = ({ widget, dashboard, canApprove, approvalCanDecide }: WidgetBodyProps) => {
+const WidgetBody = ({ sections, widget, dashboard, canApprove, approvalCanDecide }: WidgetBodyProps) => {
   switch (widget.type) {
     case 'tile-active-projects':
       return <ActiveProjectsTile dashboard={dashboard} />;
@@ -595,7 +600,7 @@ const WidgetBody = ({ widget, dashboard, canApprove, approvalCanDecide }: Widget
     case 'upcoming-milestones':
       return <UpcomingMilestonesCard dashboard={dashboard} />;
     case 'projects':
-      return <ProjectsWidget dashboard={dashboard} settings={widget.settings} />;
+      return <ProjectsWidget sections={sections} dashboard={dashboard} settings={widget.settings} />;
     case 'recent-activity':
       return <RecentActivityCard dashboard={dashboard} />;
     case 'chart-projects-by-status':
@@ -867,11 +872,12 @@ const MobileProjectsSection = ({
 // ─── Your projects ────────────────────────────────────────────────────────────────────────────
 
 interface ProjectsWidgetProps {
+  sections: ProjectSections;
   dashboard: ClientDashboardView;
   settings?: DashboardWidgetInstance['settings'];
 }
 
-const ProjectsWidget = ({ dashboard, settings }: ProjectsWidgetProps) => {
+const ProjectsWidget = ({ sections, dashboard, settings }: ProjectsWidgetProps) => {
   const { t } = useTranslation('client-portal-v2-preview');
   const ids = settings?.projectIds ?? 'all';
   const projects = ids === 'all' ? dashboard.projects : dashboard.projects.filter(project => ids.includes(project.id));
@@ -897,6 +903,7 @@ const ProjectsWidget = ({ dashboard, settings }: ProjectsWidgetProps) => {
             <ProjectCard
               key={project.id}
               project={project}
+              sections={sections}
               fields={fields}
               isCompact={isCompact}
               nextMilestone={dashboard.upcoming_milestones.find(milestone => milestone.project_id === project.id)?.name}
@@ -909,13 +916,14 @@ const ProjectsWidget = ({ dashboard, settings }: ProjectsWidgetProps) => {
 };
 
 interface ProjectCardProps {
+  sections: ProjectSections;
   project: ClientProjectView;
   fields: string[];
   isCompact: boolean;
   nextMilestone?: string;
 }
 
-const ProjectCard = ({ project, fields, isCompact, nextMilestone }: ProjectCardProps) => {
+const ProjectCard = ({ sections, project, fields, isCompact, nextMilestone }: ProjectCardProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-preview');
   const { token } = theme.useToken();
   const has = (field: string) => fields.includes(field) && (project.progress !== null || !PROGRESS_CARD_FIELDS.includes(field));
@@ -937,10 +945,14 @@ const ProjectCard = ({ project, fields, isCompact, nextMilestone }: ProjectCardP
     ]);
   }
   if (has('sharedCounts')) {
-    rows.push([
-      t('dashboard.sharedLabel', { defaultValue: 'Shared milestones / tasks / files' }),
-      `${project.shared_counts.milestones} / ${project.shared_counts.tasks} / ${project.shared_counts.files}`,
-    ]);
+    const { milestones, tasks, files } = project.shared_counts;
+    if (sections.progress && sections.tasks && sections.files) {
+      rows.push([t('dashboard.sharedLabel', { defaultValue: 'Shared milestones / tasks / files' }), `${milestones} / ${tasks} / ${files}`]);
+    } else {
+      if (sections.progress) rows.push([t('project.milestones', { defaultValue: 'Milestones' }), milestones]);
+      if (sections.tasks) rows.push([t('project.tasks', { defaultValue: 'Tasks' }), tasks]);
+      if (sections.files) rows.push([t('project.files', { defaultValue: 'Files' }), files]);
+    }
   }
 
   return (

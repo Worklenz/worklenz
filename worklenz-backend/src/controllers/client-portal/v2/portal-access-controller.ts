@@ -6,6 +6,7 @@ import { getPortalCounts } from "../../../services/client-portal-v2/counts.servi
 import { resolveDiscussionScope } from "../../../services/client-portal-v2/discussion-access";
 import { readClientSections, saveClientSections } from "../../../services/client-portal-v2/client-sections";
 import { badRequest } from "../../../services/client-portal-v2/errors";
+import { emitPortalSettingsUpdated } from "../../../services/client-portal-v2/notify.service";
 import { addClient } from "../../../services/client-portal-v2/onboard.service";
 import {
   deactivateOrganization,
@@ -40,6 +41,16 @@ import {
   updateClientUser,
 } from "../../../services/client-portal-v2/users.service";
 import { asNumber, asString, bodyOf, ok, portalHandler, staffContext, uuidParam, visibleClientIds } from "./portal-http";
+
+/** The settings an open client portal shows the effect of. */
+const CLIENT_FACING_SETTINGS = [
+  "show_progress",
+  "show_tasks",
+  "show_files",
+  "show_invoices",
+  "admins_can_invite_users",
+  "admins_can_remove_users",
+] as const satisfies ReadonlyArray<keyof PortalSettingsV2Patch>;
 
 /** An optional switch in a body: absent stays undefined, anything but a boolean is a 400. */
 const optionalBoolean = (body: Record<string, any>, key: string): boolean | undefined => {
@@ -97,6 +108,7 @@ export default class PortalAccessController {
     const { teamId, actor } = staffContext(req);
     const patch = bodyOf(req) as PortalSettingsV2Patch;
     const settings = await withTransaction(tx => savePortalSettingsV2(tx, { teamId, actor, patch }));
+    if (CLIENT_FACING_SETTINGS.some(key => patch[key] !== undefined)) void emitPortalSettingsUpdated(teamId, null);
     ok(res, { settings, shared: await getSharedCounts(db, teamId) }, "Settings saved");
   });
 
@@ -194,7 +206,9 @@ export default class PortalAccessController {
   static saveSections = portalHandler("Failed to change what the client sees", async (req, res) => {
     const { teamId, actor } = staffContext(req);
     const clientId = uuidParam(req, "organizationId");
-    ok(res, await withTransaction(tx => saveClientSections(tx, { teamId, clientId, actor, body: bodyOf(req) })), "Saved");
+    const sections = await withTransaction(tx => saveClientSections(tx, { teamId, clientId, actor, body: bodyOf(req) }));
+    void emitPortalSettingsUpdated(teamId, clientId);
+    ok(res, sections, "Saved");
   });
 
   /** GET /portal/v2/client-users */

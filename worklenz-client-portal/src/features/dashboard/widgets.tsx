@@ -260,6 +260,7 @@ interface ProjectCardProps {
 export const ProjectCard = ({ project, fields, compact = false, nextMilestone, onOpen }: ProjectCardProps) => {
   const { t } = useTranslation();
   const { date } = useFormatters();
+  const { sections } = useClientAccess();
   const { token } = theme.useToken();
   // Without a progress the client does not get the phase and milestones either.
   const has = (field: ProjectCardField) => fields.includes(field) && (project.progress !== null || !PROGRESS_CARD_FIELDS.includes(field));
@@ -278,10 +279,14 @@ export const ProjectCard = ({ project, fields, compact = false, nextMilestone, o
     ]);
   }
   if (has('sharedCounts')) {
-    rows.push([
-      t('dashboard.widgets.sharedLabel', { defaultValue: 'Shared milestones / tasks / files' }),
-      `${project.shared_counts.milestones} / ${project.shared_counts.tasks} / ${project.shared_counts.files}`,
-    ]);
+    const { milestones, tasks, files } = project.shared_counts;
+    if (sections.progress && sections.tasks && sections.files) {
+      rows.push([t('dashboard.widgets.sharedLabel', { defaultValue: 'Shared milestones / tasks / files' }), `${milestones} / ${tasks} / ${files}`]);
+    } else {
+      if (sections.progress) rows.push([t('projects.tabs.milestones', { defaultValue: 'Milestones' }), milestones]);
+      if (sections.tasks) rows.push([t('projects.tabs.tasks', { defaultValue: 'Tasks' }), tasks]);
+      if (sections.files) rows.push([t('projects.tabs.files', { defaultValue: 'Files' }), files]);
+    }
   }
 
   return (

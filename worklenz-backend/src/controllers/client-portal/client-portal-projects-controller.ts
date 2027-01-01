@@ -58,12 +58,14 @@ async function resolveSubject(
   return null;
 }
 
-/** A task the subject can open: in an assigned, portal-enabled project and itself Client Visible. */
+/**
+ * A task shared with the subject: in an assigned, portal-enabled project and itself Client Visible. Its comments stay
+ * when the client does not get the Tasks section; its details do not.
+ */
 async function findVisibleTask(
   subject: ClientSubject,
   taskId: string
 ): Promise<{ id: string; project_id: string } | null> {
-  if (!(await getClientSections(db, subject.teamId, subject.clientId)).tasks) return null;
   const result = await db.query(
     `SELECT t.id, t.project_id
        FROM tasks t
@@ -296,7 +298,8 @@ export default class ClientPortalProjectsController extends ClientPortalControll
       if (!subject) return res;
 
       // A hidden task is indistinguishable from one that does not exist.
-      const task = await findVisibleTask(subject, req.params.id);
+      const sections = await getClientSections(db, subject.teamId, subject.clientId);
+      const task = sections.tasks ? await findVisibleTask(subject, req.params.id) : null;
       if (!task) {
         return res.status(404).json(new ServerResponse(false, null, "Task not found or not accessible"));
       }

@@ -201,7 +201,7 @@
     "saved": "{{section}}: u ruajt për këtë klient.",
     "saveFailed": "Nuk mund të ndryshohej çfarë sheh ky klient.",
     "loadFailed": "Nuk mund të ngarkohej çfarë sheh ky klient.",
-    "help": "Brenda një pjese që shfaqet, klienti sheh ende vetëm artikujt e shënuar si Client Visible. Skedarët që keni dërguar në një mesazh ose miratim hapen gjithmonë.",
+    "help": "Brenda një pjese që shfaqet, klienti sheh ende vetëm artikujt e shënuar si “Klienti i dukshëm”. Skedarët që keni dërguar në një mesazh ose miratim hapen gjithmonë.",
     "defaultShown": "Parazgjedhja e hapësirës së punës (shfaqet)",
     "defaultHidden": "Parazgjedhja e hapësirës së punës (fshehur)",
     "show": "Shfaq",

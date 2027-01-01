@@ -203,7 +203,7 @@
     "saved": "{{section}}: zapisano dla tego klienta.",
     "saveFailed": "Nie udało się zmienić tego, co widzi ten klient.",
     "loadFailed": "Nie udało się wczytać tego, co widzi ten klient.",
-    "help": "W widocznej części klient nadal widzi tylko elementy oznaczone jako Widoczne dla Klienta. Pliki wysłane w wiadomości lub akceptacji zawsze można otworzyć.",
+    "help": "W widocznej części klient nadal widzi tylko elementy oznaczone jako „Klient widoczny”. Pliki wysłane w wiadomości lub akceptacji zawsze można otworzyć.",
     "defaultShown": "Domyślne dla przestrzeni roboczej (widoczne)",
     "defaultHidden": "Domyślne dla przestrzeni roboczej (ukryte)",
     "show": "Pokaż",

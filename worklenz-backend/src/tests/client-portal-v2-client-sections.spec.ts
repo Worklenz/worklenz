@@ -5,6 +5,7 @@ jest.mock("../cron_jobs/helpers", () => ({ __esModule: true, getClientPortalBase
 import db from "../config/db";
 import { getClientSectionSettings, getClientSections } from "../services/client-portal-v2/client-sections";
 import { notifyClientUsers } from "../services/client-portal-v2/notify.service";
+import { IO } from "../shared/io";
 import { createQueryResult } from "./utils/db-mock";
 
 const query = db.query as jest.Mock;
@@ -40,6 +41,17 @@ describe("telling a client about an item", () => {
   it.each([["file", "files"], ["milestone", "progress"]])("skips a %s when the client does not get that section", async (type, section) => {
     expect(await notify(type, { [`show_${section}`]: false })).toBe(false);
     expect(await notify(type, { [`show_${section}`]: false, [`own_${section}`]: true })).toBe(true);
+  });
+
+  it("still refreshes staff screens when the list of staff cannot be loaded", async () => {
+    const room = jest.spyOn(IO, "emitToRoom").mockImplementation(() => undefined as never);
+    query.mockReset().mockImplementation(async (sql: string) => {
+      if (/client_portal_client_settings/.test(sql)) return createQueryResult([{ show_files: false }]);
+      throw new Error("database is busy");
+    });
+    await notifyClientUsers({ teamId: "team-1", clientId: "client-1", type: "file", title: "New", message: "Something" } as never);
+    expect(room).toHaveBeenCalledWith("client_portal_team:team-1", "client_portal:data_updated", expect.objectContaining({ type: "file" }));
+    room.mockRestore();
   });
 
   it("always tells them about an approval", async () => {

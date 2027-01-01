@@ -72,7 +72,7 @@ const WRITES = /^\s*(INSERT|UPDATE|DELETE)/i;
 const answer = async (sql: string) => {
   const text = String(sql);
   if (GATE.test(text)) return createQueryResult([]); // closed: unassigned, or Client Portal switched off
-  if (/FROM project_files pf\s+WHERE pf\.id = \$1 AND pf\.team_id = \$2/.test(text)) {
+  if (/FROM project_files f\s+WHERE f\.id = \$1 AND pf\.team_id = \$2/.test(text)) {
     return createQueryResult([{ id: FILE, project_id: PROJECT, current_version: 1 }]);
   }
   if (/FROM client_portal_thread_messages m\s+JOIN client_portal_threads/.test(text)) {

@@ -353,7 +353,8 @@
       "overview": "Panoramica",
       "tasks": "Compiti"
     },
-    "sectionOffBanner": "{{section}}: questa parte è disattivata per questo cliente, che quindi non ne vede nulla, nemmeno gli elementi contrassegnati come Client Visibile. Un proprietario o un amministratore può attivarla per il cliente o nelle impostazioni del portale."
+    "sectionOffBanner": "{{section}}: questa parte è disattivata per questo cliente, quindi i suoi elementi non gli vengono mostrati, nemmeno quelli contrassegnati come “Cliente visibile”. Un proprietario o un amministratore può modificarlo nella scheda Panoramica del cliente.",
+    "sectionOffFiles": "Il cliente può comunque aprire i file ricevuti in un messaggio o in un’approvazione e quelli che ha caricato."
   },
   "close": "Chiudi",
   "retry": "Riprova"

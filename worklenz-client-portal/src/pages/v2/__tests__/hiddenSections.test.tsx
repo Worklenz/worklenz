@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderPortal } from '@/test/renderPortal';
+import { ProjectCard } from '@/features/dashboard/widgets';
 import ApprovalsPage from '../ApprovalsPage';
 import DashboardPage from '../DashboardPage';
 import ProjectsPage from '../ProjectsPage';
@@ -52,6 +53,20 @@ describe('parts of a project the client does not get', () => {
     for (const text of ['Next milestone', 'Current phase']) expect(screen.queryByText(text)).not.toBeInTheDocument();
     expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
     expect(screen.getAllByText('Expected completion').length).toBeGreaterThan(0);
+  });
+
+  it('are not counted on a project card', async () => {
+    const show = (hiddenSections: string[]) => {
+      const shown = { id: 'p1', name: 'Site', status: 'on_track', progress: null, shared_counts: { milestones: 2, tasks: 3, files: 4 } };
+      return renderPortal(<ProjectCard project={shown as never} fields={['sharedCounts']} onOpen={vi.fn()} />, { scenario: { hiddenSections } });
+    };
+    show([]);
+    expect(await screen.findByText('2 / 3 / 4')).toBeInTheDocument();
+    cleanup();
+    show(['progress', 'tasks']);
+    expect(await screen.findByText('Files')).toBeInTheDocument();
+    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(screen.queryByText('Tasks')).not.toBeInTheDocument();
   });
 
   it('do not stop somebody opening the file they were asked to approve', async () => {

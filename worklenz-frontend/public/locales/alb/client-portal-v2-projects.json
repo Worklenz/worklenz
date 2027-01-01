@@ -358,7 +358,8 @@
       "overview": "Overview",
       "tasks": "Detyrat"
     },
-    "sectionOffBanner": "{{section}}: kjo pjesë është e fikur për këtë klient, ndaj ai nuk sheh asgjë prej saj, madje as artikujt e shënuar si Client Visible. Një pronar ose administrator mund ta aktivizojë për klientin ose te Cilësimet e portalit."
+    "sectionOffBanner": "{{section}}: kjo pjesë është e fikur për këtë klient, ndaj artikujt e saj nuk i shfaqen, madje as ata të shënuar si “Klienti i dukshëm”. Një pronar ose administrator mund ta ndryshojë këtë në skedën Përmbledhje të klientit.",
+    "sectionOffFiles": "Klienti mund të hapë ende skedarët që i janë dërguar në një mesazh ose miratim, si dhe ata që ka ngarkuar vetë."
   },
   "close": "Mbyll",
   "retry": "Provo përsëri"

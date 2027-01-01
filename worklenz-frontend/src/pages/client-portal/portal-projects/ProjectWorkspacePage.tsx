@@ -190,8 +190,15 @@ const ProjectWorkspacePage = () => {
           message={t('workspace.sectionOffBanner', {
             section: tabLabels[activeTab],
             defaultValue:
-              '{{section}}: this part is turned off for this client, so they see nothing from it, even items marked Client Visible. An Owner or Admin can turn it on for the client or in Portal Settings.',
+              "{{section}}: this part is turned off for this client, so its items are not listed for them, even those marked Client Visible. An Owner or Admin can change this on the client's Overview tab.",
           })}
+          description={
+            activeTab === 'files'
+              ? t('workspace.sectionOffFiles', {
+                  defaultValue: 'They can still open files sent to them in a message or an approval, and files they uploaded.',
+                })
+              : undefined
+          }
         />
       )}
 

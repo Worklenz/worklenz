@@ -358,7 +358,8 @@
       "overview": "Overview",
       "tasks": "Tâches"
     },
-    "sectionOffBanner": "{{section}} : cette partie est désactivée pour ce client, il n’en voit donc rien, même les éléments marqués Client Visible. Un propriétaire ou un administrateur peut l’activer pour le client ou dans les paramètres du portail."
+    "sectionOffBanner": "{{section}} : cette partie est désactivée pour ce client. Ses éléments ne lui sont pas affichés, même ceux marqués « Visible par le client ». Un propriétaire ou un administrateur peut modifier ce réglage dans l’onglet Vue d’ensemble du client.",
+    "sectionOffFiles": "Le client peut toujours ouvrir les fichiers qui lui ont été envoyés dans un message ou une approbation, ainsi que ceux qu’il a téléversés."
   },
   "close": "Fermer",
   "retry": "Réessayer"

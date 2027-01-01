@@ -124,15 +124,15 @@
       "description": "Ciò che riceve ogni cliente. Puoi impostarlo diversamente per un cliente nella scheda Panoramica di quel cliente.",
       "showProgress": {
         "label": "Mostra avanzamento e traguardi",
-        "description": "L’avanzamento e la fase attuale di un progetto e i suoi traguardi contrassegnati come Client Visibile."
+        "description": "L’avanzamento e la fase attuale di un progetto e i suoi traguardi contrassegnati come “Cliente visibile”."
       },
       "showTasks": {
         "label": "Mostra attività",
-        "description": "Le attività contrassegnate come Client Visibile. Se disattivato, i clienti non vedono alcuna attività."
+        "description": "Le attività contrassegnate come “Cliente visibile”. Se disattivato, i clienti non vedono alcuna attività."
       },
       "showFiles": {
         "label": "Mostra file",
-        "description": "I file contrassegnati come Client Visibile. Se disattivato, i clienti possono comunque aprire un file che hai inviato loro in un messaggio o in un’approvazione."
+        "description": "I file contrassegnati come “Cliente visibile”. Se disattivato, i clienti possono comunque aprire un file che hai inviato loro in un messaggio o in un’approvazione."
       }
     },
     "rules": {

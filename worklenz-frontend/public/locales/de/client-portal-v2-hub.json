@@ -201,7 +201,7 @@
     "saved": "{{section}}: für diesen Kunden gespeichert.",
     "saveFailed": "Was dieser Kunde sieht, konnte nicht geändert werden.",
     "loadFailed": "Was dieser Kunde sieht, konnte nicht geladen werden.",
-    "help": "Auch in einem sichtbaren Bereich sieht der Kunde nur die als „Client Visible“ markierten Elemente. Dateien, die Sie in einer Nachricht oder Freigabe gesendet haben, lassen sich immer öffnen.",
+    "help": "Auch in einem sichtbaren Bereich sieht der Kunde nur die als „Kunde sichtbar“ markierten Elemente. Dateien, die Sie in einer Nachricht oder Freigabe gesendet haben, lassen sich immer öffnen.",
     "defaultShown": "Standard des Arbeitsbereichs (sichtbar)",
     "defaultHidden": "Standard des Arbeitsbereichs (verborgen)",
     "show": "Anzeigen",

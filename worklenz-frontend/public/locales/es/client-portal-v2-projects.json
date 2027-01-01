@@ -358,7 +358,8 @@
       "overview": "Overview",
       "tasks": "Tareas"
     },
-    "sectionOffBanner": "{{section}}: esta parte está desactivada para este cliente, así que no ve nada de ella, ni siquiera los elementos marcados como visibles para el cliente. Un propietario o administrador puede activarla para el cliente o en los ajustes del portal."
+    "sectionOffBanner": "{{section}}: esta parte está desactivada para este cliente, así que no se le muestran sus elementos, ni siquiera los marcados como «Cliente visible». Un propietario o administrador puede cambiarlo en la pestaña Resumen del cliente.",
+    "sectionOffFiles": "El cliente aún puede abrir los archivos que se le enviaron en un mensaje o una aprobación, y los que subió."
   },
   "close": "Cerrar",
   "retry": "Reintentar"

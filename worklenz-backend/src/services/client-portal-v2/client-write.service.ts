@@ -885,8 +885,8 @@ export async function deleteClientMessage(subject: ClientSubject, messageId: str
  * CLIENT_DOWNLOAD_TTL_SECONDS. A reused URL after access removal is therefore denied. The action is
  * logged with the user, file and version; it does not notify staff, to avoid noise.
  *
- * When this client does not get the Files section, only files they were sent in a message or approval open, and
- * the ones they uploaded.
+ * When this client does not get the Files section, only files they were sent in a conversation or approval this
+ * person can open are available, and the ones this person uploaded.
  */
 export async function accessClientFile(
   subject: ClientSubject,
@@ -895,25 +895,34 @@ export async function accessClientFile(
   requireCapability(subject, "view");
 
   const { files: seesFiles } = await getClientSections(db, subject.teamId, subject.clientId);
+  const projectIds = await getSubjectProjectIds(db, subject);
+  // The file is `f` here: threadVisibleSql uses `pf` for the file a conversation is about.
   const file = await db.query(
-    `SELECT pf.id, pf.project_id, pf.current_version, COALESCE(pf.first_shared_version, 1) AS first_shared_version
-       FROM project_files pf
-      WHERE pf.id = $1 AND pf.team_id = $2 AND ${fileClientVisibleSql("pf")}
+    `SELECT f.id, f.project_id, f.current_version, COALESCE(f.first_shared_version, 1) AS first_shared_version
+       FROM project_files f
+      WHERE f.id = $1 AND f.team_id = $2 AND ${fileClientVisibleSql("f")}
+        AND f.project_id = ANY($6::uuid[])
         AND ($3::boolean
-             OR pf.uploaded_by_contact_id = $5::uuid
-             OR EXISTS (SELECT 1 FROM client_portal_approvals ap
-                         WHERE ap.linked_file_id = pf.id AND ap.client_id = $4::uuid AND ap.status <> 'draft')
+             OR f.uploaded_by_contact_id = $5::uuid
+             OR EXISTS (SELECT 1 FROM client_portal_approvals a
+                         WHERE a.linked_file_id = f.id AND a.client_id = $4::uuid AND a.status <> 'draft'
+                           AND a.project_id = ANY($6::uuid[]))
              OR EXISTS (SELECT 1 FROM client_portal_thread_message_attachments att
                           JOIN client_portal_thread_messages m ON m.id = att.message_id
                           JOIN client_portal_threads th ON th.id = m.thread_id
-                         WHERE att.file_id = pf.id AND th.client_id = $4::uuid
-                           AND m.visibility IN ('client', 'client_only') AND m.deleted_at IS NULL))`,
-    [input.fileId, subject.teamId, seesFiles, subject.clientId, subject.contactId]
+                          LEFT JOIN client_portal_task_settings cts ON cts.task_id = th.context_task_id
+                          LEFT JOIN project_files pf ON pf.id = th.context_file_id
+                          LEFT JOIN client_portal_approvals ap ON ap.id = th.context_approval_id
+                          LEFT JOIN client_portal_change_requests cr ON cr.id = th.context_change_request_id
+                         WHERE att.file_id = f.id AND th.client_id = $4::uuid AND th.organization_team_id = $2
+                           AND (th.project_id = ANY($6::uuid[]) OR (th.context_type = 'client' AND th.project_id IS NULL))
+                           AND m.visibility IN ('client', 'client_only') AND m.deleted_at IS NULL
+                           AND (${threadVisibleSql("$5", "$7")})))`,
+    [input.fileId, subject.teamId, seesFiles, subject.clientId, subject.contactId, projectIds, subject.role]
   );
   const row = file.rows[0];
   // Hidden, missing and not-yours are indistinguishable on purpose.
   if (!row) throw notFound("File");
-  await assertSubjectProject(db, subject, row.project_id);
 
   const version = input.version ?? row.current_version;
   // Versions from before the file was shared (internal drafts) are not the client's to open: same 404 as a missing one.

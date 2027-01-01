@@ -298,7 +298,7 @@ const ClientPortalPreview = () => {
         return (
           <PreviewDashboard
             dashboard={preview.dashboard}
-            showsProgress={preview.sections?.progress !== false}
+            sections={preview.sections}
             layout={preview.dashboard_layout}
             approvals={preview.approvals}
             changeRequests={preview.change_requests}

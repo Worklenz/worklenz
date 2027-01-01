@@ -124,15 +124,15 @@
       "description": "Ce que reçoit chaque client. Vous pouvez le régler autrement pour un client dans l’onglet Vue d’ensemble de ce client.",
       "showProgress": {
         "label": "Afficher la progression et les jalons",
-        "description": "La progression et la phase actuelle d’un projet, ainsi que ses jalons marqués Client Visible."
+        "description": "La progression et la phase actuelle d’un projet, ainsi que ses jalons marqués « Visible par le client »."
       },
       "showTasks": {
         "label": "Afficher les tâches",
-        "description": "Les tâches marquées Client Visible. Si cette option est désactivée, les clients ne voient aucune tâche."
+        "description": "Les tâches marquées « Visible par le client ». Si cette option est désactivée, les clients ne voient aucune tâche."
       },
       "showFiles": {
         "label": "Afficher les fichiers",
-        "description": "Les fichiers marqués Client Visible. Si cette option est désactivée, les clients peuvent toujours ouvrir un fichier que vous leur avez envoyé dans un message ou une approbation."
+        "description": "Les fichiers marqués « Visible par le client ». Si cette option est désactivée, les clients peuvent toujours ouvrir un fichier que vous leur avez envoyé dans un message ou une approbation."
       }
     },
     "rules": {

@@ -796,7 +796,7 @@ export async function getHiddenSummary(q: Queryable, subject: ClientSubject): Pr
 
   const result = await q.query(
     `SELECT
-       (SELECT COUNT(*)::int FROM client_portal_milestones m
+       (SELECT COUNT(*)::int FROM ${EFFECTIVE_MILESTONES_SQL} m
          WHERE m.project_id = ANY($1::uuid[]) AND (NOT $2::boolean OR m.visibility <> 'client')) AS milestones,
        (SELECT COUNT(*)::int FROM tasks t
          WHERE t.project_id = ANY($1::uuid[]) AND t.archived IS FALSE

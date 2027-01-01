@@ -475,11 +475,21 @@ describe('Preview phone mode', () => {
     unmount();
 
     render(
-      <PreviewDashboard dashboard={{ ...dashboard, projects: [hidden] }} showsProgress={false} layout={null} canApprove firstName="Sam" />
+      <PreviewDashboard
+        dashboard={{ ...dashboard, projects: [hidden] }}
+        sections={{ progress: false, tasks: false, files: true }}
+        layout={{ widgets: [{ type: 'projects', x: 0, y: 0, w: 12, h: 8, hidden: false, settings: { cardFields: ['nextMilestone', 'sharedCounts'] } }] } as never}
+        canApprove
+        firstName="Sam"
+      />
     );
     expect(screen.getByText('Website Redesign')).toBeInTheDocument();
     expect(screen.queryByText('Upcoming milestones')).not.toBeInTheDocument();
     expect(screen.queryByText('Next milestone')).not.toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    // Counts only for the parts they get.
+    expect(screen.getByText('Files')).toBeInTheDocument();
+    expect(screen.queryByText('Tasks')).not.toBeInTheDocument();
+    expect(screen.queryByText('Shared milestones / tasks / files')).not.toBeInTheDocument();
   });
 });

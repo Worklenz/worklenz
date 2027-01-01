@@ -201,7 +201,7 @@
     "saved": "{{section}} : enregistré pour ce client.",
     "saveFailed": "Impossible de modifier ce que voit ce client.",
     "loadFailed": "Impossible de charger ce que voit ce client.",
-    "help": "Dans une partie affichée, le client ne voit toujours que les éléments marqués Client Visible. Les fichiers envoyés dans un message ou une approbation s’ouvrent toujours.",
+    "help": "Dans une partie affichée, le client ne voit toujours que les éléments marqués « Visible par le client ». Les fichiers envoyés dans un message ou une approbation s’ouvrent toujours.",
     "defaultShown": "Valeur par défaut de l’espace de travail (affiché)",
     "defaultHidden": "Valeur par défaut de l’espace de travail (masqué)",
     "show": "Afficher",

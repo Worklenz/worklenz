@@ -124,15 +124,15 @@
       "description": "Was jeder Kunde erhält. Für einen einzelnen Kunden können Sie es auf dessen Registerkarte „Übersicht“ anders einstellen.",
       "showProgress": {
         "label": "Fortschritt und Meilensteine anzeigen",
-        "description": "Der Fortschritt und die aktuelle Phase eines Projekts sowie seine als „Client Visible“ markierten Meilensteine."
+        "description": "Der Fortschritt und die aktuelle Phase eines Projekts sowie seine als „Kunde sichtbar“ markierten Meilensteine."
       },
       "showTasks": {
         "label": "Aufgaben anzeigen",
-        "description": "Die als „Client Visible“ markierten Aufgaben. Ist dies ausgeschaltet, sehen Kunden überhaupt keine Aufgaben."
+        "description": "Die als „Kunde sichtbar“ markierten Aufgaben. Ist dies ausgeschaltet, sehen Kunden überhaupt keine Aufgaben."
       },
       "showFiles": {
         "label": "Dateien anzeigen",
-        "description": "Die als „Client Visible“ markierten Dateien. Ist dies ausgeschaltet, können Kunden eine Datei, die Sie ihnen in einer Nachricht oder Freigabe gesendet haben, weiterhin öffnen."
+        "description": "Die als „Kunde sichtbar“ markierten Dateien. Ist dies ausgeschaltet, können Kunden eine Datei, die Sie ihnen in einer Nachricht oder Freigabe gesendet haben, weiterhin öffnen."
       }
     },
     "rules": {
