@@ -7,6 +7,7 @@ import HandleExceptions from "../decorators/handle-exceptions";
 import { getColor } from "../shared/utils";
 import { buildRateSql } from "../shared/finance-rate";
 import Excel from "exceljs";
+import { financeTaskScope } from "../shared/finance-task-scope";
 
 // Org-level finance settings. $1 = team id.
 const ORG_FINANCE_SETTINGS_SQL = `
@@ -55,7 +56,7 @@ const buildPortfolioFinanceSql = (calcMethod: string, hoursPerDay: number): stri
         SELECT SUM(COALESCE(t.fixed_cost, 0))
         FROM tasks t
         WHERE t.project_id = p.id
-          AND t.archived = false
+          AND ${financeTaskScope("t")}
       ), 0
     )::FLOAT AS fixed_cost,
 
@@ -77,7 +78,7 @@ const buildPortfolioFinanceSql = (calcMethod: string, hoursPerDay: number): stri
         LEFT JOIN finance_project_rate_card_roles fprr
           ON fprr.id = pm.project_rate_card_role_id
         WHERE t.project_id = p.id
-          AND t.archived = false
+          AND ${financeTaskScope("t")}
       ), 0
     )::FLOAT AS time_based_cost,
 
@@ -87,7 +88,7 @@ const buildPortfolioFinanceSql = (calcMethod: string, hoursPerDay: number): stri
         SELECT SUM(COALESCE(t.total_minutes, 0))::FLOAT / 60.0
         FROM tasks t
         WHERE t.project_id = p.id
-          AND t.archived = false
+          AND ${financeTaskScope("t")}
           AND t.parent_task_id IS NULL
       ), 0
     )::FLOAT AS estimated_hours
@@ -225,7 +226,7 @@ export default class FinanceOverviewController extends WorklenzControllerBase {
       FROM tasks t
       JOIN projects p ON p.id = t.project_id
       WHERE p.team_id = $1
-        AND t.archived = false
+        AND ${financeTaskScope("t")}
         AND COALESCE(t.fixed_cost, 0) > 0
         AND NOT EXISTS (
           SELECT 1 FROM archived_projects ap
@@ -249,7 +250,7 @@ export default class FinanceOverviewController extends WorklenzControllerBase {
       FROM tasks t
       JOIN projects p ON p.id = t.project_id
       WHERE p.team_id = $1
-        AND t.archived = false
+        AND ${financeTaskScope("t")}
         AND COALESCE(t.fixed_cost, 0) > 0
         AND NOT EXISTS (
           SELECT 1 FROM archived_projects ap

@@ -9,6 +9,7 @@ import { sanitizeCsvFormulaValue } from "../../shared/csv-utils";
 import { decodeHtmlEntities } from "../../shared/html-entity-utils";
 import { getOrgFinanceSettings } from "../../controllers/finance-overview-controller";
 import { buildRateSql } from "../../shared/finance-rate";
+import { financeTaskScope } from "../../shared/finance-task-scope";
 
 /** Mockup labels mapped from sys_project_healths names. */
 export type ProjectHealthTone = "on_track" | "at_risk" | "off_track" | "not_set";
@@ -295,7 +296,7 @@ export async function getProjectHealthSeries(
       COALESCE((
         SELECT SUM(COALESCE(t.fixed_cost, 0))
         FROM tasks t
-        WHERE t.project_id = p.id AND t.archived = false
+        WHERE t.project_id = p.id AND ${financeTaskScope("t")}
       ), 0)::FLOAT AS fixed_cost,
       COALESCE((
         SELECT SUM((wl.time_spent / 3600.0) * ${rateSql})
@@ -308,7 +309,7 @@ export async function getProjectHealthSeries(
           ON pm.team_member_id = tm.id AND pm.project_id = t.project_id
         LEFT JOIN finance_project_rate_card_roles fprr
           ON fprr.id = pm.project_rate_card_role_id
-        WHERE t.project_id = p.id AND t.archived = false
+        WHERE t.project_id = p.id AND ${financeTaskScope("t")}
       ), 0)::FLOAT AS time_based_cost
     FROM projects p
     LEFT JOIN sys_project_healths sph ON sph.id = p.health_id
