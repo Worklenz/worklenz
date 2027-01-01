@@ -1,10 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { theme } from '@/shared/antd-imports';
-import { useAppSelector } from '@/hooks/useAppSelector';
 import type { PlannedVsActualTasksKpis } from '@/types/reporting/analytics-planned-vs-actual-tasks.types';
-import { MetricCalcHint } from '../MetricCalcHint';
-import './pva-tasks-kpi-tiles.css';
+import { AnalyticsKpiTiles } from '../AnalyticsKpiTiles';
 
 interface PvaTasksKpiTilesProps {
   kpis: PlannedVsActualTasksKpis;
@@ -19,11 +16,6 @@ const TONES = {
 
 export const PvaTasksKpiTiles: React.FC<PvaTasksKpiTilesProps> = ({ kpis }) => {
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
-  const isDark = themeMode === 'dark';
-  const borderColor = isDark ? '#272a32' : '#eff0f2';
-  const muted = token.colorTextSecondary;
 
   const varianceTone =
     kpis.avg_variance_days > 0 ? TONES.bad : kpis.avg_variance_days < 0 ? TONES.ok : TONES.neutral;
@@ -80,29 +72,5 @@ export const PvaTasksKpiTiles: React.FC<PvaTasksKpiTilesProps> = ({ kpis }) => {
     },
   ];
 
-  return (
-    <div className="pva-tasks-kpi-tiles">
-      {tiles.map(tile => (
-        <div
-          key={tile.key}
-          className="pva-tasks-kpi-tile"
-          style={{
-            borderColor,
-            background: token.colorBgContainer,
-            color: token.colorText,
-          }}
-        >
-          <div className="pva-tasks-kpi-tile__label" style={{ color: muted }}>
-            <span className="pva-tasks-kpi-tile__dot" style={{ background: tile.tone }} />
-            <span>{tile.label}</span>
-            <MetricCalcHint title={tile.tooltip} color={muted} />
-          </div>
-          <div className="pva-tasks-kpi-tile__value">{tile.value}</div>
-          <div className="pva-tasks-kpi-tile__sub" style={{ color: muted }}>
-            {tile.sub}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  return <AnalyticsKpiTiles tiles={tiles} />;
 };

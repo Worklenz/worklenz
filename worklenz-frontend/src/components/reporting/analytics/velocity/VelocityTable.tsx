@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Table, Tooltip, Typography, theme } from '@/shared/antd-imports';
+import { Table, Tooltip, Typography, } from '@/shared/antd-imports';
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -30,13 +30,7 @@ export const VelocityTable: React.FC<VelocityTableProps> = ({
   emptyText: emptyTextProp,
 }) => {
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
-  const tableBorderColor = token.colorBorder;
 
-  const cellBorderStyle: React.CSSProperties = {
-    borderInlineEnd: `1px solid ${token.colorBorder}`,
-    borderBottom: `1px solid ${token.colorBorder}`,
-  };
 
   const defaultEmptyText =
     bucket === 'phase'
@@ -74,12 +68,6 @@ export const VelocityTable: React.FC<VelocityTableProps> = ({
       key: 'sprint_name',
       width: 150,
       sorter: (a, b) => a.sprint_name.localeCompare(b.sprint_name),
-      onCell: () => ({
-        style: cellBorderStyle,
-      }),
-      onHeaderCell: () => ({
-        style: cellBorderStyle,
-      }),
     },
     {
       title: t('legendCommitted', { defaultValue: 'Committed' }),
@@ -88,12 +76,6 @@ export const VelocityTable: React.FC<VelocityTableProps> = ({
       key: 'committed',
       align: 'right',
       sorter: (a, b) => a.committed - b.committed,
-      onCell: () => ({
-        style: cellBorderStyle,
-      }),
-      onHeaderCell: () => ({
-        style: cellBorderStyle,
-      }),
     },
     {
       title: t('legendCompleted', { defaultValue: 'Completed' }),
@@ -102,12 +84,6 @@ export const VelocityTable: React.FC<VelocityTableProps> = ({
       width: 130,
       align: 'right',
       sorter: (a, b) => a.completed - b.completed,
-      onCell: () => ({
-        style: cellBorderStyle,
-      }),
-      onHeaderCell: () => ({
-        style: cellBorderStyle,
-      }),
     },
     {
       title: t('colCommitmentPct', { defaultValue: 'Commitment %' }),
@@ -118,12 +94,6 @@ export const VelocityTable: React.FC<VelocityTableProps> = ({
       sorter: (a, b) =>
         (a.commitment_accuracy ?? -1) -
         (b.commitment_accuracy ?? -1),
-      onCell: () => ({
-        style: cellBorderStyle,
-      }),
-      onHeaderCell: () => ({
-        style: cellBorderStyle,
-      }),
       render: (value: number | null, row) => {
         if (value === null || value === undefined) {
           return (
@@ -156,16 +126,11 @@ export const VelocityTable: React.FC<VelocityTableProps> = ({
     <Table
       className="velocity-table advanced-report-table"
       size="middle"
-      bordered
       rowKey="key"
       columns={columns}
       dataSource={data}
       pagination={false}
       showSorterTooltip={false}
-      style={{
-        borderRadius: token.borderRadiusLG,
-        border: `1px solid ${tableBorderColor}`,
-      }}
       locale={{
         emptyText,
       }}

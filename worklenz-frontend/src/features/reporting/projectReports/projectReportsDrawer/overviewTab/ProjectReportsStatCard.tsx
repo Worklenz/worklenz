@@ -1,14 +1,7 @@
-import {
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  ExclamationCircleOutlined,
-  FileExcelOutlined,
-} from '@/shared/antd-imports';
 import { Card, Flex, Typography } from '@/shared/antd-imports';
-import React, { ReactNode } from 'react';
-import { colors } from '../../../../../styles/colors';
 import { useTranslation } from 'react-i18next';
 import { IRPTOverviewProjectTasksStats } from '@/types/reporting/reporting.types';
+import { CHART_COLORS } from '@/utils/chart-palette';
 
 const ProjectReportsStatCard = ({
   values,
@@ -20,55 +13,34 @@ const ProjectReportsStatCard = ({
   // localization
   const { t } = useTranslation('reporting-projects-drawer');
 
-  type StatItemsType = {
-    name: string;
-    icon: ReactNode;
-    value: number;
-  };
-
-  // stat items array
-  const statItems: StatItemsType[] = [
-    {
-      name: 'completedTasks',
-      icon: <CheckCircleOutlined style={{ fontSize: 24, color: '#75c997' }} />,
-      value: values.completed || 0,
-    },
-    {
-      name: 'incompleteTasks',
-      icon: <FileExcelOutlined style={{ fontSize: 24, color: '#f6ce69' }} />,
-      value: values.incompleted || 0,
-    },
-    {
-      name: 'overdueTasks',
-      icon: <ExclamationCircleOutlined style={{ fontSize: 24, color: '#eb6363' }} />,
-      value: values.overdue || 0,
-    },
-    {
-      name: 'allocatedHours',
-      icon: <ClockCircleOutlined style={{ fontSize: 24, color: colors.skyBlue }} />,
-      value: values.total_allocated || 0,
-    },
-    {
-      name: 'loggedHours',
-      icon: <ClockCircleOutlined style={{ fontSize: 24, color: '#75c997' }} />,
-      value: values.total_logged || 0,
-    },
+  const statItems: StatItem[] = [
+    { name: 'completedTasks', tone: CHART_COLORS.good, value: values.completed || 0 },
+    { name: 'incompleteTasks', tone: CHART_COLORS.warning, value: values.incompleted || 0 },
+    { name: 'overdueTasks', tone: CHART_COLORS.bad, value: values.overdue || 0 },
+    { name: 'allocatedHours', tone: CHART_COLORS.planned, value: values.total_allocated || 0 },
+    { name: 'loggedHours', tone: CHART_COLORS.actual, value: values.total_logged || 0 },
   ];
 
   return (
     <Card style={{ width: '100%' }} loading={loading}>
-      <Flex vertical gap={16} style={{ padding: '12px 24px' }}>
+      <Flex vertical>
         {statItems.map(item => (
-          <Flex gap={12} align="center">
-            {item.icon}
+          <div key={item.name} className="wl-stat-row">
+            <span className="wl-stat-dot" style={{ background: item.tone }} />
             <Typography.Text>
-              {item.value} {t(`${item.name}Text`)}
+              <strong>{item.value}</strong> {t(`${item.name}Text`)}
             </Typography.Text>
-          </Flex>
+          </div>
         ))}
       </Flex>
     </Card>
   );
 };
+
+interface StatItem {
+  name: string;
+  tone: string;
+  value: number;
+}
 
 export default ProjectReportsStatCard;

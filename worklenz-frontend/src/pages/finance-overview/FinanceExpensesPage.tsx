@@ -246,20 +246,13 @@ const FinanceExpensesPage: React.FC = () => {
       {/* Page Header */}
       <Flex align="center" justify="space-between">
         <div>
-          <Typography.Title level={4} style={{ margin: 0 }}>
+          <h1 className="wl-page-title">
             {t('expenses.pageTitle')}
-          </Typography.Title>
+          </h1>
 
-          <Typography.Text
-            type="secondary"
-            style={{
-              fontSize: 13,
-              marginTop: 2,
-              display: 'block',
-            }}
-          >
+          <p className="wl-page-subtitle">
             {t('expenses.pageSubtitle')}
-          </Typography.Text>
+          </p>
         </div>
 
         <Button
@@ -284,13 +277,8 @@ const FinanceExpensesPage: React.FC = () => {
 
       {/* Main Expenses Table */}
       <Card
-        className="finance-expenses-card"
-        style={{
-          width: '100%',
-          borderRadius: token.borderRadiusLG,
-          border: `1px solid ${token.colorBorderSecondary}`,
-        }}
-        styles={{ body: { padding: 20 } }}
+        className="finance-expenses-card wl-table-panel"
+        styles={{ body: { padding: 0 } }}
       >
         <Table
           dataSource={recentItems}
@@ -313,7 +301,7 @@ const FinanceExpensesPage: React.FC = () => {
                   padding: '32px 0',
                 }}
               >
-                <div style={{ fontSize: 14, fontWeight: 600 }}>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>
                   {t('expenses.emptyTitle')}
                 </div>
                 <p style={{ opacity: 0.6, fontSize: 12, margin: 0, maxWidth: 320 }}>

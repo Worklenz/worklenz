@@ -1,10 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { theme } from '@/shared/antd-imports';
-import { useAppSelector } from '@/hooks/useAppSelector';
 import type { PlannedVsActualMilestonesKpis } from '@/types/reporting/analytics-planned-vs-actual-milestones.types';
-import { MetricCalcHint } from '../MetricCalcHint';
-import './pva-milestones-kpi-tiles.css';
+import { AnalyticsKpiTiles } from '../AnalyticsKpiTiles';
 
 interface PvaMilestonesKpiTilesProps {
   kpis: PlannedVsActualMilestonesKpis;
@@ -19,11 +16,6 @@ const TONES = {
 
 export const PvaMilestonesKpiTiles: React.FC<PvaMilestonesKpiTilesProps> = ({ kpis }) => {
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
-  const isDark = themeMode === 'dark';
-  const borderColor = isDark ? '#272a32' : '#eff0f2';
-  const muted = token.colorTextSecondary;
 
   const tiles = [
     {
@@ -74,29 +66,5 @@ export const PvaMilestonesKpiTiles: React.FC<PvaMilestonesKpiTilesProps> = ({ kp
     },
   ];
 
-  return (
-    <div className="pva-ms-kpi-tiles">
-      {tiles.map(tile => (
-        <div
-          key={tile.key}
-          className="pva-ms-kpi-tile"
-          style={{
-            borderColor,
-            background: token.colorBgContainer,
-            color: token.colorText,
-          }}
-        >
-          <div className="pva-ms-kpi-tile__label" style={{ color: muted }}>
-            <span className="pva-ms-kpi-tile__dot" style={{ background: tile.tone }} />
-            <span>{tile.label}</span>
-            <MetricCalcHint title={tile.tooltip} color={muted} />
-          </div>
-          <div className="pva-ms-kpi-tile__value">{tile.value}</div>
-          <div className="pva-ms-kpi-tile__sub" style={{ color: muted }}>
-            {tile.sub}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  return <AnalyticsKpiTiles tiles={tiles} />;
 };

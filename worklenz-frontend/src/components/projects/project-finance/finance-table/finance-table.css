@@ -3,11 +3,11 @@
 /* Enhanced hierarchy visual indicators */
 .finance-table-task-row {
   transition: all 0.2s ease-in-out;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid var(--wl-line);
 }
 
 .dark .finance-table-task-row {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--wl-line);
 }
 
 /* Hover effect is now handled by inline styles in the component for consistency */
@@ -20,17 +20,16 @@
 /* Expand/collapse button styling */
 .finance-table-expand-btn {
   transition: all 0.2s ease-in-out;
-  border-radius: 2px;
+  border-radius: 4px;
   padding: 2px;
 }
 
 .finance-table-expand-btn:hover {
-  background: rgba(0, 0, 0, 0.05);
-  transform: scale(1.1);
+  background: var(--wl-hover);
 }
 
 .dark .finance-table-expand-btn:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--wl-hover);
 }
 
 /* Task name styling for different levels */
@@ -39,12 +38,12 @@
 }
 
 .finance-table-task-name:hover {
-  color: #5693f5 !important;
+  color: var(--wl-primary) !important;
 }
 
 /* Fixed cost input styling */
 .fixed-cost-input {
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .fixed-cost-input:focus {
@@ -60,4 +59,40 @@
   .finance-table-task-name {
     font-size: 12px !important;
   }
+}
+
+.wl-finance-table {
+  border: 1px solid var(--wl-line);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-group-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.wl-group-count {
+  color: var(--wl-text-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+html .wl-budget .ant-statistic-title {
+  overflow: hidden;
+  margin-bottom: 2px;
+  color: var(--wl-text-2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html .wl-budget .ant-statistic-content {
+  color: var(--wl-text);
+  font-family: inherit;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }

@@ -1,10 +1,4 @@
-import {
-  ClockCircleOutlined,
-  ExclamationCircleOutlined,
-  FileExcelOutlined,
-} from '@/shared/antd-imports';
-import { Button, Card, Flex } from '@/shared/antd-imports';
-import React, { ReactNode } from 'react';
+import { Card, Flex } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import {
@@ -13,7 +7,7 @@ import {
   toggleMembersOverviewProjectsStatsDrawer,
   setSelectedStatType,
 } from '../../membersReportsSlice';
-import { useAppSelector } from '@/hooks/useAppSelector';
+import { CHART_COLORS, CHART_PALETTE } from '@/utils/chart-palette';
 import { IRPTOverviewMemberStats } from '@/types/reporting/reporting.types';
 
 interface StatCardProps {
@@ -26,7 +20,6 @@ const MembersReportsStatCard = ({ statsModel, loading }: StatCardProps) => {
   const { t } = useTranslation('reporting-members-drawer');
 
   const dispatch = useAppDispatch();
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
 
   // function to handle members overview tasks stat drawer open
   const handleMembersOverviewTasksStatsDrawerToggle = (statType?: 'total_tasks' | 'assigned' | 'completed' | 'ongoing' | 'overdue') => {
@@ -49,7 +42,7 @@ const MembersReportsStatCard = ({ statsModel, loading }: StatCardProps) => {
 
   type StatItemsType = {
     name: string;
-    icon: ReactNode;
+    tone: string;
     value: string;
     onClick: () => void;
   };
@@ -58,43 +51,43 @@ const MembersReportsStatCard = ({ statsModel, loading }: StatCardProps) => {
   const statItems: StatItemsType[] = [
     {
       name: 'projects',
-      icon: <FileExcelOutlined style={{ fontSize: 24, color: '#f6ce69' }} />,
+      tone: CHART_PALETTE[3],
       value: statsModel?.projects.toString() || '0',
       onClick: handleMembersOverviewProjectsStatsDrawerToggle,
     },
     {
       name: 'totalTasks',
-      icon: <ExclamationCircleOutlined style={{ fontSize: 24, color: '#70eded' }} />,
+      tone: CHART_COLORS.planned,
       value: statsModel?.total_tasks.toString() || '0',
       onClick: () => handleMembersOverviewTasksStatsDrawerToggle('total_tasks'),
     },
     {
       name: 'assignedTasks',
-      icon: <ExclamationCircleOutlined style={{ fontSize: 24, color: '#7590c9' }} />,
+      tone: CHART_PALETTE[2],
       value: statsModel?.assigned.toString() || '0',
       onClick: () => handleMembersOverviewTasksStatsDrawerToggle('assigned'),
     },
     {
       name: 'completedTasks',
-      icon: <ExclamationCircleOutlined style={{ fontSize: 24, color: '#75c997' }} />,
+      tone: CHART_COLORS.good,
       value: statsModel?.completed.toString() || '0',
       onClick: () => handleMembersOverviewTasksStatsDrawerToggle('completed'),
     },
     {
       name: 'ongoingTasks',
-      icon: <ClockCircleOutlined style={{ fontSize: 24, color: '#7cb5ec' }} />,
+      tone: CHART_COLORS.actual,
       value: statsModel?.ongoing.toString() || '0',
       onClick: () => handleMembersOverviewTasksStatsDrawerToggle('ongoing'),
     },
     {
       name: 'overdueTasks',
-      icon: <ClockCircleOutlined style={{ fontSize: 24, color: '#eb6363' }} />,
+      tone: CHART_COLORS.bad,
       value: statsModel?.overdue.toString() || '0',
       onClick: () => handleMembersOverviewTasksStatsDrawerToggle('overdue'),
     },
     {
       name: 'loggedHours',
-      icon: <ClockCircleOutlined style={{ fontSize: 24, color: '#75c997' }} />,
+      tone: CHART_COLORS.actual,
       value: statsModel?.total_logged.toString() || '0',
       onClick: handleNavigateTimeLogsTab,
     },
@@ -102,14 +95,19 @@ const MembersReportsStatCard = ({ statsModel, loading }: StatCardProps) => {
 
   return (
     <Card style={{ width: '100%' }} loading={loading}>
-      <Flex vertical gap={8} style={{ padding: '12px 24px' }}>
-        {statItems.map((item, index) => (
-          <Flex key={index} gap={12} align="center">
-            {item.icon}
-            <Button type="text" onClick={item.onClick}>
-              {item.value} {t(`${item.name}Text`)}
-            </Button>
-          </Flex>
+      <Flex vertical>
+        {statItems.map(item => (
+          <button
+            key={item.name}
+            type="button"
+            className="wl-stat-row wl-stat-row-button"
+            onClick={item.onClick}
+          >
+            <span className="wl-stat-dot" style={{ background: item.tone }} />
+            <span>
+              <strong>{item.value}</strong> {t(`${item.name}Text`)}
+            </span>
+          </button>
         ))}
       </Flex>
     </Card>

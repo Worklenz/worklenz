@@ -446,7 +446,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .ant-card-head {
-  background-color: var(--wl-hover);
+  background-color: transparent;
   border-bottom-color: var(--wl-line);
 }
 

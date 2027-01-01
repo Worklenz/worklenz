@@ -81,7 +81,7 @@ const TimeReportingRightHeader: React.FC<headerState> = ({
           </Popover>
           <TimeWiseFilter />
           <Dropdown menu={{ items: menuItems }}>
-            <Button type="primary" icon={<DownOutlined />} iconPosition="end">
+            <Button icon={<DownOutlined />} iconPosition="end">
               {t('export')}
             </Button>
           </Dropdown>

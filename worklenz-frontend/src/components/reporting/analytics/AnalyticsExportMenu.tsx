@@ -54,7 +54,6 @@ export const AnalyticsExportMenu: React.FC<AnalyticsExportMenuProps> = ({
     >
       <Button
         className="analytics-report-action"
-        type="primary"
         icon={<ExportOutlined />}
         loading={loading}
         disabled={disabled}

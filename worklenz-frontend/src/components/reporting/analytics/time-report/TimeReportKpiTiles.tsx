@@ -1,10 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { theme } from '@/shared/antd-imports';
-import { useAppSelector } from '@/hooks/useAppSelector';
 import type { TimeReportKpis } from '@/types/reporting/analytics-time-report.types';
-import { MetricCalcHint } from '../MetricCalcHint';
-import './time-report-kpi-tiles.css';
+import { AnalyticsKpiTiles } from '../AnalyticsKpiTiles';
 
 interface TimeReportKpiTilesProps {
   kpis: TimeReportKpis;
@@ -22,11 +19,6 @@ const fmtHours = (value: number): string => `${Number(value.toFixed(1))}h`;
 
 export const TimeReportKpiTiles: React.FC<TimeReportKpiTilesProps> = ({ kpis }) => {
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
-  const isDark = themeMode === 'dark';
-  const borderColor = isDark ? '#272a32' : '#eff0f2';
-  const muted = token.colorTextSecondary;
 
   const tiles = [
     {
@@ -78,31 +70,5 @@ export const TimeReportKpiTiles: React.FC<TimeReportKpiTilesProps> = ({ kpis }) 
     },
   ];
 
-  return (
-    <div className="tr-kpi-tiles">
-      {tiles.map(tile => (
-        <div
-          key={tile.key}
-          className="tr-kpi-tile"
-          style={{
-            borderColor,
-            background: token.colorBgContainer,
-            color: token.colorText,
-          }}
-        >
-          <div className="tr-kpi-tile__label" style={{ color: muted }}>
-            <span className="tr-kpi-tile__dot" style={{ background: tile.tone }} />
-            <span>{tile.label}</span>
-            <MetricCalcHint title={tile.tooltip} color={muted} />
-          </div>
-          <div className="tr-kpi-tile__value" style={{ color: tile.tone }}>
-            {tile.value}
-          </div>
-          <div className="tr-kpi-tile__sub" style={{ color: muted }}>
-            {tile.sub}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  return <AnalyticsKpiTiles tiles={tiles} />;
 };

@@ -40,8 +40,6 @@ import TablePagination from '@/components/TablePagination';
 
 const FILTER_BUTTON_STYLE: React.CSSProperties = {
   height: 32,
-  fontSize: 12,
-  borderRadius: 7,
   paddingInline: 12,
   display: 'inline-flex',
   alignItems: 'center',
@@ -315,7 +313,7 @@ const ProgressTrackingPage = () => {
       render: (_value, record) => (
         <button
           type="button"
-          className="block w-full truncate bg-transparent p-0 text-left font-semibold"
+          className="block w-full truncate bg-transparent p-0 text-left font-medium"
           style={{ color: token.colorText }}
           title={decodeHtmlEntities(record.name)}
           onClick={() => handleOpenInsights(record.id)}
@@ -374,7 +372,7 @@ const ProgressTrackingPage = () => {
                 strokeColor={token.colorPrimary}
                 className="m-0 w-20"
               />
-              <span className="text-xs font-semibold">{record.percent_complete}%</span>
+              <span className="wl-split-value">{record.percent_complete}%</span>
             </Flex>
           </Tooltip>
         );
@@ -398,7 +396,7 @@ const ProgressTrackingPage = () => {
               defaultValue: '{{count}} tasks with an unresolved Blocked by dependency',
             })}
           >
-            <Tag color="error" className="m-0 font-semibold">{record.blocked_count}</Tag>
+            <Tag color="error" className="m-0">{record.blocked_count}</Tag>
           </Tooltip>
         );
       },
@@ -434,9 +432,9 @@ const ProgressTrackingPage = () => {
               : token.colorFillQuaternary;
 
         return (
-          <div>
+          <div className="flex flex-col items-start">
             <span
-              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-medium"
               style={{
                 color,
                 background,
@@ -539,13 +537,11 @@ const ProgressTrackingPage = () => {
 
   return (
     <Flex vertical gap={16}>
-      <div>
-        <Typography.Title level={3} className="!mb-0 !mt-1">
-          {t('pageTitle', { defaultValue: 'Progress Tracking' })}
-        </Typography.Title>
-      </div>
+      <h1 className="wl-page-title">
+        {t('pageTitle', { defaultValue: 'Progress Tracking' })}
+      </h1>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="wl-stats">
         {[
           { key: 'all' as const, label: t('statTotal', { defaultValue: 'Total projects' }), count: summary.total, color: token.colorText },
           { key: 'green' as const, label: t('statOnTrack', { defaultValue: 'On track' }), count: summary.on_track, color: token.colorSuccess },
@@ -558,14 +554,15 @@ const ProgressTrackingPage = () => {
             type="button"
             aria-pressed={confidence === item.key}
             onClick={() => handleConfidenceChip(item.key)}
-            className="rounded-lg border px-4 py-3 text-left"
-            style={{
-              background: token.colorBgContainer,
-              borderColor: confidence === item.key ? token.colorPrimary : token.colorBorderSecondary,
-            }}
+            className={`wl-stat wl-stat-button${confidence === item.key ? ' is-active' : ''}`}
           >
-            <div className="text-xs" style={{ color: token.colorTextSecondary }}>{item.label}</div>
-            <div className="text-2xl font-semibold" style={{ color: item.color }}>{item.count}</div>
+            <span
+              className="wl-stat-label"
+              style={{ '--wl-stat-accent': item.color } as React.CSSProperties}
+            >
+              {item.label}
+            </span>
+            <span className="wl-stat-value block">{item.count}</span>
           </button>
         ))}
       </div>
@@ -583,7 +580,7 @@ const ProgressTrackingPage = () => {
         />
       ) : null}
 
-      <Card>
+      <Card className="wl-view">
         <Flex gap={8} wrap="wrap" align="center" className="mb-4">
           <Input
             prefix={
@@ -599,14 +596,12 @@ const ProgressTrackingPage = () => {
             className="max-w-[280px]"
             style={{
               height: 32,
-              fontSize: 12,
-              borderRadius: 7,
+              
             }}
           />
           <Flex gap={8} wrap="wrap" role="group" aria-label={t('columnConfidence', { defaultValue: 'Delivery Confidence' })}>
             {chipItems.map(item => {
               const isActive = confidence === item.key;
-              const activeBorderColor = item.key === 'unset' ? token.colorBorder : item.color;
               return (
                 <Button
                   key={item.key}
@@ -616,9 +611,8 @@ const ProgressTrackingPage = () => {
                     isActive
                       ? {
                           ...FILTER_BUTTON_STYLE,
-                          borderColor: activeBorderColor,
-                          color: item.color,
-                          background: item.bg,
+                          borderColor: 'transparent',
+                          background: 'var(--wl-active)',
                         }
                       : FILTER_BUTTON_STYLE
                   }

@@ -4,6 +4,7 @@ import { Chart, ArcElement, Tooltip } from 'chart.js';
 import { Badge, Card, Flex, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { IRPTOverviewProjectTasksByStatus } from '@/types/reporting/reporting.types';
+import { DONUT_DATASET, DONUT_OPTIONS } from '@/utils/chart-palette';
 
 Chart.register(ArcElement, Tooltip);
 
@@ -36,12 +37,14 @@ const ProjectReportsStatusGraph = ({
         label: t('tasksText', { defaultValue: 'Tasks' }),
         data: values.chart.map(item => item.y),
         backgroundColor: values.chart.map(item => item.color),
+        ...DONUT_DATASET,
       },
     ],
   };
 
   const options = {
     responsive: true,
+    ...DONUT_OPTIONS,
     plugins: {
       legend: {
         display: false,
@@ -56,11 +59,7 @@ const ProjectReportsStatusGraph = ({
   return (
     <Card
       loading={loading}
-      title={
-        <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
-          {t('tasksByStatusText', { defaultValue: 'Tasks By Status' })}
-        </Typography.Text>
-      }
+      title={t('tasksByStatusText', { defaultValue: 'Tasks By Status' })}
     >
       <div className="flex flex-wrap items-center justify-center gap-6 xl:flex-nowrap">
         <Doughnut
@@ -72,7 +71,7 @@ const ProjectReportsStatusGraph = ({
         <div className="flex flex-row flex-wrap gap-3 xl:flex-col">
           {/* total tasks */}
           <Flex gap={4} align="center">
-            <Badge color="#000" />
+            <Badge color="var(--wl-text-3)" />
             <Typography.Text ellipsis>
               {t('allText', { defaultValue: 'All' })} ({values.all})
             </Typography.Text>

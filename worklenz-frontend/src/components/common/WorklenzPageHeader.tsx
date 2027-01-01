@@ -27,7 +27,7 @@ const WorklenzPageHeader: React.FC<WorklenzPageHeaderProps> = ({
     >
       <div>
         {title && (
-          <Typography.Title level={4} style={{ margin: 0 }}>
+          <Typography.Title level={4} className="wl-page-title">
             {title}
           </Typography.Title>
         )}

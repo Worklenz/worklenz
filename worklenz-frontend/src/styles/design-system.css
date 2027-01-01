@@ -365,3 +365,14 @@ html .ant-empty .ant-empty-description {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* A pinned column must hide the cells that scroll under it, also when sorted. */
+html .ant-table-wrapper td.ant-table-column-sort.ant-table-cell-fix-left,
+html .ant-table-wrapper td.ant-table-column-sort.ant-table-cell-fix-right {
+  background: var(--wl-surface);
+}
+
+html .ant-table-wrapper .ant-table-row:hover > td.ant-table-column-sort.ant-table-cell-fix-left,
+html .ant-table-wrapper .ant-table-row:hover > td.ant-table-column-sort.ant-table-cell-fix-right {
+  background: var(--wl-subtle);
+}

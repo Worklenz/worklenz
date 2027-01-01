@@ -425,7 +425,7 @@ const AllReportsPage: React.FC = () => {
     isFinancePermissionLoading,
   ]);
 
-  const borderColor = isDark ? '#272a32' : '#eff0f2';
+  const borderColor = 'var(--wl-line)';
   const cardBg = token.colorBgContainer;
   const muted = token.colorTextSecondary;
   const pageMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)';
@@ -449,10 +449,10 @@ const AllReportsPage: React.FC = () => {
     <div className={`all-reports-hub${isDark ? ' theme-dark' : ''}`}>
       <div className="all-reports-hub__header">
         <div>
-          <Title level={2} className="all-reports-hub__title">
+          <Title level={2} className="wl-page-title">
             {t('reportsTitle', { defaultValue: 'Reports' })}
           </Title>
-          <Text type="secondary" className="all-reports-hub__subtitle">
+          <Text type="secondary" className="wl-page-subtitle all-reports-hub__subtitle">
             {t('hubSubtitle', {
               defaultValue:
                 'The questions agencies ask every month-end, answered from one set of numbers.',

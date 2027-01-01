@@ -5,7 +5,6 @@ import { useAppDispatch } from '../../../../hooks/useAppDispatch';
 import { setSelectedProject, toggleProjectReportsDrawer } from '../project-reports-slice';
 import { BankOutlined, DownOutlined } from '@/shared/antd-imports';
 import ProjectReportsDrawerTabs from './ProjectReportsDrawerTabs';
-import { colors } from '../../../../styles/colors';
 import { useTranslation } from 'react-i18next';
 import { IRPTProject } from '@/types/reporting/reporting.types';
 import { useAuthService } from '../../../../hooks/useAuth';
@@ -101,7 +100,7 @@ const ProjectReportsDrawer = ({ selectedProject }: ProjectReportsDrawerProps) =>
       title={
         <Flex align="center" justify="space-between">
           <Flex gap={8} align="center" style={{ fontWeight: 500 }}>
-            <BankOutlined style={{ color: colors.lightGray }} />
+            <BankOutlined style={{ color: 'var(--wl-text-3)' }} />
             <Typography.Text>/</Typography.Text>
             <Typography.Text>{decodeHtmlEntities(selectedProject?.name)}</Typography.Text>
           </Flex>
@@ -115,7 +114,7 @@ const ProjectReportsDrawer = ({ selectedProject }: ProjectReportsDrawerProps) =>
               onClick: ({ key }) => handleExportClick(key),
             }}
           >
-            <Button type="primary" loading={exporting} icon={<DownOutlined />} iconPosition="end">
+            <Button loading={exporting} icon={<DownOutlined />} iconPosition="end">
               {t('exportButton')}
             </Button>
           </Dropdown>

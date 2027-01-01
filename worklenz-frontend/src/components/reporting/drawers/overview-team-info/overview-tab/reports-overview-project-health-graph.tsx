@@ -4,7 +4,7 @@ import { Chart, ArcElement, Tooltip, ChartOptions } from 'chart.js';
 import { Badge, Card, Flex, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { IRPTOverviewTeamByHealth } from '@/types/reporting/reporting.types';
-import { ALPHA_CHANNEL } from '@/shared/constants';
+import { CHART_COLORS, CHART_TOOLTIP, DONUT_DATASET, DONUT_OPTIONS } from '@/utils/chart-palette';
 
 Chart.register(ArcElement, Tooltip);
 
@@ -24,6 +24,7 @@ const OverviewReportsProjectHealthGraph = ({
 
   const options: ChartOptions<'doughnut'> = {
     responsive: true,
+    ...DONUT_OPTIONS,
     maintainAspectRatio: false,
     plugins: {
       datalabels: {
@@ -33,6 +34,7 @@ const OverviewReportsProjectHealthGraph = ({
         display: false,
       },
       tooltip: {
+        ...CHART_TOOLTIP,
         callbacks: {
           title: contexts => {
             const label = contexts[0]?.label ?? '';
@@ -50,10 +52,10 @@ const OverviewReportsProjectHealthGraph = ({
 
   // mock data
   const healthGraphItems: HealthGraphItemType[] = [
-    { name: 'notSet', color: '#a1a6b1', count: data?.not_set ?? 0 },
-    { name: 'needsAttention', color: '#f37070', count: data?.needs_attention ?? 0 },
-    { name: 'atRisk', color: '#fbc84c', count: data?.at_risk ?? 0 },
-    { name: 'good', color: '#75c997', count: data?.good ?? 0 },
+    { name: 'notSet', color: CHART_COLORS.planned, count: data?.not_set ?? 0 },
+    { name: 'needsAttention', color: CHART_COLORS.bad, count: data?.needs_attention ?? 0 },
+    { name: 'atRisk', color: CHART_COLORS.warning, count: data?.at_risk ?? 0 },
+    { name: 'good', color: CHART_COLORS.good, count: data?.good ?? 0 },
   ];
 
   const totalProjects = healthGraphItems.reduce((sum, item) => sum + item.count, 0);
@@ -63,18 +65,15 @@ const OverviewReportsProjectHealthGraph = ({
     datasets: [
       {
         data: healthGraphItems.map(item => item.count),
-        backgroundColor: healthGraphItems.map(item => item.color + ALPHA_CHANNEL),
+        backgroundColor: healthGraphItems.map(item => item.color),
+        ...DONUT_DATASET,
       },
     ],
   };
 
   return (
     <Card
-      title={
-        <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
-          {t('projectsByHealthText')}
-        </Typography.Text>
-      }
+      title={t('projectsByHealthText')}
     >
       <div className="flex items-start gap-6">
         <div className="shrink-0" style={{ width: 160, height: 160 }}>
@@ -88,7 +87,7 @@ const OverviewReportsProjectHealthGraph = ({
         <div className="flex min-w-0 flex-1 flex-col gap-2 overflow-hidden">
           {/* total tasks */}
           <Flex gap={4} align="center" className="min-w-0">
-            <Badge color="#a1a6b1" className="shrink-0" />
+            <Badge color="var(--wl-text-3)" className="shrink-0" />
             <Typography.Text ellipsis={{ tooltip: `${t('allText')} (${totalProjects})` }} className="min-w-0 flex-1">
               {t('allText')} ({totalProjects})
             </Typography.Text>

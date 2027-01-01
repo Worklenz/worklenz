@@ -70,7 +70,7 @@ const AllTasksFilterPanel = () => {
     <div style={{ width: 'min(560px, calc(100vw - 32px))', padding: '4px 0' }}>
       {/* Header */}
       <Flex align="center" justify="space-between" style={{ marginBottom: 12 }}>
-        <Text strong style={{ fontSize: 14 }}>
+        <Text strong style={{ fontSize: 13 }}>
           {t('filtersTitle', { defaultValue: 'Filters' })}
         </Text>
         {activeFilterCount > 0 && (
@@ -110,7 +110,7 @@ const AllTasksFilterPanel = () => {
     >
       <Button
         icon={<FilterOutlined />}
-        className={`transition-colors duration-300 ${panelOpen || activeFilterCount > 0 ? 'border-[#1f65e0] text-[#1f65e0]' : ''
+        className={`transition-colors duration-300 ${panelOpen || activeFilterCount > 0 ? 'wl-filter wl-filter-on' : ''
           }`}
         style={{ height: 30, fontSize: 12, borderRadius: 7, paddingInline: 12 }}
       >

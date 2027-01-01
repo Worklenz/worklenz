@@ -15,7 +15,7 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--time-logs-sticky-bg, #fff);
+  background: var(--time-logs-sticky-bg, var(--wl-surface));
 }
 
 .time-logs-table-card .ant-table-tbody > tr > td {
@@ -43,7 +43,7 @@
   z-index: 2;
   background:
     linear-gradient(var(--time-logs-summary-bg), var(--time-logs-summary-bg)),
-    var(--time-logs-sticky-bg, #fff) !important;
+    var(--time-logs-sticky-bg, var(--wl-surface)) !important;
   border-top: 1px solid var(--time-logs-summary-border) !important;
   border-bottom: none !important;
 }
@@ -99,7 +99,7 @@
   padding-block: 4px;
   font-weight: 500;
   line-height: 1.3;
-  background: var(--time-logs-sticky-bg, #fff);
+  background: var(--time-logs-sticky-bg, var(--wl-surface));
   border-bottom: 1px solid var(--time-logs-border);
 }
 
@@ -143,7 +143,7 @@
   min-height: 45px;
   background:
     linear-gradient(var(--time-logs-summary-bg), var(--time-logs-summary-bg)),
-    var(--time-logs-sticky-bg, #fff);
+    var(--time-logs-sticky-bg, var(--wl-surface));
   border-top: 1px solid var(--time-logs-summary-border);
 }
 

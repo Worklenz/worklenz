@@ -1,0 +1,381 @@
+/* Reports, time and finance: report pages, number tiles, chart panels, flat
+   tables, filter bars and money views.
+   Colors come from the --wl-* variables in design-system.css, so every rule
+   here works in both themes. */
+
+/* ── Report page: title and quiet actions in one row ──────────────────── */
+.wl-report {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.wl-report-head {
+  margin-bottom: 16px;
+}
+
+.wl-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wl-report-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.wl-report-stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  gap: 16px;
+}
+
+.wl-report-note {
+  margin: -4px 0 0;
+  color: var(--wl-text-3);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* ── Number tiles ─────────────────────────────────────────────────────── */
+.wl-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+@media (max-width: 575px) {
+  .wl-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.wl-stat-sub {
+  margin-top: 2px;
+  color: var(--wl-text-3);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.wl-stat-value small {
+  color: var(--wl-text-3);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* ── Chart panel ──────────────────────────────────────────────────────── */
+.wl-chart-panel {
+  min-width: 0;
+  padding: 16px;
+}
+
+.wl-chart-skeleton {
+  display: flex;
+  align-items: flex-end;
+  height: 260px;
+  gap: 4%;
+}
+
+.wl-chart-skeleton > .wl-skeleton {
+  flex: 1;
+  max-width: 48px;
+  border-radius: 4px 4px 0 0;
+}
+
+/* ── Tables in a panel: row lines only ────────────────────────────────── */
+.wl-report-table {
+  overflow: auto;
+}
+
+html .advanced-report-table .ant-table-thead > tr > th::before {
+  display: none;
+}
+
+html .wl-report-table .ant-pagination {
+  margin: 12px 16px;
+}
+
+html .wl-report-table .ant-table-wrapper .ant-table,
+html .wl-report-table .ant-table-container {
+  border-radius: 8px;
+}
+
+.wl-report .wl-skeleton-rows {
+  box-sizing: border-box;
+  padding: 16px;
+}
+
+/* Filters passed by a page come in a full width row, here they sit next to
+   the other actions. */
+html .wl-report-actions > .ant-flex {
+  width: auto !important;
+}
+
+/* ── Number tile that is also a filter ────────────────────────────────── */
+.wl-stat-button {
+  display: block;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: start;
+  transition: border-color 0.12s var(--wl-ease);
+}
+
+.wl-stat-button:hover {
+  border-color: var(--wl-border-strong);
+}
+
+.wl-stat-button.is-active {
+  border-color: var(--wl-primary);
+}
+
+.wl-stat-button:focus-visible {
+  outline: 2px solid var(--wl-ring);
+  outline-offset: 1px;
+}
+
+.wl-stat-skeleton {
+  width: 48px;
+  height: 18px;
+  margin: 6px 0;
+}
+
+/* ── Small bars inside table cells ────────────────────────────────────── */
+.wl-split {
+  display: flex;
+  align-items: center;
+  min-width: 120px;
+  max-width: 180px;
+  gap: 10px;
+}
+
+.wl-split-bar {
+  display: flex;
+  overflow: hidden;
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--wl-active);
+  gap: 1px;
+}
+
+.wl-split-bar > i {
+  height: 100%;
+}
+
+.wl-split-done {
+  background: #2b9a66;
+}
+
+.wl-split-doing {
+  background: #1f65e0;
+}
+
+.wl-split-value {
+  flex: none;
+  min-width: 32px;
+  color: var(--wl-text-2);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-compare {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 150px;
+}
+
+.wl-compare-row {
+  display: flex;
+  align-items: center;
+  height: 16px;
+  gap: 8px;
+}
+
+.wl-compare-track {
+  flex: 1;
+  height: 6px;
+}
+
+.wl-compare-track > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.wl-compare-planned {
+  background: #9aa6bd;
+}
+
+.wl-compare-actual {
+  background: #1f65e0;
+}
+
+.wl-compare-value {
+  flex: none;
+  min-width: 52px;
+  color: var(--wl-text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+
+.wl-compare-value.is-actual {
+  color: var(--wl-text);
+}
+
+/* ── Check list menus used by the report filters ──────────────────────── */
+.wl-pop {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  min-width: 240px;
+  max-height: 360px;
+  border: 1px solid var(--wl-border);
+  border-radius: 8px;
+  background: var(--wl-surface);
+  box-shadow: var(--wl-shadow-md);
+}
+
+.wl-pop-head {
+  padding: 10px 12px 2px;
+  color: var(--wl-text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.wl-pop-search {
+  flex: none;
+  padding: 6px 12px;
+}
+
+.wl-pop-actions {
+  flex: none;
+  padding: 0 12px 6px;
+}
+
+html .wl-pop-actions .ant-btn-link {
+  height: 22px;
+  padding: 0;
+  font-size: 12px;
+}
+
+.wl-pop-line {
+  flex: none;
+  height: 1px;
+  background: var(--wl-line);
+}
+
+.wl-pop-list {
+  overflow-y: auto;
+  flex: 1;
+  padding: 4px;
+}
+
+.wl-pop-row {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  gap: 6px;
+}
+
+.wl-pop-row:hover {
+  background: var(--wl-hover);
+}
+
+.wl-pop-row > .ant-checkbox-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+.wl-pop-lead {
+  margin: 4px 12px 8px;
+  padding: 8px;
+  border: 1px solid var(--wl-line);
+  border-radius: 6px;
+  background: var(--wl-subtle);
+}
+
+.wl-help-icon {
+  color: var(--wl-text-3);
+  cursor: help;
+  font-size: 12px;
+}
+
+html .wl-util-bar.ant-progress {
+  margin: 0;
+  line-height: 1;
+}
+
+/* ── Short list of numbers in a drawer ────────────────────────────────── */
+.wl-stat-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wl-text-2);
+  font: inherit;
+  gap: 10px;
+  text-align: start;
+}
+
+html .wl-stat-row .ant-typography {
+  color: var(--wl-text-2);
+}
+
+.wl-stat-row strong {
+  color: var(--wl-text);
+  font-weight: 600;
+}
+
+.wl-stat-row-button {
+  cursor: pointer;
+}
+
+.wl-stat-row-button:hover {
+  background: var(--wl-hover);
+}
+
+.wl-stat-row-button:focus-visible {
+  outline: 2px solid var(--wl-ring);
+}
+
+.wl-stat-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.wl-util .wl-stat-label {
+  flex: none;
+  white-space: nowrap;
+}
+
+.wl-util-status {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Two tiles in a row on phones, so the page below stays close. */
+@media (max-width: 575px) {
+  .wl-stats.wl-util {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wl-util .wl-stat-label {
+    white-space: normal;
+  }
+}

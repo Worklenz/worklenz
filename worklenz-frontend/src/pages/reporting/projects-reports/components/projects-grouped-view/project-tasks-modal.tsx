@@ -1,3 +1,4 @@
+import { CHART_COLORS } from '@/utils/chart-palette';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
@@ -11,17 +12,12 @@ import {
   Avatar,
   Tooltip,
   Spin,
-  Card,
-  Statistic,
   Divider,
 } from '@/shared/antd-imports';
 import type { TablePaginationConfig, SorterResult, SortOrder } from 'antd/es/table/interface';
 import {
   SearchOutlined,
   ClockCircleOutlined,
-  CheckCircleOutlined,
-  SyncOutlined,
-  ExclamationCircleOutlined,
   ProjectOutlined,
   UserOutlined,
 } from '@/shared/icons';
@@ -274,7 +270,7 @@ const ProjectTasksModal = ({ open, project, onClose }: ProjectTasksModalProps) =
           <Flex align="center" gap={8}>
             {record.is_overdue && (
               <Tooltip title={t('overdueText')}>
-                <ClockCircleOutlined style={{ color: '#e5484d' }} />
+                <ClockCircleOutlined style={{ color: 'var(--ant-color-error)' }} />
               </Tooltip>
             )}
             <Typography.Text ellipsis={{ tooltip: name }}>{name}</Typography.Text>
@@ -393,10 +389,8 @@ const ProjectTasksModal = ({ open, project, onClose }: ProjectTasksModalProps) =
   const modalTitle = useMemo(
     () => (
       <Flex align="center" gap={12}>
-        <ProjectOutlined style={{ fontSize: 20, color: project?.color_code }} />
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          {project?.name}
-        </Typography.Title>
+        <ProjectOutlined style={{ fontSize: 16, color: project?.color_code }} />
+        <span>{project?.name}</span>
       </Flex>
     ),
     [project]
@@ -404,40 +398,24 @@ const ProjectTasksModal = ({ open, project, onClose }: ProjectTasksModalProps) =
 
   const statsCards = useMemo(
     () => (
-      <Flex gap={16} style={{ marginBottom: 20 }}>
-        <Card size="small" className="stat-card" style={{ flex: 1 }}>
-          <Statistic
-            title={t('tasksText')}
-            value={taskStats.total}
-            prefix={<ProjectOutlined />}
-            valueStyle={{ color: '#1f65e0' }}
-          />
-        </Card>
-        <Card size="small" className="stat-card" style={{ flex: 1 }}>
-          <Statistic
-            title={t('taskCompletedText')}
-            value={taskStats.completed}
-            prefix={<CheckCircleOutlined />}
-            valueStyle={{ color: '#2b9a66' }}
-          />
-        </Card>
-        <Card size="small" className="stat-card" style={{ flex: 1 }}>
-          <Statistic
-            title={t('inProgressText')}
-            value={taskStats.inProgress}
-            prefix={<SyncOutlined />}
-            valueStyle={{ color: '#e09a17' }}
-          />
-        </Card>
-        <Card size="small" className="stat-card" style={{ flex: 1 }}>
-          <Statistic
-            title={t('overdueText')}
-            value={taskStats.overdue}
-            prefix={<ExclamationCircleOutlined />}
-            valueStyle={{ color: taskStats.overdue > 0 ? '#e5484d' : '#7c8392' }}
-          />
-        </Card>
-      </Flex>
+      <div className="wl-stats" style={{ marginBottom: 16 }}>
+        {[
+          { label: t('tasksText'), value: taskStats.total },
+          { label: t('taskCompletedText'), value: taskStats.completed, tone: CHART_COLORS.good },
+          { label: t('inProgressText'), value: taskStats.inProgress, tone: CHART_COLORS.actual },
+          { label: t('overdueText'), value: taskStats.overdue, tone: CHART_COLORS.bad },
+        ].map(stat => (
+          <div key={stat.label} className="wl-stat">
+            <div
+              className="wl-stat-label"
+              style={{ '--wl-stat-accent': stat.tone } as React.CSSProperties}
+            >
+              {stat.label}
+            </div>
+            <div className="wl-stat-value">{stat.value}</div>
+          </div>
+        ))}
+      </div>
     ),
     [taskStats, t]
   );
@@ -447,7 +425,7 @@ const ProjectTasksModal = ({ open, project, onClose }: ProjectTasksModalProps) =
       <Flex gap={12} style={{ marginBottom: 16 }} wrap="wrap" align="center">
         <Input
           placeholder={t('searchTasksPlaceholder')}
-          prefix={<SearchOutlined style={{ color: '#c1c4cc' }} />}
+          prefix={<SearchOutlined style={{ color: 'var(--wl-text-3)' }} />}
           value={searchQuery}
           onChange={e => handleSearchChange(e.target.value)}
           style={{ width: 280 }}

@@ -3,7 +3,7 @@
 export const ANALYTICS_VALUE_COLORS = {
   danger: '#e5484d',
   success: '#2b9a66',
-  warning: '#e09a17',
+  warning: '#b87a0c',
   secondary: '#7c8392',
 } as const;
 
@@ -26,10 +26,9 @@ export function overdueCountColor(count: number): string {
     : ANALYTICS_VALUE_COLORS.secondary;
 }
 
-export function utilizationPctColor(pct: number): string {
-  if (pct > 100) return ANALYTICS_VALUE_COLORS.danger;
-  if (pct > 80) return ANALYTICS_VALUE_COLORS.success;
-  return ANALYTICS_VALUE_COLORS.warning;
+/** Only a value that needs attention gets a color, the rest stays in the normal text color. */
+export function utilizationPctColor(pct: number): string | null {
+  return pct > 100 ? ANALYTICS_VALUE_COLORS.danger : null;
 }
 
 export function utilizationStatusColor(status: string): string | null {
@@ -39,16 +38,14 @@ export function utilizationStatusColor(status: string): string | null {
   return null;
 }
 
-export function budgetBurnPctColor(pct: number): string {
+export function budgetBurnPctColor(pct: number): string | null {
   if (pct > 85) return ANALYTICS_VALUE_COLORS.danger;
   if (pct > 65) return ANALYTICS_VALUE_COLORS.warning;
-  return ANALYTICS_VALUE_COLORS.success;
+  return null;
 }
 
-export function budgetRemainingColor(remaining: number): string {
-  return remaining < 0
-    ? ANALYTICS_VALUE_COLORS.danger
-    : ANALYTICS_VALUE_COLORS.success;
+export function budgetRemainingColor(remaining: number): string | null {
+  return remaining < 0 ? ANALYTICS_VALUE_COLORS.danger : null;
 }
 
 export function budgetSpentColor(burnPct: number): string | null {

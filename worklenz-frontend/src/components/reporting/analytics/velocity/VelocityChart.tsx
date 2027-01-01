@@ -21,6 +21,7 @@ import {
   getBaseChartOptions,
   getChartTheme,
 } from '@/components/projects/reports/report-utils';
+import { CHART_BAR, CHART_COLORS, getChartColor } from '@/utils/chart-palette';
 import {
   chartToPngDataUrl,
   chartToSvgMarkup,
@@ -58,16 +59,6 @@ interface VelocityChartProps {
   bucket?: VelocityBucket;
 }
 
-const STACK_PALETTE = [
-  '#1f65e0',
-  '#2b9a66',
-  '#e09a17',
-  '#d8468f',
-  '#12a0a8',
-  '#7a4fd6',
-  '#e2612f',
-  '#3451c6',
-];
 
 export const VelocityChart = forwardRef<VelocityChartHandle, VelocityChartProps>(
   ({ series, averageLine, trendLine, viewBy, bucket = 'sprint' }, ref) => {
@@ -98,9 +89,9 @@ export const VelocityChart = forwardRef<VelocityChartHandle, VelocityChartProps>
           type: 'bar' as const,
           label: name,
           data: series.map(p => p.stacks?.find(s => s.id === id)?.completed ?? 0),
-          backgroundColor: STACK_PALETTE[index % STACK_PALETTE.length],
+          backgroundColor: getChartColor(index),
           stack: 'completed',
-          maxBarThickness: 36,
+          ...CHART_BAR,
           order: 2,
         }));
 
@@ -143,8 +134,8 @@ export const VelocityChart = forwardRef<VelocityChartHandle, VelocityChartProps>
             type: 'bar' as const,
             label: name,
             data: series.map(p => p.overlays?.find(o => o.id === id)?.completed ?? 0),
-            backgroundColor: STACK_PALETTE[index % STACK_PALETTE.length],
-            maxBarThickness: 28,
+            backgroundColor: getChartColor(index),
+            ...CHART_BAR,
             order: 2,
           }));
           datasets.push({
@@ -162,8 +153,8 @@ export const VelocityChart = forwardRef<VelocityChartHandle, VelocityChartProps>
         }
       }
 
-      // Match reporting prototype: dual line chart (committed + completed).
-      const committedColor = '#7a4fd6';
+      // Two lines: committed (quiet) and completed (strong).
+      const committedColor = CHART_COLORS.planned;
       const completedColor = chartTheme.primaryColor;
       const datasets: ChartData<'bar'>['datasets'] = [
         {
@@ -172,8 +163,8 @@ export const VelocityChart = forwardRef<VelocityChartHandle, VelocityChartProps>
           data: series.map(p => p.committed),
           borderColor: committedColor,
           backgroundColor: committedColor,
-          borderWidth: 2.5,
-          pointRadius: 3.5,
+          borderWidth: 2,
+          pointRadius: 3,
           pointBackgroundColor: token.colorBgContainer,
           pointBorderColor: committedColor,
           pointBorderWidth: 2,
@@ -187,8 +178,8 @@ export const VelocityChart = forwardRef<VelocityChartHandle, VelocityChartProps>
           data: series.map(p => p.completed),
           borderColor: completedColor,
           backgroundColor: completedColor,
-          borderWidth: 2.5,
-          pointRadius: 3.5,
+          borderWidth: 2,
+          pointRadius: 3,
           pointBackgroundColor: token.colorBgContainer,
           pointBorderColor: completedColor,
           pointBorderWidth: 2,
@@ -238,6 +229,7 @@ export const VelocityChart = forwardRef<VelocityChartHandle, VelocityChartProps>
         plugins: {
           ...base.plugins,
           tooltip: {
+            ...base.plugins.tooltip,
             callbacks: {
               afterBody: items => {
                 const index = items[0]?.dataIndex;

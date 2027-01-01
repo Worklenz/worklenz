@@ -92,9 +92,11 @@ function withLightExportTheme<T>(chart: Chart, run: () => T): T {
   Object.keys(scales || {}).forEach(id => {
     setColor(['scales', id, 'ticks'], LIGHT_EXPORT_TEXT);
     setColor(['scales', id, 'grid'], LIGHT_EXPORT_GRID);
+    setColor(['scales', id, 'border'], LIGHT_EXPORT_GRID);
     setColor(['scales', id, 'title'], LIGHT_EXPORT_TEXT);
   });
   setColor(['plugins', 'legend', 'labels'], LIGHT_EXPORT_TEXT);
+  setColor(['plugins', 'datalabels'], LIGHT_EXPORT_TEXT);
 
   // Keep line overlays (Average / Trend) visible on the white export canvas.
   const datasets = chart.data?.datasets;

@@ -56,7 +56,6 @@ export const AnalyticsTemplateActions: React.FC<AnalyticsTemplateActionsProps> =
     <>
       <Button
         className="analytics-report-action"
-        type="primary"
         icon={<SaveOutlined />}
         onClick={handleClick}
         disabled={canSaveTemplate ? saveDisabled : false}
@@ -72,7 +71,7 @@ export const AnalyticsTemplateActions: React.FC<AnalyticsTemplateActionsProps> =
           <span>{t('saveReport', { defaultValue: 'Save Report' })}</span>
           {!canSaveTemplate && (
             <CrownOutlined
-              style={{ fontSize: 14, color: '#e09a17' }}
+              style={{ fontSize: 13, color: 'var(--ant-color-warning)' }}
               aria-hidden
             />
           )}

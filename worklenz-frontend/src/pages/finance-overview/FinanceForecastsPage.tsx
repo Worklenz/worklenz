@@ -1,3 +1,6 @@
+import { CHART_BAR, CHART_COLORS, CHART_TOOLTIP, getChartLegendLabels } from '@/utils/chart-palette';
+import { useAppSelector } from '@/hooks/useAppSelector';
+import { getChartAxis } from '@/utils/chart-axis';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bar } from 'react-chartjs-2';
@@ -18,7 +21,6 @@ import {
   Flex,
   Row,
   Typography,
-  theme,
 } from '@/shared/antd-imports';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import {
@@ -42,7 +44,8 @@ const EMPTY_SUMMARY: IFinanceForecastsResponse['summary'] = {
 
 export const FinanceForecastsPage = () => {
   const { t } = useTranslation('finance-reports');
-  const { token } = theme.useToken();
+  const isDark = useAppSelector(state => state.themeReducer.mode === 'dark');
+  const axis = useMemo(() => getChartAxis(isDark), [isDark]);
   useDocumentTitle(t('forecasts.pageTitle', { defaultValue: 'Forecasts' }));
 
   const { data, loading, error, refetch } = useFinanceReportFetch(
@@ -62,14 +65,14 @@ export const FinanceForecastsPage = () => {
         {
           label: t('forecasts.legend.revenue', { defaultValue: 'Revenue' }),
           data: chart.map(point => point.revenue),
-          backgroundColor: chart.map(point => (point.projected ? '#1f65e055' : '#1f65e0')),
-          borderRadius: 4,
+          backgroundColor: chart.map(point => (point.projected ? `${CHART_COLORS.actual}55` : CHART_COLORS.actual)),
+          ...CHART_BAR,
         },
         {
           label: t('forecasts.legend.profit', { defaultValue: 'Profit' }),
           data: chart.map(point => point.profit),
-          backgroundColor: chart.map(point => (point.projected ? '#2b9a6655' : '#2b9a66')),
-          borderRadius: 4,
+          backgroundColor: chart.map(point => (point.projected ? `${CHART_COLORS.second}55` : CHART_COLORS.second)),
+          ...CHART_BAR,
         },
       ],
     }),
@@ -80,26 +83,26 @@ export const FinanceForecastsPage = () => {
     () => ({
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: true, labels: { color: token.colorTextSecondary } } },
+      plugins: { legend: { display: true, align: 'end' as const, labels: getChartLegendLabels(axis.text) }, tooltip: CHART_TOOLTIP, datalabels: { display: false } },
       scales: {
-        x: { ticks: { color: token.colorTextSecondary }, grid: { display: false } },
-        y: { ticks: { color: token.colorTextSecondary }, grid: { color: token.colorBorderSecondary } },
+        x: { ticks: { color: axis.text, font: axis.font }, grid: { display: false } },
+        y: { ticks: { color: axis.text, font: axis.font }, grid: { color: axis.grid }, border: { display: false } },
       },
     }),
-    [token.colorBorderSecondary, token.colorTextSecondary]
+    [axis]
   );
 
   return (
     <Flex vertical gap={16}>
       <div>
-        <Title level={4} style={{ margin: 0 }}>
+        <h1 className="wl-page-title">
           {t('forecasts.pageTitle', { defaultValue: 'Forecasts' })}
-        </Title>
-        <Text type="secondary" style={{ fontSize: 13, marginTop: 2, display: 'block' }}>
+        </h1>
+        <p className="wl-page-subtitle">
           {t('forecasts.pageSubTitle', {
             defaultValue: 'Next three months from a linear trend of recent invoiced revenue and cost.',
           })}
-        </Text>
+        </p>
       </div>
 
       {error && (
@@ -126,17 +129,17 @@ export const FinanceForecastsPage = () => {
 
       <Row gutter={[12, 12]}>
         <Col xs={24} md={12}>
-          <Card loading={loading}>
+          <Card className="wl-stat-card" loading={loading}>
             <Text type="secondary" style={{ fontSize: 12 }}>
               {t('forecasts.kpi.projectedRevenue', {
                 defaultValue: 'Projected Revenue (Next Month)',
               })}
             </Text>
-            <div style={{ fontSize: 24, fontWeight: 600, color: '#2b9a66', marginTop: 4 }}>
+            <div className="wl-stat-value">
               {fmtMoney(summary.projected_revenue)}
             </div>
             {hasDelta(summary.revenue_delta_pct) ? (
-              <Text style={{ color: summary.revenue_delta_pct >= 0 ? '#2b9a66' : '#e5484d' }}>
+              <Text type={summary.revenue_delta_pct >= 0 ? 'success' : 'danger'} style={{ fontSize: 12 }}>
                 {t('forecasts.vsPrevious', {
                   defaultValue: '{{value}}% vs this month',
                   value: formatDelta(summary.revenue_delta_pct),
@@ -150,17 +153,17 @@ export const FinanceForecastsPage = () => {
           </Card>
         </Col>
         <Col xs={24} md={12}>
-          <Card loading={loading}>
+          <Card className="wl-stat-card" loading={loading}>
             <Text type="secondary" style={{ fontSize: 12 }}>
               {t('forecasts.kpi.projectedProfit', {
                 defaultValue: 'Projected Profit (Next Month)',
               })}
             </Text>
-            <div style={{ fontSize: 24, fontWeight: 600, color: '#1f65e0', marginTop: 4 }}>
+            <div className="wl-stat-value">
               {fmtMoney(summary.projected_profit)}
             </div>
             {hasDelta(summary.profit_delta_pct) ? (
-              <Text style={{ color: summary.profit_delta_pct >= 0 ? '#2b9a66' : '#e5484d' }}>
+              <Text type={summary.profit_delta_pct >= 0 ? 'success' : 'danger'} style={{ fontSize: 12 }}>
                 {t('forecasts.vsPrevious', {
                   defaultValue: '{{value}}% vs this month',
                   value: formatDelta(summary.profit_delta_pct),

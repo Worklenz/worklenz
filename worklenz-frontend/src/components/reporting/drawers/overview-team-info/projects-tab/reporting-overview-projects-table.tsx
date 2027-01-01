@@ -59,7 +59,6 @@ const ReportingOverviewProjectsTable = ({
   const { socket } = useSocket();
 
   const { includeArchivedProjects } = useAppSelector(state => state.reportingReducer);
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
   const [projectList, setProjectList] = useState<IRPTProject[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -439,20 +438,13 @@ const ReportingOverviewProjectsTable = ({
       theme: {
         components: {
           Table: {
-            cellPaddingBlock: 12,
+            cellPaddingBlock: 8,
             cellPaddingInline: 10,
-            headerBg: themeMode === 'dark' ? '#15171c' : '#ffffff',
-            bodySortBg: themeMode === 'dark' ? '#15171c' : '#ffffff',
-            headerSortActiveBg: themeMode === 'dark' ? '#15171c' : '#ffffff',
-            headerSortHoverBg: themeMode === 'dark' ? '#262932' : '#edebf0',
-            rowHoverBg: themeMode === 'dark' ? '#262932' : '#edebf0',
-            fixedHeaderSortActiveBg: themeMode === 'dark' ? '#15171c' : '#ffffff',
-            colorBgContainer: themeMode === 'dark' ? '#15171c' : '#ffffff',
           },
         },
       },
     }),
-    [themeMode]
+    []
   );
 
   // FIX 2: Wrap in useCallback so the effect dependency is stable and correct.

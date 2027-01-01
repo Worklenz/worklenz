@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { MemberLoggedTimeType } from '@/types/timeSheet/project.types';
-import { Empty, Progress, Spin, Tooltip } from '@/shared/antd-imports';
+import { Progress, Spin, Tooltip } from '@/shared/antd-imports';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useTranslation } from 'react-i18next';
 import { reportingTimesheetApiService } from '@/api/reporting/reporting.timesheet.api.service';
 import { IAllocationProject } from '@/types/reporting/reporting-allocation.types';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { EmptyState } from '@/components/EmptyState';
 import './TimeSheetTable.css';
 
 const TimeSheetTable: React.FC = () => {
@@ -13,7 +14,6 @@ const TimeSheetTable: React.FC = () => {
   const [members, setMembers] = useState<MemberLoggedTimeType[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
   const {
     teams,
     loadingTeams,
@@ -81,24 +81,12 @@ const TimeSheetTable: React.FC = () => {
     if (!loadingTeams && !loadingCategories && !loadingProjects) fetchTimeSheetData();
   }, [teams, duration, dateRange, filterProjects, categories, billable, archived]);
 
-  // Set theme variables
-  useEffect(() => {
-    const root = document.documentElement;
-    if (themeMode === 'dark') {
-      root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.1)');
-      root.style.setProperty('--background-color', '#111318');
-    } else {
-      root.style.setProperty('--border-color', 'rgba(0, 0, 0, 0.06)');
-      root.style.setProperty('--background-color', '#fff');
-    }
-  }, [themeMode]);
-
   return (
     <Spin spinning={loading} tip={t('loadingText')}>
       <div className="member-project-table">
         {members.length == 0 && projects.length == 0 && (
           <div className="no-data">
-            <Empty description={t('noData')} />
+            <EmptyState title={t('noData')} />
           </div>
         )}
         {/* Columns */}
@@ -129,7 +117,7 @@ const TimeSheetTable: React.FC = () => {
                     </span>
                   </Tooltip>
                   <div className="d-block">
-                    <Progress percent={item.progress} strokeColor={item.color_code} size="small" />
+                    <Progress percent={item.progress} strokeColor={item.color_code} size={{ height: 4 }} />
                   </div>
                 </div>
                 {item.time_logs?.map((log, index) => (

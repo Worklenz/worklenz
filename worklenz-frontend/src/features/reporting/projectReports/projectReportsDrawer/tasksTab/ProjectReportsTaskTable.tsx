@@ -9,7 +9,6 @@ import {
 } from '@/shared/antd-imports';
 import { useEffect } from 'react';
 import CustomTableTitle from '@/components/CustomTableTitle';
-import { colors } from '@/styles/colors';
 import dayjs from 'dayjs';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { DoubleRightOutlined } from '@/shared/antd-imports';
@@ -63,11 +62,10 @@ const ProjectReportsTasksTable = ({
       render: (_, record) => (
         <Flex>
           {Number(record.sub_tasks_count) > 0 && <DoubleRightOutlined />}
-          <Typography.Text className="group-hover:text-[#1f65e0]">{decodeHtmlEntities(record.name)}</Typography.Text>
+          <Typography.Text>{decodeHtmlEntities(record.name)}</Typography.Text>
         </Flex>
       ),
       width: 260,
-      className: 'group-hover:text-[#1f65e0]',
       fixed: 'left' as const,
     },
     {
@@ -75,7 +73,6 @@ const ProjectReportsTasksTable = ({
       title: <CustomTableTitle title={t('statusColumn')} />,
       render: record => (
         <Tag
-          style={{ color: colors.darkGray, borderRadius: 48 }}
           color={record.status_color}
           children={record.status_name}
         />
@@ -87,7 +84,6 @@ const ProjectReportsTasksTable = ({
       title: <CustomTableTitle title={t('priorityColumn')} />,
       render: record => (
         <Tag
-          style={{ color: colors.darkGray, borderRadius: 48 }}
           color={record.priority_color}
           children={record.priority_name}
         />
@@ -99,7 +95,6 @@ const ProjectReportsTasksTable = ({
       title: <CustomTableTitle title={t('phaseColumn')} />,
       render: record => (
         <Tag
-          style={{ color: colors.darkGray, borderRadius: 48 }}
           color={record.phase_color}
           children={record.phase_name}
         />
@@ -110,7 +105,7 @@ const ProjectReportsTasksTable = ({
       key: 'dueDate',
       title: <CustomTableTitle title={t('dueDateColumn')} />,
       render: record => (
-        <Typography.Text className="text-center group-hover:text-[#1f65e0]">
+        <Typography.Text className="text-center">
           {record.end_date ? `${dayjs(record.end_date, 'YYYY-MM-DD').format('MMM DD, YYYY')}` : '-'}
         </Typography.Text>
       ),
@@ -120,7 +115,7 @@ const ProjectReportsTasksTable = ({
       key: 'completedOn',
       title: <CustomTableTitle title={t('completedOnColumn')} />,
       render: record => (
-        <Typography.Text className="text-center group-hover:text-[#1f65e0]">
+        <Typography.Text className="text-center">
           {record.completed_at ? `${dayjs(record.completed_at).format('MMM DD, YYYY')}` : '-'}
         </Typography.Text>
       ),
@@ -129,28 +124,28 @@ const ProjectReportsTasksTable = ({
     {
       key: 'daysOverdue',
       title: <CustomTableTitle title={t('daysOverdueColumn')} />,
-      className: 'text-center group-hover:text-[#1f65e0]',
+      className: 'text-center',
       dataIndex: 'overdue_days',
       width: 120,
     },
     {
       key: 'estimatedTime',
       title: <CustomTableTitle title={t('estimatedTimeColumn')} />,
-      className: 'text-center group-hover:text-[#1f65e0]',
+      className: 'text-center',
       dataIndex: 'total_time_string',
       width: 130,
     },
     {
       key: 'loggedTime',
       title: <CustomTableTitle title={t('loggedTimeColumn')} />,
-      className: 'text-center group-hover:text-[#1f65e0]',
+      className: 'text-center',
       dataIndex: 'time_spent_string',
       width: 130,
     },
     {
       key: 'overloggedTime',
       title: <CustomTableTitle title={t('overloggedTimeColumn')} />,
-      className: 'text-center group-hover:text-[#1f65e0]',
+      className: 'text-center',
       dataIndex: 'overlogged_time_string',
       width: 150,
     },
@@ -187,7 +182,7 @@ const ProjectReportsTasksTable = ({
               scroll={{ x: 'max-content' }}
               onRow={record => ({
                 style: { height: 38, cursor: 'pointer' },
-                className: 'group even:bg-[#464b5610]',
+                className: 'group',
                 onClick: () => handleOpenTaskDrawer(record),
               })}
             />

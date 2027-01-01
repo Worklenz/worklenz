@@ -1,4 +1,4 @@
-import { Card, Flex, theme } from '@/shared/antd-imports';
+import { Card, Flex, } from '@/shared/antd-imports';
 import MembersTimeSheet, {
   MembersTimeSheetRef,
 } from '@/components/reporting/time-reports/sheets/MembersTimeSheet';
@@ -13,7 +13,6 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 
 const MembersTimeReports = () => {
   const { t } = useTranslation('time-report');
-  const { token } = theme.useToken();
   const chartRef = useRef<MembersTimeSheetRef>(null);
   const [totals, setTotals] = useState<IRPTTimeTotals>({
     total_time_logs: '0',
@@ -63,17 +62,8 @@ const MembersTimeReports = () => {
         </div>
       )}
 
-      {/* Filters box — matches Projects > Recurring Tasks' compact filter bar */}
-      <div
-        style={{
-          flexShrink: 0,
-          marginBottom: 16,
-          padding: '10px 12px',
-          border: `1px solid ${token.colorBorderSecondary}`,
-          borderRadius: 8,
-          background: token.colorBgContainer,
-        }}
-      >
+      {/* Filters */}
+      <div style={{ flexShrink: 0, marginBottom: 16 }}>
         <TimeReportPageHeader />
       </div>
 
@@ -86,7 +76,7 @@ const MembersTimeReports = () => {
             flex: 1,
             minHeight: 0,
             overflowY: 'auto',
-            padding: 24,
+            padding: 16,
           },
         }}
       >

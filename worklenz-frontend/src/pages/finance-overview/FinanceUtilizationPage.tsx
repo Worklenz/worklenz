@@ -1,3 +1,4 @@
+import { CHART_COLORS } from '@/utils/chart-palette';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -5,11 +6,10 @@ import {
   Avatar,
   Button,
   Card,
-  Col,
   Empty,
   Flex,
   Progress,
-  Row,
+  
   Select,
   Table,
   Tag,
@@ -86,7 +86,7 @@ export const FinanceUtilizationPage = () => {
         dataIndex: 'billable_hours',
         key: 'billable_hours',
         render: (value: number) => (
-          <Text strong style={{ color: '#2b9a66' }}>
+          <Text strong>
             {fmtHours(value)}
           </Text>
         ),
@@ -133,14 +133,14 @@ export const FinanceUtilizationPage = () => {
     <Flex vertical gap={16}>
       <Flex align="flex-start" justify="space-between" gap={12} wrap="wrap">
         <div>
-          <Title level={4} style={{ margin: 0 }}>
+          <h1 className="wl-page-title">
             {t('utilization.pageTitle', { defaultValue: 'Utilization' })}
-          </Title>
-          <Text type="secondary" style={{ fontSize: 13, marginTop: 2, display: 'block' }}>
+          </h1>
+          <p className="wl-page-subtitle">
             {t('utilization.pageSubTitle', {
               defaultValue: 'Team billable hours against capacity for the selected period.',
             })}
-          </Text>
+          </p>
         </div>
         <Select<RangePreset>
           value={preset}
@@ -174,45 +174,38 @@ export const FinanceUtilizationPage = () => {
         />
       )}
 
-      <Row gutter={[12, 12]}>
-        <Col xs={24} sm={12} lg={6}>
-          <FinanceKpiCard
-            title={t('utilization.kpi.team', { defaultValue: 'Team utilization' })}
-            value={`${summary.team_utilization_pct}%`}
-            valueColor="#1f65e0"
-            loading={loading}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <FinanceKpiCard
-            title={t('utilization.kpi.billable', { defaultValue: 'Billable hours' })}
-            value={fmtHours(summary.billable_hours)}
-            valueColor="#2b9a66"
-            loading={loading}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <FinanceKpiCard
-            title={t('utilization.kpi.nonBillable', { defaultValue: 'Non-billable' })}
-            value={fmtHours(summary.non_billable_hours)}
-            valueColor="#e09a17"
-            loading={loading}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <FinanceKpiCard
-            title={t('utilization.kpi.overallocated', { defaultValue: 'Overallocated' })}
-            value={t('utilization.overallocatedCount', {
-              defaultValue: '{{count}} members',
-              count: summary.overallocated_count,
-            })}
-            valueColor="#e5484d"
-            loading={loading}
-          />
-        </Col>
-      </Row>
+      <div className="wl-stats wl-kpis">
+        <FinanceKpiCard
+          title={t('utilization.kpi.team', { defaultValue: 'Team utilization' })}
+          value={`${summary.team_utilization_pct}%`}
+          accent={CHART_COLORS.actual}
+          loading={loading}
+        />
+        <FinanceKpiCard
+          title={t('utilization.kpi.billable', { defaultValue: 'Billable hours' })}
+          value={fmtHours(summary.billable_hours)}
+          accent={CHART_COLORS.good}
+          loading={loading}
+        />
+        <FinanceKpiCard
+          title={t('utilization.kpi.nonBillable', { defaultValue: 'Non-billable' })}
+          value={fmtHours(summary.non_billable_hours)}
+          accent={CHART_COLORS.warning}
+          loading={loading}
+        />
+        <FinanceKpiCard
+          title={t('utilization.kpi.overallocated', { defaultValue: 'Overallocated' })}
+          value={t('utilization.overallocatedCount', {
+            defaultValue: '{{count}} members',
+            count: summary.overallocated_count,
+          })}
+          accent={CHART_COLORS.bad}
+          loading={loading}
+        />
+    </div>
 
       <Card
+        className="wl-table-panel"
         title={t('utilization.tableTitle', { defaultValue: 'Utilization by Member' })}
         styles={{ body: { padding: 0 } }}
       >

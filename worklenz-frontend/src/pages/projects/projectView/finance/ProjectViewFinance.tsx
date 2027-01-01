@@ -471,13 +471,13 @@ const ProjectViewFinance = ({
           <Flex gap={16} align="center">
             <Flex style={!hasBusinessAccess ? { filter: 'blur(2px)' } : undefined}>
               <Button
-                className={`${activeTab === 'finance' && 'border-[#1f65e0] text-[#1f65e0]'} rounded-r-none`}
+                className={`${activeTab === 'finance' ? 'wl-btn-on' : ''} rounded-r-none`}
                 onClick={() => hasBusinessAccess && dispatch(setActiveTab('finance'))}
               >
                 {t('financeText', { defaultValue: 'Finance' })}
               </Button>
               <Button
-                className={`${activeTab === 'ratecard' && 'border-[#1f65e0] text-[#1f65e0]'} rounded-l-none`}
+                className={`${activeTab === 'ratecard' ? 'wl-btn-on' : ''} rounded-l-none`}
                 onClick={() => hasBusinessAccess && dispatch(setActiveTab('ratecard'))}
               >
                 {t('ratecardSingularText', { defaultValue: 'Rate Card' })}
@@ -635,17 +635,17 @@ const ProjectViewFinance = ({
                 loading={loading}
                 size="small"
               >
-                <Row gutter={[12, 8]}>
+                <Row gutter={[16, 16]} className="wl-budget">
                   <Col xs={12} sm={8} md={6} lg={4} xl={3}>
                     <Tooltip
                       title={t('budgetOverviewTooltips.manualBudget', {
                         defaultValue: 'Manual project budget amount set by project manager',
                       })}
                     >
-                      <div style={{ textAlign: 'center', position: 'relative' }}>
+                      <div style={{ position: 'relative' }}>
                         <Statistic
                           title={
-                            <Flex align="center" justify="center" gap={4}>
+                            <Flex align="center" gap={4}>
                               <span>
                                 {t('budgetStatistics.manualBudget', {
                                   defaultValue: 'Manual Budget',
@@ -661,7 +661,7 @@ const ProjectViewFinance = ({
                                     padding: '0 4px',
                                     height: '16px',
                                     fontSize: '12px',
-                                    color: '#5e636e',
+                                    color: 'var(--wl-text-3)',
                                   }}
                                 />
                               )}
@@ -670,10 +670,7 @@ const ProjectViewFinance = ({
                           value={budgetStatistics.totalBudget}
                           precision={2}
                           prefix={projectCurrency.toUpperCase()}
-                          valueStyle={{
-                            color: budgetStatistics.hasManualBudget ? '#1f65e0' : '#dfe1e6',
-                            fontSize: '16px',
-                          }}
+                          valueStyle={budgetStatistics.hasManualBudget ? undefined : { color: 'var(--wl-text-3)' }}
                         />
                       </div>
                     </Tooltip>
@@ -691,9 +688,7 @@ const ProjectViewFinance = ({
                         value={budgetStatistics.totalActualCost}
                         precision={2}
                         prefix={projectCurrency.toUpperCase()}
-                        valueStyle={{ color: '#2b9a66', fontSize: '16px' }}
-                        style={{ textAlign: 'center' }}
-                      />
+                        />
                     </Tooltip>
                   </Col>
                   <Col xs={12} sm={8} md={6} lg={4} xl={3}>
@@ -707,17 +702,11 @@ const ProjectViewFinance = ({
                         value={Math.abs(budgetStatistics.totalVariance)}
                         precision={2}
                         prefix={`${budgetStatistics.totalVariance >= 0 ? '+' : '-'} ${projectCurrency.toUpperCase()}`}
-                        valueStyle={{
-                          color:
-                            budgetStatistics.totalVariance < 0
-                              ? '#e5484d'
-                              : budgetStatistics.totalVariance > 0
-                                ? '#2b9a66'
-                                : '#5e636e',
-                          fontSize: '16px',
-                          fontWeight: 'bold',
-                        }}
-                        style={{ textAlign: 'center' }}
+                        valueStyle={
+                          budgetStatistics.totalVariance < 0
+                            ? { color: 'var(--wl-danger)' }
+                            : undefined
+                        }
                       />
                     </Tooltip>
                   </Col>
@@ -734,16 +723,11 @@ const ProjectViewFinance = ({
                         value={budgetStatistics.budgetUtilization}
                         precision={1}
                         suffix="%"
-                        valueStyle={{
-                          color:
-                            budgetStatistics.budgetUtilization > 100
-                              ? '#e5484d'
-                              : budgetStatistics.budgetUtilization > 80
-                                ? '#e09a17'
-                                : '#2b9a66',
-                          fontSize: '16px',
-                        }}
-                        style={{ textAlign: 'center' }}
+                        valueStyle={
+                          budgetStatistics.budgetUtilization > 100
+                            ? { color: 'var(--wl-danger)' }
+                            : undefined
+                        }
                       />
                     </Tooltip>
                   </Col>
@@ -760,9 +744,7 @@ const ProjectViewFinance = ({
                         value={budgetStatistics.totalEstimatedHours}
                         precision={1}
                         suffix="h"
-                        valueStyle={{ color: '#7a4fd6', fontSize: '16px' }}
-                        style={{ textAlign: 'center' }}
-                      />
+                        />
                     </Tooltip>
                   </Col>
                   <Col xs={12} sm={8} md={6} lg={4} xl={3}>
@@ -776,9 +758,7 @@ const ProjectViewFinance = ({
                         value={budgetStatistics.totalFixedCost}
                         precision={2}
                         prefix={projectCurrency.toUpperCase()}
-                        valueStyle={{ color: '#e97a1f', fontSize: '16px' }}
-                        style={{ textAlign: 'center' }}
-                      />
+                        />
                     </Tooltip>
                   </Col>
                   <Col xs={12} sm={8} md={6} lg={4} xl={3}>
@@ -794,9 +774,7 @@ const ProjectViewFinance = ({
                         value={budgetStatistics.totalTimeBasedCost}
                         precision={2}
                         prefix={projectCurrency.toUpperCase()}
-                        valueStyle={{ color: '#12a0a8', fontSize: '16px' }}
-                        style={{ textAlign: 'center' }}
-                      />
+                        />
                     </Tooltip>
                   </Col>
                   <Col xs={12} sm={8} md={6} lg={4} xl={3}>
@@ -812,12 +790,11 @@ const ProjectViewFinance = ({
                         value={Math.abs(budgetStatistics.totalVariance)}
                         precision={2}
                         prefix={`${budgetStatistics.totalVariance >= 0 ? '+' : '-'} ${projectCurrency.toUpperCase()}`}
-                        valueStyle={{
-                          color: budgetStatistics.totalVariance >= 0 ? '#2b9a66' : '#e5484d',
-                          fontSize: '16px',
-                          fontWeight: 'bold',
-                        }}
-                        style={{ textAlign: 'center' }}
+                        valueStyle={
+                          budgetStatistics.totalVariance < 0
+                            ? { color: 'var(--wl-danger)' }
+                            : undefined
+                        }
                       />
                     </Tooltip>
                   </Col>
@@ -841,7 +818,7 @@ const ProjectViewFinance = ({
                 />
               )}
               <RateCardTable />
-              <Typography.Text type="danger" style={{ display: 'block', marginTop: '10px' }}>
+              <Typography.Text type="secondary" style={{ display: 'block', marginTop: 8, fontSize: 12 }}>
                 {t('ratecardImportantNotice', {
                   defaultValue:
                     "* This rate card is generated based on the company's standard job titles and rates. However, you have the flexibility to modify it according to the project. These changes will not impact the organization's standard job titles and rates.",

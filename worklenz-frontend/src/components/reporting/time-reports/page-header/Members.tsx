@@ -7,11 +7,9 @@ import {
   Dropdown,
   Input,
   Avatar,
-  theme,
   Space,
   CaretDownFilled,
   FilterOutlined,
-  CheckCircleFilled,
   CheckboxChangeEvent,
   Select,
   Typography,
@@ -45,7 +43,6 @@ const Members: React.FC = () => {
   const auth = useAuthService();
   const currentSession = auth.getCurrentSession();
   const { members, loadingMembers } = useAppSelector(state => state.timeReportsOverviewReducer);
-  const { token } = theme.useToken();
 
   const [searchText, setSearchText] = useState('');
   const [selectAll, setSelectAll] = useState(true);
@@ -148,24 +145,6 @@ const Members: React.FC = () => {
     member.name?.toLowerCase().includes(searchText.toLowerCase())
   );
 
-  // Theme-aware colors matching improved task filters
-  const isDark = token.colorBgContainer !== '#ffffff';
-  const colors = {
-    headerText: isDark ? '#7c8392' : '#5a5e69',
-    borderColor: isDark ? '#353943' : '#eff0f2',
-    linkActive: isDark ? '#dfe1e6' : '#1f65e0',
-    linkDisabled: isDark ? '#7c8392' : '#dfe1e6',
-    successColor: isDark ? '#2b9a66' : '#2b9a66',
-    errorColor: isDark ? '#e5484d' : '#e5484d',
-    buttonBorder: isDark ? '#272a32' : '#dfe1e6',
-    buttonText:
-      activeFiltersCount > 0 ? (isDark ? 'white' : '#22252c') : isDark ? '#dfe1e6' : '#5a5e69',
-    buttonBg:
-      activeFiltersCount > 0 ? (isDark ? '#353943' : '#f7f7f8') : isDark ? '#111318' : 'white',
-    dropdownBg: isDark ? '#191b21' : 'white',
-    dropdownBorder: isDark ? '#272a32' : '#dfe1e6',
-  };
-
   // Handle checkbox change for individual members
   const handleCheckboxChange = (id: string, checked: boolean) => {
     dispatch(setSelectOrDeselectMember({ id, selected: checked }));
@@ -263,44 +242,22 @@ const Members: React.FC = () => {
       open={isDropdownOpen}
       onOpenChange={setIsDropdownOpen}
       popupRender={() => (
-        <div
-          style={{
-            background: colors.dropdownBg,
-            borderRadius: '8px',
-            boxShadow: isDark
-              ? '0 6px 16px 0 rgba(0, 0, 0, 0.32), 0 3px 6px -4px rgba(0, 0, 0, 0.32), 0 9px 28px 8px rgba(0, 0, 0, 0.20)'
-              : '0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05)',
-            border: `1px solid ${colors.dropdownBorder}`,
-            padding: '4px 0',
-            maxHeight: '330px',
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
+        <div className="wl-pop">
           {/* Header */}
-          <div
-            style={{
-              padding: '4px 4px 2px',
-              fontWeight: 600,
-              fontSize: '12px',
-              color: colors.headerText,
-              borderBottom: `1px solid ${colors.borderColor}`,
-              marginBottom: '2px',
-            }}
-          >
+          <div className="wl-pop-head">
             {t('filterMembers')}
           </div>
 
           {/* Team Lead Filter - Only show for Admins */}
           {isAdmin && (
-            <div style={{ padding: '4px 8px', flexShrink: 0 }}>
+            <div className="wl-pop-search">
               <div
                 style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}
               >
                 <Typography.Text
                   style={{
                     fontSize: '11px',
-                    color: colors.headerText,
+                    color: 'var(--wl-text-2)',
                     fontWeight: 500,
                   }}
                 >
@@ -317,7 +274,7 @@ const Members: React.FC = () => {
                         fontSize: '11px',
                         height: 'auto',
                         padding: '0 4px',
-                        color: colors.errorColor,
+                        color: 'var(--wl-danger)',
                       }}
                     >
                       {t('retry', { defaultValue: 'Retry' })}
@@ -343,7 +300,7 @@ const Members: React.FC = () => {
                   style={{
                     padding: '12px',
                     textAlign: 'center',
-                    color: colors.headerText,
+                    color: 'var(--wl-text-2)',
                     fontSize: '11px',
                   }}
                 >
@@ -384,7 +341,7 @@ const Members: React.FC = () => {
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: '12px', fontWeight: 500 }}>{t('allMembers')}</div>
                         <div
-                          style={{ fontSize: '11px', color: colors.headerText, lineHeight: 1.2 }}
+                          style={{ fontSize: '11px', color: 'var(--wl-text-2)', lineHeight: 1.2 }}
                         >
                           {t('noFilter')}
                         </div>
@@ -415,7 +372,7 @@ const Members: React.FC = () => {
                             {tl.team_lead_name}
                           </div>
                           <div
-                            style={{ fontSize: '11px', color: colors.headerText, lineHeight: 1.2 }}
+                            style={{ fontSize: '11px', color: 'var(--wl-text-2)', lineHeight: 1.2 }}
                           >
                             {tl.managed_members.length} managed{' '}
                             {tl.managed_members.length === 1 ? 'member' : 'members'}
@@ -442,18 +399,7 @@ const Members: React.FC = () => {
 
           {/* Show selected Team Lead info */}
           {selectedTeamLead && (
-            <div
-              style={{
-                padding: '6px 8px',
-                background: isDark
-                  ? 'linear-gradient(135deg, #1a237e 0%, #283593 100%)'
-                  : 'linear-gradient(135deg, #e8eaf6 0%, #f3e5f5 100%)',
-                margin: '4px',
-                borderRadius: '6px',
-                border: `1px solid ${isDark ? '#3949ab' : '#d1c4e9'}`,
-                position: 'relative',
-              }}
-            >
+            <div className="wl-pop-lead">
               <div
                 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}
               >
@@ -473,7 +419,7 @@ const Members: React.FC = () => {
                     style={{
                       fontSize: '12px',
                       fontWeight: 600,
-                      color: isDark ? '#e8eaf6' : '#3f51b5',
+                      color: 'var(--wl-text)',
                     }}
                   >
                     {
@@ -484,7 +430,7 @@ const Members: React.FC = () => {
                   <div
                     style={{
                       fontSize: '11px',
-                      color: isDark ? '#c5cae9' : '#5c6bc0',
+                      color: 'var(--wl-text-2)',
                       marginTop: '1px',
                     }}
                   >
@@ -502,7 +448,7 @@ const Members: React.FC = () => {
                     height: '20px',
                     width: '20px',
                     padding: 0,
-                    color: isDark ? '#c5cae9' : '#5c6bc0',
+                    color: 'var(--wl-text-2)',
                   }}
                 >
                   ×
@@ -526,33 +472,26 @@ const Members: React.FC = () => {
             </div>
           )}
 
-          <Divider style={{ margin: '4px 0', flexShrink: 0 }} />
+          <div className="wl-pop-line" />
 
           {/* Search */}
-          <div style={{ padding: '4px 8px', flexShrink: 0 }}>
+          <div className="wl-pop-search">
             <Input
               onClick={e => e.stopPropagation()}
               placeholder={t('searchByMember')}
               value={searchText}
               onChange={e => setSearchText(e.target.value)}
-              style={{ fontSize: '14px' }}
             />
           </div>
 
           {/* Actions */}
-          <div style={{ padding: '2px 8px', marginBottom: '2px' }}>
+          <div className="wl-pop-actions">
             <Space size="small">
               <Button
                 type="link"
                 size="small"
                 onClick={handleSelectAllClick}
                 disabled={isAllSelected || isListEmpty}
-                style={{
-                  padding: '0 2px',
-                  height: 'auto',
-                  fontSize: '11px',
-                  color: isAllSelected || isListEmpty ? colors.linkDisabled : colors.linkActive,
-                }}
               >
                 {t('selectAll')}
               </Button>
@@ -562,42 +501,23 @@ const Members: React.FC = () => {
                 size="small"
                 onClick={handleClearAll}
                 disabled={isNoneSelected || isListEmpty}
-                style={{
-                  padding: '0 2px',
-                  height: 'auto',
-                  fontSize: '11px',
-                  color: isNoneSelected || isListEmpty ? colors.linkDisabled : colors.errorColor,
-                }}
               >
                 {t('clearAll')}
               </Button>
             </Space>
           </div>
 
-          <Divider style={{ margin: '2px 0', flexShrink: 0 }} />
+          <div className="wl-pop-line" />
 
         {/* Items */}
-          <div
-            style={{
-              overflowY: 'auto',
-              flex: 1,
-            }}
-          >
+          <div className="wl-pop-list">
             {filteredMembers.map(member => {
               
               const hasAvatar = !!member.avatar_url && member.avatar_url.trim() !== '';
               return (
                 <div
                   key={member.id}
-                  style={{
-                    padding: '4px 8px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    cursor: 'pointer',
-                    borderRadius: '4px',
-                    transition: 'background-color 0.2s',
-                  }}
+                  className="wl-pop-row"
                 >
                   <Avatar
                     src={hasAvatar ? member.avatar_url : undefined}
@@ -614,15 +534,9 @@ const Members: React.FC = () => {
                     onClick={e => e.stopPropagation()}
                     checked={member.selected}
                     onChange={e => handleCheckboxChange(member.id, e.target.checked)}
-                    style={{ fontSize: '14px' }}
                   >
-                    <span style={{ marginLeft: '2px', fontSize: '14px' }}>{member.name}</span>
+                    <span>{member.name}</span>
                   </Checkbox>
-                  {member.selected && (
-                    <CheckCircleFilled
-                      style={{ color: colors.successColor, fontSize: '11px', marginLeft: 'auto' }}
-                    />
-                  )}
                 </div>
               );
             })}
@@ -634,19 +548,11 @@ const Members: React.FC = () => {
         <Button
           loading={loadingMembers}
           disabled={loadingMembers}
-          size="small"
-          style={{ fontSize: 12, borderRadius: 7 }}
+          className="wl-filter"
         >
           <span>{getButtonText()}</span>
           {loadingTeamLeads && isAdmin && <Spin size="small" style={{ marginLeft: '4px' }} />}
-          <CaretDownFilled
-            style={{
-              fontSize: 11,
-              marginLeft: 4,
-              transform: isDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-              transition: 'transform 0.2s ease-in-out',
-            }}
-          />
+          <CaretDownFilled />
         </Button>
       </Badge>
     </Dropdown>

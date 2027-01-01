@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Flex, Table, Tag, Typography, theme } from '@/shared/antd-imports';
+import { Flex, Table, Tag, Typography, } from '@/shared/antd-imports';
+import { CHART_COLORS } from '@/utils/chart-palette';
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import { getClientTablePagination } from '@/lib/reporting/analytics-table-pagination';
@@ -34,7 +35,6 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
   loading,
 }) => {
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
 
   const columns: ColumnsType<BudgetTrackingRow> = useMemo(
     () => [
@@ -52,8 +52,8 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
               style={{
                 width: 8,
                 height: 8,
-                borderRadius: 2,
-                background: record.color_code || '#1890ff',
+                borderRadius: '50%',
+                background: record.color_code || CHART_COLORS.actual,
                 flexShrink: 0,
               }}
             />
@@ -96,7 +96,7 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
         align: 'right',
         sorter: (a, b) => a.spent - b.spent,
         render: (value: number, record) => (
-          <Text strong style={{ color: budgetSpentColor(record.burn_pct) || undefined }}>
+          <Text style={{ color: budgetSpentColor(record.burn_pct) || undefined }}>
             {fmtMoney(value, record.currency)}
           </Text>
         ),
@@ -110,7 +110,7 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
         sorter: (a, b) => a.remaining - b.remaining,
         render: (value: number, record) =>
           record.has_budget ? (
-            <Text strong style={{ color: budgetRemainingColor(value) }}>
+            <Text style={{ color: budgetRemainingColor(value) || undefined }}>
               {fmtMoney(value, record.currency)}
             </Text>
           ) : (
@@ -125,7 +125,7 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
         sorter: (a, b) => a.burn_pct - b.burn_pct,
         render: (_: unknown, record) =>
           record.has_budget ? (
-            <Text style={{ color: budgetBurnPctColor(record.burn_pct) }}>
+            <Text style={{ color: budgetBurnPctColor(record.burn_pct) || undefined }}>
               {record.burn_pct}%
             </Text>
           ) : (
@@ -160,28 +160,12 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
     [t]
   );
 
-  const borderedColumns = columns.map((column) => ({
-    ...column,
-    onCell: () => ({
-      style: {
-        borderInlineEnd: `1px solid ${token.colorBorder}`,
-        borderBottom: `1px solid ${token.colorBorder}`,
-      },
-    }),
-    onHeaderCell: () => ({
-      style: {
-        borderInlineEnd: `1px solid ${token.colorBorder}`,
-        borderBottom: `1px solid ${token.colorBorder}`,
-      },
-    }),
-  }));
 
   return (
     <Table<BudgetTrackingRow>
       className="advanced-report-table"
-      bordered
       rowKey={row => row.project_id}
-      columns={borderedColumns}
+      columns={columns}
       dataSource={projects}
       loading={loading}
       pagination={getClientTablePagination(20)}

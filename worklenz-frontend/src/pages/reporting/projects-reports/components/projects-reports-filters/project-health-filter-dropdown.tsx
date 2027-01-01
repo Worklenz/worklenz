@@ -113,8 +113,8 @@ const ProjectHealthFilterDropdown = ({
         loading={projectHealthsLoading}
         className={`transition-colors duration-300 ${
           isDropdownOpen
-            ? 'border-[#1f65e0] text-[#1f65e0]'
-            : 'hover:text-[#1f65e0] hover:border-[#1f65e0]'
+            ? 'wl-filter wl-filter-on'
+            : 'wl-filter'
         }`}
       >
         {t('healthText')}

@@ -155,7 +155,6 @@ const MembersReportsDrawer = ({ memberId }: MembersReportsDrawerProps) => {
                 }}
               >
                 <Button
-                  type="primary"
                   loading={exporting}
                   icon={<DownOutlined />}
                   iconPosition="end"

@@ -1,7 +1,6 @@
 import { Card, ConfigProvider, Tag, Timeline, Typography } from '@/shared/antd-imports';
 import { simpleDateFormat } from '@/utils/simpleDateFormat';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
-import { colors } from '../../../../../styles/colors';
 import { useTranslation } from 'react-i18next';
 import {
   fetchTask,
@@ -49,7 +48,7 @@ const ActivityLogCard = ({ data }: ActivityLogCardProps) => {
   const renderStyledTag = (value?: { name?: string; color_code?: string } | null) => {
     if (!value || !value.name) return <Tag>None</Tag>;
     return (
-      <Tag style={{ color: colors.darkGray, borderRadius: 48 }} color={value.color_code}>
+      <Tag color={value.color_code}>
         {value.name}
       </Tag>
     );
@@ -86,7 +85,7 @@ const ActivityLogCard = ({ data }: ActivityLogCardProps) => {
     >
       <Card
         title={
-          <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
+          <Typography.Text style={{ fontSize: 13, fontWeight: 600 }}>
             {simpleDateFormat(data.log_day)}
           </Typography.Text>
         }
@@ -95,7 +94,7 @@ const ActivityLogCard = ({ data }: ActivityLogCardProps) => {
           {data.logs.map((log, index) => (
             <Timeline.Item key={index}>
               <Typography.Text
-                className="cursor-pointer hover:text-[#1899ff]"
+                className="cursor-pointer hover:text-[var(--wl-primary)]"
                 onClick={() => handleUpdateTaskDrawer(log.task_id, log.project_id)}
               >
                 {t('updatedText')} <strong>{formatAttributeType(log.attribute_type)}</strong>{' '}

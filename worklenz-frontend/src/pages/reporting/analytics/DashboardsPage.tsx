@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Flex } from '@/shared/antd-imports';
+import { Button, } from '@/shared/antd-imports';
 import { PlusOutlined } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
@@ -34,16 +34,14 @@ const DashboardsPage: React.FC = () => {
         ) : undefined
       }
     >
-      <Flex align="center" justify="center" style={{ minHeight: 360 }}>
-        <ReportEmptyState
-          title={t('noDashboardsTitle', { defaultValue: 'No dashboards yet' })}
-          description={t('noDashboardsDescription', {
-            defaultValue: 'Create a dashboard to track sprint progress, SLA, and flow metrics.',
-          })}
-          ctaLabel={t('createDashboard', { defaultValue: 'Create Dashboard' })}
-          onCta={permissions.canCreate ? () => undefined : undefined}
-        />
-      </Flex>
+      <ReportEmptyState
+        title={t('noDashboardsTitle', { defaultValue: 'No dashboards yet' })}
+        description={t('noDashboardsDescription', {
+          defaultValue: 'Create a dashboard to track sprint progress, SLA, and flow metrics.',
+        })}
+        ctaLabel={t('createDashboard', { defaultValue: 'Create Dashboard' })}
+        onCta={permissions.canCreate ? () => undefined : undefined}
+      />
     </ReportPageShell>
   );
 };

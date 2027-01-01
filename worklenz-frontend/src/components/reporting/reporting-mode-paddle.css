@@ -25,7 +25,7 @@
 }
 
 .reporting-mode-paddle-narrow-btn:focus-visible {
-  outline: 2px solid var(--ant-color-primary, #1f65e0);
+  outline: 2px solid var(--ant-color-primary, var(--wl-primary));
   outline-offset: 1px;
 }
 
@@ -45,7 +45,7 @@
 
 .reporting-mode-paddle-segmented .ant-segmented-item {
   min-height: 24px;
-  border-radius: 5px;
+  border-radius: 6px;
   font-size: 12px;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -57,5 +57,5 @@
 
 .reporting-mode-paddle-segmented .ant-segmented-item-selected {
   font-weight: 500;
-  border-radius: 5px;
+  border-radius: 6px;
 }

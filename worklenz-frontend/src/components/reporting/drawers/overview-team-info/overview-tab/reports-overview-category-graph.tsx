@@ -4,6 +4,7 @@ import { Chart, ArcElement, Tooltip, ChartOptions } from 'chart.js';
 import { Badge, Card, Flex, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { IRPTOverviewTeamChartData } from '@/types/reporting/reporting.types';
+import { CHART_TOOLTIP, DONUT_DATASET, DONUT_OPTIONS } from '@/utils/chart-palette';
 
 Chart.register(ArcElement, Tooltip);
 
@@ -37,6 +38,7 @@ const OverviewReportsProjectCategoryGraph = ({
         label: t('projectsText'),
         data: categoryGraphItems.map(item => item.count),
         backgroundColor: categoryGraphItems.map(item => item.color),
+        ...DONUT_DATASET,
       },
     ],
   };
@@ -45,6 +47,7 @@ const OverviewReportsProjectCategoryGraph = ({
 
   const options: ChartOptions<'doughnut'> = {
     responsive: true,
+    ...DONUT_OPTIONS,
     maintainAspectRatio: false,
     plugins: {
       datalabels: {
@@ -54,6 +57,7 @@ const OverviewReportsProjectCategoryGraph = ({
         display: false,
       },
       tooltip: {
+        ...CHART_TOOLTIP,
         callbacks: {
           label: context => {
             const value = context.raw as number;
@@ -66,11 +70,7 @@ const OverviewReportsProjectCategoryGraph = ({
 
   return (
     <Card
-      title={
-        <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
-          {t('projectsByCategoryText')}
-        </Typography.Text>
-      }
+      title={t('projectsByCategoryText')}
     >
       <div className="flex items-start gap-6">
         <div className="shrink-0" style={{ width: 160, height: 160 }}>
@@ -84,7 +84,7 @@ const OverviewReportsProjectCategoryGraph = ({
         <div className="flex min-w-0 flex-1 flex-col gap-2 overflow-hidden">
           {/* total tasks */}
           <Flex gap={4} align="center" className="min-w-0">
-            <Badge color="#a1a6b1" className="shrink-0" />
+            <Badge color="var(--wl-text-3)" className="shrink-0" />
             <Typography.Text ellipsis={{ tooltip: `${t('allText')} (${totalTasks})` }} className="min-w-0 flex-1">
               {t('allText')} ({totalTasks})
             </Typography.Text>

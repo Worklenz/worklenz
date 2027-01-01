@@ -1,12 +1,9 @@
 import React, { useEffect } from 'react';
-import { Flex, Space, Typography, theme } from '@/shared/antd-imports';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { evt_analytics_report_visit } from '@/shared/worklenz-analytics-events';
 import { AnalyticsExportMenu, type AnalyticsExportFormat } from './AnalyticsExportMenu';
 import { AnalyticsScheduleAction } from './schedule/AnalyticsScheduleAction';
 import { CustomReportOptionsMenu } from './templates/CustomReportOptionsMenu';
-
-const { Title } = Typography;
 
 export interface ReportPageShellScheduleConfig {
   reportKind: string;
@@ -48,7 +45,6 @@ export const ReportPageShell: React.FC<ReportPageShellProps> = ({
   actions,
   children,
 }) => {
-  const { token } = theme.useToken();
   const { trackMixpanelEvent } = useMixpanelTracking();
   const reportKind = schedule?.reportKind;
   const customTemplateId = customReport?.templateId;
@@ -65,61 +61,42 @@ export const ReportPageShell: React.FC<ReportPageShellProps> = ({
   const hasToolbar = !!(filters || onExport || actions || schedule || customReport);
 
   return (
-    <Flex vertical gap={16} style={{ minHeight: '100%' }}>
-      <Title level={3} style={{ margin: 0 }}>
-        {title}
-      </Title>
+    <div className="wl-report">
+      <header className="wl-page-head wl-report-head">
+        <h1 className="wl-page-title">{title}</h1>
 
-      {hasToolbar && (
-        <div
-          style={{
-            padding: 12,
-            borderRadius: token.borderRadiusLG,
-            border: `1px solid ${token.colorBorderSecondary}`,
-            background: token.colorBgContainer,
-          }}
-        >
-          <Flex
-            justify="space-between"
-            align="center"
-            gap={12}
-            wrap="wrap"
-            style={{ width: '100%' }}
-          >
-            <div style={{ flex: '1 1 auto', minWidth: 0 }}>{filters}</div>
-            {(actions || onExport || schedule || customReport) && (
-              <Space wrap size={8}>
-                {actions}
-                {onExport && (
-                  <AnalyticsExportMenu
-                    onExport={onExport}
-                    disabled={exportDisabled}
-                    formats={exportFormats}
-                    loading={exportLoading}
-                  />
-                )}
-                {schedule && (
-                  <AnalyticsScheduleAction
-                    reportKind={schedule.reportKind}
-                    reportName={schedule.reportName}
-                    templateId={schedule.templateId}
-                    getFilters={schedule.getFilters}
-                    disabled={schedule.disabled}
-                  />
-                )}
-                {customReport && (
-                  <CustomReportOptionsMenu
-                    templateId={customReport.templateId}
-                    templateName={customReport.templateName}
-                  />
-                )}
-              </Space>
+        {hasToolbar && (
+          <div className="wl-report-actions">
+            {filters}
+            {actions}
+            {onExport && (
+              <AnalyticsExportMenu
+                onExport={onExport}
+                disabled={exportDisabled}
+                formats={exportFormats}
+                loading={exportLoading}
+              />
             )}
-          </Flex>
-        </div>
-      )}
+            {schedule && (
+              <AnalyticsScheduleAction
+                reportKind={schedule.reportKind}
+                reportName={schedule.reportName}
+                templateId={schedule.templateId}
+                getFilters={schedule.getFilters}
+                disabled={schedule.disabled}
+              />
+            )}
+            {customReport && (
+              <CustomReportOptionsMenu
+                templateId={customReport.templateId}
+                templateName={customReport.templateName}
+              />
+            )}
+          </div>
+        )}
+      </header>
 
-      <div style={{ flex: 1, minHeight: 0 }}>{children}</div>
-    </Flex>
+      <div className="wl-report-body">{children}</div>
+    </div>
   );
 };

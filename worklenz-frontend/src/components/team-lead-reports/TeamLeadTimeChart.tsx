@@ -13,6 +13,15 @@ import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { useTranslation } from 'react-i18next';
 import { TimeLogsSummary } from '@/api/team-lead-reports/team-lead-reports.api.service';
 import { theme } from '@/shared/antd-imports';
+import { useAppSelector } from '@/hooks/useAppSelector';
+import { CHART_COLORS } from '@/utils/chart-palette';
+import {
+  getHoursLabels,
+  getHoursScales,
+  HOURS_BAR,
+  HOURS_LAYOUT,
+  HOURS_TOOLTIP,
+} from '@/components/reporting/time-reports/sheets/hours-bar-chart';
 import { formatSecondsToPaddedHoursMinutes } from '@/utils/time-format.utils';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ChartDataLabels);
@@ -36,6 +45,7 @@ const TeamLeadTimeChart = forwardRef<TeamLeadTimeChartRef, TeamLeadTimeChartProp
   ({ dateRange, chartData, loading = false, onTotalsUpdate }, ref) => {
     const { t } = useTranslation('team-lead-reports');
     const { token } = theme.useToken();
+    const isDark = useAppSelector(state => state.themeReducer.mode === 'dark');
     const chartRef = React.useRef<ChartJS<'bar', string[], unknown>>(null);
 
     // Helper function to format time duration
@@ -76,13 +86,13 @@ const TeamLeadTimeChart = forwardRef<TeamLeadTimeChartRef, TeamLeadTimeChartProp
 
           // Color based on activity level
           if (hours === 0 || logsCount === 0) {
-            return '#dfe1e6'; // Gray for no activity
+            return CHART_COLORS.planned; // Gray for no activity
           } else if (hours < 8) {
-            return '#e09a17'; // Orange for low activity
+            return CHART_COLORS.warning; // Orange for low activity
           } else if (hours <= 40) {
-            return '#2b9a66'; // Green for normal activity
+            return CHART_COLORS.good; // Green for normal activity
           } else {
-            return '#1f65e0'; // Blue for high activity
+            return CHART_COLORS.actual; // Blue for high activity
           }
         })
       : [];
@@ -95,7 +105,7 @@ const TeamLeadTimeChart = forwardRef<TeamLeadTimeChartRef, TeamLeadTimeChartProp
           label: t('timeTracking.loggedTime', { defaultValue: 'Logged Time' }),
           data: dataValues,
           backgroundColor: colors,
-          barThickness: 40,
+          ...HOURS_BAR,
         },
       ],
     };
@@ -105,12 +115,7 @@ const TeamLeadTimeChart = forwardRef<TeamLeadTimeChartRef, TeamLeadTimeChartProp
       maintainAspectRatio: false,
       plugins: {
         datalabels: {
-          color: 'white',
-          anchor: 'start' as const,
-          align: 'right' as const,
-          offset: 20,
-          textStrokeColor: 'black',
-          textStrokeWidth: 4,
+          ...getHoursLabels(isDark),
           formatter: function (value: string) {
             const hours = parseFloat(value);
             return formatHours(hours);
@@ -121,18 +126,7 @@ const TeamLeadTimeChart = forwardRef<TeamLeadTimeChartRef, TeamLeadTimeChartProp
           position: 'top' as const,
         },
         tooltip: {
-          // Basic styling
-          backgroundColor: token.colorBgElevated,
-          titleColor: token.colorText,
-          bodyColor: token.colorText,
-          borderColor: token.colorBorder,
-          cornerRadius: 8,
-          padding: 12,
-
-          // Remove colored squares
-          displayColors: false,
-
-          // Positioning - better alignment for horizontal bar chart
+          ...HOURS_TOOLTIP,
           xAlign: 'left' as const,
           yAlign: 'center' as const,
 
@@ -141,7 +135,7 @@ const TeamLeadTimeChart = forwardRef<TeamLeadTimeChartRef, TeamLeadTimeChartProp
             title: function (context: any) {
               const idx = context[0].dataIndex;
               const member = chartData[idx];
-              return `👤 ${member?.managed_member_name || 'Unknown Member'}`;
+              return `${member?.managed_member_name || 'Unknown Member'}`;
             },
 
             // Customize the label content
@@ -154,10 +148,10 @@ const TeamLeadTimeChart = forwardRef<TeamLeadTimeChartRef, TeamLeadTimeChartProp
               const activeDays = member?.days_logged || 0;
 
               return [
-                `⏱️ ${context.dataset.label}: ${formatHours(hours)}`,
-                `📊 Total Logs: ${logsCount}`,
-                `📁 Projects: ${projectsCount}`,
-                `📅 Active Days: ${activeDays}`,
+                `${context.dataset.label}: ${formatHours(hours)}`,
+                `Total Logs: ${logsCount}`,
+                `Projects: ${projectsCount}`,
+                `Active Days: ${activeDays}`,
               ];
             },
 
@@ -167,45 +161,19 @@ const TeamLeadTimeChart = forwardRef<TeamLeadTimeChartRef, TeamLeadTimeChartProp
               const member = chartData[idx];
               const lastActivity = member?.last_log_date;
               return lastActivity
-                ? `📅 Last Activity: ${new Date(lastActivity).toLocaleDateString()}`
+                ? `Last Activity: ${new Date(lastActivity).toLocaleDateString()}`
                 : '';
             },
           },
         },
       },
-      backgroundColor: 'black',
+      layout: HOURS_LAYOUT,
       indexAxis: 'y' as const,
       responsive: true,
-      scales: {
-        x: {
-          title: {
-            display: true,
-            text: t('timeTracking.loggedTime', { defaultValue: 'Logged Time (Hours)' }),
-            align: 'end' as const,
-            font: {
-              family: 'Helvetica',
-            },
-          },
-          grid: {
-            color: token.colorBorderSecondary,
-            lineWidth: 1,
-          },
-        },
-        y: {
-          title: {
-            display: true,
-            text: t('timeTracking.teamMembers', { defaultValue: 'Team Members' }),
-            align: 'end' as const,
-            font: {
-              family: 'Helvetica',
-            },
-          },
-          grid: {
-            color: token.colorBorderSecondary,
-            lineWidth: 1,
-          },
-        },
-      },
+      scales: getHoursScales(
+        isDark,
+        t('timeTracking.loggedTime', { defaultValue: 'Logged Time (Hours)' })
+      ),
     };
 
     // Note: Totals are now calculated by the backend and passed from parent
@@ -248,10 +216,8 @@ const TeamLeadTimeChart = forwardRef<TeamLeadTimeChartRef, TeamLeadTimeChartProp
       <div style={{ position: 'relative' }}>
         <div
           style={{
-            maxWidth: 'calc(100vw - 220px)',
-            minWidth: 'calc(100vw - 260px)',
-            minHeight: 'calc(100vh - 300px)',
-            height: `${Math.max(60 * data.labels.length, 300)}px`,
+            width: '100%',
+            height: `${Math.max(36 * data.labels.length + 80, 240)}px`,
           }}
         >
           <Bar data={data} options={options} ref={chartRef} />

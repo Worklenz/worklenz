@@ -66,7 +66,7 @@ const AllTasksShowFieldsDropdown = () => {
         <Button
           aria-label={t('showFields', { defaultValue: 'Show Fields' })}
           icon={<EyeOutlined />}
-          style={{ height: 30, width: 30, padding: 0, fontSize: 14, borderRadius: 7 }}
+          style={{ height: 30, width: 30, padding: 0, fontSize: 13, borderRadius: 7 }}
         />
       </Tooltip>
     </Dropdown>

@@ -301,7 +301,7 @@ export const TimeLogsTable: React.FC<TimeLogsTableProps> = ({
         maxHeight: '100%',
         display: 'flex',
         flexDirection: 'column',
-        borderRadius: 10,
+        borderRadius: 8,
         border: `1px solid ${token.colorBorderSecondary}`,
         background: token.colorBgContainer,
         overflow: 'hidden',

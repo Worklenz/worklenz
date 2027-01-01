@@ -28,21 +28,11 @@ const ProjectsTimeReports = () => {
         export={handleExport}
       />
 
-      <Card
-        style={{ borderRadius: '4px' }}
-        title={
-          <div style={{ padding: '16px 0' }}>
-            <TimeReportPageHeader />
-          </div>
-        }
-        styles={{
-          body: {
-            maxHeight: 'calc(100vh - 300px)',
-            overflowY: 'auto',
-            padding: '16px',
-          },
-        }}
-      >
+      <div style={{ marginBottom: 16 }}>
+        <TimeReportPageHeader />
+      </div>
+
+      <Card>
         <ProjectTimeSheetChart ref={chartRef} />
       </Card>
     </Flex>

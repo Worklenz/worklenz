@@ -14,22 +14,14 @@ import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { IRPTTimeProject } from '@/types/reporting/reporting.types';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import logger from '@/utils/errorLogger';
-import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { getChartAxis } from '@/utils/chart-axis';
+import {
+  CHART_BAR,
+  CHART_COLORS,
+  CHART_TOOLTIP,
+  getChartLegendLabels,
+} from '@/utils/chart-palette';
 import { reportingTimesheetApiService } from '@/api/reporting/reporting.timesheet.api.service';
-
-// Project color palette
-const PROJECT_COLORS = [
-  '#FF6B6B',
-  '#4ECDC4',
-  '#45B7D1',
-  '#96CEB4',
-  '#FFEEAD',
-  '#D4A5A5',
-  '#9B59B6',
-  '#3498DB',
-  '#F1C40F',
-  '#1ABC9C',
-];
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ChartDataLabels);
 
@@ -101,11 +93,6 @@ const EstimatedVsActualTimeSheet = forwardRef<
     });
   };
 
-  // Get project color
-  const getProjectColor = (index: number): string => {
-    return PROJECT_COLORS[index % PROJECT_COLORS.length];
-  };
-
   // Chart data with colors
   const data = {
     labels,
@@ -113,21 +100,19 @@ const EstimatedVsActualTimeSheet = forwardRef<
       {
         label: 'Estimated Days',
         data: estimatedDays,
-        backgroundColor: jsonData.map((_, index) => getProjectColor(index) + '80'), // 80 for opacity
-        maxBarThickness: 40, // Changed from barThickness to maxBarThickness
-        barPercentage: 0.9, // Add bar percentage for better spacing
-        categoryPercentage: 0.8, // Add category percentage for group spacing
+        backgroundColor: CHART_COLORS.planned,
+        ...CHART_BAR,
       },
       {
         label: 'Actual Days',
         data: actualDays,
-        backgroundColor: jsonData.map((_, index) => getProjectColor(index)),
-        maxBarThickness: 40, // Changed from barThickness to maxBarThickness
-        barPercentage: 0.9,
-        categoryPercentage: 0.8,
+        backgroundColor: CHART_COLORS.actual,
+        ...CHART_BAR,
       },
     ],
   };
+
+  const axis = getChartAxis(themeMode === 'dark');
 
   // Chart options
   const options = {
@@ -135,6 +120,7 @@ const EstimatedVsActualTimeSheet = forwardRef<
     responsive: true,
     plugins: {
       tooltip: {
+        ...CHART_TOOLTIP,
         callbacks: {
           footer: (items: any[]) => {
             if (items.length > 0) {
@@ -149,19 +135,17 @@ const EstimatedVsActualTimeSheet = forwardRef<
         },
       },
       datalabels: {
-        color: 'white',
-        anchor: 'start' as const,
-        align: 'start' as const,
-        offset: -30,
-        borderColor: '#000',
-        textStrokeColor: 'black',
-        textStrokeWidth: 4,
-        font: {
-          size: 11, // Reduced font size for better fit
-        },
+        color: axis.text,
+        anchor: 'end' as const,
+        align: 'end' as const,
+        offset: 0,
+        font: axis.font,
       },
       legend: {
-        display: false,
+        display: true,
+        position: 'top' as const,
+        align: 'start' as const,
+        labels: getChartLegendLabels(axis.text),
       },
     },
     scales: {
@@ -171,22 +155,19 @@ const EstimatedVsActualTimeSheet = forwardRef<
           display: true,
           text: 'Project',
           align: 'end' as const,
-          font: {
-            family: 'Helvetica',
-          },
+          color: axis.text,
+          font: axis.font,
         },
         ticks: {
           maxRotation: 45,
-          minRotation: 45,
+          minRotation: 0,
           padding: 5,
-          font: {
-            size: 11,
-          },
+          color: axis.text,
+          font: axis.font,
           autoSkip: false, // Don't skip labels
         },
-        grid: {
-          offset: true, // Add offset to prevent bars from overlapping grid
-        },
+        grid: { display: false },
+        border: { color: axis.grid },
       },
       y: {
         type: 'linear' as const,
@@ -194,13 +175,16 @@ const EstimatedVsActualTimeSheet = forwardRef<
           display: true,
           text: 'Days',
           align: 'end' as const,
-          font: {
-            family: 'Helvetica',
-          },
+          color: axis.text,
+          font: axis.font,
         },
         ticks: {
           precision: 0, // Show whole numbers
+          color: axis.text,
+          font: axis.font,
         },
+        grid: { color: axis.grid },
+        border: { display: false },
       },
     },
     layout: {
@@ -251,7 +235,7 @@ const EstimatedVsActualTimeSheet = forwardRef<
 
         // Update chart dimensions based on data
         if (dataArray.length) {
-          const containerWidth = window.innerWidth - 300;
+          const containerWidth = window.innerWidth - 350;
 
           // FIXED: Better calculation for chart width
           // Each project group needs space for 2 bars + gap + label

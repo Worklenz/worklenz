@@ -7,7 +7,7 @@
 /* Compact filter buttons */
 .all-tasks-filters .ant-btn {
   font-size: 13px;
-  height: 30px;
+  height: 32px;
   padding: 0 10px;
 }
 
@@ -16,12 +16,12 @@
 }
 
 .all-tasks-filters .ant-select-selector {
-  height: 30px !important;
+  height: 32px !important;
   padding: 0 8px !important;
 }
 
 .all-tasks-filters .ant-select-selection-item {
-  line-height: 28px !important;
+  line-height: 30px !important;
 }
 
 /* Responsive: controls wrap onto multiple lines instead of overflowing (see all-tasks-reports-filters.tsx) */

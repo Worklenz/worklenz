@@ -1,15 +1,12 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { theme } from '@/shared/antd-imports';
-import { useAppSelector } from '@/hooks/useAppSelector';
 import {
   isRemainingNegative,
   moneyLines,
   overBudgetCurrencies,
   type BudgetTotals,
 } from '@/lib/reporting/budget-tracking-totals';
-import { MetricCalcHint } from '../MetricCalcHint';
-import './budget-tracking-kpi-tiles.css';
+import { AnalyticsKpiTiles } from '../AnalyticsKpiTiles';
 
 interface BudgetTrackingKpiTilesProps {
   totals: BudgetTotals;
@@ -32,11 +29,6 @@ export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
   const remainingNegative = isRemainingNegative(totals);
   const multi = totals.mode === 'per-currency';
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
-  const isDark = themeMode === 'dark';
-  const borderColor = isDark ? '#272a32' : '#eff0f2';
-  const muted = token.colorTextSecondary;
 
   const tiles = [
     {
@@ -97,33 +89,5 @@ export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
     },
   ];
 
-  return (
-    <div className="bt-kpi-tiles">
-      {tiles.map(tile => (
-        <div
-          key={tile.key}
-          className="bt-kpi-tile"
-          style={{
-            borderColor,
-            background: token.colorBgContainer,
-            color: token.colorText,
-          }}
-        >
-          <div className="bt-kpi-tile__label" style={{ color: muted }}>
-            <span className="bt-kpi-tile__dot" style={{ background: tile.tone }} />
-            <span>{tile.label}</span>
-            <MetricCalcHint title={tile.tooltip} color={muted} />
-          </div>
-          <div className="bt-kpi-tile__value" style={{ color: tile.tone }}>
-            {tile.value.map(line => (
-              <div key={line}>{line}</div>
-            ))}
-          </div>
-          <div className="bt-kpi-tile__sub" style={{ color: muted }}>
-            {tile.sub}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  return <AnalyticsKpiTiles tiles={tiles} />;
 };

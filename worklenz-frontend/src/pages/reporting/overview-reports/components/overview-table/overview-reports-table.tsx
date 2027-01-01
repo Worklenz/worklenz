@@ -54,13 +54,11 @@ const OverviewReportsTable = memo(() => {
       {
         key: 'name',
         title: <CustomTableTitle title={t('nameColumn')} />,
-        className: 'group-hover:text-[#1f65e0]',
         dataIndex: 'name',
       },
       {
         key: 'projects',
         title: <CustomTableTitle title={t('projectsColumn')} />,
-        className: 'group-hover:text-[#1f65e0]',
         dataIndex: 'projects_count',
       },
       {
@@ -92,7 +90,7 @@ const OverviewReportsTable = memo(() => {
     (record: IRPTTeam) => ({
       onClick: () => handleDrawerOpen(record),
       style: { height: 48, cursor: 'pointer' },
-      className: 'group even:bg-[#464b5610]',
+      className: 'group',
     }),
     [handleDrawerOpen]
   );

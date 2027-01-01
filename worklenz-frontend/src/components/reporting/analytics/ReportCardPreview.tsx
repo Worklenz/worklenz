@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { theme } from '@/shared/antd-imports';
+import { CHART_COLORS, CHART_PALETTE } from '@/utils/chart-palette';
 import './report-card-preview.css';
 
 export type ReportPreviewKind =
@@ -66,7 +67,7 @@ const BarPreview: React.FC<{
             height={barHeight}
             rx={2}
             fill={colors[index % colors.length]}
-            opacity={0.9}
+            
           />
         );
       })}
@@ -148,7 +149,7 @@ const StackedAreaPreview: React.FC<{ palette: PreviewPalette }> = ({ palette }) 
   const layers = [
     { color: palette.primary, tops: [28, 34, 40, 46, 52, 58, 62, 68, 72, 78] },
     { color: palette.secondary, tops: [18, 22, 26, 30, 34, 38, 40, 44, 46, 50] },
-    { color: palette.success, tops: [10, 12, 14, 16, 18, 20, 22, 24, 26, 28] },
+    { color: CHART_PALETTE[2], tops: [10, 12, 14, 16, 18, 20, 22, 24, 26, 28] },
   ];
 
   const toPoints = (tops: number[]) =>
@@ -164,13 +165,13 @@ const StackedAreaPreview: React.FC<{ palette: PreviewPalette }> = ({ palette }) 
     <svg viewBox={`0 0 ${width} ${height}`} className="report-card-preview__svg" aria-hidden>
       {layers.map((layer, index) => {
         const top = toPoints(layer.tops);
-        const bottom = `0,${height} ${width},${height}`;
+        const bottom = `${width},${height} 0,${height}`;
         return (
           <polygon
             key={`layer-${index}`}
             points={`${top} ${bottom}`}
             fill={layer.color}
-            opacity={0.35 + index * 0.12}
+            opacity={0.85}
           />
         );
       })}
@@ -203,7 +204,7 @@ const HorizontalBarsPreview: React.FC<{
               height={rowHeight}
               rx={3}
               fill={colors[index % colors.length]}
-              opacity={0.9}
+              
             />
           </g>
         );
@@ -220,7 +221,7 @@ const HealthPreview: React.FC<{ palette: PreviewPalette; series: number[] }> = (
   const width = 200;
   const height = 72;
   const progressColor = palette.primary;
-  const budgetColor = palette.warning;
+  const budgetColor = CHART_COLORS.second;
   const progress = clampSeries(
     series.map((v, i) => (i % 2 === 0 ? v : Math.max(20, v - 14))),
     5
@@ -269,7 +270,7 @@ const HealthPreview: React.FC<{ palette: PreviewPalette; series: number[] }> = (
               height={bh}
               rx={2}
               fill={budgetColor}
-              opacity={0.9}
+              
             />
           </g>
         );
@@ -285,8 +286,8 @@ const BudgetPreview: React.FC<{ palette: PreviewPalette; series: number[] }> = (
 }) => {
   const width = 200;
   const height = 72;
-  const budgetColor = palette.primary;
-  const spentColor = '#d8468f';
+  const budgetColor = palette.secondary;
+  const spentColor = palette.primary;
   const budget = clampSeries(
     series.map((v, i) => Math.min(100, Math.max(45, v + (i % 3) * 6))),
     5
@@ -408,7 +409,7 @@ const VariancePreview: React.FC<{ palette: PreviewPalette; series: number[] }> =
               width={barWidth}
               height={barHeight}
               rx={2}
-              fill={late ? palette.warning : palette.success}
+              fill={late ? CHART_COLORS.second : CHART_PALETTE[2]}
               opacity={late ? 0.95 : 0.7}
             />
             {/* Milestone flag tip */}
@@ -416,7 +417,7 @@ const VariancePreview: React.FC<{ palette: PreviewPalette; series: number[] }> =
               cx={x + barWidth / 2}
               cy={late ? y : y + barHeight}
               r={2}
-              fill={late ? palette.warning : palette.success}
+              fill={late ? CHART_COLORS.second : CHART_PALETTE[2]}
             />
           </g>
         );
@@ -449,7 +450,7 @@ const SlaPreview: React.FC<{ palette: PreviewPalette }> = ({ palette }) => {
             strokeDasharray={`${dash} ${c - dash}`}
             strokeLinecap="round"
             transform="rotate(-90 100 36)"
-            opacity={0.9}
+            
           />
         );
       })}
@@ -490,7 +491,7 @@ export const ReportCardPreview: React.FC<ReportCardPreviewProps> = ({
 
   const palette: PreviewPalette = {
     primary: token.colorPrimary,
-    secondary: '#85b4fb',
+    secondary: CHART_COLORS.planned,
     success: token.colorSuccess,
     warning: token.colorWarning,
     danger: token.colorError,
@@ -511,7 +512,7 @@ export const ReportCardPreview: React.FC<ReportCardPreviewProps> = ({
             6
           )}
           right={clampSeries(values, 6)}
-          leftColor={palette.track}
+          leftColor={palette.secondary}
           rightColor={palette.primary}
         />
       );
@@ -527,7 +528,7 @@ export const ReportCardPreview: React.FC<ReportCardPreviewProps> = ({
             6
           )}
           right={clampSeries(values, 6)}
-          leftColor={palette.track}
+          leftColor={palette.secondary}
           rightColor={palette.primary}
         />
       );
@@ -560,7 +561,7 @@ export const ReportCardPreview: React.FC<ReportCardPreviewProps> = ({
       chart = (
         <HorizontalBarsPreview
           values={clampSeries(values, 4)}
-          colors={[palette.primary, palette.secondary, palette.warning, palette.success]}
+          colors={[palette.primary]}
           track={palette.track}
         />
       );

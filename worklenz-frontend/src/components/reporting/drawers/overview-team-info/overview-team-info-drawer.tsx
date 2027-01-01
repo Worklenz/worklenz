@@ -2,7 +2,6 @@ import { Drawer, Typography, Flex, Button, Dropdown } from '@/shared/antd-import
 import { useAppSelector } from '../../../../hooks/useAppSelector';
 import { useAppDispatch } from '../../../../hooks/useAppDispatch';
 import { BankOutlined } from '@/shared/antd-imports';
-import { colors } from '../../../../styles/colors';
 import { useTranslation } from 'react-i18next';
 
 import OverviewTeamInfoDrawerTabs from './overview-team-info-drawer-tabs';
@@ -34,7 +33,7 @@ const OverviewTeamInfoDrawer = ({ team }: OverviewTeamInfoDrawerProps) => {
         team && (
           <Flex align="center" justify="space-between">
             <Flex gap={4} align="center" style={{ fontWeight: 500 }}>
-              <BankOutlined style={{ color: colors.lightGray }} />
+              <BankOutlined style={{ color: 'var(--wl-text-3)' }} />
               <Typography.Text style={{ fontSize: 16 }}>{team.name}</Typography.Text>
             </Flex>
 
@@ -46,7 +45,7 @@ const OverviewTeamInfoDrawer = ({ team }: OverviewTeamInfoDrawerProps) => {
                 ],
               }}
             >
-              <Button type="primary" icon={<DownOutlined />} iconPosition="end">
+              <Button icon={<DownOutlined />} iconPosition="end">
                 {t('exportButton')}
               </Button>
             </Dropdown> */}

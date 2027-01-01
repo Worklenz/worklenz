@@ -166,7 +166,7 @@ const ProjectsGroupedView = () => {
               strong
               style={{
                 color: tooltipTextColor,
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: 600,
                 lineHeight: 1.4,
               }}
@@ -333,7 +333,7 @@ const ProjectsGroupedView = () => {
                           strong
                           style={{
                             color: isDark ? colors.white : token.colorText,
-                            fontSize: 14,
+                            fontSize: 13,
                             fontWeight: 600,
                             lineHeight: 1.4,
                           }}
@@ -399,7 +399,7 @@ const ProjectsGroupedView = () => {
                       <div
                         style={{
                           height: 1,
-                          backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.2)' : token.colorBorderSecondary,
                           width: '100%',
                           margin: '2px 0',
                         }}

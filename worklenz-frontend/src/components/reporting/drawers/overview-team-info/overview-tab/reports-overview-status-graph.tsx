@@ -4,7 +4,7 @@ import { Chart, ArcElement, Tooltip, ChartOptions } from 'chart.js';
 import { Badge, Card, Flex, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { IRPTOverviewTeamByStatus, IRPTOverviewTeamInfo } from '@/types/reporting/reporting.types';
-import { ALPHA_CHANNEL } from '@/shared/constants';
+import { CHART_COLORS, CHART_PALETTE, CHART_TOOLTIP, DONUT_DATASET, DONUT_OPTIONS } from '@/utils/chart-palette';
 
 Chart.register(ArcElement, Tooltip);
 
@@ -22,13 +22,13 @@ const OverviewReportsProjectStatusGraph = ({
   };
 
   const statusGraphItems: StatusGraphItemType[] = [
-    { name: 'inProgress', color: '#80ca79', count: data?.in_progress ?? 0 },
-    { name: 'inPlanning', color: '#cbc8a1', count: data?.in_planning ?? 0 },
-    { name: 'completed', color: '#80ca79', count: data?.completed ?? 0 },
-    { name: 'proposed', color: '#cbc8a1', count: data?.proposed ?? 0 },
-    { name: 'onHold', color: '#cbc8a1', count: data?.on_hold ?? 0 },
-    { name: 'blocked', color: '#cbc8a1', count: data?.blocked ?? 0 },
-    { name: 'cancelled', color: '#f37070', count: data?.cancelled ?? 0 },
+    { name: 'inProgress', color: CHART_PALETTE[0], count: data?.in_progress ?? 0 },
+    { name: 'inPlanning', color: CHART_PALETTE[3], count: data?.in_planning ?? 0 },
+    { name: 'completed', color: CHART_COLORS.good, count: data?.completed ?? 0 },
+    { name: 'proposed', color: CHART_COLORS.planned, count: data?.proposed ?? 0 },
+    { name: 'onHold', color: CHART_COLORS.warning, count: data?.on_hold ?? 0 },
+    { name: 'blocked', color: CHART_PALETTE[1], count: data?.blocked ?? 0 },
+    { name: 'cancelled', color: CHART_COLORS.bad, count: data?.cancelled ?? 0 },
   ];
 
   const chartData = {
@@ -36,13 +36,15 @@ const OverviewReportsProjectStatusGraph = ({
     datasets: [
       {
         data: statusGraphItems.map(item => item.count),
-        backgroundColor: statusGraphItems.map(item => item.color + ALPHA_CHANNEL),
+        backgroundColor: statusGraphItems.map(item => item.color),
+        ...DONUT_DATASET,
       },
     ],
   };
 
   const options: ChartOptions<'doughnut'> = {
     responsive: true,
+    ...DONUT_OPTIONS,
     maintainAspectRatio: false,
     plugins: {
       datalabels: {
@@ -52,6 +54,7 @@ const OverviewReportsProjectStatusGraph = ({
         display: false,
       },
       tooltip: {
+        ...CHART_TOOLTIP,
         callbacks: {
           title: contexts => {
             const label = contexts[0]?.label ?? '';
@@ -71,11 +74,7 @@ const OverviewReportsProjectStatusGraph = ({
 
   return (
     <Card
-      title={
-        <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
-          {t('projectsByStatusText')}
-        </Typography.Text>
-      }
+      title={t('projectsByStatusText')}
     >
       <div className="flex items-start gap-6">
         <div className="shrink-0" style={{ width: 160, height: 160 }}>
@@ -89,7 +88,7 @@ const OverviewReportsProjectStatusGraph = ({
         <div className="flex min-w-0 flex-1 flex-col gap-2 overflow-hidden">
           {/* total tasks */}
           <Flex gap={4} align="center" className="min-w-0">
-            <Badge color="#a1a6b1" className="shrink-0" />
+            <Badge color="var(--wl-text-3)" className="shrink-0" />
             <Typography.Text ellipsis={{ tooltip: `${t('allText')} (${totalTasks})` }} className="min-w-0 flex-1">
               {t('allText')} ({totalTasks})
             </Typography.Text>

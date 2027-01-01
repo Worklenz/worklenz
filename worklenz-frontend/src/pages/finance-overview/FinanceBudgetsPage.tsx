@@ -59,7 +59,7 @@ export const FinanceBudgetsPage = () => {
                   width: 10,
                   height: 10,
                   borderRadius: '50%',
-                  backgroundColor: record.color_code || '#1890ff',
+                  backgroundColor: record.color_code || 'var(--wl-text-3)',
                   flexShrink: 0,
                 }}
               />
@@ -88,7 +88,7 @@ export const FinanceBudgetsPage = () => {
         dataIndex: 'spent',
         key: 'spent',
         render: (value: number, record) => (
-          <Text strong style={{ color: record.burn_pct > 85 ? '#e5484d' : undefined }}>
+          <Text strong style={{ color: record.burn_pct > 85 ? 'var(--wl-danger)' : undefined }}>
             {fmtMoney(value, record.currency)}
           </Text>
         ),
@@ -98,7 +98,7 @@ export const FinanceBudgetsPage = () => {
         dataIndex: 'remaining',
         key: 'remaining',
         render: (value: number, record) => (
-          <Text strong style={{ color: value < 0 ? '#e5484d' : '#2b9a66' }}>
+          <Text strong style={{ color: value < 0 ? 'var(--wl-danger)' : undefined }}>
             {fmtMoney(value, record.currency)}
           </Text>
         ),
@@ -148,14 +148,14 @@ export const FinanceBudgetsPage = () => {
   return (
     <Flex vertical gap={16}>
       <div>
-        <Title level={4} style={{ margin: 0 }}>
+        <h1 className="wl-page-title">
           {t('budgets.pageTitle', { defaultValue: 'Budgets' })}
-        </Title>
-        <Text type="secondary" style={{ fontSize: 13, marginTop: 2, display: 'block' }}>
+        </h1>
+        <p className="wl-page-subtitle">
           {t('budgets.pageSubTitle', {
             defaultValue: 'Budget tracking and burn rate across all projects.',
           })}
-        </Text>
+        </p>
       </div>
 
       {error && (
@@ -171,7 +171,7 @@ export const FinanceBudgetsPage = () => {
         />
       )}
 
-      <Card styles={{ body: { padding: 0 } }}>
+      <Card className="wl-table-panel" styles={{ body: { padding: 0 } }}>
         <Table<IFinanceBudgetProject>
           rowKey="id"
           columns={columns}

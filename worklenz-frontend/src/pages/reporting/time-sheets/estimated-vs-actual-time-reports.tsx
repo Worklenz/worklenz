@@ -29,43 +29,24 @@ const EstimatedVsActualTimeReports = () => {
         export={handleExport}
       />
 
-      <Card
-        style={{ borderRadius: '4px' }}
-        title={
-          <div
-            style={{
-              padding: '16px 0',
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              rowGap: 12,
-            }}
-          >
-            <TimeReportPageHeader />
-            <Segmented
-              style={{ fontWeight: 500 }}
-              options={[
-                {
-                  label: t('workingDays'),
-                  value: 'WORKING_DAYS',
-                },
-                {
-                  label: t('manDays'),
-                  value: 'MAN_DAYS',
-                },
-              ]}
-              onChange={value => setType(value)}
-            />
-          </div>
-        }
-        styles={{
-          body: {
-            width: '100%',
-            overflowX: 'auto',
-            padding: '16px',
-          },
-        }}
-      >
+      <Flex justify="space-between" wrap="wrap" gap={12} style={{ marginBottom: 16 }}>
+        <TimeReportPageHeader />
+        <Segmented
+          options={[
+            {
+              label: t('workingDays'),
+              value: 'WORKING_DAYS',
+            },
+            {
+              label: t('manDays'),
+              value: 'MAN_DAYS',
+            },
+          ]}
+          onChange={value => setType(value)}
+        />
+      </Flex>
+
+      <Card>
         <EstimatedVsActualTimeSheet type={type} ref={chartRef} />
       </Card>
     </Flex>

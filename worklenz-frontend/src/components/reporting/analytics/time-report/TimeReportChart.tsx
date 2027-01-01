@@ -16,6 +16,7 @@ import {
   getBaseChartOptions,
   getChartTheme,
 } from '@/components/projects/reports/report-utils';
+import { CHART_BAR, CHART_COLORS } from '@/utils/chart-palette';
 import {
   chartToPngDataUrl,
   chartToSvgMarkup,
@@ -36,8 +37,6 @@ interface TimeReportChartProps {
 }
 
 /** Logged vs estimated by project (prototype Time Report chart). */
-const LOGGED_COLOR = '#1f65e0';
-const ESTIMATED_COLOR = '#7a4fd6';
 
 const fmtHours = (value: number): string => `${Number(value.toFixed(1))}h`;
 
@@ -64,16 +63,14 @@ export const TimeReportChart = forwardRef<TimeReportChartHandle, TimeReportChart
           {
             label: t('trLegendLogged', { defaultValue: 'Logged' }),
             data: projects.map(p => p.logged_hours),
-            backgroundColor: LOGGED_COLOR,
-            borderRadius: 3,
-            maxBarThickness: 28,
+            backgroundColor: CHART_COLORS.actual,
+            ...CHART_BAR,
           },
           {
             label: t('trLegendEstimated', { defaultValue: 'Estimated' }),
             data: projects.map(p => p.estimated_hours),
-            backgroundColor: ESTIMATED_COLOR,
-            borderRadius: 3,
-            maxBarThickness: 28,
+            backgroundColor: CHART_COLORS.planned,
+            ...CHART_BAR,
           },
         ],
       };
@@ -87,16 +84,9 @@ export const TimeReportChart = forwardRef<TimeReportChartHandle, TimeReportChart
         maintainAspectRatio: false,
         plugins: {
           ...base.plugins,
-          legend: {
-            display: true,
-            position: 'bottom',
-            labels: {
-              color: chartTheme.textColor,
-              usePointStyle: true,
-              boxWidth: 8,
-            },
-          },
+          legend: { ...base.plugins.legend, display: true },
           tooltip: {
+            ...base.plugins.tooltip,
             callbacks: {
               title: items => {
                 const index = items[0]?.dataIndex ?? 0;

@@ -1,3 +1,6 @@
+import { CHART_BAR, CHART_COLORS, CHART_PALETTE, CHART_TOOLTIP, getChartLegendLabels } from '@/utils/chart-palette';
+import { useAppSelector } from '@/hooks/useAppSelector';
+import { getChartAxis } from '@/utils/chart-axis';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bar } from 'react-chartjs-2';
@@ -22,7 +25,6 @@ import {
   Tag,
   Tooltip,
   Typography,
-  theme,
 } from '@/shared/antd-imports';
 import type { ColumnsType } from 'antd/es/table';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
@@ -53,7 +55,8 @@ const EMPTY_SUMMARY: IFinanceProfitabilityResponse['summary'] = {
 
 export const FinanceProfitabilityPage = () => {
   const { t } = useTranslation('finance-reports');
-  const { token } = theme.useToken();
+  const isDark = useAppSelector(state => state.themeReducer.mode === 'dark');
+  const axis = useMemo(() => getChartAxis(isDark), [isDark]);
   useDocumentTitle(t('profitability.pageTitle', { defaultValue: 'Profitability' }));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -80,20 +83,20 @@ export const FinanceProfitabilityPage = () => {
         {
           label: t('profitability.legend.revenue', { defaultValue: 'Revenue' }),
           data: trend.map(point => point.revenue),
-          backgroundColor: '#1f65e088',
-          borderRadius: 4,
+          backgroundColor: CHART_COLORS.actual,
+          ...CHART_BAR,
         },
         {
           label: t('profitability.legend.profit', { defaultValue: 'Profit' }),
           data: trend.map(point => point.profit),
-          backgroundColor: '#2b9a6688',
-          borderRadius: 4,
+          backgroundColor: CHART_PALETTE[2],
+          ...CHART_BAR,
         },
         {
           label: t('profitability.legend.cost', { defaultValue: 'Cost' }),
           data: trend.map(point => point.cost),
-          backgroundColor: '#e09a1788',
-          borderRadius: 4,
+          backgroundColor: CHART_COLORS.second,
+          ...CHART_BAR,
         },
       ],
     }),
@@ -104,13 +107,13 @@ export const FinanceProfitabilityPage = () => {
     () => ({
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: true, labels: { color: token.colorTextSecondary } } },
+      plugins: { legend: { display: true, align: 'end' as const, labels: getChartLegendLabels(axis.text) }, tooltip: CHART_TOOLTIP, datalabels: { display: false } },
       scales: {
-        x: { ticks: { color: token.colorTextSecondary }, grid: { display: false } },
-        y: { ticks: { color: token.colorTextSecondary }, grid: { color: token.colorBorderSecondary } },
+        x: { ticks: { color: axis.text, font: axis.font }, grid: { display: false } },
+        y: { ticks: { color: axis.text, font: axis.font }, grid: { color: axis.grid }, border: { display: false } },
       },
     }),
-    [token.colorBorderSecondary, token.colorTextSecondary]
+    [axis]
   );
 
   const columns: ColumnsType<IFinanceProfitabilityProject> = useMemo(
@@ -183,14 +186,14 @@ export const FinanceProfitabilityPage = () => {
   return (
     <Flex vertical gap={16}>
       <div>
-        <Title level={4} style={{ margin: 0 }}>
+        <h1 className="wl-page-title">
           {t('profitability.pageTitle', { defaultValue: 'Profitability' })}
-        </Title>
-        <Text type="secondary" style={{ fontSize: 13, marginTop: 2, display: 'block' }}>
+        </h1>
+        <p className="wl-page-subtitle">
           {t('profitability.pageSubTitle', {
             defaultValue: 'Portfolio revenue from paid invoices and tracked cost by project.',
           })}
-        </Text>
+        </p>
       </div>
 
       {error && (
@@ -221,46 +224,37 @@ export const FinanceProfitabilityPage = () => {
         }
       />
 
-      <Row gutter={[12, 12]}>
-        <Col xs={24} sm={12} lg={5}>
-          <FinanceKpiCard
-            title={t('profitability.kpi.revenue', { defaultValue: 'Revenue' })}
-            value={fmtMoney(summary.revenue)}
-            valueColor="#2b9a66"
-            loading={loading}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={5}>
-          <FinanceKpiCard
-            title={t('profitability.kpi.trackedCost', { defaultValue: 'Tracked Cost' })}
-            value={fmtMoney(summary.tracked_cost)}
-            loading={loading}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={5}>
-          <FinanceKpiCard
-            title={t('profitability.kpi.profit', { defaultValue: 'Profit' })}
-            value={fmtMoney(summary.profit)}
-            valueColor={summary.profit < 0 ? '#e5484d' : '#1f65e0'}
-            loading={loading}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={4}>
-          <FinanceKpiCard
-            title={t('profitability.kpi.margin', { defaultValue: 'Profit Margin' })}
-            value={`${summary.profit_margin_pct}%`}
-            loading={loading}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={5}>
-          <FinanceKpiCard
-            title={t('profitability.kpi.billableUtil', { defaultValue: 'Billable Util.' })}
-            value={`${summary.billable_utilization_pct}%`}
-            valueColor="#7a4fd6"
-            loading={loading}
-          />
-        </Col>
-      </Row>
+      <div className="wl-stats wl-kpis">
+        <FinanceKpiCard
+          title={t('profitability.kpi.revenue', { defaultValue: 'Revenue' })}
+          value={fmtMoney(summary.revenue)}
+          accent={CHART_COLORS.good}
+          loading={loading}
+        />
+        <FinanceKpiCard
+          title={t('profitability.kpi.trackedCost', { defaultValue: 'Tracked Cost' })}
+          value={fmtMoney(summary.tracked_cost)}
+          loading={loading}
+        />
+        <FinanceKpiCard
+          title={t('profitability.kpi.profit', { defaultValue: 'Profit' })}
+          value={fmtMoney(summary.profit)}
+          accent={CHART_COLORS.actual}
+          isBad={summary.profit < 0}
+          loading={loading}
+        />
+        <FinanceKpiCard
+          title={t('profitability.kpi.margin', { defaultValue: 'Profit Margin' })}
+          value={`${summary.profit_margin_pct}%`}
+          loading={loading}
+        />
+        <FinanceKpiCard
+          title={t('profitability.kpi.billableUtil', { defaultValue: 'Billable Util.' })}
+          value={`${summary.billable_utilization_pct}%`}
+          accent={CHART_PALETTE[3]}
+          loading={loading}
+        />
+    </div>
 
       <Row gutter={[12, 12]}>
         <Col xs={24} lg={14}>
@@ -283,13 +277,13 @@ export const FinanceProfitabilityPage = () => {
                     {t(`profitability.cost.${item.key}`, { defaultValue: item.key })}
                   </Text>
                   <Text type="secondary">
-                    {fmtMoney(item.amount)} — {Math.round((item.amount / breakdownTotal) * 100)}%
+                    {fmtMoney(item.amount)} · {Math.round((item.amount / breakdownTotal) * 100)}%
                   </Text>
                 </Flex>
                 <Progress
                   percent={Math.round((item.amount / breakdownTotal) * 100)}
                   showInfo={false}
-                  strokeColor={item.key === 'fixed' ? '#1f65e0' : '#2b9a66'}
+                  strokeColor={item.key === 'fixed' ? CHART_COLORS.actual : CHART_COLORS.second}
                   size="small"
                 />
               </div>
@@ -299,6 +293,7 @@ export const FinanceProfitabilityPage = () => {
       </Row>
 
       <Card
+        className="wl-table-panel"
         title={t('profitability.tableTitle', { defaultValue: 'Project Profitability' })}
         styles={{ body: { padding: 0 } }}
       >

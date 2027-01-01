@@ -40,7 +40,7 @@ const MembersOverviewProjectsStatsTable = ({ projectList, loading }: ProjectRepo
       key: 'startDate',
       title: <CustomTableTitle title={t('startDateColumn')} />,
       render: record => (
-        <Typography.Text className="group-hover:text-[#1f65e0]">
+        <Typography.Text>
           {record?.start_date ? simpleDateFormat(record?.start_date) : '-'}
         </Typography.Text>
       ),
@@ -50,7 +50,7 @@ const MembersOverviewProjectsStatsTable = ({ projectList, loading }: ProjectRepo
       key: 'endDate',
       title: <CustomTableTitle title={t('endDateColumn')} />,
       render: record => (
-        <Typography.Text className="group-hover:text-[#1f65e0]">
+        <Typography.Text>
           {record?.start_date ? simpleDateFormat(record?.end_date) : '-'}
         </Typography.Text>
       ),
@@ -66,7 +66,7 @@ const MembersOverviewProjectsStatsTable = ({ projectList, loading }: ProjectRepo
       key: 'estimatedTime',
       title: <CustomTableTitle title={t('estimatedTimeColumn')} />,
       render: record => (
-        <Typography.Text className="group-hover:text-[#1f65e0]">
+        <Typography.Text>
           {record.estimated_time_string}
         </Typography.Text>
       ),
@@ -76,7 +76,7 @@ const MembersOverviewProjectsStatsTable = ({ projectList, loading }: ProjectRepo
       key: 'actualTime',
       title: <CustomTableTitle title={t('actualTimeColumn')} />,
       render: record => (
-        <Typography.Text className="group-hover:text-[#1f65e0]">
+        <Typography.Text>
           {record.actual_time_string}
         </Typography.Text>
       ),
@@ -91,7 +91,7 @@ const MembersOverviewProjectsStatsTable = ({ projectList, loading }: ProjectRepo
       // return statusItem ? (
       //   <Typography.Text
       //     style={{ display: 'flex', alignItems: 'center', gap: 4 }}
-      //     className="group-hover:text-[#1f65e0]"
+      //    
       //   >
       //     {statusItem.icon}
       //     {t(`${statusItem.value}Text`)}
@@ -184,7 +184,7 @@ const MembersOverviewProjectsStatsTable = ({ projectList, loading }: ProjectRepo
           onRow={record => {
             return {
               style: { height: 38, cursor: 'pointer' },
-              className: 'group even:bg-[#464b5610]',
+              className: 'group',
             };
           }}
         />

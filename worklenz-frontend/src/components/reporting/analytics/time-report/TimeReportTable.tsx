@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Avatar, Flex, Table, Typography, theme } from '@/shared/antd-imports';
+import { Avatar, Flex, Table, Typography, } from '@/shared/antd-imports';
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import { getClientTablePagination } from '@/lib/reporting/analytics-table-pagination';
@@ -16,7 +16,6 @@ const fmtHours = (value: number): string => `${Number(value.toFixed(1))}h`;
 
 export const TimeReportTable: React.FC<TimeReportTableProps> = ({ rows, loading }) => {
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
 
   const columns: ColumnsType<TimeReportRow> = useMemo(
     () => [
@@ -149,28 +148,12 @@ export const TimeReportTable: React.FC<TimeReportTableProps> = ({ rows, loading 
     [t]
   );
 
-  const borderedColumns = columns.map((column) => ({
-    ...column,
-    onCell: () => ({
-      style: {
-        borderInlineEnd: `1px solid ${token.colorBorder}`,
-        borderBottom: `1px solid ${token.colorBorder}`,
-      },
-    }),
-    onHeaderCell: () => ({
-      style: {
-        borderInlineEnd: `1px solid ${token.colorBorder}`,
-        borderBottom: `1px solid ${token.colorBorder}`,
-      },
-    }),
-  }));
 
   return (
     <Table<TimeReportRow>
       className="advanced-report-table"
-      bordered
       rowKey={row => `${row.team_member_id}-${row.project_id}`}
-      columns={borderedColumns}
+      columns={columns}
       dataSource={rows}
       loading={loading}
       pagination={getClientTablePagination(20)}

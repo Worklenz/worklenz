@@ -34,7 +34,7 @@ export const TimeLogsEmptyState: React.FC<TimeLogsEmptyStateProps> = ({
         style={{ padding: '32px 16px', textAlign: 'center', color: token.colorText }}
         role="alert"
       >
-        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 12 }}>
+        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
           {t('timeLogsLoadError', { defaultValue: "Couldn't load the time logs" })}
         </div>
         <Button type="primary" size="small" onClick={onRetry}>
@@ -46,7 +46,7 @@ export const TimeLogsEmptyState: React.FC<TimeLogsEmptyStateProps> = ({
 
   return (
     <div style={{ padding: '32px 16px', textAlign: 'center', color: token.colorText }}>
-      <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
+      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
         {t('timeLogsEmptyTitle', { defaultValue: 'No time logged for these filters' })}
       </div>
       <p style={{ color: token.colorTextSecondary, fontSize: 12, margin: '0 0 16px' }}>
@@ -75,7 +75,7 @@ export const TimeLogsTotalValue: React.FC<TimeLogsTotalValueProps> = ({ totalSec
   return (
     // a live region, so a changed total is announced when the filters change
     <div role="status" aria-live="polite">
-      <Text strong style={{ fontSize: 14, display: 'block', lineHeight: 1.3 }}>
+      <Text strong style={{ fontSize: 13, display: 'block', lineHeight: 1.3 }}>
         {failed ? '—' : formatLoggedDuration(totalSeconds)}
       </Text>
       {!failed && (

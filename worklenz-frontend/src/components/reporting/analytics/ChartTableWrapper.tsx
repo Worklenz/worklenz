@@ -1,8 +1,5 @@
 import React from 'react';
-import { Flex, Typography, theme } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
-
-const { Text } = Typography;
 
 interface ChartTableWrapperProps {
   chart: React.ReactNode;
@@ -14,8 +11,7 @@ interface ChartTableWrapperProps {
 }
 
 /**
- * Report body layout from the reporting prototype:
- * chart card stacked above a separate table card.
+ * Report body layout: the chart panel on top, the table panel below.
  */
 export const ChartTableWrapper: React.FC<ChartTableWrapperProps> = ({
   chart,
@@ -23,32 +19,25 @@ export const ChartTableWrapper: React.FC<ChartTableWrapperProps> = ({
   rowCount,
 }) => {
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
-
-  const cardStyle: React.CSSProperties = {
-    background: token.colorBgContainer,
-    border: `1px solid ${token.colorBorderSecondary}`,
-    borderRadius: token.borderRadiusLG,
-  };
 
   return (
-    <Flex vertical gap={16} style={{ width: '100%' }}>
-      <div style={{ ...cardStyle, padding: 16 }} role="img" aria-hidden={false}>
+    <div className="wl-report-stack">
+      <div className="wl-panel wl-chart-panel" role="img" aria-hidden={false}>
         {chart}
       </div>
 
-      <div style={{ ...cardStyle, overflow: 'auto' }} role="region" aria-live="polite">
+      <div className="wl-panel wl-report-table" role="region" aria-live="polite">
         {table}
       </div>
 
       {typeof rowCount === 'number' ? (
-        <Text type="secondary" style={{ fontSize: 13 }}>
+        <p className="wl-report-note">
           {t('showingRowCount', {
             defaultValue: 'Showing {{count}} rows',
             count: rowCount,
           })}
-        </Text>
+        </p>
       ) : null}
-    </Flex>
+    </div>
   );
 };

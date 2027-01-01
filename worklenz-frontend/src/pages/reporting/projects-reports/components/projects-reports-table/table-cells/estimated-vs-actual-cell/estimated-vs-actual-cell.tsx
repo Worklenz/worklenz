@@ -1,4 +1,4 @@
-import { Flex, Tooltip, Typography, theme } from '@/shared/antd-imports';
+import { Tooltip, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 
 interface EstimatedVsActualCellProps {
@@ -8,12 +8,6 @@ interface EstimatedVsActualCellProps {
   estimatedTimeString: string | null;
 }
 
-const BAR_COLORS = {
-  estimated: '#7a84df',
-  actual: '#c191cc',
-} as const;
-
-const BAR_HEIGHT = 16;
 const MAX_BAR_WIDTH = 200;
 
 const EstimatedVsActualCell = ({
@@ -23,7 +17,6 @@ const EstimatedVsActualCell = ({
   estimatedTimeString,
 }: EstimatedVsActualCellProps) => {
   const { t } = useTranslation('reporting-projects');
-  const { token } = theme.useToken();
 
   const estimatedValue = estimatedTime ?? 0;
   const actualValue = actualTime ?? 0;
@@ -39,51 +32,25 @@ const EstimatedVsActualCell = ({
   const estimatedLabel = `${t('estimatedText', { defaultValue: 'Estimated' })}: ${estimatedTimeString ?? '-'}`;
   const actualLabel = `${t('actualText', { defaultValue: 'Actual' })}: ${actualTimeString ?? '-'}`;
 
-  const renderBar = (label: string, percent: number, backgroundColor: string) => (
+  const renderBar = (label: string, value: string, percent: number, isActual: boolean) => (
     <Tooltip title={label}>
-      <div
-        style={{
-          position: 'relative',
-          width: '100%',
-          height: BAR_HEIGHT,
-          flexShrink: 0,
-        }}
-      >
-        <div
-          style={{
-            width: `${Math.max(percent, percent > 0 ? 8 : 0)}%`,
-            height: '100%',
-            borderRadius: 4,
-            backgroundColor,
-          }}
-        />
-        <Typography.Text
-          style={{
-            position: 'absolute',
-            insetInlineStart: 8,
-            top: 0,
-            bottom: 0,
-            display: 'flex',
-            alignItems: 'center',
-            fontSize: 12,
-            fontWeight: 500,
-            color: token.colorText,
-            lineHeight: 1,
-            whiteSpace: 'nowrap',
-            pointerEvents: 'none',
-          }}
-        >
-          {label}
-        </Typography.Text>
+      <div className="wl-compare-row" role="img" aria-label={label}>
+        <span className="wl-compare-track">
+          <i
+            className={isActual ? 'wl-compare-actual' : 'wl-compare-planned'}
+            style={{ width: `${Math.max(percent, percent > 0 ? 3 : 0)}%` }}
+          />
+        </span>
+        <span className={isActual ? 'wl-compare-value is-actual' : 'wl-compare-value'}>{value}</span>
       </div>
     </Tooltip>
   );
 
   return (
-    <Flex vertical gap={4} style={{ width: '100%', maxWidth: MAX_BAR_WIDTH }}>
-      {renderBar(estimatedLabel, estimatedPercent, BAR_COLORS.estimated)}
-      {renderBar(actualLabel, actualPercent, BAR_COLORS.actual)}
-    </Flex>
+    <div className="wl-compare" style={{ maxWidth: MAX_BAR_WIDTH }}>
+      {renderBar(estimatedLabel, estimatedTimeString ?? '-', estimatedPercent, false)}
+      {renderBar(actualLabel, actualTimeString ?? '-', actualPercent, true)}
+    </div>
   );
 };
 

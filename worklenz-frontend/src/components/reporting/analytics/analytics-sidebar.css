@@ -30,10 +30,10 @@
 }
 
 .analytics-sider-toolbar-title {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: -0.012em;
-  line-height: 24px;
+  letter-spacing: -0.01em;
+  line-height: 20px;
   padding-left: 6px;
 }
 
@@ -67,7 +67,7 @@
 .analytics-sider-group-label {
   margin: 16px 10px 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
 }
 
@@ -102,7 +102,7 @@
 
 .analytics-sider-link:hover {
   background: var(--analytics-sider-hover-bg);
-  color: var(--analytics-sider-hover-color, #1f65e0);
+  color: var(--analytics-sider-hover-color, var(--wl-primary));
 }
 
 .analytics-sider-link.is-active:hover {
@@ -111,7 +111,6 @@
 }
 
 .analytics-sider-link.is-disabled {
-  opacity: 0.55;
   cursor: not-allowed;
   user-select: none;
 }
@@ -156,14 +155,9 @@ button.analytics-sider-link {
 }
 
 .analytics-sider-coming-soon {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: #c7620f;
-  background: rgba(224, 154, 23, 0.15);
-  border-radius: 4px;
-  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--wl-text-3);
   flex-shrink: 0;
   white-space: nowrap;
 }

@@ -8,7 +8,6 @@ import {
   Space,
   CaretDownFilled,
   FilterOutlined,
-  CheckCircleFilled,
   CheckboxChangeEvent,
 } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +29,6 @@ const ProjectTeamFilterDropdown: React.FC<ProjectTeamFilterDropdownProps> = ({
   const dispatch = useAppDispatch();
   const [searchText, setSearchText] = useState('');
   const { t } = useTranslation('reporting-projects-filters');
-  const isDarkMode = useAppSelector(state => state.themeReducer.mode === 'dark');
 
   const { teams, loadingTeams } = useAppSelector(state => state.projectReportsReducer);
 
@@ -46,24 +44,6 @@ const ProjectTeamFilterDropdown: React.FC<ProjectTeamFilterDropdownProps> = ({
   const filteredItems = teams.filter(item =>
     item.name?.toLowerCase().includes(searchText.toLowerCase())
   );
-
-  // Theme-aware colors
-  const isDark = isDarkMode;
-  const colors = {
-    headerText: isDark ? '#7c8392' : '#5a5e69',
-    borderColor: isDark ? '#353943' : '#eff0f2',
-    linkActive: isDark ? '#dfe1e6' : '#1f65e0',
-    linkDisabled: isDark ? '#7c8392' : '#dfe1e6',
-    successColor: isDark ? '#2b9a66' : '#2b9a66',
-    errorColor: isDark ? '#e5484d' : '#e5484d',
-    buttonBorder: isDark ? '#272a32' : '#dfe1e6',
-    buttonText:
-      activeFiltersCount > 0 ? (isDark ? 'white' : '#22252c') : isDark ? '#dfe1e6' : '#5a5e69',
-    buttonBg:
-      activeFiltersCount > 0 ? (isDark ? '#353943' : '#f7f7f8') : isDark ? '#111318' : 'white',
-    dropdownBg: isDark ? '#191b21' : 'white',
-    dropdownBorder: isDark ? '#272a32' : '#dfe1e6',
-  };
 
   const handleCheckboxChange = async (key: string, checked: boolean) => {
     dispatch(setSelectOrDeselectTeam({ id: key, selected: checked }));
@@ -96,56 +76,27 @@ const ProjectTeamFilterDropdown: React.FC<ProjectTeamFilterDropdownProps> = ({
   };
   
 const teamDropdownContent = (
-  <div
-    style={{
-      background: colors.dropdownBg,
-      borderRadius: '8px',
-      boxShadow: isDark
-        ? '0 6px 16px 0 rgba(0, 0, 0, 0.32), 0 3px 6px -4px rgba(0, 0, 0, 0.32), 0 9px 28px 8px rgba(0, 0, 0, 0.20)'
-        : '0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05)',
-      border: `1px solid ${colors.dropdownBorder}`,
-      padding: '4px 0',
-      maxHeight: '330px',
-      display: 'flex',
-      flexDirection: 'column',
-    }}
-  >
-    <div
-      style={{
-        padding: '4px 4px 2px',
-        fontWeight: 600,
-        fontSize: '12px',
-        color: colors.headerText,
-        borderBottom: `1px solid ${colors.borderColor}`,
-        marginBottom: '2px',
-      }}
-    >
+  <div className="wl-pop">
+    <div className="wl-pop-head">
       {t('searchByName')}
     </div>
 
-    <div style={{ padding: '4px 8px', flexShrink: 0 }}>
+    <div className="wl-pop-search">
       <Input
         placeholder={t('searchByName')}
         value={searchText}
         onChange={e => setSearchText(e.target.value)}
         onClick={e => e.stopPropagation()}
-        style={{ fontSize: '14px' }}
       />
     </div>
 
-    <div style={{ padding: '2px 8px', marginBottom: '2px' }}>
+    <div className="wl-pop-actions">
       <Space size="small">
         <Button
           type="link"
           size="small"
           onClick={handleSelectAllClick}
           disabled={isAllSelected}
-          style={{
-            padding: '0 2px',
-            height: 'auto',
-            fontSize: '11px',
-            color: isAllSelected ? colors.linkDisabled : colors.linkActive,
-          }}
         >
           {t('selectAll')}
         </Button>
@@ -155,33 +106,19 @@ const teamDropdownContent = (
           size="small"
           onClick={handleClearAll}
           disabled={isNoneSelected}
-          style={{
-            padding: '0 2px',
-            height: 'auto',
-            fontSize: '11px',
-            color: isNoneSelected ? colors.linkDisabled : colors.errorColor,
-          }}
         >
           {t('clearAll')}
         </Button>
       </Space>
     </div>
 
-    <Divider style={{ margin: '2px 0', flexShrink: 0 }} />
+    <div className="wl-pop-line" />
 
-    <div style={{ overflowY: 'auto', flex: 1 }}>
+    <div className="wl-pop-list">
       {filteredItems.map(item => (
         <div
           key={item.id}
-          style={{
-            padding: '4px 8px',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            borderRadius: '4px',
-            transition: 'background-color 0.2s',
-          }}
+          className="wl-pop-row"
         >
           <Checkbox
             onClick={e => e.stopPropagation()}
@@ -189,17 +126,11 @@ const teamDropdownContent = (
             onChange={e =>
               handleCheckboxChange(item.id || '', e.target.checked)
             }
-            style={{ fontSize: '14px' }}
           >
-            <span style={{ marginLeft: '2px', fontSize: '14px' }}>
+            <span>
               {item.name}
             </span>
           </Checkbox>
-          {item.selected && (
-            <CheckCircleFilled
-              style={{ color: colors.successColor, fontSize: '11px' }}
-            />
-          )}
         </div>
       ))}
     </div>
@@ -216,59 +147,30 @@ const teamDropdownContent = (
         placement="bottomLeft"
         trigger={['click']}
         popupRender={() => (
-          <div
-            style={{
-              background: colors.dropdownBg,
-              borderRadius: '8px',
-              boxShadow: isDark
-                ? '0 6px 16px 0 rgba(0, 0, 0, 0.32), 0 3px 6px -4px rgba(0, 0, 0, 0.32), 0 9px 28px 8px rgba(0, 0, 0, 0.20)'
-                : '0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05)',
-              border: `1px solid ${colors.dropdownBorder}`,
-              padding: '4px 0',
-              maxHeight: '330px',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
+          <div className="wl-pop">
             {/* Header */}
-            <div
-              style={{
-                padding: '4px 4px 2px',
-                fontWeight: 600,
-                fontSize: '12px',
-                color: colors.headerText,
-                borderBottom: `1px solid ${colors.borderColor}`,
-                marginBottom: '2px',
-              }}
-            >
+            <div className="wl-pop-head">
               {t('searchByName')}
             </div>
 
             {/* Search */}
-            <div style={{ padding: '4px 8px', flexShrink: 0 }}>
+            <div className="wl-pop-search">
               <Input
                 placeholder={t('searchByName')}
                 value={searchText}
                 onChange={e => setSearchText(e.target.value)}
                 onClick={e => e.stopPropagation()}
-                style={{ fontSize: '14px' }}
               />
             </div>
 
             {/* Actions */}
-            <div style={{ padding: '2px 8px', marginBottom: '2px' }}>
+            <div className="wl-pop-actions">
               <Space size="small">
                 <Button
                   type="link"
                   size="small"
                   onClick={handleSelectAllClick}
                   disabled={isAllSelected}
-                  style={{
-                    padding: '0 2px',
-                    height: 'auto',
-                    fontSize: '11px',
-                    color: isAllSelected ? colors.linkDisabled : colors.linkActive,
-                  }}
                 >
                   {t('selectAll')}
                 </Button>
@@ -278,51 +180,28 @@ const teamDropdownContent = (
                   size="small"
                   onClick={handleClearAll}
                   disabled={isNoneSelected}
-                  style={{
-                    padding: '0 2px',
-                    height: 'auto',
-                    fontSize: '11px',
-                    color: isNoneSelected ? colors.linkDisabled : colors.errorColor,
-                  }}
                 >
                   {t('clearAll')}
                 </Button>
               </Space>
             </div>
 
-            <Divider style={{ margin: '2px 0', flexShrink: 0 }} />
+            <div className="wl-pop-line" />
 
             {/* Items */}
-            <div
-              style={{
-                overflowY: 'auto',
-                flex: 1,
-              }}
-            >
+            <div className="wl-pop-list">
               {filteredItems.map(item => (
                 <div
                   key={item.id}
-                  style={{
-                    padding: '4px 8px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    borderRadius: '4px',
-                    transition: 'background-color 0.2s',
-                  }}
+                  className="wl-pop-row"
                 >
                   <Checkbox
                     onClick={e => e.stopPropagation()}
                     checked={item.selected}
                     onChange={e => handleCheckboxChange(item.id || '', e.target.checked)}
-                    style={{ fontSize: '14px' }}
                   >
-                    <span style={{ marginLeft: '2px', fontSize: '14px' }}>{item.name}</span>
+                    <span>{item.name}</span>
                   </Checkbox>
-                  {item.selected && (
-                    <CheckCircleFilled style={{ color: colors.successColor, fontSize: '11px' }} />
-                  )}
                 </div>
               ))}
             </div>

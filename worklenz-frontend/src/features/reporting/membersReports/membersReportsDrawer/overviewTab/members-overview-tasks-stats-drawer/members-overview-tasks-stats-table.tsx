@@ -8,7 +8,6 @@ import {
   Typography,
 } from '@/shared/antd-imports';
 import CustomTableTitle from '@components/CustomTableTitle';
-import { colors } from '@/styles/colors';
 import dayjs from 'dayjs';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { DoubleRightOutlined } from '@/shared/antd-imports';
@@ -83,11 +82,10 @@ const MembersOverviewTasksStatsTable = ({
       render: record => (
         <Flex>
           {Number(record.sub_tasks_count) > 0 && <DoubleRightOutlined />}
-          <Typography.Text className="group-hover:text-[#1f65e0]">{decodeHtmlEntities(record.name)}</Typography.Text>
+          <Typography.Text>{decodeHtmlEntities(record.name)}</Typography.Text>
         </Flex>
       ),
       width: 260,
-      className: 'group-hover:text-[#1f65e0]',
       fixed: 'left' as const,
     },
     {
@@ -95,7 +93,6 @@ const MembersOverviewTasksStatsTable = ({
       title: <CustomTableTitle title={t('statusColumn')} />,
       render: record => (
         <Tag
-          style={{ color: colors.darkGray, borderRadius: 48 }}
           color={record.status_color}
           children={record.status_name}
         />
@@ -107,7 +104,6 @@ const MembersOverviewTasksStatsTable = ({
       title: <CustomTableTitle title={t('priorityColumn')} />,
       render: record => (
         <Tag
-          style={{ color: colors.darkGray, borderRadius: 48 }}
           color={record.priority_color}
           children={record.priority_name}
         />
@@ -119,7 +115,6 @@ const MembersOverviewTasksStatsTable = ({
       title: <CustomTableTitle title={t('phaseColumn')} />,
       render: record => (
         <Tag
-          style={{ color: colors.darkGray, borderRadius: 48 }}
           color={record.phase_color}
           children={record.phase_name}
         />
@@ -130,7 +125,7 @@ const MembersOverviewTasksStatsTable = ({
       key: 'dueDate',
       title: <CustomTableTitle title={t('dueDateColumn')} />,
       render: record => (
-        <Typography.Text className="text-center group-hover:text-[#1f65e0]">
+        <Typography.Text className="text-center">
           {record.due_date ? `${dayjs(record.due_date, 'YYYY-MM-DD').format('MMM DD, YYYY')}` : '-'}
         </Typography.Text>
       ),
@@ -140,7 +135,7 @@ const MembersOverviewTasksStatsTable = ({
       key: 'completedOn',
       title: <CustomTableTitle title={t('completedOnColumn')} />,
       render: record => (
-        <Typography.Text className="text-center group-hover:text-[#1f65e0]">
+        <Typography.Text className="text-center">
           {record.completed_date ? `${dayjs(record.completed_date).format('MMM DD, YYYY')}` : '-'}
         </Typography.Text>
       ),
@@ -149,28 +144,28 @@ const MembersOverviewTasksStatsTable = ({
     {
       key: 'daysOverdue',
       title: <CustomTableTitle title={t('daysOverdueColumn')} />,
-      className: 'text-center group-hover:text-[#1f65e0]',
+      className: 'text-center',
       dataIndex: 'overdue_days',
       width: 120,
     },
     {
       key: 'estimatedTime',
       title: <CustomTableTitle title={t('estimatedTimeColumn')} />,
-      className: 'text-center group-hover:text-[#1f65e0]',
+      className: 'text-center',
       dataIndex: 'total_time_string',
       width: 130,
     },
     {
       key: 'loggedTime',
       title: <CustomTableTitle title={t('loggedTimeColumn')} />,
-      className: 'text-center group-hover:text-[#1f65e0]',
+      className: 'text-center',
       dataIndex: 'time_spent_string',
       width: 130,
     },
     {
       key: 'overloggedTime',
       title: <CustomTableTitle title={t('overloggedTimeColumn')} />,
-      className: 'text-center group-hover:text-[#1f65e0]',
+      className: 'text-center',
       dataIndex: 'overlogged_time_string',
       width: 150,
     },
@@ -199,7 +194,7 @@ const MembersOverviewTasksStatsTable = ({
               onRow={record => {
                 return {
                   style: { height: 38, cursor: 'pointer' },
-                  className: 'group even:bg-[#464b5610]',
+                  className: 'group',
                 };
               }}
             />

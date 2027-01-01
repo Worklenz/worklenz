@@ -207,7 +207,7 @@ const ProjectBudgetSettingsDrawer: React.FC<ProjectBudgetSettingsDrawerProps> = 
                         defaultValue: 'Total budget allocated for this project',
                       })}
                     >
-                      <InfoCircleOutlined style={{ color: '#5e636e' }} />
+                      <InfoCircleOutlined className="wl-help-icon" />
                     </Tooltip>
                   </Space>
                 }

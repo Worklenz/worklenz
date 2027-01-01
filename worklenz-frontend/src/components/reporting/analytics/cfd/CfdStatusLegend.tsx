@@ -41,7 +41,7 @@ export const CfdStatusLegend: React.FC<CfdStatusLegendProps> = ({
       </Text>
       <Flex
         vertical
-        gap={8}
+        gap={2}
         style={{ maxHeight: 420, overflowY: 'auto', paddingRight: 4 }}
       >
       {items.map((item, index) => (
@@ -50,10 +50,8 @@ export const CfdStatusLegend: React.FC<CfdStatusLegendProps> = ({
           align="center"
           gap={8}
           style={{
-            padding: '6px 8px',
+            padding: '4px 0',
             borderRadius: token.borderRadius,
-            border: `1px solid ${token.colorBorderSecondary}`,
-            background: token.colorBgContainer,
             opacity: item.visible ? 1 : 0.55,
           }}
           draggable
@@ -75,9 +73,9 @@ export const CfdStatusLegend: React.FC<CfdStatusLegendProps> = ({
           />
           <span
             style={{
-              width: 10,
-              height: 10,
-              borderRadius: 2,
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
               background: item.status.color || token.colorPrimary,
               flexShrink: 0,
             }}

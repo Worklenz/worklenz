@@ -3,6 +3,7 @@ import { Chart, ArcElement, Tooltip, ChartOptions } from 'chart.js';
 import { Badge, Card, Flex, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { IRPTOverviewMemberChartData } from '@/types/reporting/reporting.types';
+import { CHART_TOOLTIP, DONUT_DATASET, DONUT_OPTIONS } from '@/utils/chart-palette';
 
 Chart.register(ArcElement, Tooltip);
 
@@ -22,12 +23,14 @@ const MembersReportsPriorityGraph = ({ model, loading }: MembersReportsPriorityG
         label: t('tasksText'),
         data: model?.chart.map(item => item.y),
         backgroundColor: model?.chart.map(item => item.color),
+        ...DONUT_DATASET,
       },
     ],
   };
 
   const options: ChartOptions<'doughnut'> = {
     responsive: true,
+    ...DONUT_OPTIONS,
     maintainAspectRatio: false,
     plugins: {
       legend: {
@@ -38,6 +41,7 @@ const MembersReportsPriorityGraph = ({ model, loading }: MembersReportsPriorityG
         display: false,
       },
       tooltip: {
+        ...CHART_TOOLTIP,
         callbacks: {
           label: context => {
             const value = context.raw as number;
@@ -51,11 +55,7 @@ const MembersReportsPriorityGraph = ({ model, loading }: MembersReportsPriorityG
   return (
     <Card
       loading={loading}
-      title={
-        <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
-          {t('tasksByPriorityText')}
-        </Typography.Text>
-      }
+      title={t('tasksByPriorityText')}
     >
       <div className="flex items-start gap-6">
         <div className="shrink-0" style={{ width: 160, height: 160 }}>
@@ -69,7 +69,7 @@ const MembersReportsPriorityGraph = ({ model, loading }: MembersReportsPriorityG
         <div className="flex min-w-0 flex-1 flex-col gap-2 overflow-hidden">
           {/* total tasks */}
           <Flex gap={4} align="center" className="min-w-0">
-            <Badge color="#a1a6b1" className="shrink-0" />
+            <Badge color="var(--wl-text-3)" className="shrink-0" />
             <Typography.Text ellipsis={{ tooltip: `${t('allText')} (${model?.total})` }} className="min-w-0 flex-1">
               {t('allText')} ({model?.total})
             </Typography.Text>

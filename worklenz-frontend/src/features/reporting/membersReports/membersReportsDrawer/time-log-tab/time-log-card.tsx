@@ -41,7 +41,7 @@ const TimeLogCard = ({ data }: TimeLogCardProps) => {
     >
       <Card
         title={
-          <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
+          <Typography.Text style={{ fontSize: 13, fontWeight: 600 }}>
             {simpleDateFormat(data.log_day)}
           </Typography.Text>
         }
@@ -50,7 +50,7 @@ const TimeLogCard = ({ data }: TimeLogCardProps) => {
           {data.logs.map((log, index) => (
             <Timeline.Item key={index} style={{ paddingBottom: 8 }}>
               <Typography.Text
-                className="cursor-pointer hover:text-[#1899ff]"
+                className="cursor-pointer hover:text-[var(--wl-primary)]"
                 onClick={() => handleUpdateTaskDrawer(log.task_id, log.project_id)}
               >
                 {t('loggedText')} <strong>{log.time_spent_string}</strong> {t('forText')}{' '}

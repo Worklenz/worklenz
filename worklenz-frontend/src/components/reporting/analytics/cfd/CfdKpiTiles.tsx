@@ -1,10 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { theme } from '@/shared/antd-imports';
-import { useAppSelector } from '@/hooks/useAppSelector';
 import type { CfdSeriesResponse } from '@/types/reporting/analytics-cfd.types';
-import { MetricCalcHint } from '../MetricCalcHint';
-import './cfd-kpi-tiles.css';
+import { AnalyticsKpiTiles } from '../AnalyticsKpiTiles';
 
 interface CfdKpiTilesProps {
   indicators: CfdSeriesResponse['indicators'];
@@ -24,11 +21,6 @@ const formatDays = (value: number | null): string => {
 
 export const CfdKpiTiles: React.FC<CfdKpiTilesProps> = ({ indicators }) => {
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
-  const isDark = themeMode === 'dark';
-  const borderColor = isDark ? '#272a32' : '#eff0f2';
-  const muted = token.colorTextSecondary;
 
   const tiles = [
     {
@@ -77,29 +69,5 @@ export const CfdKpiTiles: React.FC<CfdKpiTilesProps> = ({ indicators }) => {
     },
   ];
 
-  return (
-    <div className="cfd-kpi-tiles">
-      {tiles.map(tile => (
-        <div
-          key={tile.key}
-          className="cfd-kpi-tile"
-          style={{
-            borderColor,
-            background: token.colorBgContainer,
-            color: token.colorText,
-          }}
-        >
-          <div className="cfd-kpi-tile__label" style={{ color: muted }}>
-            <span className="cfd-kpi-tile__dot" style={{ background: tile.tone }} />
-            <span>{tile.label}</span>
-            <MetricCalcHint title={tile.tooltip} color={muted} />
-          </div>
-          <div className="cfd-kpi-tile__value">{tile.value}</div>
-          <div className="cfd-kpi-tile__sub" style={{ color: muted }}>
-            {tile.sub}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  return <AnalyticsKpiTiles tiles={tiles} />;
 };

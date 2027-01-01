@@ -77,7 +77,7 @@ const MembersReports = () => {
             <Dropdown
               menu={{ items: [{ key: '1', label: t('excelButton') }], onClick: handleExport }}
             >
-              <Button type="primary" icon={<DownOutlined />} iconPosition="end">
+              <Button icon={<DownOutlined />} iconPosition="end">
                 {t('exportButton')}
               </Button>
             </Dropdown>
@@ -86,6 +86,7 @@ const MembersReports = () => {
       />
 
       <Card
+        className="wl-view"
         title={
           <Flex justify="flex-end">
             <CustomSearchbar

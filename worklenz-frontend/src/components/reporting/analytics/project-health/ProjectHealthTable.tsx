@@ -263,32 +263,12 @@ export const ProjectHealthTable: React.FC<ProjectHealthTableProps> = ({
     ],
     [t, token.colorText, token.colorTextSecondary]
   );
-  const borderedColumns: ColumnsType<ProjectHealthRow> = useMemo(
-    () =>
-      columns.map((column) => ({
-        ...column,
-        onCell: () => ({
-          style: {
-            borderInlineEnd: `1px solid ${token.colorBorder}`,
-            borderBottom: `1px solid ${token.colorBorder}`,
-          },
-        }),
-        onHeaderCell: () => ({
-          style: {
-            borderInlineEnd: `1px solid ${token.colorBorder}`,
-            borderBottom: `1px solid ${token.colorBorder}`,
-          },
-        }),
-      })),
-    [columns, token.colorBorder]
-  );
 
   return (
     <Table<ProjectHealthRow>
       className="advanced-report-table"
-      bordered
       rowKey="project_id"
-      columns={borderedColumns}
+      columns={columns}
       dataSource={projects}
       loading={loading}
       pagination={getClientTablePagination(20)}

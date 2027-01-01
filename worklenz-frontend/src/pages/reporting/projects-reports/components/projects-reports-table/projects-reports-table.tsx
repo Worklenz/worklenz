@@ -543,7 +543,7 @@ const ProjectsReportsTable = () => {
 
   const tableRowProps = useMemo(
     () => ({
-      style: { height: 56, cursor: 'pointer' },
+      style: { height: 48, cursor: 'pointer' },
       className: 'group',
     }),
     []
@@ -554,7 +554,7 @@ const ProjectsReportsTable = () => {
       theme: {
         components: {
           Table: {
-            cellPaddingBlock: 12,
+            cellPaddingBlock: 8,
             cellPaddingInline: 10,
           },
         },

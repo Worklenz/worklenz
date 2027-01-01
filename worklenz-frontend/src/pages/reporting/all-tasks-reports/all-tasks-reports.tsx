@@ -114,7 +114,7 @@ const AllTasksReports = () => {
   }, [dispatch]);
 
   return (
-    <Flex vertical gap={24}>
+    <Flex vertical gap={16}>
       <CustomPageHeader
         title={`${t('pageTitle', { defaultValue: 'All Tasks' })} (${total})`}
         style={{ padding: 0 }}
@@ -153,7 +153,6 @@ const AllTasksReports = () => {
               disabled={isExporting}
             >
               <Button
-                type="primary"
                 icon={<DownOutlined />}
                 iconPosition="end"
                 loading={isExporting}
@@ -168,13 +167,14 @@ const AllTasksReports = () => {
       <AllTasksStatsCards />
 
       <Card
+        className="wl-view"
         title={
           <Flex
             justify="space-between"
             align="center"
             wrap="wrap"
-            gap={24}
-            style={{ paddingBlock: 10, width: '100%' }}
+            gap={16}
+            style={{ width: '100%' }}
           >
             <AllTasksReportsFilters />
           </Flex>

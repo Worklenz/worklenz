@@ -80,13 +80,13 @@ const FinanceDrawer = () => {
                 style={{
                   marginBottom: 24,
                   padding: 16,
-                  backgroundColor: themeWiseColor('#f7f8fb', '#16181d', themeMode),
+                  border: '1px solid var(--wl-line)',
                   borderRadius: 8,
                 }}
               >
                 <Typography.Text
                   strong
-                  style={{ fontSize: 16, display: 'block', marginBottom: 12 }}
+                  style={{ fontSize: 13, display: 'block', marginBottom: 12 }}
                 >
                   Task Overview
                 </Typography.Text>
@@ -101,7 +101,7 @@ const FinanceDrawer = () => {
                     <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
                       Estimated Hours
                     </Typography.Text>
-                    <Typography.Text strong style={{ fontSize: 16 }}>
+                    <Typography.Text strong style={{ fontSize: 14 }}>
                       {taskBreakdown.task.estimated_hours?.toFixed(2) || '0.00'}
                     </Typography.Text>
                   </div>
@@ -109,7 +109,7 @@ const FinanceDrawer = () => {
                     <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
                       Total Logged Hours
                     </Typography.Text>
-                    <Typography.Text strong style={{ fontSize: 16 }}>
+                    <Typography.Text strong style={{ fontSize: 14 }}>
                       {taskBreakdown.task.logged_hours?.toFixed(2) || '0.00'}
                     </Typography.Text>
                   </div>
@@ -117,7 +117,7 @@ const FinanceDrawer = () => {
                     <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
                       Estimated Labor Cost ({currency})
                     </Typography.Text>
-                    <Typography.Text strong style={{ fontSize: 16 }}>
+                    <Typography.Text strong style={{ fontSize: 14 }}>
                       {taskBreakdown.task.estimated_labor_cost?.toFixed(2) || '0.00'}
                     </Typography.Text>
                   </div>
@@ -125,7 +125,7 @@ const FinanceDrawer = () => {
                     <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
                       Actual Labor Cost ({currency})
                     </Typography.Text>
-                    <Typography.Text strong style={{ fontSize: 16 }}>
+                    <Typography.Text strong style={{ fontSize: 14 }}>
                       {taskBreakdown.task.actual_labor_cost?.toFixed(2) || '0.00'}
                     </Typography.Text>
                   </div>
@@ -133,7 +133,7 @@ const FinanceDrawer = () => {
                     <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
                       Fixed Cost ({currency})
                     </Typography.Text>
-                    <Typography.Text strong style={{ fontSize: 16 }}>
+                    <Typography.Text strong style={{ fontSize: 14 }}>
                       {taskBreakdown.task.fixed_cost?.toFixed(2) || '0.00'}
                     </Typography.Text>
                   </div>
@@ -141,7 +141,7 @@ const FinanceDrawer = () => {
                     <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
                       Total Actual Cost ({currency})
                     </Typography.Text>
-                    <Typography.Text strong style={{ fontSize: 16 }}>
+                    <Typography.Text strong style={{ fontSize: 14 }}>
                       {taskBreakdown.task.total_actual_cost?.toFixed(2) || '0.00'}
                     </Typography.Text>
                   </div>
@@ -150,7 +150,7 @@ const FinanceDrawer = () => {
             )}
 
             {/* Member Breakdown Table */}
-            <Typography.Text strong style={{ fontSize: 14, display: 'block', marginBottom: 12 }}>
+            <Typography.Text strong style={{ fontSize: 13, display: 'block', marginBottom: 12 }}>
               Member Time Logs & Costs
             </Typography.Text>
             <table
@@ -163,13 +163,16 @@ const FinanceDrawer = () => {
               <thead>
                 <tr
                   style={{
-                    height: 48,
-                    backgroundColor: themeWiseColor('#f7f7f8', '#17191f', themeMode),
+                    height: 36,
+                    color: 'var(--wl-text-2)',
+                    fontSize: 12,
+                    borderBottom: '1px solid var(--wl-line)',
                   }}
                 >
                   <th
                     style={{
                       textAlign: 'left',
+                      fontWeight: 500,
                       padding: 8,
                     }}
                   >
@@ -178,6 +181,7 @@ const FinanceDrawer = () => {
                   <th
                     style={{
                       textAlign: 'right',
+                      fontWeight: 500,
                       padding: 8,
                     }}
                   >
@@ -186,6 +190,7 @@ const FinanceDrawer = () => {
                   <th
                     style={{
                       textAlign: 'right',
+                      fontWeight: 500,
                       padding: 8,
                     }}
                   >
@@ -194,6 +199,7 @@ const FinanceDrawer = () => {
                   <th
                     style={{
                       textAlign: 'right',
+                      fontWeight: 500,
                       padding: 8,
                     }}
                   >
@@ -208,17 +214,17 @@ const FinanceDrawer = () => {
                     {/* Group Header */}
                     <tr
                       style={{
-                        backgroundColor: themeWiseColor('#dfe1e6', '#000', themeMode),
-                        height: 56,
+                        backgroundColor: 'var(--wl-subtle)',
+                        height: 40,
                       }}
                       className="border-b-[1px] font-semibold"
                     >
-                      <td style={{ padding: 8, fontWeight: 'bold' }}>{group.jobRole}</td>
+                      <td style={{ padding: 8, fontWeight: 600 }}>{group.jobRole}</td>
                       <td
                         style={{
                           textAlign: 'right',
                           padding: 8,
-                          fontWeight: 'bold',
+                          fontWeight: 600,
                         }}
                       >
                         {group.logged_hours?.toFixed(2) || '0.00'}
@@ -227,8 +233,8 @@ const FinanceDrawer = () => {
                         style={{
                           textAlign: 'right',
                           padding: 8,
-                          fontWeight: 'bold',
-                          color: '#9196a1',
+                          fontWeight: 600,
+                          color: 'var(--wl-text-3)',
                         }}
                       >
                         -
@@ -237,7 +243,7 @@ const FinanceDrawer = () => {
                         style={{
                           textAlign: 'right',
                           padding: 8,
-                          fontWeight: 'bold',
+                          fontWeight: 600,
                         }}
                       >
                         {group.actual_cost?.toFixed(2) || '0.00'}
@@ -248,7 +254,7 @@ const FinanceDrawer = () => {
                       <tr
                         key={`${group.jobRole}-${index}`}
                         className="border-b-[1px]"
-                        style={{ height: 56 }}
+                        style={{ height: 40 }}
                       >
                         <td
                           style={{

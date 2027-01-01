@@ -41,10 +41,10 @@ const ProjectTableShowFieldsDropdown = () => {
           aria-label={t('showFieldsText')}
           icon={<EyeOutlined />}
           className={`transition-colors duration-300 ${isDropdownOpen
-              ? 'border-[#1f65e0] text-[#1f65e0]'
-              : 'hover:text-[#1f65e0] hover:border-[#1f65e0]'
+              ? 'wl-filter wl-filter-on'
+              : 'wl-filter'
             }`}
-          style={{ width: 30, height: 30, padding: 0, fontSize: 14, borderRadius: 7 }}
+          style={{ width: 30, height: 30, padding: 0, fontSize: 13, borderRadius: 7 }}
         />
       </Tooltip>
     </Dropdown>

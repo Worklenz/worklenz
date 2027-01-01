@@ -1,12 +1,12 @@
-import { Card, Flex, Tooltip, Typography } from '@/shared/antd-imports';
-import { InfoCircleOutlined } from '@/shared/antd-imports';
-
-const { Text } = Typography;
+import { InfoCircleOutlined, Tooltip } from '@/shared/antd-imports';
 
 interface FinanceKpiCardProps {
   title: string;
   value: string;
-  valueColor?: string;
+  /** Small dot next to the title. The number itself stays neutral. */
+  accent?: string;
+  /** Only for a number that needs attention, such as a loss. */
+  isBad?: boolean;
   loading?: boolean;
   tooltip?: string;
 }
@@ -14,32 +14,25 @@ interface FinanceKpiCardProps {
 export const FinanceKpiCard = ({
   title,
   value,
-  valueColor,
+  accent,
+  isBad = false,
   loading = false,
   tooltip,
 }: FinanceKpiCardProps) => (
-  <Card size="small" loading={loading} style={{ height: '100%' }}>
-    <Flex align="center" gap={4} style={{ marginBottom: 4 }}>
-      <Text type="secondary" style={{ fontSize: 12 }}>
-        {title}
-      </Text>
+  <div className="wl-stat" aria-busy={loading}>
+    <div
+      className="wl-stat-label"
+      style={accent ? ({ '--wl-stat-accent': accent } as React.CSSProperties) : undefined}
+    >
+      <span>{title}</span>
       {tooltip && (
         <Tooltip title={tooltip}>
-          <InfoCircleOutlined style={{ fontSize: 11, cursor: 'pointer' }} />
+          <InfoCircleOutlined className="wl-help-icon" />
         </Tooltip>
       )}
-    </Flex>
-    <div
-      style={{
-        fontSize: 20,
-        fontWeight: 600,
-        color: valueColor,
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-      }}
-    >
-      {value}
     </div>
-  </Card>
+    <div className="wl-stat-value" style={isBad ? { color: 'var(--wl-danger)' } : undefined}>
+      {loading ? <span className="wl-skeleton wl-stat-skeleton" /> : value}
+    </div>
+  </div>
 );

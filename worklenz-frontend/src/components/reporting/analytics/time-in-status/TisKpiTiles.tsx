@@ -1,8 +1,8 @@
 import React from 'react';
-import { Card, Col, Flex, Row, Statistic, theme } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import type { TimeInStatusSeriesResponse } from '@/types/reporting/analytics-time-in-status.types';
-import { MetricCalcHint } from '../MetricCalcHint';
+import { CHART_COLORS, CHART_PALETTE } from '@/utils/chart-palette';
+import { AnalyticsKpiTiles } from '../AnalyticsKpiTiles';
 
 interface TisKpiTilesProps {
   summary: TimeInStatusSeriesResponse['summary'];
@@ -10,83 +10,52 @@ interface TisKpiTilesProps {
 
 export const TisKpiTiles: React.FC<TisKpiTilesProps> = ({ summary }) => {
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
 
-  const tileStyle: React.CSSProperties = {
-    background: token.colorBgContainer,
-    borderRadius: token.borderRadiusLG,
-    border: `1px solid ${token.colorBorderSecondary}`,
-  };
+  const tiles = [
+    {
+      key: 'issues',
+      label: t('tisKpiIssues', { defaultValue: 'Issues' }),
+      value: summary.issue_count,
+      tone: CHART_PALETTE[0],
+      tooltip: t('tisCalcIssues', {
+        defaultValue: 'Number of tasks with status history included in this report.',
+      }),
+    },
+    {
+      key: 'visits',
+      label: t('tisKpiVisits', { defaultValue: 'Status visits' }),
+      value: summary.status_visit_count,
+      tone: CHART_PALETTE[2],
+      tooltip: t('tisCalcVisits', {
+        defaultValue: 'Total times tasks entered a status (one task can visit multiple statuses).',
+      }),
+    },
+    {
+      key: 'cycle',
+      label: t('tisKpiAvgCycle', { defaultValue: 'Avg cycle (sum of avgs)' }),
+      value: (
+        <>
+          {(summary.avg_cycle_days ?? 0).toFixed(2)}{' '}
+          <small>{t('cfdKpiDaysSub', { defaultValue: 'days' })}</small>
+        </>
+      ),
+      tone: CHART_PALETTE[3],
+      tooltip: t('tisCalcAvgCycle', {
+        defaultValue:
+          'Sum of average days spent in each status, an estimate of overall cycle time.',
+      }),
+    },
+    {
+      key: 'outliers',
+      label: t('tisKpiOutliers', { defaultValue: 'Outliers' }),
+      value: summary.outlier_count,
+      tone: summary.outlier_count > 0 ? CHART_COLORS.bad : undefined,
+      tooltip: t('tisCalcOutliers', {
+        defaultValue:
+          'Tasks whose time in a status is unusually high compared with peers (statistical outliers).',
+      }),
+    },
+  ];
 
-  const titleWithHint = (label: string, tooltip: string) => (
-    <Flex align="center" gap={6} wrap="wrap">
-      <span>{label}</span>
-      <MetricCalcHint title={tooltip} color={token.colorTextSecondary} />
-    </Flex>
-  );
-
-  return (
-    <Row gutter={[12, 12]}>
-      <Col xs={12} sm={6}>
-        <Card size="small" style={tileStyle}>
-          <Statistic
-            title={titleWithHint(
-              t('tisKpiIssues', { defaultValue: 'Issues' }),
-              t('tisCalcIssues', {
-                defaultValue: 'Number of tasks with status history included in this report.',
-              })
-            )}
-            value={summary.issue_count}
-          />
-        </Card>
-      </Col>
-      <Col xs={12} sm={6}>
-        <Card size="small" style={tileStyle}>
-          <Statistic
-            title={titleWithHint(
-              t('tisKpiVisits', { defaultValue: 'Status visits' }),
-              t('tisCalcVisits', {
-                defaultValue:
-                  'Total times tasks entered a status (one task can visit multiple statuses).',
-              })
-            )}
-            value={summary.status_visit_count}
-          />
-        </Card>
-      </Col>
-      <Col xs={12} sm={6}>
-        <Card size="small" style={tileStyle}>
-          <Statistic
-            title={titleWithHint(
-              t('tisKpiAvgCycle', { defaultValue: 'Avg cycle (sum of avgs)' }),
-              t('tisCalcAvgCycle', {
-                defaultValue:
-                  'Sum of average days spent in each status — an estimate of overall cycle time.',
-              })
-            )}
-            value={summary.avg_cycle_days ?? 0}
-            suffix={t('cfdKpiDaysSub', { defaultValue: 'days' })}
-            precision={2}
-          />
-        </Card>
-      </Col>
-      <Col xs={12} sm={6}>
-        <Card size="small" style={tileStyle}>
-          <Statistic
-            title={titleWithHint(
-              t('tisKpiOutliers', { defaultValue: 'Outliers' }),
-              t('tisCalcOutliers', {
-                defaultValue:
-                  'Tasks whose time in a status is unusually high compared with peers (statistical outliers).',
-              })
-            )}
-            value={summary.outlier_count}
-            valueStyle={
-              summary.outlier_count > 0 ? { color: token.colorError } : undefined
-            }
-          />
-        </Card>
-      </Col>
-    </Row>
-  );
+  return <AnalyticsKpiTiles tiles={tiles} />;
 };

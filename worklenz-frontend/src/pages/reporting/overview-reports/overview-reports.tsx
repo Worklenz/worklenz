@@ -43,7 +43,7 @@ const OverviewReports = () => {
   // Memoize the teams text to prevent unnecessary re-renders
   const teamsText = useMemo(
     () => (
-      <Typography.Text strong style={{ fontSize: 16 }}>
+      <Typography.Text strong style={{ fontSize: 14 }}>
         {t('teamsText')}
       </Typography.Text>
     ),
@@ -51,12 +51,12 @@ const OverviewReports = () => {
   );
 
   return (
-    <Flex vertical gap={24}>
+    <Flex vertical gap={16}>
       <CustomPageHeader title={t('overviewTitle')} children={headerChildren} style={{ padding: 0 }} />
 
       <OverviewStats />
 
-      <Card>
+      <Card className="wl-view">
         <Flex vertical gap={12}>
           {teamsText}
           <OverviewReportsTable />

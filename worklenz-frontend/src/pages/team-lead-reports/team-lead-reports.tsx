@@ -9,9 +9,6 @@ import {
   Tag,
   Space,
   DatePicker,
-  Row,
-  Col,
-  Statistic,
   Button,
   Modal,
   Pagination,
@@ -20,13 +17,11 @@ import {
   Divider,
   Flex,
   theme,
-  CheckCircleOutlined,
+  
   Tooltip,
 } from '@/shared/antd-imports';
 import {
   UserOutlined,
-  ClockCircleOutlined,
-  ProjectOutlined,
   CalendarOutlined,
   EyeOutlined,
   DownOutlined,
@@ -376,14 +371,14 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('timeTracking.totalTime')}
           <Tooltip title={t('timeTracking.totalTimeTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
+            <InfoCircleOutlined className="wl-help-icon" />
           </Tooltip>
         </Space>
       ),
       dataIndex: 'total_time_minutes',
       key: 'total_time',
       render: (seconds: number | string | null | undefined) => (
-        <Text strong style={{ color: '#1f65e0' }}>
+        <Text strong>
           {formatDuration(seconds)}
         </Text>
       ),
@@ -394,7 +389,7 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('timeTracking.logsCount')}
           <Tooltip title={t('timeTracking.logsCountTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
+            <InfoCircleOutlined className="wl-help-icon" />
           </Tooltip>
         </Space>
       ),
@@ -407,7 +402,7 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('timeTracking.projects')}
           <Tooltip title={t('timeTracking.projectsTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
+            <InfoCircleOutlined className="wl-help-icon" />
           </Tooltip>
         </Space>
       ),
@@ -420,7 +415,7 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('timeTracking.activeDays')}
           <Tooltip title={t('timeTracking.activeDaysTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
+            <InfoCircleOutlined className="wl-help-icon" />
           </Tooltip>
         </Space>
       ),
@@ -478,7 +473,7 @@ const TeamLeadReports: React.FC = () => {
           <Text>
             {record.assigned_tasks} {t('performance.assigned')}
           </Text>
-          <Text type="success">
+          <Text type="secondary">
             {record.completed_tasks} {t('performance.completed')}
           </Text>
           {record.overdue_tasks > 0 && (
@@ -494,7 +489,7 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('performance.completionRate')}
           <Tooltip title={t('performance.completionRateTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
+            <InfoCircleOutlined className="wl-help-icon" />
           </Tooltip>
         </Space>
       ),
@@ -506,7 +501,7 @@ const TeamLeadReports: React.FC = () => {
         return (
           <Text
             style={{
-              color: numPercentage >= 80 ? '#2b9a66' : numPercentage >= 60 ? '#e09a17' : '#e5484d',
+              color: numPercentage >= 60 ? undefined : 'var(--wl-danger)',
             }}
           >
             {numPercentage.toFixed(1)}%
@@ -520,7 +515,7 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('performance.timeLogged')}
           <Tooltip title={t('performance.timeLoggedTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
+            <InfoCircleOutlined className="wl-help-icon" />
           </Tooltip>
         </Space>
       ),
@@ -534,7 +529,7 @@ const TeamLeadReports: React.FC = () => {
         <Space>
           {t('performance.activeProjects')}
           <Tooltip title={t('performance.activeProjectsTooltip')}>
-            <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
+            <InfoCircleOutlined className="wl-help-icon" />
           </Tooltip>
         </Space>
       ),
@@ -658,7 +653,7 @@ const TeamLeadReports: React.FC = () => {
       <div>
         {/* Date Range Filter */}
         <Card size="small" style={{ marginBottom: 16 }}>
-          <Flex justify="space-between" align="center">
+          <Flex justify="space-between" align="center" wrap="wrap" gap={8}>
             <Space>
               <CalendarOutlined />
               <Text>{t('dateRange.label')}:</Text>
@@ -748,7 +743,7 @@ const TeamLeadReports: React.FC = () => {
                 <Text type="secondary" style={{ fontSize: 12 }}>
                   {t('dateRange.showing')}:
                 </Text>
-                <Tag color="blue" style={{ margin: 0 }}>
+                <Tag style={{ margin: 0 }}>
                   {dayjs(dateRange[0]).format('MMM DD, YYYY')} -{' '}
                   {dayjs(dateRange[1]).format('MMM DD, YYYY')}
                 </Tag>
@@ -760,15 +755,8 @@ const TeamLeadReports: React.FC = () => {
 
         {/* Team Time Chart */}
         <Card
-          style={{ borderRadius: '4px', marginBottom: 24 }}
-          title={
-            <div style={{ padding: '16px 0' }}>
-              <Title level={4} style={{ margin: 0 }}>
-                <ClockCircleOutlined />{' '}
-                {t('timeTracking.chartTitle', { defaultValue: 'Team Time Tracking Chart' })}
-              </Title>
-            </div>
-          }
+          style={{ marginBottom: 16 }}
+          title={t('timeTracking.chartTitle', { defaultValue: 'Team Time Tracking Chart' })}
           styles={{
             body: {
               maxHeight: 'calc(100vh - 300px)',
@@ -791,62 +779,41 @@ const TeamLeadReports: React.FC = () => {
         </Card>
 
         {/* Summary Statistics */}
-        <Row gutter={16} style={{ marginBottom: 24 }}>
-          <Col xs={24} sm={8}>
-            <Card>
-              <Statistic
-                title={
-                  <Space>
-                    {t('summary.totalMembers')}
-                    <Tooltip title={t('summary.totalMembersTooltip')}>
-                      <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
-                    </Tooltip>
-                  </Space>
-                }
-                value={totalTeamMembers}
-                prefix={<UserOutlined />}
-              />
-            </Card>
-          </Col>
-          <Col xs={24} sm={8}>
-            <Card>
-              <Statistic
-                title={
-                  <Space>
-                    {t('summary.totalTimeLogged')}
-                    <Tooltip title={t('summary.totalTimeLoggedTooltip')}>
-                      <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
-                    </Tooltip>
-                  </Space>
-                }
-                value={formatDuration(totalTimeLogged)}
-                prefix={<ClockCircleOutlined />}
-              />
-            </Card>
-          </Col>
-          <Col xs={24} sm={8}>
-            <Card>
-              <Statistic
-                title={
-                  <Space>
-                    {t('summary.activeProjects')}
-                    <Tooltip title={t('summary.activeProjectsTooltip')}>
-                      <InfoCircleOutlined style={{ color: '#1f65e0', cursor: 'help' }} />
-                    </Tooltip>
-                  </Space>
-                }
-                value={totalProjects}
-                prefix={<ProjectOutlined />}
-              />
-            </Card>
-          </Col>
-        </Row>
+        <div className="wl-stats wl-kpis" style={{ marginBottom: 16 }}>
+          <div className="wl-stat">
+            <div className="wl-stat-label">
+              <span>{t('summary.totalMembers')}</span>
+              <Tooltip title={t('summary.totalMembersTooltip')}>
+                <InfoCircleOutlined className="wl-help-icon" />
+              </Tooltip>
+            </div>
+            <div className="wl-stat-value">{totalTeamMembers}</div>
+          </div>
+          <div className="wl-stat">
+            <div className="wl-stat-label">
+              <span>{t('summary.totalTimeLogged')}</span>
+              <Tooltip title={t('summary.totalTimeLoggedTooltip')}>
+                <InfoCircleOutlined className="wl-help-icon" />
+              </Tooltip>
+            </div>
+            <div className="wl-stat-value">{formatDuration(totalTimeLogged)}</div>
+          </div>
+          <div className="wl-stat">
+            <div className="wl-stat-label">
+              <span>{t('summary.activeProjects')}</span>
+              <Tooltip title={t('summary.activeProjectsTooltip')}>
+                <InfoCircleOutlined className="wl-help-icon" />
+              </Tooltip>
+            </div>
+            <div className="wl-stat-value">{totalProjects}</div>
+          </div>
+        </div>
 
         {/* Time Logs Summary Table */}
         <Card
           title={t('timeTracking.title')}
-          style={{ marginBottom: 24 }}
-          extra={<ClockCircleOutlined />}
+          className="wl-table-panel"
+          style={{ marginBottom: 16 }}
         >
           <Table
             columns={timeLogsColumns}
@@ -859,7 +826,7 @@ const TeamLeadReports: React.FC = () => {
         </Card>
 
         {/* Performance Stats Table */}
-        <Card title={t('performance.title')} extra={<CheckCircleOutlined />}>
+        <Card className="wl-table-panel" title={t('performance.title')}>
           <Table
             columns={performanceColumns}
             dataSource={performanceStats}

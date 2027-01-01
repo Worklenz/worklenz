@@ -1,6 +1,5 @@
 import { Typography } from '@/shared/antd-imports';
 import React from 'react';
-import { colors } from '@/styles/colors';
 import { useTranslation } from 'react-i18next';
 
 type ProjectDaysLeftAndOverdueCellProps = {
@@ -21,17 +20,17 @@ const ProjectDaysLeftAndOverdueCell = ({
       {daysLeft !== null ? (
         <>
           {isOverdue ? (
-            <Typography.Text style={{ cursor: 'pointer', color: '#f37070' }}>
+            <Typography.Text style={{ cursor: 'pointer', color: 'var(--wl-danger)' }}>
               {Math.abs(daysLeft)} {t('daysOverdueText')}
             </Typography.Text>
           ) : (
             <>
               {isToday ? (
-                <Typography.Text style={{ cursor: 'pointer', color: colors.limeGreen }}>
+                <Typography.Text style={{ cursor: 'pointer' }}>
                   {t('todayText')}
                 </Typography.Text>
               ) : (
-                <Typography.Text style={{ cursor: 'pointer', color: colors.limeGreen }}>
+                <Typography.Text style={{ cursor: 'pointer' }}>
                   {daysLeft} {daysLeft === 1 ? t('dayLeftText') : t('daysLeftText')}
                 </Typography.Text>
               )}

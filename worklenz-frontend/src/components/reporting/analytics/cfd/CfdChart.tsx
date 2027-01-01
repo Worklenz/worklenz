@@ -19,6 +19,7 @@ import {
   getBaseChartOptions,
   getChartTheme,
 } from '@/components/projects/reports/report-utils';
+import { getChartColor } from '@/utils/chart-palette';
 import {
   chartToPngDataUrl,
   chartToSvgMarkup,
@@ -49,16 +50,6 @@ interface CfdChartProps {
   showSprintOverlay: boolean;
 }
 
-const FALLBACK_PALETTE = [
-  '#1f65e0',
-  '#2b9a66',
-  '#e09a17',
-  '#d8468f',
-  '#12a0a8',
-  '#7a4fd6',
-  '#e2612f',
-  '#3451c6',
-];
 
 const AMBER = 'rgba(224, 154, 23, 0.55)';
 
@@ -114,7 +105,7 @@ export const CfdChart = forwardRef<CfdChartHandle, CfdChartProps>(
       const datasets = orderedVisible.map((statusId, index) => {
         const status = statusById.get(statusId);
         const baseColor =
-          status?.color || FALLBACK_PALETTE[index % FALLBACK_PALETTE.length];
+          status?.color || getChartColor(index);
         const isBreached = breached.has(statusId);
         return {
           label: status?.name ?? statusId,
@@ -122,9 +113,9 @@ export const CfdChart = forwardRef<CfdChartHandle, CfdChartProps>(
           fill: true,
           tension: 0.2,
           pointRadius: 0,
-          borderWidth: isBreached ? 2.5 : 1.5,
+          borderWidth: 2,
           borderColor: isBreached ? '#b87a0c' : baseColor,
-          backgroundColor: isBreached ? AMBER : hexToRgba(baseColor, 0.45),
+          backgroundColor: isBreached ? AMBER : hexToRgba(baseColor, 0.28),
         };
       });
 
@@ -182,6 +173,7 @@ export const CfdChart = forwardRef<CfdChartHandle, CfdChartProps>(
           ...base.plugins,
           legend: { display: false },
           tooltip: {
+            ...base.plugins.tooltip,
             callbacks: {
               footer: items => {
                 const total = items.reduce((sum, item) => sum + Number(item.raw ?? 0), 0);

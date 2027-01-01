@@ -20,10 +20,10 @@ const MemberCell = ({ member }: ProjectMangerCellProps) => {
             </span>
           </Tooltip>
 
-          <Typography.Text className="group-hover:text-[#1f65e0]">{member.name}</Typography.Text>
+          <Typography.Text>{member.name}</Typography.Text>
         </Flex>
       ) : (
-        <Typography.Text className="group-hover:text-[#1f65e0]">-</Typography.Text>
+        <Typography.Text>-</Typography.Text>
       )}
     </div>
   );

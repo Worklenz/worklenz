@@ -1,8 +1,7 @@
-import { Col, Flex, Row, Typography, theme } from '@/shared/antd-imports';
+import { Col, Flex, Row, Typography } from '@/shared/antd-imports';
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import OverviewStatCard from './overview-stat-card';
 import { BankOutlined, FileOutlined, UsergroupAddOutlined } from '@/shared/antd-imports';
-import { colors } from '@/styles/colors';
 import { useTranslation } from 'react-i18next';
 import { IRPTOverviewStatistics } from '@/types/reporting/reporting.types';
 import { reportingApiService } from '@/api/reporting/reporting.api.service';
@@ -15,7 +14,6 @@ const OverviewStats = () => {
   const [stats, setStats] = useState<IRPTOverviewStatistics>({});
   const [loading, setLoading] = useState(false);
   const { t } = useTranslation('reporting-overview');
-  const { token } = theme.useToken();
   const { socket } = useSocket();
   useReportingRoomSync();
   const updateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -110,14 +108,9 @@ const OverviewStats = () => {
               key={index}
               type={stat.type}
               style={{
-                fontSize: '14px',
+                fontSize: 13,
                 lineHeight: '1.5',
-                color:
-                  stat.type === 'danger'
-                    ? '#e5484d'
-                    : stat.type === 'secondary'
-                      ? token.colorTextSecondary
-                      : token.colorText,
+                color: stat.type === 'danger' ? 'var(--wl-danger)' : 'var(--wl-text-2)',
               }}
             >
               {stat.text}
@@ -126,7 +119,7 @@ const OverviewStats = () => {
         </Flex>
       </OverviewStatCard>
     ),
-    [renderStatText, loading, token]
+    [renderStatText, loading]
   );
 
   // Memoize team stats to prevent unnecessary recalculations
@@ -193,42 +186,27 @@ const OverviewStats = () => {
   // Memoize icons so the cards do not re-render
   const teamIcon = useMemo(
     () => (
-      <BankOutlined
-        style={{
-          color: colors.skyBlue,
-          fontSize: 18,
-        }}
-      />
+      <BankOutlined />
     ),
     []
   );
 
   const projectIcon = useMemo(
     () => (
-      <FileOutlined
-        style={{
-          color: colors.limeGreen,
-          fontSize: 18,
-        }}
-      />
+      <FileOutlined />
     ),
     []
   );
 
   const memberIcon = useMemo(
     () => (
-      <UsergroupAddOutlined
-        style={{
-          color: colors.lightGray,
-          fontSize: 18,
-        }}
-      />
+      <UsergroupAddOutlined />
     ),
     []
   );
 
   return (
-    <Row gutter={[24, 24]}>
+    <Row gutter={[12, 12]}>
       <Col xs={24} sm={12} lg={8}>
         {renderStatCard(teamIcon, stats?.teams?.count, 'teamCount', teamStats)}
       </Col>

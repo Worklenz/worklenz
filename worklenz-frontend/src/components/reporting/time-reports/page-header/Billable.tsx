@@ -8,9 +8,7 @@ import {
   MenuProps,
   Space,
   Divider,
-  theme,
   CaretDownFilled,
-  CheckCircleFilled,
 } from '@/shared/antd-imports';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +16,6 @@ import { useTranslation } from 'react-i18next';
 const Billable: React.FC = () => {
   const { t } = useTranslation('time-report');
   const dispatch = useAppDispatch();
-  const { token } = theme.useToken();
 
   const { billable } = useAppSelector(state => state.timeReportsOverviewReducer);
 
@@ -54,39 +51,12 @@ const Billable: React.FC = () => {
     );
   };
 
-  // Theme-aware colors matching improved task filters
-  const isDark = token.colorBgContainer !== '#ffffff';
-  const colors = {
-    headerText: isDark ? '#7c8392' : '#5a5e69',
-    borderColor: isDark ? '#353943' : '#eff0f2',
-    linkActive: isDark ? '#dfe1e6' : '#1f65e0',
-    linkDisabled: isDark ? '#7c8392' : '#dfe1e6',
-    successColor: isDark ? '#2b9a66' : '#2b9a66',
-    errorColor: isDark ? '#e5484d' : '#e5484d',
-    buttonBorder: isDark ? '#272a32' : '#dfe1e6',
-    buttonText:
-      activeFiltersCount > 0 ? (isDark ? 'white' : '#22252c') : isDark ? '#dfe1e6' : '#5a5e69',
-    buttonBg:
-      activeFiltersCount > 0 ? (isDark ? '#353943' : '#f7f7f8') : isDark ? '#111318' : 'white',
-    dropdownBg: isDark ? '#191b21' : 'white',
-    dropdownBorder: isDark ? '#272a32' : '#dfe1e6',
-  };
-
   // Dropdown items for the menu
   const menuItems: MenuProps['items'] = [
     {
       key: 'header',
       label: (
-        <div
-          style={{
-            padding: '4px 4px 2px',
-            fontWeight: 600,
-            fontSize: '12px',
-            color: colors.headerText,
-            borderBottom: `1px solid ${colors.borderColor}`,
-            marginBottom: '2px',
-          }}
-        >
+        <div className="wl-pop-head">
           {t('filterByBillableStatus')}
         </div>
       ),
@@ -102,12 +72,6 @@ const Billable: React.FC = () => {
               size="small"
               onClick={handleSelectAll}
               disabled={isAllSelected}
-              style={{
-                padding: '0 2px',
-                height: 'auto',
-                fontSize: '11px',
-                color: isAllSelected ? colors.linkDisabled : colors.linkActive,
-              }}
             >
               {t('selectAll')}
             </Button>
@@ -117,12 +81,6 @@ const Billable: React.FC = () => {
               size="small"
               onClick={handleClearAll}
               disabled={isNoneSelected}
-              style={{
-                padding: '0 2px',
-                height: 'auto',
-                fontSize: '11px',
-                color: isNoneSelected ? colors.linkDisabled : colors.errorColor,
-              }}
             >
               {t('clearAll')}
             </Button>
@@ -140,16 +98,13 @@ const Billable: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
-            borderRadius: '4px',
+            borderRadius: 6,
             transition: 'background-color 0.2s',
           }}
         >
-          <Checkbox checked={billable.billable} style={{ fontSize: '14px' }}>
-            <span style={{ marginLeft: '2px', fontSize: '14px' }}>{t('billable')}</span>
+          <Checkbox checked={billable.billable}>
+            <span>{t('billable')}</span>
           </Checkbox>
-          {billable.billable && (
-            <CheckCircleFilled style={{ color: colors.successColor, fontSize: '11px' }} />
-          )}
         </div>
       ),
       onClick: () => {
@@ -165,16 +120,13 @@ const Billable: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
-            borderRadius: '4px',
+            borderRadius: 6,
             transition: 'background-color 0.2s',
           }}
         >
-          <Checkbox checked={billable.nonBillable} style={{ fontSize: '14px' }}>
-            <span style={{ marginLeft: '2px', fontSize: '14px' }}>{t('nonBillable')}</span>
+          <Checkbox checked={billable.nonBillable}>
+            <span>{t('nonBillable')}</span>
           </Checkbox>
-          {billable.nonBillable && (
-            <CheckCircleFilled style={{ color: colors.successColor, fontSize: '11px' }} />
-          )}
         </div>
       ),
       onClick: () => {
@@ -198,21 +150,11 @@ const Billable: React.FC = () => {
         menu={{ items: menuItems }}
         placement="bottomLeft"
         trigger={['click']}
-        overlayStyle={{
-          maxHeight: '330px',
-          overflowY: 'auto',
-          boxShadow: isDark
-            ? '0 6px 16px 0 rgba(0, 0, 0, 0.32), 0 3px 6px -4px rgba(0, 0, 0, 0.32), 0 9px 28px 8px rgba(0, 0, 0, 0.20)'
-            : '0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05)',
-          borderRadius: '8px',
-          border: `1px solid ${colors.dropdownBorder}`,
-          backgroundColor: colors.dropdownBg,
-        }}
         overlayClassName="billable-filter-dropdown"
       >
-        <Button size="small" style={{ fontSize: 12, borderRadius: 7 }}>
+        <Button className="wl-filter">
           {getButtonText()}
-          <CaretDownFilled style={{ fontSize: 11, marginLeft: 4 }} />
+          <CaretDownFilled />
         </Button>
       </Dropdown>
     </div>

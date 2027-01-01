@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge, Flex, Typography, theme } from '@/shared/antd-imports';
 import { MetricCalcHint } from '../MetricCalcHint';
 import { InChartEmptyState } from '../states/ReportStateViews';
+import { CHART_TOOLTIP } from '@/utils/chart-palette';
 import { PROJECT_HEALTH_TONE_COLORS } from './project-health-colors';
 import type {
   ProjectHealthKpis,
@@ -147,24 +148,26 @@ export const ProjectHealthDonutChart = forwardRef<
         {
           data: visibleSlices.map(slice => slice.count),
           backgroundColor: visibleSlices.map(slice => slice.color),
-          borderColor: token.colorBgContainer,
-          borderWidth: 2,
-          hoverOffset: 4,
+          borderWidth: 0,
+          borderRadius: 3,
+          spacing: 2,
         },
       ],
     }),
-    [visibleSlices, t, token.colorBgContainer]
+    [visibleSlices, t]
   );
 
   const options = useMemo((): ChartOptions<'doughnut'> => {
     return {
       responsive: true,
       maintainAspectRatio: false,
-      cutout: '62%',
+      cutout: '72%',
+      animation: { duration: 400 },
       plugins: {
         datalabels: { display: false },
         legend: { display: false },
         tooltip: {
+          ...CHART_TOOLTIP,
           callbacks: {
             label: context => {
               const value = Number(context.raw ?? 0);
@@ -195,14 +198,10 @@ export const ProjectHealthDonutChart = forwardRef<
       style={{
         width: '100%',
         minHeight: 280,
-        padding: 12,
-        borderRadius: 8,
-        border: `1px solid ${token.colorBorderSecondary}`,
-        background: token.colorBgContainer,
       }}
     >
       <Flex align="center" gap={6} style={{ marginBottom: 12 }} data-pdf-hide>
-        <Text strong style={{ fontSize: 14 }}>
+        <Text strong style={{ fontSize: 13 }}>
           {t('phDonutTitle', { defaultValue: 'Health status' })}
         </Text>
         <MetricCalcHint

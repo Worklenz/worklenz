@@ -16,6 +16,7 @@ import {
   getBaseChartOptions,
   getChartTheme,
 } from '@/components/projects/reports/report-utils';
+import { CHART_BAR, CHART_COLORS } from '@/utils/chart-palette';
 import {
   chartToPngDataUrl,
   chartToSvgMarkup,
@@ -35,8 +36,6 @@ interface PvaMilestonesChartProps {
   milestones: PlannedVsActualMilestonesRow[];
 }
 
-/** Prototype color c4 — Days late */
-const VARIANCE_COLOR = '#e97a1f';
 
 export const PvaMilestonesChart = forwardRef<PvaMilestonesChartHandle, PvaMilestonesChartProps>(
   ({ milestones }, ref) => {
@@ -61,9 +60,8 @@ export const PvaMilestonesChart = forwardRef<PvaMilestonesChartHandle, PvaMilest
           {
             label: t('pvaMsLegendDaysLate', { defaultValue: 'Days late' }),
             data: milestones.map(m => m.variance_days),
-            backgroundColor: VARIANCE_COLOR,
-            borderRadius: 3,
-            maxBarThickness: 28,
+            backgroundColor: CHART_COLORS.second,
+            ...CHART_BAR,
           },
         ],
       };
@@ -77,16 +75,9 @@ export const PvaMilestonesChart = forwardRef<PvaMilestonesChartHandle, PvaMilest
         maintainAspectRatio: false,
         plugins: {
           ...base.plugins,
-          legend: {
-            display: true,
-            position: 'bottom',
-            labels: {
-              color: chartTheme.textColor,
-              usePointStyle: true,
-              boxWidth: 8,
-            },
-          },
+          legend: { ...base.plugins.legend, display: true },
           tooltip: {
+            ...base.plugins.tooltip,
             callbacks: {
               title: items => {
                 const index = items[0]?.dataIndex ?? 0;

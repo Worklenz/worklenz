@@ -16,6 +16,7 @@ import {
   getBaseChartOptions,
   getChartTheme,
 } from '@/components/projects/reports/report-utils';
+import { CHART_BAR, CHART_COLORS } from '@/utils/chart-palette';
 import {
   chartsToPngDataUrl,
   chartsToSvgMarkup,
@@ -36,8 +37,6 @@ interface BudgetTrackingChartProps {
   projects: BudgetTrackingRow[];
 }
 
-const BUDGET_COLOR = '#1f65e0';
-const SPENT_COLOR = '#d8468f';
 
 const fmtMoney = (value: number, currency = 'USD'): string =>
   `${currency.toUpperCase()} ${new Intl.NumberFormat('en-US', {
@@ -79,16 +78,14 @@ export const BudgetTrackingChart = forwardRef<
           {
             label: t('btLegendBudget', { defaultValue: 'Budget' }),
             data: rows.map(p => p.budget),
-            backgroundColor: BUDGET_COLOR,
-            borderRadius: 3,
-            maxBarThickness: 28,
+            backgroundColor: CHART_COLORS.planned,
+            ...CHART_BAR,
           },
           {
             label: t('btLegendSpent', { defaultValue: 'Spent' }),
             data: rows.map(p => p.spent),
-            backgroundColor: SPENT_COLOR,
-            borderRadius: 3,
-            maxBarThickness: 28,
+            backgroundColor: CHART_COLORS.actual,
+            ...CHART_BAR,
           },
         ],
       };
@@ -98,16 +95,9 @@ export const BudgetTrackingChart = forwardRef<
         maintainAspectRatio: false,
         plugins: {
           ...base.plugins,
-          legend: {
-            display: true,
-            position: 'bottom',
-            labels: {
-              color: chartTheme.textColor,
-              usePointStyle: true,
-              boxWidth: 8,
-            },
-          },
+          legend: { ...base.plugins.legend, display: true },
           tooltip: {
+            ...base.plugins.tooltip,
             callbacks: {
               title: items => {
                 const index = items[0]?.dataIndex ?? 0;

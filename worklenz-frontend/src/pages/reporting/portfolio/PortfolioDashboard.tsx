@@ -255,7 +255,7 @@ const PortfolioSkeleton = () => {
       aria-busy="true"
       aria-label={t('loading', { defaultValue: 'Loading portfolio' })}
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="wl-stats wl-kpis">
         {Array.from({ length: 4 }, (_, index) => (
           <Card key={index} size="small">
             <Skeleton active title={{ width: '60%' }} paragraph={{ rows: 2, width: ['40%', '50%'] }} />
@@ -281,7 +281,6 @@ const CLOSING_TIP = "Projects still open at the end of this period: Opening + Ne
 
 const PortfolioKpiCards = memo(({ kpis }: { kpis: PortfolioKpis }) => {
   const { t } = useTranslation('reporting-portfolio');
-  const { token } = theme.useToken();
 
   const cards = [
     {
@@ -315,28 +314,22 @@ const PortfolioKpiCards = memo(({ kpis }: { kpis: PortfolioKpis }) => {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="wl-stats wl-kpis">
       {cards.map(card => (
-        <Card key={card.key} size="small">
-          <Flex justify="space-between" align="start">
-            <Typography.Text type="secondary" className="text-xs uppercase">
-              {card.label}
-            </Typography.Text>
+        <div key={card.key} className="wl-stat">
+          <div className="wl-stat-label">
+            <span>{card.label}</span>
             <Tooltip title={card.tip}>
               <InfoCircleOutlined
                 tabIndex={0}
                 aria-label={`${card.label}: ${t('kpiNoteLabel', { defaultValue: 'How this is calculated' })}`}
-                style={{ color: token.colorTextSecondary }}
+                style={{ color: 'var(--wl-text-3)', fontSize: 12 }}
               />
             </Tooltip>
-          </Flex>
-          <div className="text-3xl font-semibold" style={{ color: token.colorText }}>
-            {card.value}
           </div>
-          <Typography.Text type="secondary" className="text-xs">
-            {card.sub}
-          </Typography.Text>
-        </Card>
+          <div className="wl-stat-value">{card.value}</div>
+          <div className="wl-stat-sub">{card.sub}</div>
+        </div>
       ))}
     </div>
   );
@@ -581,7 +574,7 @@ const PortfolioCategoryTable = memo(
       sorter: (a, b) => compareText(a.health, b.health),
       render: (_, project) =>
         project.health ? (
-          <span style={{ color: project.healthColor ?? token.colorText, fontWeight: 600 }}>{project.health}</span>
+          <span style={{ color: project.healthColor ?? token.colorText, fontWeight: 500 }}>{project.health}</span>
         ) : (
           '-'
         ),
@@ -616,15 +609,14 @@ const PortfolioCategoryTable = memo(
       className="min-h-0 flex-1 overflow-hidden"
       style={
         {
-          '--portfolio-total-bg': token.colorPrimaryBg,
-          '--portfolio-total-border': token.colorPrimary,
+          '--portfolio-total-bg': 'var(--wl-subtle)',
+          '--portfolio-total-border': 'var(--wl-border)',
         } as CSSProperties
       }
     >
       <Table<PortfolioCategory>
         size="small"
         showSorterTooltip={false}
-        bordered
         loading={loading}
         pagination={false}
         rowKey={record => record.id ?? '__none__'}

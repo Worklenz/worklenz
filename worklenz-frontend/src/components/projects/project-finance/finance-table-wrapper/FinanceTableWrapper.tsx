@@ -183,33 +183,33 @@ const FinanceTableWrapper: React.FC<FinanceTableWrapperProps> = ({ activeTablesL
     switch (columnKey) {
       case FinanceTableColumnKeys.HOURS:
         return (
-          <Typography.Text style={{ fontSize: 18 }}>
+          <Typography.Text>
             {formatSecondsToHoursMinutesText(totals.hours)}
           </Typography.Text>
         );
       case FinanceTableColumnKeys.MAN_DAYS:
         return (
-          <Typography.Text style={{ fontSize: 18 }}>
+          <Typography.Text>
             {formatManDays(totals.manDays, 1, hoursPerDay)}
           </Typography.Text>
         );
       case FinanceTableColumnKeys.COST:
         return (
-          <Typography.Text style={{ fontSize: 18 }}>{`${totals.cost?.toFixed(2)}`}</Typography.Text>
+          <Typography.Text>{`${totals.cost?.toFixed(2)}`}</Typography.Text>
         );
       case FinanceTableColumnKeys.FIXED_COST:
         return (
-          <Typography.Text style={{ fontSize: 18 }}>{totals.fixedCost?.toFixed(2)}</Typography.Text>
+          <Typography.Text>{totals.fixedCost?.toFixed(2)}</Typography.Text>
         );
       case FinanceTableColumnKeys.TOTAL_BUDGET:
         return (
-          <Typography.Text style={{ fontSize: 18 }}>
+          <Typography.Text>
             {totals.totalBudget?.toFixed(2)}
           </Typography.Text>
         );
       case FinanceTableColumnKeys.TOTAL_ACTUAL:
         return (
-          <Typography.Text style={{ fontSize: 18 }}>
+          <Typography.Text>
             {totals.totalActual?.toFixed(2)}
           </Typography.Text>
         );
@@ -217,9 +217,8 @@ const FinanceTableWrapper: React.FC<FinanceTableWrapperProps> = ({ activeTablesL
         return (
           <Typography.Text
             style={{
-              color: totals.variance < 0 ? '#d32f2f' : '#2e7d32',
-              fontSize: 18,
-              fontWeight: 'bold',
+              color: totals.variance < 0 ? 'var(--wl-danger)' : undefined,
+              fontWeight: 600,
             }}
           >
             {totals.variance?.toFixed(2)}
@@ -227,13 +226,13 @@ const FinanceTableWrapper: React.FC<FinanceTableWrapperProps> = ({ activeTablesL
         );
       case FinanceTableColumnKeys.TOTAL_TIME_LOGGED:
         return (
-          <Typography.Text style={{ fontSize: 18 }}>
+          <Typography.Text>
             {formatSecondsToHoursMinutesText(totals.total_time_logged)}
           </Typography.Text>
         );
       case FinanceTableColumnKeys.ESTIMATED_COST:
         return (
-          <Typography.Text style={{ fontSize: 18 }}>
+          <Typography.Text>
             {`${totals.estimated_cost?.toFixed(2)}`}
           </Typography.Text>
         );
@@ -243,25 +242,24 @@ const FinanceTableWrapper: React.FC<FinanceTableWrapperProps> = ({ activeTablesL
   };
 
   const customColumnHeaderStyles = (key: FinanceTableColumnKeys) =>
-    `px-2 ${key === FinanceTableColumnKeys.TASK ? 'text-left sticky left-0 z-10' : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10  after:h-[68px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} ${themeMode === 'dark' ? 'bg-[#17191f] border-[#272a32]' : 'bg-[#fafafb]'}`;
+    `px-2 ${key === FinanceTableColumnKeys.TASK ? 'text-left sticky left-0 z-10' : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10  after:h-[38px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} bg-[var(--wl-surface)]`;
 
   const customColumnStyles = (key: FinanceTableColumnKeys) =>
-    `px-2 ${key === FinanceTableColumnKeys.TASK ? `text-left sticky left-0 z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[56px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[56px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} ${themeMode === 'dark' ? 'bg-[#111318]' : 'bg-[#f9fafd]'}`;
+    `px-2 ${key === FinanceTableColumnKeys.TASK ? `text-left sticky left-0 z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[40px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[40px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} bg-[var(--wl-subtle)]`;
 
   // Check if there are any tasks across all groups
   const hasAnyTasks = activeTablesList.some(table => table.tasks && table.tasks.length > 0);
 
   return (
     <>
-      <Flex vertical className="tasklist-container min-h-0 max-w-full overflow-x-auto">
+      <Flex vertical className="tasklist-container wl-finance-table min-h-0 max-w-full overflow-x-auto">
         <table>
           <tbody>
             <tr
               style={{
-                height: 56,
-                fontWeight: 600,
-                backgroundColor: themeWiseColor('#fafafb', '#17191f', themeMode),
-                borderBlockEnd: `2px solid rgb(0 0 0 / 0.05)`,
+                height: 38,
+                backgroundColor: 'var(--wl-surface)',
+                borderBlockEnd: '1px solid var(--wl-line)',
               }}
             >
               {activeColumns.map(col => (
@@ -272,10 +270,13 @@ const FinanceTableWrapper: React.FC<FinanceTableWrapperProps> = ({ activeTablesL
                     paddingInline: 16,
                     verticalAlign: 'middle',
                   }}
-                  className={`${customColumnHeaderStyles(col.key)} before:constent relative before:absolute before:left-0 before:top-1/2 before:h-[36px] before:w-0.5 before:-translate-y-1/2 ${themeMode === 'dark' ? 'before:bg-white/10' : 'before:bg-black/5'}`}
+                  className={`${customColumnHeaderStyles(col.key)}`}
                 >
                   <Tooltip title={getColumnTooltip(col.key)} placement="top">
-                    <Typography.Text style={{ cursor: 'help' }}>
+                    <Typography.Text
+                      type="secondary"
+                      style={{ cursor: 'help', fontSize: 12, fontWeight: 500 }}
+                    >
                       {t(`${col.name}`)} {col.type === 'currency' && `(${currency.toUpperCase()})`}
                     </Typography.Text>
                   </Tooltip>
@@ -286,9 +287,9 @@ const FinanceTableWrapper: React.FC<FinanceTableWrapperProps> = ({ activeTablesL
             {hasAnyTasks && (
               <tr
                 style={{
-                  height: 56,
-                  fontWeight: 500,
-                  backgroundColor: themeWiseColor('#f9fafd', '#111318', themeMode),
+                  height: 40,
+                  fontWeight: 600,
+                  backgroundColor: 'var(--wl-subtle)',
                 }}
               >
                 {activeColumns.map(col => (
@@ -298,12 +299,12 @@ const FinanceTableWrapper: React.FC<FinanceTableWrapperProps> = ({ activeTablesL
                       minWidth: col.width,
                       paddingInline: 16,
                       verticalAlign: 'middle',
-                      backgroundColor: themeWiseColor('#f9fafd', '#111318', themeMode),
+                      backgroundColor: 'var(--wl-subtle)',
                     }}
                     className={customColumnStyles(col.key)}
                   >
                     {col.key === FinanceTableColumnKeys.TASK ? (
-                      <Typography.Text style={{ fontSize: 18 }}>{t('totalText')}</Typography.Text>
+                      <Typography.Text>{t('totalText')}</Typography.Text>
                     ) : col.key === FinanceTableColumnKeys.MEMBERS ? null : (
                       (col.type === 'hours' ||
                         col.type === 'currency' ||

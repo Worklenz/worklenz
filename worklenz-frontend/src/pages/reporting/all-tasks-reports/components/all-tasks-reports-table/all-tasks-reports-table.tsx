@@ -16,7 +16,6 @@ import { useTranslation } from 'react-i18next';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { IProjectTask } from '@/types/project/projectTasksViewModel.types';
-import { colors } from '@/styles/colors';
 import dayjs from 'dayjs';
 import React from 'react';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -618,7 +617,7 @@ const AllTasksReportsTable = () => {
         render: (_, record) =>
           record.phase_name ? (
             <Tag
-              style={{ color: colors.darkGray, borderRadius: 48, fontSize: 11, margin: 0 }}
+              style={{ margin: 0 }}
               color={record.phase_color}
             >
               {record.phase_name}

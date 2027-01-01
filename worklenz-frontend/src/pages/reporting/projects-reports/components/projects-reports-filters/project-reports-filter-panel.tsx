@@ -79,7 +79,7 @@ const ProjectReportsFilterPanel = () => {
     <div style={{ width: 'min(520px, calc(100vw - 32px))', padding: '4px 0' }}>
       {/* Header row */}
       <Flex align="center" justify="space-between" style={{ marginBottom: 12 }}>
-        <Text strong style={{ fontSize: 14 }}>
+        <Text strong style={{ fontSize: 13 }}>
           {t('filtersTitle', { defaultValue: 'Filters' })}
         </Text>
         {activeFilterCount > 0 && (

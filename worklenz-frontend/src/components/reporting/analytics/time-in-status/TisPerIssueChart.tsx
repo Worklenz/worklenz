@@ -16,6 +16,7 @@ import {
   getBaseChartOptions,
   getChartTheme,
 } from '@/components/projects/reports/report-utils';
+import { getChartColor } from '@/utils/chart-palette';
 import {
   chartToPngDataUrl,
   chartToSvgMarkup,
@@ -38,21 +39,11 @@ interface TisPerIssueChartProps {
   statuses: TimeInStatusStatusMeta[];
 }
 
-const FALLBACK_PALETTE = [
-  '#1f65e0',
-  '#2b9a66',
-  '#e09a17',
-  '#d8468f',
-  '#12a0a8',
-  '#7a4fd6',
-  '#e2612f',
-  '#3451c6',
-];
 const OUTLIER_RED = 'rgba(229, 72, 77, 0.85)';
 
 function hexOrFallback(color: string | null, index: number): string {
   if (color) return color.startsWith('#') ? color : `#${color}`;
-  return FALLBACK_PALETTE[index % FALLBACK_PALETTE.length];
+  return getChartColor(index);
 }
 
 export const TisPerIssueChart = forwardRef<TisPerIssueChartHandle, TisPerIssueChartProps>(
@@ -86,6 +77,7 @@ export const TisPerIssueChart = forwardRef<TisPerIssueChartHandle, TisPerIssueCh
         }),
         stack: 'tis',
         barThickness: 14,
+        borderRadius: 2,
       }));
       return { labels, datasets };
     }, [issues, statuses]);
@@ -99,12 +91,9 @@ export const TisPerIssueChart = forwardRef<TisPerIssueChartHandle, TisPerIssueCh
         maintainAspectRatio: false,
         plugins: {
           ...base.plugins,
-          legend: {
-            display: true,
-            position: 'bottom',
-            labels: { color: chartTheme.textColor, boxWidth: 12 },
-          },
+          legend: { ...base.plugins.legend, display: true },
           tooltip: {
+            ...base.plugins.tooltip,
             callbacks: {
               afterBody: items => {
                 const idx = items[0]?.dataIndex;

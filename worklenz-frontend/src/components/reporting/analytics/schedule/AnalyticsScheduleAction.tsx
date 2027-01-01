@@ -106,7 +106,6 @@ export const AnalyticsScheduleAction: React.FC<AnalyticsScheduleActionProps> = (
     <>
       <Button
         className="analytics-report-action"
-        type="primary"
         icon={<CalendarOutlined />}
         disabled={isButtonDisabled}
         onClick={handleClick}
@@ -127,7 +126,7 @@ export const AnalyticsScheduleAction: React.FC<AnalyticsScheduleActionProps> = (
           <span>{t('actionSchedule', { defaultValue: 'Schedule' })}</span>
           {!canSchedule && (
             <CrownOutlined
-              style={{ fontSize: 14, color: '#e09a17' }}
+              style={{ fontSize: 13, color: 'var(--ant-color-warning)' }}
               aria-hidden
             />
           )}

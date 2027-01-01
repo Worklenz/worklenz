@@ -19,6 +19,13 @@ import logger from '@/utils/errorLogger';
 import { format } from 'date-fns';
 import { getLastViewed, setLastViewed } from '@/utils/report-last-viewed';
 import { getUtilizationColor } from './utilization-display';
+import {
+  getHoursLabels,
+  getHoursScales,
+  HOURS_BAR,
+  HOURS_LAYOUT,
+  HOURS_TOOLTIP,
+} from './hours-bar-chart';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ChartDataLabels);
 
@@ -196,10 +203,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             label: t('loggedTime'),
             data: dataValues,
             backgroundColor: colors,
-            // Capped, not fixed: a fixed thickness fills the row and leaves no gap between members.
-            maxBarThickness: 40,
-            barPercentage: 0.8,
-            categoryPercentage: 0.9,
+            ...HOURS_BAR,
           },
         ],
       }),
@@ -215,12 +219,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
       plugins: {
         datalabels: shouldShowDatalabels
           ? {
-            color: 'white',
-            anchor: 'start' as const,
-            align: 'right' as const,
-            offset: 20,
-            textStrokeColor: 'black',
-            textStrokeWidth: 4,
+            ...getHoursLabels(themeMode === 'dark'),
             formatter: function (value: string) {
               const hours = parseFloat(value);
               const wholeHours = Math.floor(hours);
@@ -243,14 +242,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           position: 'top' as const,
         },
         tooltip: {
-          backgroundColor: themeMode === 'dark' ? 'rgba(0, 0, 0, 0.9)' : 'rgba(255, 255, 255, 0.9)',
-          titleColor: themeMode === 'dark' ? '#ffffff' : '#000000',
-          bodyColor: themeMode === 'dark' ? '#ffffff' : '#000000',
-          footerColor: themeMode === 'dark' ? '#ffffff' : '#000000',
-          borderColor: themeMode === 'dark' ? '#4a5568' : '#ebecef',
-          cornerRadius: 8,
-          padding: 12,
-          displayColors: false,
+          ...HOURS_TOOLTIP,
           xAlign: 'left' as const,
           yAlign: 'center' as const,
 
@@ -307,7 +299,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           },
         },
       },
-      backgroundColor: 'black',
+      layout: HOURS_LAYOUT,
       indexAxis: 'y' as const,
       responsive: true,
       interaction: {
@@ -315,36 +307,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         axis: 'y' as const,
         intersect: false,
       },
-      scales: {
-        x: {
-          title: {
-            display: true,
-            text: t('loggedTime'),
-            align: 'end' as const,
-            font: {
-              family: 'Helvetica',
-            },
-          },
-          grid: {
-            color: themeMode === 'dark' ? '#272a32' : '#e7e8eb',
-            lineWidth: 1,
-          },
-        },
-        y: {
-          title: {
-            display: true,
-            text: t('member'),
-            align: 'end' as const,
-            font: {
-              family: 'Helvetica',
-            },
-          },
-          grid: {
-            color: themeMode === 'dark' ? '#272a32' : '#e7e8eb',
-            lineWidth: 1,
-          },
-        },
-      },
+      scales: getHoursScales(themeMode === 'dark', t('loggedTime')),
     }), [themeMode, shouldShowDatalabels, visibleData, formatHours, thresholds, t]);
 
     // Scroll handler with requestAnimationFrame for smooth performance
@@ -656,9 +619,16 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
       const ctx = offscreenCanvas.getContext('2d');
       if (!ctx) return;
 
-      // Fill background
-      ctx.fillStyle = themeMode === 'dark' ? '#191b21' : '#ffffff';
-      ctx.fillRect(0, 0, offscreenCanvas.width, offscreenCanvas.height);
+      // Chart.js clears the canvas before it draws, so the background is painted from a plugin.
+      const exportBackground = {
+        id: 'exportBackground',
+        beforeDraw: (chart: ChartJS) => {
+          chart.ctx.save();
+          chart.ctx.fillStyle = themeMode === 'dark' ? '#191b21' : '#ffffff';
+          chart.ctx.fillRect(0, 0, chart.width, chart.height);
+          chart.ctx.restore();
+        },
+      };
 
       // Create a temporary chart instance for the full export
       const exportChart = new ChartJS(ctx as any, {
@@ -669,9 +639,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             label: t('loggedTime'),
             data: fullValues,
             backgroundColor: fullColors,
-            maxBarThickness: 40,
-            barPercentage: 0.8,
-            categoryPercentage: 0.9,
+            ...HOURS_BAR,
           }],
         },
         options: {
@@ -682,12 +650,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           plugins: {
             datalabels: shouldShowDatalabels
               ? {
-                color: 'white',
-                anchor: 'start' as const,
-                align: 'right' as const,
-                offset: 20,
-                textStrokeColor: 'black',
-                textStrokeWidth: 4,
+                ...getHoursLabels(themeMode === 'dark'),
                 formatter: function (value: string) {
                   const hours = parseFloat(value);
                   const wholeHours = Math.floor(hours);
@@ -709,18 +672,10 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
               : { display: false },
             legend: { display: false },
           },
-          scales: {
-            x: {
-              title: { display: true, text: t('loggedTime') },
-              grid: { color: themeMode === 'dark' ? '#272a32' : '#e7e8eb' },
-            },
-            y: {
-              title: { display: true, text: t('member') },
-              grid: { color: themeMode === 'dark' ? '#272a32' : '#e7e8eb' },
-            },
-          },
+          layout: HOURS_LAYOUT,
+          scales: getHoursScales(themeMode === 'dark', t('loggedTime')),
         },
-        plugins: [ChartDataLabels],
+        plugins: [ChartDataLabels, exportBackground],
       });
 
       exportChart.render();
@@ -797,8 +752,8 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
                 style={{
                   flexShrink: 0,
                   marginBottom: 12,
-                  fontSize: '14px',
-                  color: themeMode === 'dark' ? '#989da8' : '#5e636e',
+                  fontSize: 13,
+                  color: 'var(--wl-text-2)',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',

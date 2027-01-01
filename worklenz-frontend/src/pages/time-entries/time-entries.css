@@ -19,12 +19,6 @@
   }
 }
 
-@media (max-width: 400px) {
-  .time-entries-stat-cards {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Filters + view toggle row — stacks on mobile like the Overview task list's
    own header controls (see tasks-list.css .task-list-mobile-controls). */
 .time-entries-filters-row {

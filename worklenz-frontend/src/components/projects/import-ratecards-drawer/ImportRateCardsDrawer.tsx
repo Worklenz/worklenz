@@ -86,7 +86,7 @@ const ImportRateCardsDrawer: React.FC = () => {
       title: t('jobTitleColumn'),
       dataIndex: 'jobtitle',
       render: (text: string) => (
-        <Typography.Text className="group-hover:text-[#1f65e0]">{text}</Typography.Text>
+        <Typography.Text>{text}</Typography.Text>
       ),
     },
     {
@@ -103,7 +103,7 @@ const ImportRateCardsDrawer: React.FC = () => {
   return (
     <Drawer
       title={
-        <Typography.Text style={{ fontWeight: 500, fontSize: 16 }}>
+        <Typography.Text style={{ fontWeight: 600, fontSize: 14 }}>
           {t('ratecardsPluralText')}
         </Typography.Text>
       }

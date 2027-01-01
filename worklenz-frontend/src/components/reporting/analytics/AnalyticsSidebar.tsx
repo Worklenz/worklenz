@@ -83,7 +83,7 @@ const AnalyticsSidebarLink: React.FC<{
           {businessLocked ? (
             <CrownOutlined
               className="analytics-sider-crown"
-              style={{ color: '#e09a17', fontSize: 13, marginLeft: 'auto', flexShrink: 0 }}
+              style={{ color: 'var(--ant-color-warning)', fontSize: 13, marginLeft: 'auto', flexShrink: 0 }}
               aria-hidden
             />
           ) : isComingSoon ? (
@@ -94,7 +94,7 @@ const AnalyticsSidebarLink: React.FC<{
       {collapsed && businessLocked && (
         <CrownOutlined
           style={{
-            color: '#e09a17',
+            color: 'var(--ant-color-warning)',
             fontSize: 11,
             position: 'absolute',
             right: 4,

@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import type { TFunction } from 'i18next';
 import type { GlobalToken } from 'antd';
 
+import { CHART_TOOLTIP, getChartLegendLabels } from '@/utils/chart-palette';
 import type { ReportStat } from './report-parts';
 
 /** Formats a duration in days, switching to hours below one day. */
@@ -77,26 +78,26 @@ export type ReportChartTheme = ReturnType<typeof getChartTheme>;
 export const getBaseChartOptions = (chartTheme: ReportChartTheme) => ({
   responsive: true,
   maintainAspectRatio: false,
+  animation: { duration: 400 },
   interaction: { mode: 'index' as const, intersect: false },
   plugins: {
     legend: {
       position: 'bottom' as const,
-      labels: {
-        color: chartTheme.textColor,
-        boxWidth: 12,
-        usePointStyle: true,
-        font: { family: chartTheme.fontFamily, size: 12 },
-      },
+      labels: getChartLegendLabels(chartTheme.textColor),
     },
+    tooltip: CHART_TOOLTIP,
+    datalabels: { display: false },
   },
   scales: {
     x: {
       grid: { display: false },
+      border: { color: chartTheme.gridColor },
       ticks: { color: chartTheme.textColor, font: { family: chartTheme.fontFamily, size: 11 } },
     },
     y: {
       beginAtZero: true,
       grid: { color: chartTheme.gridColor },
+      border: { display: false },
       ticks: {
         color: chartTheme.textColor,
         precision: 0,

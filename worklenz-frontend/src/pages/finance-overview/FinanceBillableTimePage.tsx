@@ -1,3 +1,4 @@
+import { CHART_COLORS } from '@/utils/chart-palette';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -5,10 +6,9 @@ import {
   Avatar,
   Button,
   Card,
-  Col,
   Empty,
   Flex,
-  Row,
+  
   Select,
   Table,
   Tag,
@@ -161,7 +161,7 @@ export const FinanceBillableTimePage = () => {
         title: t('billableTime.table.time', { defaultValue: 'Time' }),
         dataIndex: 'hours',
         key: 'hours',
-        render: (value: number) => <Tag color="blue">{fmtHours(value)}</Tag>,
+        render: (value: number) => fmtHours(value),
       },
       {
         title: t('billableTime.table.billable', { defaultValue: 'Billable' }),
@@ -188,7 +188,7 @@ export const FinanceBillableTimePage = () => {
         dataIndex: 'value',
         key: 'value',
         render: (value: number, record) => (
-          <Text strong style={{ color: '#2b9a66' }}>
+          <Text strong>
             {fmtMoney(value, record.currency)}
           </Text>
         ),
@@ -206,14 +206,14 @@ export const FinanceBillableTimePage = () => {
     <Flex vertical gap={16}>
       <Flex align="flex-start" justify="space-between" gap={12} wrap="wrap">
         <div>
-          <Title level={4} style={{ margin: 0 }}>
+          <h1 className="wl-page-title">
             {t('billableTime.pageTitle', { defaultValue: 'Billable Time' })}
-          </Title>
-          <Text type="secondary" style={{ fontSize: 13, marginTop: 2, display: 'block' }}>
+          </h1>
+          <p className="wl-page-subtitle">
             {t('billableTime.pageSubTitle', {
               defaultValue: 'Logged hours, billable flag, and rate-card value across the team.',
             })}
-          </Text>
+          </p>
         </div>
         <Select<RangePreset>
           value={preset}
@@ -244,41 +244,34 @@ export const FinanceBillableTimePage = () => {
         />
       )}
 
-      <Row gutter={[12, 12]}>
-        <Col xs={24} sm={12} lg={6}>
-          <FinanceKpiCard
-            title={t('billableTime.kpi.logged', { defaultValue: 'Logged this period' })}
-            value={fmtHours(summary.logged_hours)}
-            loading={loading}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <FinanceKpiCard
-            title={t('billableTime.kpi.billable', { defaultValue: 'Billable' })}
-            value={fmtHours(summary.billable_hours)}
-            valueColor="#2b9a66"
-            loading={loading}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <FinanceKpiCard
-            title={t('billableTime.kpi.nonBillable', { defaultValue: 'Non-billable' })}
-            value={fmtHours(summary.non_billable_hours)}
-            valueColor="#e09a17"
-            loading={loading}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <FinanceKpiCard
-            title={t('billableTime.kpi.value', { defaultValue: 'Billable value' })}
-            value={fmtMoney(summary.billable_value)}
-            valueColor="#1f65e0"
-            loading={loading}
-          />
-        </Col>
-      </Row>
+      <div className="wl-stats wl-kpis">
+        <FinanceKpiCard
+          title={t('billableTime.kpi.logged', { defaultValue: 'Logged this period' })}
+          value={fmtHours(summary.logged_hours)}
+          loading={loading}
+        />
+        <FinanceKpiCard
+          title={t('billableTime.kpi.billable', { defaultValue: 'Billable' })}
+          value={fmtHours(summary.billable_hours)}
+          accent={CHART_COLORS.good}
+          loading={loading}
+        />
+        <FinanceKpiCard
+          title={t('billableTime.kpi.nonBillable', { defaultValue: 'Non-billable' })}
+          value={fmtHours(summary.non_billable_hours)}
+          accent={CHART_COLORS.warning}
+          loading={loading}
+        />
+        <FinanceKpiCard
+          title={t('billableTime.kpi.value', { defaultValue: 'Billable value' })}
+          value={fmtMoney(summary.billable_value)}
+          accent={CHART_COLORS.actual}
+          loading={loading}
+        />
+    </div>
 
       <Card
+        className="wl-table-panel"
         title={t('billableTime.tableTitle', { defaultValue: 'Time Entries' })}
         styles={{ body: { padding: 0 } }}
       >

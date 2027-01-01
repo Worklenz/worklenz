@@ -1,5 +1,5 @@
 import React from 'react';
-import { InfoCircleOutlined, Tooltip, theme } from '@/shared/antd-imports';
+import { InfoCircleOutlined, Tooltip } from '@/shared/antd-imports';
 
 interface MetricCalcHintProps {
   /** Plain-language explanation of how the metric is calculated. */
@@ -18,14 +18,13 @@ export const MetricCalcHint: React.FC<MetricCalcHintProps> = ({
   color,
   className,
 }) => {
-  const { token } = theme.useToken();
   return (
     <Tooltip title={title}>
       <InfoCircleOutlined
         className={className}
         aria-label={title}
         style={{
-          color: color ?? token.colorTextSecondary,
+          color: color ?? 'var(--wl-text-3)',
           fontSize: 12,
           cursor: 'help',
           flexShrink: 0,

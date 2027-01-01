@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Table, Typography, theme } from '@/shared/antd-imports';
+import { Table, Typography, } from '@/shared/antd-imports';
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
@@ -27,7 +27,6 @@ export const PvaMilestonesTable: React.FC<PvaMilestonesTableProps> = ({
   emptyText: emptyTextProp,
 }) => {
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
 
   const emptyText = (
     <Text type="secondary">
@@ -95,28 +94,12 @@ export const PvaMilestonesTable: React.FC<PvaMilestonesTableProps> = ({
     [t]
   );
 
-  const borderedColumns = columns.map((column) => ({
-  ...column,
-  onCell: () => ({
-    style: {
-      borderInlineEnd: `1px solid ${token.colorBorder}`,
-      borderBottom: `1px solid ${token.colorBorder}`,
-    },
-  }),
-  onHeaderCell: () => ({
-    style: {
-      borderInlineEnd: `1px solid ${token.colorBorder}`,
-      borderBottom: `1px solid ${token.colorBorder}`,
-    },
-  }),
-}));
 
   return (
     <Table<PlannedVsActualMilestonesRow>
       className="advanced-report-table"
-      bordered
       rowKey="milestone_id"
-      columns={borderedColumns}
+      columns={columns}
       dataSource={milestones}
       loading={loading}
       pagination={milestones.length > 0 ? getClientTablePagination(20) : false}

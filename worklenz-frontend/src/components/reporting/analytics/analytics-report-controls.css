@@ -1,7 +1,5 @@
 .analytics-report-action.ant-btn {
-  height: 30px;
+  height: 32px;
   padding-inline: 12px;
-  border-radius: 7px;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
 }

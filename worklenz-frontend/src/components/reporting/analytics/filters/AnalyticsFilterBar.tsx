@@ -230,7 +230,7 @@ export const AnalyticsFilterBar: React.FC<AnalyticsFilterBarProps> = ({
 
   const panelContent = (
     <div style={{ width: 'min(420px, calc(100vw - 32px))', padding: '4px 0' }}>
-      <Text strong style={{ fontSize: 14, display: 'block', marginBottom: 12 }}>
+      <Text strong style={{ fontSize: 13, display: 'block', marginBottom: 12 }}>
         {t('filtersTitle', { defaultValue: 'Filters' })}
       </Text>
 

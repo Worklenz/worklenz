@@ -9,7 +9,6 @@ import {
   setShowTaskDrawer,
 } from '@/features/task-drawer/task-drawer.slice';
 import CustomTableTitle from '@/components/CustomTableTitle';
-import { colors } from '@/styles/colors';
 import { useTranslation } from 'react-i18next';
 import { fetchPhasesByProjectId } from '@/features/projects/singleProject/phase/phases.slice';
 import { setProjectId } from '@/features/project/project.slice';
@@ -67,7 +66,7 @@ const MembersReportsTasksTable = ({ tasksData, loading }: MembersReportsTasksTab
       render: record => (
         <Flex>
           {Number(record.sub_tasks_count) > 0 && <DoubleRightOutlined />}
-          <Typography.Text className="group-hover:text-[#1f65e0]">{decodeHtmlEntities(record.name)}</Typography.Text>
+          <Typography.Text>{decodeHtmlEntities(record.name)}</Typography.Text>
         </Flex>
       ),
       width: 260,
@@ -90,7 +89,6 @@ const MembersReportsTasksTable = ({ tasksData, loading }: MembersReportsTasksTab
       title: <CustomTableTitle title={t('statusColumn')} />,
       render: record => (
         <Tag
-          style={{ color: colors.darkGray, borderRadius: 48 }}
           color={record.status_color}
           children={record.status_name}
         />
@@ -102,7 +100,6 @@ const MembersReportsTasksTable = ({ tasksData, loading }: MembersReportsTasksTab
       title: <CustomTableTitle title={t('priorityColumn')} />,
       render: record => (
         <Tag
-          style={{ color: colors.darkGray, borderRadius: 48 }}
           color={record.priority_color}
           children={record.priority_name}
         />
@@ -113,7 +110,7 @@ const MembersReportsTasksTable = ({ tasksData, loading }: MembersReportsTasksTab
       key: 'dueDate',
       title: <CustomTableTitle title={t('dueDateColumn')} />,
       render: record => (
-        <Typography.Text className="text-center group-hover:text-[#1f65e0]">
+        <Typography.Text className="text-center">
           {record.end_date ? `${dayjs(record.end_date, 'YYYY-MM-DD').format('MMM DD, YYYY')}` : '-'}
         </Typography.Text>
       ),
@@ -123,7 +120,7 @@ const MembersReportsTasksTable = ({ tasksData, loading }: MembersReportsTasksTab
       key: 'completedDate',
       title: <CustomTableTitle title={t('completedDateColumn')} />,
       render: record => (
-        <Typography.Text className="text-center group-hover:text-[#1f65e0]">
+        <Typography.Text className="text-center">
           {record.completed_at ? `${dayjs(record.completed_at).format('MMM DD, YYYY')}` : '-'}
         </Typography.Text>
       ),
@@ -132,21 +129,21 @@ const MembersReportsTasksTable = ({ tasksData, loading }: MembersReportsTasksTab
     {
       key: 'estimatedTime',
       title: <CustomTableTitle title={t('estimatedTimeColumn')} />,
-      className: 'text-center group-hover:text-[#1f65e0]',
+      className: 'text-center',
       dataIndex: 'estimated_string',
       width: 130,
     },
     {
       key: 'loggedTime',
       title: <CustomTableTitle title={t('loggedTimeColumn')} />,
-      className: 'text-center group-hover:text-[#1f65e0]',
+      className: 'text-center',
       dataIndex: 'time_spent_string',
       width: 130,
     },
     {
       key: 'overloggedTime',
       title: <CustomTableTitle title={t('overloggedTimeColumn')} />,
-      className: 'text-center group-hover:text-[#1f65e0]',
+      className: 'text-center',
       dataIndex: 'overlogged_time',
       width: 150,
     },
@@ -162,7 +159,7 @@ const MembersReportsTasksTable = ({ tasksData, loading }: MembersReportsTasksTab
       onRow={record => {
         return {
           style: { height: 38, cursor: 'pointer' },
-          className: 'group even:bg-[#464b5610]',
+          className: 'group',
         };
       }}
     />

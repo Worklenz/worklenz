@@ -15,7 +15,6 @@ import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
 
-import { colors } from '@/styles/colors';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { durations } from '@/shared/constants';
@@ -175,20 +174,14 @@ const TimeWiseFilter = () => {
           overflowY: 'auto',
         },
       }}
-      style={{
-        borderRadius: 8,
-        boxShadow:
-          '0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05)',
-      }}
+      style={{ borderRadius: 8, boxShadow: 'var(--wl-shadow-md)' }}
     >
       <div style={{ padding: '0 4px' }}>
         <Typography.Text
           type="secondary"
           style={{
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 500,
-            textTransform: 'uppercase',
-            letterSpacing: '0.5px',
             padding: '8px 12px 4px',
             display: 'block',
           }}
@@ -204,26 +197,18 @@ const TimeWiseFilter = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '12px 12px',
-              margin: '2px 4px',
+              padding: '6px 10px',
+              margin: '1px 4px',
               backgroundColor:
-                selectedTimeFrame === item.label && themeMode === 'dark'
-                  ? '#353943'
-                  : selectedTimeFrame === item.label && themeMode === 'light'
-                    ? '#ebf3ff'
-                    : 'transparent',
+                selectedTimeFrame === item.label ? 'var(--wl-active)' : 'transparent',
               borderRadius: 6,
-              border:
-                selectedTimeFrame === item.label
-                  ? `1px solid ${colors.skyBlue}`
-                  : '1px solid transparent',
               cursor: 'pointer',
               transition: 'all 0.2s ease',
             }}
             onMouseEnter={e => {
               if (selectedTimeFrame !== item.label) {
                 e.currentTarget.style.backgroundColor =
-                  themeMode === 'dark' ? '#262932' : '#f7f7f8';
+                  'var(--wl-hover)';
               }
             }}
             onMouseLeave={e => {
@@ -236,13 +221,13 @@ const TimeWiseFilter = () => {
             <Space size={8}>
               <CalendarOutlined
                 style={{
-                  color: selectedTimeFrame === item.label ? colors.skyBlue : '#7c8392',
-                  fontSize: 14,
+                  color: selectedTimeFrame === item.label ? 'var(--wl-primary)' : 'var(--wl-text-3)',
+                  fontSize: 13,
                 }}
               />
               <Typography.Text
                 style={{
-                  color: selectedTimeFrame === item.label ? colors.skyBlue : 'inherit',
+                  color: selectedTimeFrame === item.label ? 'var(--wl-text)' : 'inherit',
                   fontWeight: selectedTimeFrame === item.label ? 500 : 400,
                 }}
               >
@@ -252,7 +237,7 @@ const TimeWiseFilter = () => {
 
             <Flex align="center" gap={8}>
               {selectedTimeFrame === item.label && (
-                <CheckOutlined style={{ color: colors.skyBlue, fontSize: 12 }} />
+                <CheckOutlined style={{ color: 'var(--wl-primary)', fontSize: 12 }} />
               )}
               <Typography.Text
                 type="secondary"
@@ -284,10 +269,8 @@ const TimeWiseFilter = () => {
         <Typography.Text
           type="secondary"
           style={{
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 500,
-            textTransform: 'uppercase',
-            letterSpacing: '0.5px',
             marginBottom: 12,
             display: 'block',
           }}
@@ -351,20 +334,10 @@ const TimeWiseFilter = () => {
       <Button
         icon={<DownOutlined />}
         iconPosition="end"
-        style={{
-          minWidth: 200,
-          height: 36,
-          borderRadius: 6,
-          fontWeight: 500,
-          border: isDropdownOpen ? '1px solid #1f65e0' : '1px solid #dfe1e6',
-          color: isDropdownOpen ? '#1f65e0' : 'inherit',
-          boxShadow: isDropdownOpen ? '0 0 0 2px rgba(31, 101, 224, 0.1)' : 'none',
-          transition: 'all 0.2s ease',
-        }}
-        className="transition-all duration-200 hover:border-blue-400 hover:text-blue-500"
+        style={{ minWidth: 200 }}
       >
         <Flex align="center" gap={6}>
-          <CalendarOutlined style={{ fontSize: 14 }} />
+          <CalendarOutlined style={{ fontSize: 14, color: 'var(--wl-text-3)' }} />
           <span>{getDisplayLabel()}</span>
         </Flex>
       </Button>

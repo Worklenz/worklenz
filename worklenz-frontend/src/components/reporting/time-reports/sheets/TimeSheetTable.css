@@ -4,11 +4,10 @@
   flex-shrink: 0;
   position: sticky;
   left: 0;
-  padding: 16px 8px 16px 12px;
+  padding: 10px 8px 10px 16px;
   z-index: 1;
-  background-color: var(--background-color, #fff);
-  border-right: 1px solid var(--border-color, rgba(0, 0, 0, 0.06));
-  border-bottom: 1px solid var(--border-color, rgba(0, 0, 0, 0.06));
+  background-color: var(--wl-surface);
+  border-bottom: 1px solid var(--wl-line);
   overflow: hidden;
 }
 
@@ -26,9 +25,8 @@
 .member-total-time {
   width: 100px;
   flex-shrink: 0;
-  padding: 16px 6px 16px 6px;
-  border-right: 1px solid var(--border-color, rgba(0, 0, 0, 0.06));
-  border-bottom: 1px solid var(--border-color, rgba(0, 0, 0, 0.06));
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--wl-line);
 }
 
 .member-time {
@@ -58,8 +56,8 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background-color: var(--background-color, #fff);
-  border-bottom: 2px solid var(--border-color, rgba(0, 0, 0, 0.06));
+  background-color: var(--wl-surface);
+  border-bottom: 1px solid var(--wl-border);
 
   .project-name {
     border-left: none !important;
@@ -67,13 +65,8 @@
 
   .member-name,
   .total-time {
-    border-bottom: 2px solid var(--border-color, rgba(0, 0, 0, 0.06));
+    border-bottom: 1px solid var(--wl-border);
   }
-}
-
-.header-row .total-time {
-  justify-content: center;
-  text-align: center;
 }
 
 .total-time {
@@ -83,13 +76,12 @@
   right: 0;
   text-align: right;
   font-weight: 500;
-  padding: 16px 16px 16px 12px;
-  border-bottom: 1px solid var(--border-color, rgba(0, 0, 0, 0.06));
-  border-left: 1px solid var(--border-color, rgba(0, 0, 0, 0.06));
+  padding: 10px 16px 10px 12px;
+  border-bottom: 1px solid var(--wl-line);
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  background-color: var(--background-color, #fff);
+  background-color: var(--wl-surface);
   z-index: 1;
 }
 
@@ -108,7 +100,33 @@
   box-sizing: border-box;
   overflow-x: auto;
   overflow-y: auto;
-  max-height: calc(100vh - 250px);
+  max-height: calc(var(--wl-pane-h, 100vh) - 200px);
+  border: 1px solid var(--wl-line);
+  border-radius: 8px;
+  background: var(--wl-surface);
+  font-size: 13px;
+}
+
+/* Column names are quiet, the same as in every other table. */
+.member-project-table .header-row .member-name,
+.member-project-table .header-row .total-time {
+  color: var(--wl-text-2);
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.member-project-table .header-row .total-time {
+  justify-content: flex-end;
+}
+
+.member-project-table .member-time,
+.member-project-table .member-total-time,
+.member-project-table .total-time {
+  justify-content: flex-end;
+  padding-right: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .badge-custom {
@@ -124,13 +142,18 @@
 .bottom-row {
   position: sticky;
   bottom: 0;
-  background-color: var(--background-color, #fff);
+  background-color: var(--wl-surface);
   z-index: 1;
-  border-top: 2px solid var(--border-color, rgba(0, 0, 0, 0.06));
+  border-top: 1px solid var(--wl-border);
 }
 
 .member-total-time.numeric {
   justify-content: flex-end;
   padding-right: 16px;
   text-align: right;
+}
+
+/* The name column takes the free space, so every row reaches the edge. */
+.member-project-table .project-name {
+  flex: 1 0 200px;
 }

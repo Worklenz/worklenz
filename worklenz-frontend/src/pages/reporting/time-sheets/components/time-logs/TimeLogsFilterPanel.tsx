@@ -112,7 +112,7 @@ export const TimeLogsFilterPanel: React.FC<TimeLogsFilterPanelProps> = ({
   const panelContent = (
     // 64px = the popover's own 16px side padding (x2) plus a 16px gutter each side of the screen.
     <div style={{ width: 'min(460px, calc(100vw - 64px))', padding: '4px 0' }}>
-      <Text strong style={{ fontSize: 14, display: 'block', marginBottom: 12 }}>
+      <Text strong style={{ fontSize: 13, display: 'block', marginBottom: 12 }}>
         {t('timeLogsFiltersTitle', { defaultValue: 'Filters' })}
       </Text>
 

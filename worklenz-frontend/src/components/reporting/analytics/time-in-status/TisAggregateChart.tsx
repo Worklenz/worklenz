@@ -16,6 +16,7 @@ import {
   getBaseChartOptions,
   getChartTheme,
 } from '@/components/projects/reports/report-utils';
+import { CHART_BAR, CHART_COLORS } from '@/utils/chart-palette';
 import {
   chartToPngDataUrl,
   chartToSvgMarkup,
@@ -34,8 +35,6 @@ interface TisAggregateChartProps {
   rows: TimeInStatusAggregateRow[];
 }
 
-const FALLBACK = '#1f65e0';
-const OUTLIER_RED = '#e5484d';
 
 function hexOrFallback(color: string | null, fallback: string): string {
   if (!color) return fallback;
@@ -66,9 +65,9 @@ export const TisAggregateChart = forwardRef<TisAggregateChartHandle, TisAggregat
           {
             label: t('tisColAvgDays', { defaultValue: 'Avg days' }),
             data: rows.map(r => r.avg_days),
-            backgroundColor: rows.map(r => hexOrFallback(r.color, FALLBACK)),
-            borderRadius: 4,
-            barThickness: 18,
+            backgroundColor: rows.map(r => hexOrFallback(r.color, CHART_COLORS.actual)),
+            ...CHART_BAR,
+            barThickness: 16,
           },
         ],
       };
@@ -85,6 +84,7 @@ export const TisAggregateChart = forwardRef<TisAggregateChartHandle, TisAggregat
           ...base.plugins,
           legend: { display: false },
           tooltip: {
+            ...base.plugins.tooltip,
             callbacks: {
               label: ctx => {
                 const row = rows[ctx.dataIndex];
@@ -133,7 +133,7 @@ export const TisAggregateChart = forwardRef<TisAggregateChartHandle, TisAggregat
     const height = Math.max(280, rows.length * 36 + 48);
 
     return (
-      <div style={{ height, width: '100%' }} data-outlier-accent={OUTLIER_RED}>
+      <div style={{ height, width: '100%' }} data-outlier-accent={CHART_COLORS.bad}>
         <Chart ref={chartRef} type="bar" data={chartData} options={options} />
       </div>
     );

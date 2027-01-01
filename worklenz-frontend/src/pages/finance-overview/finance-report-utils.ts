@@ -16,13 +16,13 @@ export const alertColor = (status: FinanceAlertStatus): string => {
   if (status === 'high') return '#e5484d';
   if (status === 'watch') return '#e09a17';
   if (status === 'ok') return '#2b9a66';
-  return 'rgba(0,0,0,0.45)';
+  return 'default';
 };
 
 export const burnColor = (pct: number): string => {
   if (pct > 85) return '#e5484d';
   if (pct > 65) return '#e09a17';
-  return '#2b9a66';
+  return '#1f65e0';
 };
 
 /**

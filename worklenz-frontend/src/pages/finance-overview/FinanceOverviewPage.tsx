@@ -1,4 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { CHART_COLORS, CHART_TOOLTIP } from '@/utils/chart-palette';
+import { FinanceKpiCard } from './FinanceKpiCard';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Doughnut } from 'react-chartjs-2';
@@ -15,7 +17,6 @@ import {
     Flex,
     Row,
     Skeleton,
-    Statistic,
     Table,
     Tooltip,
     Tag,
@@ -61,37 +62,10 @@ const calcUtilization = (cost: number, budget: number): number =>
     budget > 0 ? Math.round((cost / budget) * 100) : 0;
 
 const utilizationColor = (pct: number): string => {
-    if (pct > 100) return '#e5484d';
-    if (pct > 80) return '#e09a17';
-    return '#2b9a66';
+    if (pct > 100) return 'var(--wl-danger)';
+    if (pct > 80) return '#b87a0c';
+    return 'var(--wl-text)';
 };
-
-// ─── Simple KPI Card ─────────────────────────────────────────────────────────
-
-interface KpiCardProps {
-    title: string;
-    value: string;
-    valueColor: string;
-    loading: boolean;
-    sign?: string;
-    tooltip?: string;
-}
-
-const KpiCard: React.FC<KpiCardProps> = ({ title, value, valueColor, loading, sign, tooltip }) => (
-    <Card size="small" loading={loading} style={{ height: '100%' }}>
-        <Flex align="center" gap={4} style={{ marginBottom: 4 }}>
-            <Text type="secondary" style={{ fontSize: 12 }}>{title}</Text>
-            {tooltip && (
-                <Tooltip title={tooltip}>
-                    <InfoCircleOutlined style={{ fontSize: 11, color: '#e09a17', cursor: 'pointer' }} />
-                </Tooltip>
-            )}
-        </Flex>
-        <div style={{ fontSize: 20, fontWeight: 600, color: valueColor, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {sign ?? ''}{value}
-        </div>
-    </Card>
-);
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 
@@ -200,9 +174,9 @@ const FinanceOverviewPage = () => {
     }, [projects]);
 
     const distributionBuckets = useMemo(() => [
-        { key: 'onTrack', label: t('distribution.onTrack'), count: distribution.onTrack, color: '#2b9a66' },
-        { key: 'watch', label: t('distribution.watch'), count: distribution.watch, color: '#e09a17' },
-        { key: 'over', label: t('distribution.overBudget'), count: distribution.over, color: '#e5484d' },
+        { key: 'onTrack', label: t('distribution.onTrack'), count: distribution.onTrack, color: CHART_COLORS.good },
+        { key: 'watch', label: t('distribution.watch'), count: distribution.watch, color: CHART_COLORS.warning },
+        { key: 'over', label: t('distribution.overBudget'), count: distribution.over, color: CHART_COLORS.bad },
     ], [distribution, t]);
 
     const distributionChartData = useMemo(() => ({
@@ -210,17 +184,19 @@ const FinanceOverviewPage = () => {
         datasets: [{
             data: distributionBuckets.map(b => b.count),
             backgroundColor: distributionBuckets.map(b => b.color),
-            spacing: 3, borderRadius: 4, hoverOffset: 4,
+            spacing: 2, borderRadius: 3, borderWidth: 0,
         }],
     }), [distributionBuckets]);
 
     const distributionChartOptions = useMemo(() => ({
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '68%',
+        cutout: '76%',
         plugins: {
             legend: { display: false },
+            datalabels: { display: false },
             tooltip: {
+                ...CHART_TOOLTIP,
                 callbacks: {
                     label: (context: any) => {
                         const value = context.raw as number;
@@ -280,7 +256,7 @@ const FinanceOverviewPage = () => {
             width: 200,
             render: (name: string, record) => (
                 <Flex align="center" gap={8} style={{ minWidth: 0 }}>
-                    <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: '50%', backgroundColor: record.color_code || '#1890ff', flexShrink: 0 }} />
+                    <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: '50%', backgroundColor: record.color_code || 'var(--wl-text-3)', flexShrink: 0 }} />
                     <Tooltip title={decodeHtmlEntities(name)}>
                         <Text style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 170, display: 'block' }}>
                             {decodeHtmlEntities(name)}
@@ -319,7 +295,7 @@ const FinanceOverviewPage = () => {
             key: 'actual_cost',
             width: 130,
             render: (v: number, record) => (
-                <Text strong style={{ color: '#2b9a66' }}>{fmtFull(v, record.currency)}</Text>
+                <Text strong>{fmtFull(v, record.currency)}</Text>
             ),
         },
         {
@@ -330,7 +306,7 @@ const FinanceOverviewPage = () => {
                 if (record.budget === 0) return <Text type="secondary" style={{ fontSize: 12 }}>{t('emptyValue')}</Text>;
                 const v = record.budget - record.actual_cost;
                 return (
-                    <Text strong style={{ color: v < 0 ? '#e5484d' : v > 0 ? '#2b9a66' : 'rgba(0,0,0,0.65)', fontWeight: 'bold' }}>
+                    <Text strong style={{ color: v < 0 ? 'var(--wl-danger)' : undefined }}>
                         {v < 0 ? '- ' : v > 0 ? '+ ' : ''}{fmtFull(Math.abs(v), record.currency)}
                     </Text>
                 );
@@ -380,15 +356,14 @@ const FinanceOverviewPage = () => {
             {/* Page header */}
             <Flex align="flex-start" justify="space-between">
                 <div>
-                    <Typography.Title level={4} style={{ margin: 0 }}>
+                    <h1 className="wl-page-title">
                         {t('pageTitle')}
-                    </Typography.Title>
-                    <Text type="secondary" style={{ fontSize: 13, marginTop: 2, display: 'block' }}>
+                    </h1>
+                    <p className="wl-page-subtitle">
                         {t('pageSubTitle')}
-                    </Text>
+                    </p>
                 </div>
                 <Button
-                    type="primary"
                     icon={<DownloadOutlined />}
                     loading={exporting}
                     onClick={handleExport}
@@ -399,67 +374,39 @@ const FinanceOverviewPage = () => {
             </Flex>
 
             {/* ── KPI Cards ── */}
-            <Row gutter={[12, 12]}>
-                {/* Total Manual Budget */}
-                <Col xs={24} sm={12} lg={5}>
-                    <KpiCard
-                        title={t('kpiCard.totalManualBudget')}
-                        value={convertedTotals ? fmt(convertedTotals.budget, baseCurrency) : '—'}
-                        valueColor="#1f65e0"
-                        loading={kpiLoading}
-                    />
-                </Col>
-
-                {/* Total Actual Cost */}
-                <Col xs={24} sm={12} lg={5}>
-                    <KpiCard
-                        title={t('kpiCard.totalActualCost')}
-                        value={convertedTotals ? fmt(convertedTotals.actual, baseCurrency) : '—'}
-                        valueColor="#2b9a66"
-                        loading={kpiLoading}
-                    />
-                </Col>
-
-                {/* Total Variance */}
-                <Col xs={24} sm={12} lg={5}>
-                    <KpiCard
-                        title={t('kpiCard.totalVariance')}
-                        value={convertedTotals ? fmt(Math.abs(variance), baseCurrency) : '—'}
-                        sign={variance < 0 ? '- ' : variance > 0 ? '+ ' : ''}
-                        valueColor={variance < 0 ? '#e5484d' : variance > 0 ? '#2b9a66' : 'rgba(0,0,0,0.65)'}
-                        loading={kpiLoading}
-                    />
-                </Col>
-
-                {/* Budget Utilization */}
-                <Col xs={24} sm={12} lg={4}>
-                    <Card size="small" loading={loading} style={{ height: '100%' }}>
-                        <Text type="secondary" style={{ fontSize: 12 }}>{t('kpiCard.budgetUtilization')}</Text>
-                        <Statistic
-                            value={kpis.budgetUtil}
-                            precision={0}
-                            suffix="%"
-                            valueStyle={{
-                                color: kpis.budgetUtil > 100 ? '#e5484d' : kpis.budgetUtil > 80 ? '#e09a17' : '#2b9a66',
-                                fontSize: 20,
-                                fontWeight: 600,
-                            }}
-                        />
-                    </Card>
-                </Col>
-
-                {/* Estimated Hours */}
-                <Col xs={24} sm={12} lg={5}>
-                    <Card size="small" loading={loading} style={{ height: '100%' }}>
-                        <Text type="secondary" style={{ fontSize: 12 }}>{t('kpiCard.estimatedHours')}</Text>
-                        <Statistic
-                            value={Math.round(kpis.totalHours)}
-                            suffix="h"
-                            valueStyle={{ color: '#7a4fd6', fontSize: 20, fontWeight: 600 }}
-                        />
-                    </Card>
-                </Col>
-            </Row>
+            <div className="wl-stats wl-kpis">
+                <FinanceKpiCard
+                    title={t('kpiCard.totalManualBudget')}
+                    value={convertedTotals ? fmt(convertedTotals.budget, baseCurrency) : '-'}
+                    accent={CHART_COLORS.planned}
+                    loading={kpiLoading}
+                />
+                <FinanceKpiCard
+                    title={t('kpiCard.totalActualCost')}
+                    value={convertedTotals ? fmt(convertedTotals.actual, baseCurrency) : '-'}
+                    accent={CHART_COLORS.actual}
+                    loading={kpiLoading}
+                />
+                <FinanceKpiCard
+                    title={t('kpiCard.totalVariance')}
+                    value={convertedTotals
+                        ? `${variance < 0 ? '- ' : variance > 0 ? '+ ' : ''}${fmt(Math.abs(variance), baseCurrency)}`
+                        : '-'}
+                    isBad={variance < 0}
+                    loading={kpiLoading}
+                />
+                <FinanceKpiCard
+                    title={t('kpiCard.budgetUtilization')}
+                    value={`${Math.round(kpis.budgetUtil)}%`}
+                    isBad={kpis.budgetUtil > 100}
+                    loading={loading}
+                />
+                <FinanceKpiCard
+                    title={t('kpiCard.estimatedHours')}
+                    value={`${Math.round(kpis.totalHours).toLocaleString()}h`}
+                    loading={loading}
+                />
+            </div>
 
             {/* Currency conversion note */}
             {ratesError ? (
@@ -473,7 +420,7 @@ const FinanceOverviewPage = () => {
                 </Text>
             ) : (
                 <Text type="secondary" style={{ fontSize: 12 }}>
-                    <SwapOutlined style={{ marginRight: 4, color: '#1f65e0' }} />
+                    <SwapOutlined style={{ marginRight: 4, color: 'var(--wl-text-3)' }} />
                     {t('currencyNote.convertedPrefix')}{' '}
                     <strong>{baseCurrency}</strong>
                     {' '}{t('currencyNote.convertedSuffix', {
@@ -492,8 +439,9 @@ const FinanceOverviewPage = () => {
                 {/* Project Financial Health Table */}
                 <Col xs={24} lg={19}>
                     <Card
-                        title={<Text strong style={{ fontSize: 14 }}>{t('tableCard.title')}</Text>}
-                        styles={{ header: { padding: '12px 24px', minHeight: 56 } }}
+                        className="wl-table-panel"
+                        styles={{ body: { padding: 0 } }}
+                        title={t('tableCard.title')}
                         extra={
                             <Input
                                 prefix={
@@ -512,8 +460,6 @@ const FinanceOverviewPage = () => {
                                     width: 280,
                                     maxWidth: '100%',
                                     height: 32,
-                                    fontSize: 12,
-                                    borderRadius: 7,
                                 }}
                             />
                         }
@@ -576,22 +522,16 @@ const FinanceOverviewPage = () => {
                                             return (
                                                 <Flex key={p.id} vertical gap={4}>
                                                     <Flex align="center" gap={6}>
-                                                        <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', backgroundColor: p.color_code || '#1890ff', flexShrink: 0 }} />
+                                                        <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', backgroundColor: p.color_code || 'var(--wl-text-3)', flexShrink: 0 }} />
                                                         <Text style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{decodeHtmlEntities(p.name)}</Text>
                                                     </Flex>
                                                     <Flex align="center" justify="space-between" gap={8}>
                                                         <Text type="secondary" style={{ fontSize: 12 }}>
                                                             {`${pct}% ${t('attention.ofBudgetSpent')}`}
                                                         </Text>
-                                                        <span style={{
-                                                            display: 'inline-block', padding: '2px 10px', borderRadius: 6,
-                                                            fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
-                                                            backgroundColor: isOver ? 'rgba(229, 72, 77, 0.15)' : 'rgba(224, 154, 23, 0.15)',
-                                                            color: isOver ? '#e5484d' : '#e09a17',
-                                                            border: `1px solid ${isOver ? 'rgba(229, 72, 77, 0.4)' : 'rgba(224, 154, 23, 0.4)'}`,
-                                                        }}>
+                                                        <Tag color={isOver ? 'error' : 'warning'} style={{ margin: 0 }}>
                                                             {isOver ? t('attention.overBudget') : t('attention.watch')}
-                                                        </span>
+                                                        </Tag>
                                                     </Flex>
                                                 </Flex>
                                             );

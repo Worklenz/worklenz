@@ -19,8 +19,8 @@ const OverviewStatCard = React.memo(
           <Flex gap={12} align="flex-start">
             <div className="overview-stat-card-icon">{icon}</div>
 
-            <Flex vertical gap={4} style={{ flex: 1, minWidth: 0 }}>
-              <Typography.Text style={{ fontSize: 16, fontWeight: 600 }}>{title}</Typography.Text>
+            <Flex vertical gap={2} style={{ flex: 1, minWidth: 0 }}>
+              <Typography.Text style={{ fontSize: 14, fontWeight: 600 }}>{title}</Typography.Text>
 
               <div
                 style={{

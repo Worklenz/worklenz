@@ -16,6 +16,7 @@ import {
   getBaseChartOptions,
   getChartTheme,
 } from '@/components/projects/reports/report-utils';
+import { CHART_BAR, CHART_COLORS } from '@/utils/chart-palette';
 import {
   chartToPngDataUrl,
   chartToSvgMarkup,
@@ -35,8 +36,6 @@ interface ProjectHealthChartProps {
   projects: ProjectHealthRow[];
 }
 
-const PROGRESS_COLOR = '#1f65e0';
-const BUDGET_COLOR = '#e97a1f';
 
 export const ProjectHealthChart = forwardRef<ProjectHealthChartHandle, ProjectHealthChartProps>(
   ({ projects }, ref) => {
@@ -61,16 +60,14 @@ export const ProjectHealthChart = forwardRef<ProjectHealthChartHandle, ProjectHe
           {
             label: t('phLegendProgress', { defaultValue: 'Progress %' }),
             data: projects.map(p => p.progress_pct),
-            backgroundColor: PROGRESS_COLOR,
-            borderRadius: 3,
-            maxBarThickness: 28,
+            backgroundColor: CHART_COLORS.actual,
+            ...CHART_BAR,
           },
           {
             label: t('phLegendBudget', { defaultValue: 'Budget used %' }),
             data: projects.map(p => p.budget_used_pct),
-            backgroundColor: BUDGET_COLOR,
-            borderRadius: 3,
-            maxBarThickness: 28,
+            backgroundColor: CHART_COLORS.second,
+            ...CHART_BAR,
           },
         ],
       };
@@ -84,16 +81,9 @@ export const ProjectHealthChart = forwardRef<ProjectHealthChartHandle, ProjectHe
         maintainAspectRatio: false,
         plugins: {
           ...base.plugins,
-          legend: {
-            display: true,
-            position: 'bottom',
-            labels: {
-              color: chartTheme.textColor,
-              usePointStyle: true,
-              boxWidth: 8,
-            },
-          },
+          legend: { ...base.plugins.legend, display: true },
           tooltip: {
+            ...base.plugins.tooltip,
             callbacks: {
               title: items => {
                 const index = items[0]?.dataIndex ?? 0;

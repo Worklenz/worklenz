@@ -4,7 +4,6 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { DollarCircleOutlined, DownOutlined, RightOutlined } from '@/shared/icons';
 import { themeWiseColor } from '@/utils/themeWiseColor';
 import { decodeHtmlEntities } from '@/utils/html-entities';
-import { colors } from '@/styles/colors';
 import {
   financeTableColumns,
   FinanceTableColumnKeys,
@@ -123,7 +122,7 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
 
   // Custom column styles for sticky positioning
   const customColumnStyles = (key: FinanceTableColumnKeys) =>
-    `px-2 ${key === FinanceTableColumnKeys.TASK ? 'text-left sticky left-0 z-10' : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[40px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} ${themeMode === 'dark' ? 'bg-[#17191f] border-[#272a32]' : 'bg-white'}`;
+    `px-2 ${key === FinanceTableColumnKeys.TASK ? 'text-left sticky left-0 z-10' : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[40px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} bg-[var(--wl-surface)]`;
 
   const customHeaderColumnStyles = (key: FinanceTableColumnKeys) =>
     `px-2 ${key === FinanceTableColumnKeys.TASK ? 'text-left sticky left-0 z-10' : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[40px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'}`;
@@ -156,8 +155,8 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
         return (
           <Typography.Text
             style={{
-              color: formattedTotals.variance < 0 ? '#d32f2f' : '#2e7d32',
-              fontWeight: 'bold',
+              color: formattedTotals.variance < 0 ? 'var(--wl-danger)' : undefined,
+              fontWeight: 600,
             }}
           >
             {formatNumber(formattedTotals.variance)}
@@ -329,12 +328,8 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
 
     // Add the current task
     const isHovered = hoveredTaskId === task.id;
-    const rowIndex = elements.length;
-    const defaultBg =
-      rowIndex % 2 === 0
-        ? themeWiseColor('#fafafb', '#1f2127', themeMode)
-        : themeWiseColor('#ffffff', '#15171c', themeMode);
-    const hoverBg = themeMode === 'dark' ? 'rgba(86, 147, 245, 0.08)' : 'rgba(31, 101, 224, 0.04)';
+    const defaultBg = 'var(--wl-surface)';
+    const hoverBg = 'var(--wl-subtle)';
 
     elements.push(
       <tr
@@ -439,9 +434,8 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
                     200 - getTaskIndentation(level) - (task.sub_tasks_count > 0 ? 26 : 18)
                   ),
                   cursor: 'pointer',
-                  color: '#1f65e0',
-                  fontSize: Math.max(12, 14 - level * 0.3), // Slightly smaller font for deeper levels
-                  opacity: Math.max(0.85, 1 - level * 0.03), // Slightly faded for deeper levels
+                  color: 'var(--wl-text)',
+                  fontSize: 13,
                   fontWeight: level > 0 ? 400 : 500, // Slightly lighter weight for nested tasks
                 }}
                 onClick={e => {
@@ -487,7 +481,7 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
             ? Number(task.estimated_seconds || 0)
             : Math.round(Number(task.estimated_hours || 0) * 3600);
         return (
-          <Typography.Text style={{ fontSize: Math.max(12, 14 - level * 0.5) }}>
+          <Typography.Text style={{ fontSize: 13 }}>
             {formatSecondsToHoursMinutesText(estimatedHoursSeconds)}
           </Typography.Text>
         );
@@ -499,19 +493,19 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
             : task.estimated_seconds / 3600 / (hoursPerDay || 8);
 
         return (
-          <Typography.Text style={{ fontSize: Math.max(12, 14 - level * 0.5) }}>
+          <Typography.Text style={{ fontSize: 13 }}>
             {formatManDays(taskManDays, 1, hoursPerDay)}
           </Typography.Text>
         );
       case FinanceTableColumnKeys.TOTAL_TIME_LOGGED:
         return (
-          <Typography.Text style={{ fontSize: Math.max(12, 14 - level * 0.5) }}>
+          <Typography.Text style={{ fontSize: 13 }}>
             {formatSecondsToHoursMinutesText(task.total_time_logged_seconds || 0)}
           </Typography.Text>
         );
       case FinanceTableColumnKeys.ESTIMATED_COST:
         return (
-          <Typography.Text style={{ fontSize: Math.max(12, 14 - level * 0.5) }}>
+          <Typography.Text style={{ fontSize: 13 }}>
             {formatNumber(task.estimated_cost)}
           </Typography.Text>
         );
@@ -541,7 +535,7 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
               e.target.select();
             }}
             autoFocus
-            style={{ width: '100%', textAlign: 'right', fontSize: Math.max(12, 14 - level * 0.5) }}
+            style={{ width: '100%', textAlign: 'right', fontSize: 13 }}
             formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
             parser={value => Number(value!.replace(/\$\s?|(,*)/g, ''))}
             min={0}
@@ -555,9 +549,9 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
               width: '100%',
               display: 'block',
               opacity: canEditThisTask ? 1 : 0.7,
-              fontSize: Math.max(12, 14 - level * 0.5),
+              fontSize: 13,
               fontStyle: isParentTask ? 'italic' : 'normal',
-              color: isParentTask ? (themeMode === 'dark' ? '#808590' : '#5e636e') : 'inherit',
+              color: isParentTask ? ('var(--wl-text-2)') : 'inherit',
             }}
             onClick={
               canEditThisTask
@@ -581,9 +575,9 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
         return (
           <Typography.Text
             style={{
-              color: taskVariance < 0 ? '#d32f2f' : '#2e7d32',
-              fontSize: Math.max(12, 14 - level * 0.5),
-              fontWeight: 'bold',
+              color: taskVariance < 0 ? 'var(--wl-danger)' : undefined,
+              fontSize: 13,
+              fontWeight: 600,
             }}
           >
             {formatNumber(taskVariance)}
@@ -592,19 +586,19 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
       case FinanceTableColumnKeys.TOTAL_BUDGET:
         const taskTotalBudget = (task.estimated_cost || 0) + (task.fixed_cost || 0);
         return (
-          <Typography.Text style={{ fontSize: Math.max(12, 14 - level * 0.5) }}>
+          <Typography.Text style={{ fontSize: 13 }}>
             {formatNumber(taskTotalBudget)}
           </Typography.Text>
         );
       case FinanceTableColumnKeys.TOTAL_ACTUAL:
         return (
-          <Typography.Text style={{ fontSize: Math.max(12, 14 - level * 0.5) }}>
+          <Typography.Text style={{ fontSize: 13 }}>
             {formatNumber(task.total_actual || 0)}
           </Typography.Text>
         );
       case FinanceTableColumnKeys.COST:
         return (
-          <Typography.Text style={{ fontSize: Math.max(12, 14 - level * 0.5) }}>
+          <Typography.Text style={{ fontSize: 13 }}>
             {formatNumber(task.actual_cost_from_logs || 0)}
           </Typography.Text>
         );
@@ -711,7 +705,7 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
       <tr
         style={{
           height: 40,
-          backgroundColor: themeWiseColor(table.color_code, table.color_code_dark, themeMode),
+          backgroundColor: 'var(--wl-subtle)',
           fontWeight: 600,
         }}
         className={`group ${themeMode === 'dark' ? 'dark' : ''}`}
@@ -723,7 +717,7 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
               width: col.width,
               paddingInline: 16,
               verticalAlign: 'middle',
-              backgroundColor: themeWiseColor(table.color_code, table.color_code_dark, themeMode),
+              backgroundColor: 'var(--wl-subtle)',
               cursor: col.key === FinanceTableColumnKeys.TASK ? 'pointer' : 'default',
               textTransform: col.key === FinanceTableColumnKeys.TASK ? 'capitalize' : 'none',
             }}
@@ -735,9 +729,20 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
             }
           >
             {col.key === FinanceTableColumnKeys.TASK ? (
-              <Flex gap={8} align="center" style={{ color: colors.darkGray }}>
-                {isCollapse ? <RightOutlined /> : <DownOutlined />}
-                {table.group_name} ({tasks.length})
+              <Flex gap={8} align="center">
+                {isCollapse ? (
+                  <RightOutlined style={{ fontSize: 12 }} />
+                ) : (
+                  <DownOutlined style={{ fontSize: 12 }} />
+                )}
+                <span
+                  className="wl-group-dot"
+                  style={{
+                    background: themeWiseColor(table.color_code, table.color_code_dark, themeMode),
+                  }}
+                />
+                {table.group_name}
+                <span className="wl-group-count">{tasks.length}</span>
               </Flex>
             ) : col.key === FinanceTableColumnKeys.MEMBERS ? null : (
               renderFinancialTableHeaderContent(col.key)

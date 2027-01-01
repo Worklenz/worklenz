@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Table, Typography, theme } from '@/shared/antd-imports';
+import { Table, Typography, } from '@/shared/antd-imports';
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import { getClientTablePagination } from '@/lib/reporting/analytics-table-pagination';
@@ -19,7 +19,6 @@ interface PvaTasksTableProps {
 
 export const PvaTasksTable: React.FC<PvaTasksTableProps> = ({ projects, loading }) => {
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
 
   const columns: ColumnsType<PlannedVsActualTasksRow> = useMemo(
     () => [
@@ -79,32 +78,12 @@ export const PvaTasksTable: React.FC<PvaTasksTableProps> = ({ projects, loading 
     [t]
   );
 
-  const borderedColumns: ColumnsType<PlannedVsActualTasksRow> = useMemo(
-    () =>
-      columns.map((column) => ({
-        ...column,
-        onCell: () => ({
-          style: {
-            borderInlineEnd: `1px solid ${token.colorBorder}`,
-            borderBottom: `1px solid ${token.colorBorder}`,
-          },
-        }),
-        onHeaderCell: () => ({
-          style: {
-            borderInlineEnd: `1px solid ${token.colorBorder}`,
-            borderBottom: `1px solid ${token.colorBorder}`,
-          },
-        }),
-      })),
-    [columns, token.colorBorder]
-  );
 
   return (
     <Table<PlannedVsActualTasksRow>
       className="advanced-report-table"
-      bordered
       rowKey="project_id"
-      columns={borderedColumns}
+      columns={columns}
       dataSource={projects}
       loading={loading}
       pagination={getClientTablePagination(20)}

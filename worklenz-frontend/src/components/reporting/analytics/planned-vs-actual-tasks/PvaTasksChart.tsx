@@ -16,6 +16,7 @@ import {
   getBaseChartOptions,
   getChartTheme,
 } from '@/components/projects/reports/report-utils';
+import { CHART_BAR, CHART_COLORS } from '@/utils/chart-palette';
 import {
   chartToPngDataUrl,
   chartToSvgMarkup,
@@ -35,10 +36,6 @@ interface PvaTasksChartProps {
   projects: PlannedVsActualTasksRow[];
 }
 
-/** Prototype colors: Planned c1, Completed c2, Overdue c5 */
-const PLANNED_COLOR = '#1f65e0';
-const COMPLETED_COLOR = '#12a0a8';
-const OVERDUE_COLOR = '#d8468f';
 
 export const PvaTasksChart = forwardRef<PvaTasksChartHandle, PvaTasksChartProps>(
   ({ projects }, ref) => {
@@ -63,23 +60,20 @@ export const PvaTasksChart = forwardRef<PvaTasksChartHandle, PvaTasksChartProps>
           {
             label: t('pvaTasksLegendPlanned', { defaultValue: 'Planned' }),
             data: projects.map(p => p.planned),
-            backgroundColor: PLANNED_COLOR,
-            borderRadius: 3,
-            maxBarThickness: 24,
+            backgroundColor: CHART_COLORS.planned,
+            ...CHART_BAR,
           },
           {
             label: t('pvaTasksLegendCompleted', { defaultValue: 'Completed' }),
             data: projects.map(p => p.completed),
-            backgroundColor: COMPLETED_COLOR,
-            borderRadius: 3,
-            maxBarThickness: 24,
+            backgroundColor: CHART_COLORS.actual,
+            ...CHART_BAR,
           },
           {
             label: t('pvaTasksLegendOverdue', { defaultValue: 'Overdue' }),
             data: projects.map(p => p.overdue),
-            backgroundColor: OVERDUE_COLOR,
-            borderRadius: 3,
-            maxBarThickness: 24,
+            backgroundColor: CHART_COLORS.second,
+            ...CHART_BAR,
           },
         ],
       };
@@ -93,16 +87,9 @@ export const PvaTasksChart = forwardRef<PvaTasksChartHandle, PvaTasksChartProps>
         maintainAspectRatio: false,
         plugins: {
           ...base.plugins,
-          legend: {
-            display: true,
-            position: 'bottom',
-            labels: {
-              color: chartTheme.textColor,
-              usePointStyle: true,
-              boxWidth: 8,
-            },
-          },
+          legend: { ...base.plugins.legend, display: true },
           tooltip: {
+            ...base.plugins.tooltip,
             callbacks: {
               title: items => {
                 const index = items[0]?.dataIndex ?? 0;

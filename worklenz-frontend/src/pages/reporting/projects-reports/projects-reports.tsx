@@ -79,7 +79,7 @@ const ProjectsReports = () => {
         </Button>
 
         <Dropdown menu={{ items: dropdownMenuItems }}>
-          <Button type="primary" icon={<DownOutlined />} iconPosition="end">
+          <Button icon={<DownOutlined />} iconPosition="end">
             {t('exportButton')}
           </Button>
         </Dropdown>
@@ -103,7 +103,7 @@ const ProjectsReports = () => {
     <Flex vertical>
       <CustomPageHeader title={pageTitle} children={headerChildren} style={{ padding: 0, marginBottom: 16 }} />
 
-      <Card title={cardTitle}>{cardContent}</Card>
+      <Card className="wl-view" title={cardTitle}>{cardContent}</Card>
     </Flex>
   );
 };

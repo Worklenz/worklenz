@@ -206,7 +206,7 @@ const TimeLogsPage: React.FC = () => {
     // "rows per page" is raised.
     <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       <Flex align="baseline" wrap="wrap" gap={12} style={{ marginBottom: 16, flexShrink: 0 }}>
-        <Title level={4} style={{ margin: 0 }}>
+        <Title level={4} className="wl-page-title">
           {t('Time Logs', { defaultValue: 'Time Logs' })}
         </Title>
         <Text type="secondary" style={{ fontSize: 13 }}>

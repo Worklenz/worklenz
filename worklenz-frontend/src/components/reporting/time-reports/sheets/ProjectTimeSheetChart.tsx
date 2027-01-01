@@ -18,6 +18,14 @@ import { reportingTimesheetApiService } from '@/api/reporting/reporting.timeshee
 import { IRPTTimeProject } from '@/types/reporting/reporting.types';
 import { Empty, Spin } from '@/shared/antd-imports';
 import logger from '@/utils/errorLogger';
+import { CHART_COLORS } from '@/utils/chart-palette';
+import {
+  getHoursLabels,
+  getHoursScales,
+  HOURS_BAR,
+  HOURS_LAYOUT,
+  HOURS_TOOLTIP,
+} from './hours-bar-chart';
 
 // Lazy load the Bar chart component
 const LazyBarChart = lazy(() =>
@@ -32,9 +40,6 @@ const ChartLoadingFallback = () => (
       justifyContent: 'center',
       alignItems: 'center',
       height: '400px',
-      background: '#fafafb',
-      borderRadius: '8px',
-      border: '1px solid #eff0f2',
     }}
   >
     <Spin size="large" />
@@ -58,10 +63,8 @@ const registerChartJS = () => {
   }
 };
 
-const BAR_THICKNESS = 40;
-const STROKE_WIDTH = 4;
+const ROW_HEIGHT = 36;
 const MIN_HEIGHT = 'calc(100vh - 300px)';
-const SIDEBAR_WIDTH = 220;
 
 export interface ProjectTimeSheetChartRef {
   exportChart: () => void;
@@ -126,10 +129,8 @@ const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef>((_, ref) => {
               return loggedTimeInHours.toFixed(2);
             })
           : [],
-        backgroundColor: Array.isArray(jsonData)
-          ? jsonData.map(item => item?.color_code || '#000000')
-          : [],
-        barThickness: BAR_THICKNESS,
+        backgroundColor: CHART_COLORS.actual,
+        ...HOURS_BAR,
       },
     ],
   };
@@ -137,52 +138,17 @@ const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef>((_, ref) => {
   const options = {
     maintainAspectRatio: false,
     plugins: {
-      datalabels: {
-        color: 'white',
-        anchor: 'start' as const,
-        align: 'right' as const,
-        offset: 20,
-        textStrokeColor: 'black',
-        textStrokeWidth: STROKE_WIDTH,
-      },
+      datalabels: getHoursLabels(themeMode === 'dark'),
+      tooltip: HOURS_TOOLTIP,
       legend: {
         display: false,
         position: 'top' as const,
       },
     },
-    backgroundColor: 'black',
+    layout: HOURS_LAYOUT,
     indexAxis: 'y' as const,
     responsive: true,
-    scales: {
-      x: {
-        title: {
-          display: true,
-          text: t('loggedTime'),
-          align: 'end' as const,
-          font: {
-            family: 'Helvetica',
-          },
-        },
-        grid: {
-          color: themeMode === 'dark' ? '#272a32' : '#e7e8eb',
-          lineWidth: 1,
-        },
-      },
-      y: {
-        title: {
-          display: true,
-          text: t('projects'),
-          align: 'end' as const,
-          font: {
-            family: 'Helvetica',
-          },
-        },
-        grid: {
-          color: themeMode === 'dark' ? '#272a32' : '#e7e8eb',
-          lineWidth: 1,
-        },
-      },
-    },
+    scales: getHoursScales(themeMode === 'dark', t('loggedTime')),
     // onClick: handleBarClick,
   };
 
@@ -293,8 +259,8 @@ const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef>((_, ref) => {
     );
   }
 
-  const chartHeight = jsonData.length * (BAR_THICKNESS + 10) + 100;
-  const containerHeight = Math.max(chartHeight, 400);
+  const chartHeight = jsonData.length * ROW_HEIGHT + 80;
+  const containerHeight = Math.max(chartHeight, 240);
 
   return (
     <div style={{ minHeight: MIN_HEIGHT }}>

@@ -1,5 +1,6 @@
 import React from 'react';
-import { theme, Tooltip } from '@/shared/antd-imports';
+import { Tooltip } from '@/shared/antd-imports';
+import { CHART_COLORS } from '@/utils/chart-palette';
 import type { TimeInStatusIssueSegment } from '@/types/reporting/analytics-time-in-status.types';
 
 interface TisMiniBarProps {
@@ -8,20 +9,15 @@ interface TisMiniBarProps {
   isOutlier?: boolean;
 }
 
-const FALLBACK = '#1f65e0';
-const OUTLIER = '#e5484d';
-
 function hex(color: string | null): string {
-  if (!color) return FALLBACK;
+  if (!color) return CHART_COLORS.actual;
   return color.startsWith('#') ? color : `#${color}`;
 }
 
 export const TisMiniBar: React.FC<TisMiniBarProps> = ({
   segments,
   totalDays,
-  isOutlier,
 }) => {
-  const { token } = theme.useToken();
   const max = Math.max(totalDays, 0.01);
 
   return (
@@ -45,11 +41,10 @@ export const TisMiniBar: React.FC<TisMiniBarProps> = ({
           display: 'flex',
           width: '100%',
           minWidth: 80,
-          height: 10,
-          borderRadius: 4,
+          height: 6,
+          borderRadius: 3,
           overflow: 'hidden',
-          background: token.colorFillSecondary,
-          outline: isOutlier ? `1px solid ${OUTLIER}` : undefined,
+          background: 'var(--wl-active)',
         }}
       >
         {segments.map(seg => (
@@ -57,7 +52,7 @@ export const TisMiniBar: React.FC<TisMiniBarProps> = ({
             key={seg.status_id}
             style={{
               width: `${(seg.days / max) * 100}%`,
-              background: seg.is_outlier ? OUTLIER : hex(seg.color),
+              background: seg.is_outlier ? CHART_COLORS.bad : hex(seg.color),
               minWidth: seg.days > 0 ? 2 : 0,
             }}
           />

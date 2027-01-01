@@ -598,7 +598,7 @@ const ProjectHealthPage: React.FC<ProjectHealthPageProps> = ({
             <Flex gap={16} wrap="wrap" align="stretch" style={{ width: '100%' }}>
               <div style={{ flex: '3 1 420px', minWidth: 280 }}>
                 <Flex align="center" gap={6} style={{ marginBottom: 4 }}>
-                  <Text strong style={{ fontSize: 14 }}>
+                  <Text strong style={{ fontSize: 13 }}>
                     {t('phProgressBudgetTitle', { defaultValue: 'Progress & budget' })}
                   </Text>
                   <MetricCalcHint

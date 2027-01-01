@@ -37,7 +37,6 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
   loading = false,
 }) => {
   const { t } = useTranslation('time-report');
-  const isDark = useAppSelector(state => state.themeReducer.mode) === 'dark';
   // The backend reads the organization's thresholds and labels members with them.
   const utilizationMinThreshold = totals.utilization_thresholds?.min ?? 90;
   const utilizationMaxThreshold = totals.utilization_thresholds?.max ?? 110;
@@ -78,15 +77,15 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
             : 'optimal');
     const statusConfigs = {
       under: {
-        color: '#e09a17',
+        color: 'var(--ant-color-warning)',
         text: formatUtilizationRange(t, 'under', utilizationMinThreshold, utilizationMaxThreshold),
       },
       optimal: {
-        color: '#2b9a66',
+        color: 'var(--ant-color-success)',
         text: formatUtilizationRange(t, 'optimal', utilizationMinThreshold, utilizationMaxThreshold),
       },
       over: {
-        color: '#e5484d',
+        color: 'var(--ant-color-error)',
         text: formatUtilizationRange(t, 'over', utilizationMinThreshold, utilizationMaxThreshold),
       },
     };
@@ -103,86 +102,38 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
     };
   }, [totals, t, utilizationMinThreshold, utilizationMaxThreshold]);
 
-  const colors = useMemo(
-    () => ({
-      card: {
-        bg: isDark ? '#191b21' : '#fff',
-        border: isDark ? '#272a32' : '#eff0f2',
-        shadow: isDark ? '0 2px 8px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.06)',
-      },
-      text: {
-        primary: isDark ? '#fff' : '#22252c',
-        secondary: isDark ? '#c1c4cc' : '#7c8392',
-        tertiary: isDark ? '#7c8392' : '#5a5e69',
-      },
-      progress: isDark ? '#22252c' : '#f7f7f8',
-      variance: {
-        bgPos: isDark ? '#0f1b0f' : '#edf8f2',
-        bgNeg: isDark ? '#1f0f0f' : '#fff0f0',
-        colPos: isDark ? '#46b37f' : '#218358',
-        colNeg: isDark ? '#ee7c80' : '#a01f25',
-      },
-    }),
-    [isDark]
-  );
-
-  const cardStyle = {
-    borderRadius: '8px',
-    flex: '1 1 220px',
-    minWidth: 220,
-    boxShadow: colors.card.shadow,
-    border: `1px solid ${colors.card.border}`,
-    backgroundColor: colors.card.bg,
-    transition: 'all 0.3s',
-  };
-
   const MetricCard = ({
     title,
     value,
-    valueColor,
     subtitle,
     extra,
+    accent,
   }: {
     title: React.ReactNode;
     value: React.ReactNode;
-    valueColor?: string;
     subtitle: React.ReactNode;
     extra?: React.ReactNode;
+    accent?: string;
   }) => (
-    <Card style={cardStyle} styles={{ body: { padding: '20px' } }}>
-      <Flex
-        justify="space-between"
-        align="center"
-        wrap="wrap"
-        gap={8}
-        style={{ marginBottom: '4px' }}
-      >
-        <div style={{ fontSize: 12, color: colors.text.secondary, fontWeight: 500 }}>{title}</div>
+    <div className="wl-stat">
+      <Flex justify="space-between" align="center" wrap="wrap" gap="0 8px">
+        <div
+          className="wl-stat-label"
+          style={accent ? ({ '--wl-stat-accent': accent } as React.CSSProperties) : undefined}
+        >
+          {title}
+        </div>
         {extra}
       </Flex>
-      <div
-        style={{
-          fontSize: 24,
-          fontWeight: 700,
-          color: valueColor || colors.text.primary,
-          lineHeight: 1,
-        }}
-      >
-        {value}
-      </div>
-      <div style={{ fontSize: 11, color: colors.text.tertiary, marginTop: '2px' }}>
-        {subtitle}
-      </div>
-    </Card>
+      <div className="wl-stat-value">{value}</div>
+      <div className="wl-stat-sub">{subtitle}</div>
+    </div>
   );
 
-  const SkeletonCard = ({ wide }: { wide?: boolean }) => (
-    <Card
-      style={wide ? { ...cardStyle, flex: '2 1 220px', minWidth: 220 } : cardStyle}
-      styles={{ body: { padding: '20px' } }}
-    >
+  const SkeletonCard = () => (
+    <div className="wl-stat">
       <Skeleton active title={false} paragraph={{ rows: 3, width: ['40%', '60%', '80%'] }} />
-    </Card>
+    </div>
   );
 
   const isOver = utilizationData.comparedHours > utilizationData.estimatedHours;
@@ -197,7 +148,7 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
             size="small"
             icon={isVisible ? <EyeInvisibleOutlined /> : <EyeOutlined />}
             onClick={toggleVisibility}
-            style={{ fontSize: '12px', color: colors.text.secondary }}
+            style={{ fontSize: '12px', color: 'var(--wl-text-2)' }}
           >
             {isVisible
               ? t('hideUtilization', { defaultValue: 'Hide Utilization' })
@@ -207,16 +158,16 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
       )}
 
       {isVisible && loading && (
-        <Flex gap={16} wrap="wrap">
+        <div className="wl-stats wl-util">
           <SkeletonCard />
           <SkeletonCard />
-          <SkeletonCard wide />
           <SkeletonCard />
-        </Flex>
+          <SkeletonCard />
+        </div>
       )}
 
       {isVisible && !loading && (
-        <Flex gap={16} wrap="wrap">
+        <div className="wl-stats wl-util">
           <MetricCard
             title={t('totalTimeLogged')}
             value={`${totals.total_time_logs}h`}
@@ -234,93 +185,46 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
             ) : undefined}
           />
 
-          <Card
-            style={{
-              ...cardStyle,
-              flex: '2 1 220px',
-              minWidth: 220,
-              borderColor: utilizationData.statusColor,
-              borderWidth: '2px',
-            }}
-            styles={{ body: { padding: '20px' } }}
-          >
-            <Flex justify="space-between" align="center" style={{ marginBottom: '8px' }}>
-              <div style={{ fontSize: 12, color: colors.text.secondary, fontWeight: 500 }}>
+          <div className="wl-stat">
+            <Flex justify="space-between" align="center" gap={8}>
+              <div
+                className="wl-stat-label"
+                style={{ '--wl-stat-accent': utilizationData.statusColor } as React.CSSProperties}
+              >
                 {t('teamUtilization')}
               </div>
               <Tooltip title={`${utilizationData.statusText} (${t('targetRange')})`}>
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: utilizationData.statusColor,
-                    fontWeight: 600,
-                    backgroundColor: `${utilizationData.statusColor}${isDark ? '20' : '15'}`,
-                    padding: '2px 6px',
-                    borderRadius: '4px',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  {utilizationData.statusText}
-                </div>
+                <span className="wl-stat-sub wl-util-status">{utilizationData.statusText}</span>
               </Tooltip>
             </Flex>
-            <Flex align="center" gap={16} wrap="wrap">
-              <div
-                style={{
-                  fontSize: 24,
-                  fontWeight: 700,
-                  color: utilizationData.statusColor,
-                  lineHeight: 1,
-                  flexShrink: 0,
-                }}
-              >
-                {totals.total_utilization === '100+'
-                  ? t('noExpectedCapacity', { defaultValue: 'No expected capacity' })
-                  : `${utilizationData.utilizationPercent}%`}
-              </div>
-              <div style={{ flex: '1 1 180px', minWidth: 0 }}>
-                <Progress
-                  percent={Math.min(utilizationData.utilizationPercent, 150)}
-                  strokeColor={{
-                    '0%': utilizationData.statusColor,
-                    '100%': utilizationData.statusColor,
-                  }}
-                  trailColor={colors.progress}
-                  strokeWidth={6}
-                  showInfo={false}
-                  style={{ marginBottom: '4px' }}
-                />
-                <Flex
-                  justify="space-between"
-                  style={{ fontSize: 11, color: colors.text.secondary }}
-                >
-                  <span>0%</span>
-                  <span style={{ color: '#2b9a66' }}>
-                    {utilizationMinThreshold}% - {utilizationMaxThreshold}%
-                  </span>
-                  <span>150%+</span>
-                </Flex>
-              </div>
+            <div className="wl-stat-value">
+              {totals.total_utilization === '100+'
+                ? t('noExpectedCapacity', { defaultValue: 'No expected capacity' })
+                : `${utilizationData.utilizationPercent}%`}
+            </div>
+            <Progress
+              percent={Math.min(utilizationData.utilizationPercent, 150)}
+              strokeColor={utilizationData.statusColor}
+              strokeWidth={6}
+              showInfo={false}
+              className="wl-util-bar"
+            />
+            <Flex justify="space-between" className="wl-stat-sub">
+              <span>0%</span>
+              <span>
+                {utilizationMinThreshold}% - {utilizationMaxThreshold}%
+              </span>
+              <span>150%+</span>
             </Flex>
-          </Card>
+          </div>
 
           <MetricCard
             title={t('variance')}
             value={`${isOver ? '+' : ''}${variance}h`}
-            valueColor={utilizationData.statusColor}
             subtitle={t('comparedWithCapacity', { defaultValue: 'Compared with expected capacity' })}
+            accent={utilizationData.statusColor}
             extra={
-              <span
-                style={{
-                  padding: '4px 8px',
-                  borderRadius: '4px',
-                  backgroundColor: `${utilizationData.statusColor}${isDark ? '20' : '15'}`,
-                  fontSize: 11,
-                  color: utilizationData.statusColor,
-                  fontWeight: 500,
-                  whiteSpace: 'normal',
-                }}
-              >
+              <span className="wl-stat-sub">
                 {utilizationData.status === 'over'
                   ? t('considerWorkloadRedistribution', {
                       defaultValue: 'Consider workload redistribution',
@@ -331,10 +235,10 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
               </span>
             }
           />
-        </Flex>
+        </div>
       )}
       {isVisible && !loading && totals.generated_at && (
-        <Flex vertical gap={4} style={{ marginTop: 8, fontSize: 11, color: colors.text.tertiary }}>
+        <Flex vertical gap={4} style={{ marginTop: 8, fontSize: 11, color: 'var(--wl-text-3)' }}>
           {totals.capacity_through !== undefined && (
             <span>
               {totals.capacity_through

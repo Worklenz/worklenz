@@ -16,6 +16,7 @@ import {
   getBaseChartOptions,
   getChartTheme,
 } from '@/components/projects/reports/report-utils';
+import { CHART_BAR, CHART_COLORS } from '@/utils/chart-palette';
 import {
   chartToPngDataUrl,
   chartToSvgMarkup,
@@ -42,8 +43,6 @@ interface UtilizationChartProps {
 }
 
 /** Capacity = working hours; Logged = logged time */
-const CAPACITY_COLOR = '#1f65e0';
-const LOGGED_COLOR = '#12a0a8';
 
 const shortLabel = (name: string, max = 14): string => {
   if (name.length <= max) return name;
@@ -75,38 +74,28 @@ export const UtilizationChart = forwardRef<UtilizationChartHandle, UtilizationCh
           {
             label: t('utilLegendCapacity', { defaultValue: 'Capacity' }),
             data: members.map(m => m.capacity_hours),
-            backgroundColor: CAPACITY_COLOR,
-            borderRadius: 3,
-            maxBarThickness: 24,
+            backgroundColor: CHART_COLORS.planned,
+            ...CHART_BAR,
             datalabels: {
               display: 'auto',
-              anchor: 'center',
-              align: 'center',
+              anchor: 'end',
+              align: 'end',
+              offset: 1,
               clamp: true,
               formatter: (value: number) => Number(value.toFixed(1)).toString(),
-              color: '#585454',
-              font: {
-                weight: 'bold',
-                size: 12,
-              },
             },
           },
           {
             label: t('utilLegendLogged', { defaultValue: 'Logged' }),
             data: members.map(m => m.logged_hours),
-            backgroundColor: LOGGED_COLOR,
-            borderRadius: 3,
-            maxBarThickness: 24,
+            backgroundColor: CHART_COLORS.actual,
+            ...CHART_BAR,
             datalabels: {
               display: true,
-              anchor: 'center',
-              align: 'center',
+              anchor: 'end',
+              align: 'end',
+              offset: 1,
               formatter: (value: number) => Number(value.toFixed(1)).toString(),
-              color: '#585454',
-              font: {
-                weight: 'bold',
-                size: 12,
-              },
             },
           },
         ],
@@ -119,18 +108,14 @@ export const UtilizationChart = forwardRef<UtilizationChartHandle, UtilizationCh
         ...base,
         responsive: true,
         maintainAspectRatio: false,
+        layout: { padding: { top: 16 } },
         plugins: {
           ...base.plugins,
-          legend: {
-            display: true,
-            position: 'bottom',
-            labels: {
-              color: chartTheme.textColor,
-              usePointStyle: true,
-              boxWidth: 8,
-            },
-          },
+          // Set here, not on each dataset, so exports can switch it to a dark color.
+          datalabels: { color: chartTheme.textColor, font: { size: 11 } },
+          legend: { ...base.plugins.legend, display: true },
           tooltip: {
+            ...base.plugins.tooltip,
             callbacks: {
               title: items => {
                 const index = items[0]?.dataIndex ?? 0;

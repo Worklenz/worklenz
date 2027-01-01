@@ -1,3 +1,4 @@
+import { CHART_COLORS } from '@/utils/chart-palette';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -5,10 +6,9 @@ import {
   Alert,
   Button,
   Card,
-  Col,
   Empty,
   Flex,
-  Row,
+  
   Table,
   Tag,
   Tooltip,
@@ -28,6 +28,12 @@ import { decodeHtmlEntities } from '@/utils/html-entities';
 import { useFinanceReportFetch } from './useFinanceReportFetch';
 
 const { Text, Title } = Typography;
+
+/** Readable text for a status that has no translation yet: partially_paid becomes Partially paid. */
+const toStatusLabel = (status: string): string => {
+  const text = status.replace(/_/g, ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 
 const paymentTagColor = (status: string): string => {
   if (status === 'paid') return 'success';
@@ -119,7 +125,7 @@ export const FinanceInvoicesPage = () => {
         key: 'payment_status',
         render: (status: string) => (
           <Tag color={paymentTagColor(status)}>
-            {t(`invoices.status.${status}`, { defaultValue: status })}
+            {t(`invoices.status.${status}`, { defaultValue: toStatusLabel(status) })}
           </Tag>
         ),
       },
@@ -129,7 +135,7 @@ export const FinanceInvoicesPage = () => {
         key: 'paid_amount',
         render: (value: number, record) =>
           value > 0 ? (
-            <Text strong style={{ color: '#2b9a66' }}>
+            <Text strong>
               {fmtMoney(value, record.currency)}
             </Text>
           ) : (
@@ -141,7 +147,7 @@ export const FinanceInvoicesPage = () => {
         dataIndex: 'status',
         key: 'status',
         render: (status: string) => (
-          <Tag>{t(`invoices.status.${status}`, { defaultValue: status })}</Tag>
+          <Tag>{t(`invoices.status.${status}`, { defaultValue: toStatusLabel(status) })}</Tag>
         ),
       },
       {
@@ -163,7 +169,7 @@ export const FinanceInvoicesPage = () => {
             <Text
               style={{
                 fontSize: 12,
-                color: record.payment_status === 'overdue' ? '#e5484d' : undefined,
+                color: record.payment_status === 'overdue' ? 'var(--wl-danger)' : undefined,
               }}
             >
               {dayjs(value).format('MMM D, YYYY')}
@@ -179,14 +185,14 @@ export const FinanceInvoicesPage = () => {
   return (
     <Flex vertical gap={16}>
       <div>
-        <Title level={4} style={{ margin: 0 }}>
+        <h1 className="wl-page-title">
           {t('invoices.pageTitle', { defaultValue: 'Invoices' })}
-        </Title>
-        <Text type="secondary" style={{ fontSize: 13, marginTop: 2, display: 'block' }}>
+        </h1>
+        <p className="wl-page-subtitle">
           {t('invoices.pageSubTitle', {
             defaultValue: 'Send, track, and collect client payments from one portfolio view.',
           })}
-        </Text>
+        </p>
       </div>
 
       {error && (
@@ -202,33 +208,27 @@ export const FinanceInvoicesPage = () => {
         />
       )}
 
-      <Row gutter={[12, 12]}>
-        <Col xs={24} sm={8}>
-          <FinanceKpiCard
-            title={t('invoices.kpi.totalInvoiced', { defaultValue: 'Total invoiced' })}
-            value={fmtMoney(summary.total_invoiced)}
-            loading={loading}
-          />
-        </Col>
-        <Col xs={24} sm={8}>
-          <FinanceKpiCard
-            title={t('invoices.kpi.totalPaid', { defaultValue: 'Total paid' })}
-            value={fmtMoney(summary.total_paid)}
-            valueColor="#2b9a66"
-            loading={loading}
-          />
-        </Col>
-        <Col xs={24} sm={8}>
-          <FinanceKpiCard
-            title={t('invoices.kpi.totalOutstanding', { defaultValue: 'Total outstanding' })}
-            value={fmtMoney(summary.total_outstanding)}
-            valueColor="#e5484d"
-            loading={loading}
-          />
-        </Col>
-      </Row>
+      <div className="wl-stats wl-kpis">
+        <FinanceKpiCard
+          title={t('invoices.kpi.totalInvoiced', { defaultValue: 'Total invoiced' })}
+          value={fmtMoney(summary.total_invoiced)}
+          loading={loading}
+        />
+        <FinanceKpiCard
+          title={t('invoices.kpi.totalPaid', { defaultValue: 'Total paid' })}
+          value={fmtMoney(summary.total_paid)}
+          accent={CHART_COLORS.good}
+          loading={loading}
+        />
+        <FinanceKpiCard
+          title={t('invoices.kpi.totalOutstanding', { defaultValue: 'Total outstanding' })}
+          value={fmtMoney(summary.total_outstanding)}
+          accent={CHART_COLORS.bad}
+          loading={loading}
+        />
+    </div>
 
-      <Card styles={{ body: { padding: 0 } }}>
+      <Card className="wl-table-panel" styles={{ body: { padding: 0 } }}>
         <Table<IFinanceInvoiceRow>
           rowKey="id"
           columns={columns}

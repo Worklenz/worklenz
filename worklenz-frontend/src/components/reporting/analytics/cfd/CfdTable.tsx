@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Table, Tooltip, theme } from '@/shared/antd-imports';
+import { Table, Tooltip, } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import type { ColumnsType } from 'antd/es/table';
 import { getClientTablePagination } from '@/lib/reporting/analytics-table-pagination';
@@ -19,7 +19,6 @@ interface RowRecord {
 
 export const CfdTable: React.FC<CfdTableProps> = ({ data, visibleStatusIds, statusOrder }) => {
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
 
   const statusById = useMemo(() => {
     const map = new Map<string, CfdStatusMeta>();
@@ -93,30 +92,14 @@ export const CfdTable: React.FC<CfdTableProps> = ({ data, visibleStatusIds, stat
     });
   }, [data.dates, data.series, orderedVisible]);
 
-  const borderedColumns = columns.map((column) => ({
-    ...column,
-    onCell: () => ({
-      style: {
-        borderInlineEnd: `1px solid ${token.colorBorder}`,
-        borderBottom: `1px solid ${token.colorBorder}`,
-      },
-    }),
-    onHeaderCell: () => ({
-      style: {
-        borderInlineEnd: `1px solid ${token.colorBorder}`,
-        borderBottom: `1px solid ${token.colorBorder}`,
-      },
-    }),
-  }));
 
   return (
     <Table
       className="advanced-report-table"
-      bordered
       size="small"
       tableLayout="fixed"
       pagination={getClientTablePagination(15)}
-      columns={borderedColumns}
+      columns={columns}
       dataSource={rows}
       scroll={{ x: Math.max(400, orderedVisible.length * 80 + 50) }}
       locale={{
