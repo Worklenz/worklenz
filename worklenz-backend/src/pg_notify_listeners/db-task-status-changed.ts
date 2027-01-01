@@ -20,64 +20,7 @@ interface ITaskSubscriberNotifyRow {
   team_name: string;
   members: string | null;
   project_name: string;
-}
-
-/**
- * Notify WHEN_DONE task subscribers with both in-app notification and email.
- * Exported for unit testing.
- */
-export async function notifyTaskDoneSubscribers(taskId: string): Promise<void> {
-  try {
-    const q = `
-      WITH subscribers AS (
-        SELECT t.name AS task_name,
-               u.id AS user_id,
-               u.name AS user_name,
-               u.socket_id,
-               u.email,
-               ts.task_id,
-               tm.team_id,
-               (SELECT project_id FROM tasks WHERE id = ts.task_id) AS project_id,
-               (SELECT name FROM teams WHERE id = tm.team_id) AS team_name,
-               (SELECT STRING_AGG(DISTINCT
-                                  (SELECT name
-                                   FROM team_member_info_view
-                                   WHERE team_member_id = tasks_assignees.team_member_id),
-                                  ', ')
-                FROM tasks_assignees
-                WHERE task_id = ts.task_id) AS members
-        FROM task_subscribers ts
-               LEFT JOIN users u ON u.id = ts.user_id
-               LEFT JOIN tasks t ON t.id = ts.task_id
-               LEFT JOIN team_members tm ON tm.id = ts.team_member_id
-        WHERE ts.task_id = $1
-          AND u.is_deleted IS NOT TRUE
-          AND u.id IS NOT NULL
-        ORDER BY ts.created_at
-      )
-      SELECT user_id,
-             socket_id,
-             team_id,
-             task_name,
-             user_name,
-             task_id,
-             email,
-             project_id,
-             team_name,
-             members,
-             (SELECT name FROM projects WHERE id = project_id) AS project_name
-      FROM subscribers;
-    `;
-
-    const result = await db.query(q, [taskId]);
-
-    for (const data of result.rows as ITaskSubscriberNotifyRow[]) {
-      await sendInAppNotification(data);
-      sendEmailNotification(data);
-    }
-  } catch (error) {
-    log_error(error);
-  }
+  is_assignee: boolean;
 }
 
 async function sendInAppNotification(data: ITaskSubscriberNotifyRow) {
@@ -123,6 +66,96 @@ function sendEmailNotification(data: ITaskSubscriberNotifyRow) {
   void sendTaskDone([data.email], payload);
 }
 
+/**
+ * Notify WHEN_DONE task subscribers with both in-app notification and email.
+ * Exported for unit testing.
+ */
+export async function notifyTaskDoneSubscribers(taskId: string, includeAssigneeInApp = true): Promise<void> {
+  try {
+    const q = `
+      WITH subscribers AS (
+        SELECT t.name AS task_name,
+               u.id AS user_id,
+               u.name AS user_name,
+               u.socket_id,
+               u.email,
+               ts.task_id,
+               tm.team_id,
+               (SELECT project_id FROM tasks WHERE id = ts.task_id) AS project_id,
+               (SELECT name FROM teams WHERE id = tm.team_id) AS team_name,
+               (SELECT STRING_AGG(DISTINCT
+                                  (SELECT name
+                                   FROM team_member_info_view
+                                   WHERE team_member_id = tasks_assignees.team_member_id),
+                                  ', ')
+                FROM tasks_assignees
+                WHERE task_id = ts.task_id) AS members,
+               EXISTS(SELECT 1
+                      FROM tasks_assignees ta
+                      WHERE ta.task_id = ts.task_id
+                        AND ta.team_member_id = ts.team_member_id) AS is_assignee
+        FROM task_subscribers ts
+               LEFT JOIN users u ON u.id = ts.user_id
+               LEFT JOIN tasks t ON t.id = ts.task_id
+               LEFT JOIN team_members tm ON tm.id = ts.team_member_id
+        WHERE ts.task_id = $1
+          AND u.is_deleted IS NOT TRUE
+          AND u.id IS NOT NULL
+          AND EXISTS(SELECT 1
+                     FROM project_members pm
+                     WHERE pm.team_member_id = ts.team_member_id
+                       AND pm.project_id = t.project_id)
+          AND can_team_member_view_task(ts.task_id, ts.team_member_id)
+        ORDER BY ts.created_at
+      )
+      SELECT user_id,
+             socket_id,
+             team_id,
+             task_name,
+             user_name,
+             task_id,
+             email,
+             project_id,
+             team_name,
+             members,
+             is_assignee,
+             (SELECT name FROM projects WHERE id = project_id) AS project_name
+      FROM subscribers;
+    `;
+
+    const result = await db.query(q, [taskId]);
+
+    for (const data of result.rows as ITaskSubscriberNotifyRow[]) {
+      // Producer-driven status changes already notify assignees durably. Direct
+      // status updates do not, so includeAssigneeInApp keeps that path covered.
+      if (!data.is_assignee || includeAssigneeInApp) {
+        await sendInAppNotification(data);
+      }
+      sendEmailNotification(data);
+    }
+  } catch (error) {
+    log_error(error);
+  }
+}
+
+function parseTaskStatusNotification(payload?: string) {
+  if (!payload) return {taskId: null, statusChangeInApp: false};
+
+  try {
+    const parsed = JSON.parse(payload);
+    if (parsed && typeof parsed === "object") {
+      return {
+        taskId: typeof parsed.task_id === "string" ? parsed.task_id : null,
+        statusChangeInApp: parsed.status_change_in_app === true,
+      };
+    }
+  } catch {
+    // Legacy payloads contain only the task id.
+  }
+
+  return {taskId: payload, statusChangeInApp: false};
+}
+
 export default class DbTaskStatusChangeListener {
   private static connected = false;
 
@@ -138,9 +171,9 @@ export default class DbTaskStatusChangeListener {
 
       client.on("notification", (notification: Notification) => {
         if (notification.channel === "db_task_status_changed") {
-          const taskId = notification.payload;
+          const {taskId, statusChangeInApp} = parseTaskStatusNotification(notification.payload);
           if (taskId) {
-            void notifyTaskDoneSubscribers(taskId);
+            void notifyTaskDoneSubscribers(taskId, !statusChangeInApp);
           }
         }
       });

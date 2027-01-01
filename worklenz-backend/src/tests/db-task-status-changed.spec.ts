@@ -45,6 +45,7 @@ describe("notifyTaskDoneSubscribers", () => {
           team_name: "Core",
           members: "Alex, Sam",
           project_name: "Worklenz",
+          is_assignee: false,
         },
       ],
     });
@@ -106,4 +107,78 @@ describe("notifyTaskDoneSubscribers", () => {
       })
     );
   });
+  it("limits the subscriber query to users who still belong to the task project and can view the task", async () => {
+    mockedQuery.mockResolvedValue({rows: []});
+
+    await notifyTaskDoneSubscribers("task-1");
+
+    const [sql] = mockedQuery.mock.calls[0];
+    expect(sql).toContain("FROM project_members pm");
+    expect(sql).toContain("pm.team_member_id = ts.team_member_id");
+    expect(sql).toContain("pm.project_id = t.project_id");
+    expect(sql).toContain("AND can_team_member_view_task(ts.task_id, ts.team_member_id)");
+  });
+
+  it("does not duplicate the in-app Done notification for a subscriber who is also an assignee", async () => {
+    mockedQuery.mockResolvedValue({
+      rows: [
+        {
+          user_id: "user-1",
+          socket_id: "socket-1",
+          team_id: "team-1",
+          task_name: "Ship release",
+          user_name: "Alex",
+          task_id: "task-1",
+          email: "alex@example.com",
+          project_id: "project-1",
+          team_name: "Core",
+          members: "Alex, Sam",
+          project_name: "Worklenz",
+          is_assignee: true,
+        },
+      ],
+    });
+
+    await notifyTaskDoneSubscribers("task-1", false);
+
+    expect(mockedCreateNotification).not.toHaveBeenCalled();
+    expect(mockedSendTaskDone).toHaveBeenCalledWith(
+      ["alex@example.com"],
+      expect.objectContaining({
+        greeting: "Hi Alex",
+      })
+    );
+  });
+
+  it("keeps the in-app Done notification for an assignee subscriber when no status-change producer ran", async () => {
+    mockedQuery.mockResolvedValue({
+      rows: [
+        {
+          user_id: "user-1",
+          socket_id: "socket-1",
+          team_id: "team-1",
+          task_name: "Ship release",
+          user_name: "Alex",
+          task_id: "task-1",
+          email: "alex@example.com",
+          project_id: "project-1",
+          team_name: "Core",
+          members: "Alex, Sam",
+          project_name: "Worklenz",
+          is_assignee: true,
+        },
+      ],
+    });
+
+    await notifyTaskDoneSubscribers("task-1");
+
+    expect(mockedCreateNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "user-1",
+        taskId: "task-1",
+        notificationTypeKey: NotificationTypes.TASK_MARKED_DONE,
+      })
+    );
+  });
+
 });
