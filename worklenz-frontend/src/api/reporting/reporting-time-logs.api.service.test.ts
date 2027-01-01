@@ -58,6 +58,17 @@ describe('buildTimeLogsExportUrl', () => {
     expect(params.get('sort_order')).toBe('asc');
   });
 
+  it('leaves out archived projects in filtered mode only, and only when asked to', () => {
+    const archivedParam = (mode: 'filtered' | 'all', archived?: boolean) =>
+      parse(buildTimeLogsExportUrl({ format: 'csv', mode, filters: { archived } })).params.get(
+        'archived'
+      );
+    expect(archivedParam('filtered', false)).toBe('false');
+    expect(archivedParam('filtered', true)).toBeNull();
+    expect(archivedParam('filtered')).toBeNull();
+    expect(archivedParam('all', false)).toBeNull();
+  });
+
   it("'all' mode keeps only the date range", () => {
     const { params } = parse(
       buildTimeLogsExportUrl({

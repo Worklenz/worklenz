@@ -11,6 +11,7 @@ import {
 } from '@/types/reporting/time-logs.types';
 import PillToggle from '@/pages/home/PillToggle';
 import { FILTER_PILL_BUTTON_STYLE } from '@/components/common/filters/MultiSelectFilterPill';
+import { ReportSettingsButton } from '../report-settings/ReportSettingsButton';
 import { ITimeLogsFilterOptions, TimeLogsFilterPanel } from './TimeLogsFilterPanel';
 import { ITimeLogsFilterState } from './time-logs-filters';
 
@@ -24,6 +25,7 @@ interface TimeLogsFiltersProps {
   onSearch: (value: string) => void;
   filters: ITimeLogsFilterState;
   onApplyFilters: (next: ITimeLogsFilterState) => void;
+  onArchivedChange: () => void;
   projects: ITimeLogsFilterOptions;
   practices: ITimeLogsFilterOptions;
   clients: ITimeLogsFilterOptions;
@@ -41,6 +43,7 @@ export const TimeLogsFilters: React.FC<TimeLogsFiltersProps> = ({
   onSearch,
   filters,
   onApplyFilters,
+  onArchivedChange,
   projects,
   practices,
   clients,
@@ -145,6 +148,11 @@ export const TimeLogsFilters: React.FC<TimeLogsFiltersProps> = ({
         onChange={e => handleSearchChange(e.target.value)}
         allowClear
         style={{ width: 240, maxWidth: '100%', ...FILTER_PILL_BUTTON_STYLE, paddingInline: 11 }}
+      />
+
+      <ReportSettingsButton
+        onArchivedChange={onArchivedChange}
+        buttonStyle={{ ...FILTER_PILL_BUTTON_STYLE, paddingInline: 0 }}
       />
 
       <TimeLogsFilterPanel

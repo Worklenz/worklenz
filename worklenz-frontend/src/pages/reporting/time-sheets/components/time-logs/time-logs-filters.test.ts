@@ -118,6 +118,13 @@ describe('toFilterRequest', () => {
     });
   });
 
+  it('mentions archived projects only when they are left out', () => {
+    expect(toFilterRequest(DEFAULT_TIME_LOGS_FILTERS, '', null, true)).toEqual({});
+    expect(toFilterRequest(DEFAULT_TIME_LOGS_FILTERS, '', null, false)).toEqual({
+      archived: false,
+    });
+  });
+
   it('never sends empty lists or a blank search', () => {
     const request = toFilterRequest(
       withFilters({ billable: ['billable', 'non_billable'] }),

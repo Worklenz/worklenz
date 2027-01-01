@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { configureStore } from '@reduxjs/toolkit';
 import dayjs from 'dayjs';
+import { Provider } from 'react-redux';
 import { MemoryRouter, useLocation } from 'react-router-dom';
+import timeReportsOverviewReducer, {
+  setArchived,
+} from '@/features/reporting/time-reports/time-reports-overview.slice';
 import { getDatePresetRange } from '@/utils/date-presets';
 import { formatResolvedRange } from './components/time-logs/time-logs-filters';
 import TimeLogsPage from './time-logs';
@@ -25,10 +30,7 @@ vi.mock('react-i18next', () => ({
         String(options?.[name] ?? '')
       ),
   }),
-}));
-vi.mock('@/hooks/useAppSelector', () => ({
-  useAppSelector: (selector: (state: unknown) => unknown) =>
-    selector({ themeReducer: { mode: 'light' } }),
+  initReactI18next: { type: '3rdParty', init: () => {} },
 }));
 vi.mock('@/api/reporting/reporting-time-logs.api.service', () => ({
   reportingTimeLogsApiService: {
@@ -51,12 +53,19 @@ vi.mock('@/api/clients/clients.api.service', () => ({
 /** Shows the router's current query string, so a test can read what the page wrote to the URL. */
 const LocationProbe = () => <div data-testid="search">{useLocation().search}</div>;
 
-const renderPage = (initialUrl = '/') =>
+const createStore = () =>
+  configureStore({
+    reducer: { themeReducer: () => ({ mode: 'light' }), timeReportsOverviewReducer },
+  });
+
+const renderPage = (initialUrl = '/', store = createStore()) =>
   render(
-    <MemoryRouter initialEntries={[initialUrl]}>
-      <LocationProbe />
-      <TimeLogsPage />
-    </MemoryRouter>
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[initialUrl]}>
+        <LocationProbe />
+        <TimeLogsPage />
+      </MemoryRouter>
+    </Provider>
   );
 
 const ENTRY = {
@@ -238,6 +247,7 @@ const openPill = async (user: ReturnType<typeof userEvent.setup>, label: string)
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
   mocks.getTimeLogChanges.mockResolvedValue({
     done: true,
     body: { changed_entries: 0, removed_entries: 0, view_snapshot: '10:10:' },
@@ -602,6 +612,51 @@ describe('Time Logs page', { timeout: 20000 }, () => {
       await waitFor(() => expect(lastListRequest().user_ids).toBeUndefined());
       expect(lastListRequest()).toEqual(
         expect.objectContaining({ date_from: thisWeek.from, date_to: thisWeek.to })
+      );
+    });
+  });
+
+  describe('archived projects', () => {
+    it('count by default', async () => {
+      renderPage();
+      await screen.findByText('Project Management');
+      expect(lastListRequest()).not.toHaveProperty('archived');
+    });
+
+    it('stay left out when another time report has left them out', async () => {
+      const store = createStore();
+      store.dispatch(setArchived(false));
+      renderPage('/?group_by=project', store);
+      await screen.findByText('Kai Buhler');
+      expect(lastGroupsRequest().archived).toBe(false);
+    });
+
+    it('are left out of the list and the export from the report settings, back on page 1', async () => {
+      const user = userEvent.setup();
+      mocks.getTimeLogs.mockResolvedValue(pageResponse({ total: 45 }));
+      const store = createStore();
+      renderPage('/', store);
+      await screen.findByText('Project Management');
+      await user.click(screen.getByRole('button', { name: '2' }));
+      await waitFor(() => expect(lastListRequest().page).toBe(2));
+
+      await user.click(screen.getByRole('button', { name: 'Report Settings' }));
+      await user.click(await screen.findByRole('checkbox', { name: 'Include Archived Projects' }));
+      await waitFor(() => expect(lastListRequest()).toMatchObject({ archived: false, page: 1 }));
+      // never the old page of the new list
+      expect(mocks.getTimeLogs).not.toHaveBeenCalledWith(
+        expect.objectContaining({ archived: false, page: 2 })
+      );
+      // the other time reports follow
+      expect(store.getState().timeReportsOverviewReducer.archived).toBe(false);
+
+      await user.click(screen.getByRole('button', { name: /Export/ }));
+      const filteredGroup = (await screen.findByText('Filtered results')).closest(
+        '.ant-dropdown-menu-item-group'
+      ) as HTMLElement;
+      await user.click(within(filteredGroup).getByText('CSV'));
+      expect(mocks.exportTimeLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ filters: expect.objectContaining({ archived: false }) })
       );
     });
   });

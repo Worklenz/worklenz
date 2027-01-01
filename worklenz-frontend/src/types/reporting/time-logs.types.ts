@@ -38,6 +38,8 @@ export interface ITimeLogsFilterRequest {
   client_ids?: string[];
   billable?: ITimeLogBillableFilter;
   search?: string;
+  /** `false` leaves out the projects the viewer archived; they count otherwise. */
+  archived?: boolean;
 }
 
 export interface ITimeLogChangesRequest extends ITimeLogsFilterRequest {
