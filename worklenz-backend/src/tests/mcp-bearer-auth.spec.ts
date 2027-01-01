@@ -56,7 +56,17 @@ describe("mcpBearerAuth", () => {
       const { next, req } = await run({ header });
       expect(next).toHaveBeenCalledTimes(1);
       expect(req.mcpAuth).toBeUndefined();
+      expect(req.tokenAuth).toBeUndefined();
     }
+    expect(mockedDb.query).not.toHaveBeenCalled();
+  });
+
+  it("refuses public API keys (wlz_pat_) with 401 without touching the database", async () => {
+    const { res, next, req } = await run({ header: "Bearer wlz_pat_secret123" });
+    expect(res.statusCode).toBe(401);
+    expect(res.body.body.code).toBe("invalid_token");
+    expect(req.mcpAuth).toBeUndefined();
+    expect(req.tokenAuth).toBeUndefined();
     expect(mockedDb.query).not.toHaveBeenCalled();
   });
 
@@ -178,6 +188,9 @@ describe("mcpBearerAuth", () => {
     expect(req.user).toBe(businessUser);
     expect(req.mcpAuth).toEqual({
       connectionId: "c-1", userId: "u-1", teamId: "t-1", organizationId: "o-1", scopes: ["read"], clientName: "Claude",
+    });
+    expect(req.tokenAuth).toEqual({
+      kind: "mcp", userId: "u-1", teamId: "t-1", organizationId: "o-1", scopes: ["read"],
     });
     expect(mockedDb.query).toHaveBeenCalledWith(expect.stringContaining("UPDATE mcp_connections"), ["c-1"]);
   });

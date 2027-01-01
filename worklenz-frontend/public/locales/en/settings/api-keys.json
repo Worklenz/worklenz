@@ -1,0 +1,76 @@
+{
+  "title": "API keys",
+  "subtitle": "Use an API key to connect other tools and scripts to this team.",
+  "guestAlert": "Guests cannot create API keys.",
+  "planAlert": {
+    "description": "Your plan does not include API access."
+  },
+  "baseUrl": "API address",
+  "headerHint": "Send the key with every request in this header:",
+  "copy": "Copy",
+  "copied": "Copied",
+  "cancel": "Cancel",
+  "never": "Never",
+  "readOnly": "Read only",
+  "readWrite": "Read and write",
+  "create": {
+    "title": "Create API key",
+    "submit": "Create key",
+    "name": "Name",
+    "namePlaceholder": "For example, Zapier",
+    "nameRequired": "Enter a name.",
+    "accessHint": "The key can only see and change what you can in this team.",
+    "in30Days": "In 30 days",
+    "in90Days": "In 90 days",
+    "in1Year": "In 1 year",
+    "onDate": "On a date",
+    "date": "Expiry date",
+    "dateRequired": "Choose a date.",
+    "neverWarning": "This key will work until someone revokes it."
+  },
+  "created": {
+    "title": "Copy your API key",
+    "warning": "You can only see this key now. Copy it and keep it in a safe place.",
+    "keyLabel": "API key",
+    "done": "Done"
+  },
+  "tabs": {
+    "own": "My keys",
+    "team": "All team keys"
+  },
+  "table": {
+    "name": "Name",
+    "member": "Member",
+    "you": "You",
+    "access": "Access",
+    "status": "Status",
+    "created": "Created",
+    "lastUsed": "Last used",
+    "expires": "Expires",
+    "actions": "Actions",
+    "revoke": "Revoke"
+  },
+  "status": {
+    "active": "Active",
+    "expired": "Expired",
+    "revoked": "Revoked"
+  },
+  "revoke": {
+    "title": "Revoke this API key?",
+    "description": "Anything that uses this key will stop working. You cannot undo this."
+  },
+  "empty": {
+    "own": "You have no API keys in this team.",
+    "team": "Nobody in this team has an API key."
+  },
+  "messages": {
+    "revoked": "API key revoked."
+  },
+  "errors": {
+    "loadFailed": "Could not load the API keys.",
+    "retry": "Try again",
+    "createFailed": "Could not create the API key. Please try again.",
+    "revokeFailed": "Could not revoke the API key. Please try again.",
+    "copyFailed": "Could not copy. Please select the text and copy it yourself."
+  }
+}

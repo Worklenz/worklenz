@@ -204,5 +204,8 @@
   "openChangeRequest": "Hap kërkesën për ndryshim",
   "projectColumn": "Projekti",
   "downloadFailed": "Shkarkimi i PDF dështoi. Ju lutemi provoni përsëri.",
-  "defaultInvoiceFooter": "Faleminderit për bashkëpunimin. Nëse keni pyetje rreth kësaj fature, ju lutemi na kontaktoni duke përdorur të dhënat e mësipërme."
+  "defaultInvoiceFooter": "Faleminderit për bashkëpunimin. Nëse keni pyetje rreth kësaj fature, ju lutemi na kontaktoni duke përdorur të dhënat e mësipërme.",
+  "accountingColumn": "Kontabiliteti",
+  "paymentLockedInAccounting": "Pagesat regjistrohen në {{name}}.",
+  "openInAccounting": "Hap në {{name}}"
 }

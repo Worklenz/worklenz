@@ -1,3 +1,5 @@
+import { Socket } from "socket.io";
+import { IPassportSession } from "../../interfaces/passport-session";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 
@@ -25,6 +27,61 @@ import { getColor } from "../../shared/utils";
 import { getProjectAccessForRequest } from "../../shared/project-access";
 import { stripFinanceFromTemplateSettings } from "../../shared/strip-finance-fields";
 import { hasTeamAdminPrivileges } from "../../shared/team-permissions";
+
+export type CustomTemplateImportErrorCode =
+  | "INVALID_INPUT"
+  | "FORBIDDEN"
+  | "TEMPLATE_NOT_FOUND"
+  | "CLIENT_NOT_FOUND"
+  | "FREE_PLAN_LIMIT"
+  | "DUPLICATE_PROJECT_NAME";
+
+export class CustomTemplateImportError extends Error {
+  public readonly code: CustomTemplateImportErrorCode;
+  public readonly status: number;
+
+  constructor(
+    code: CustomTemplateImportErrorCode,
+    message: string,
+    status: number
+  ) {
+    super(message);
+    this.name = "CustomTemplateImportError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
+export interface ICustomTemplateImportContext {
+  teamId: string | null | undefined;
+  userId: string | null | undefined;
+  teamMemberId: string | null | undefined;
+  organizationId?: string | null;
+  actorName?: string | null;
+  actorEmail?: string | null;
+  isTeamAdmin: boolean;
+  hasBusinessAccess: boolean;
+  freePlan?: {
+    isFreePlan: boolean;
+    ownerId: string | null | undefined;
+  };
+  socket: Socket | null;
+  sessionUser?: IPassportSession;
+}
+
+export interface ICustomTemplateImportParams {
+  templateId: string;
+  projectName?: string | null;
+  colorCode?: string | null;
+  startDate?: string | null;
+  clientId?: string | null;
+  settingsOverrides?: IProjectTemplateSettingsOverrides | null;
+}
+
+export interface ICustomTemplateImportResult {
+  projectId: string | null;
+  skips: IProjectTemplateApplySkip[];
+}
 
 export default class ProjectTemplatesController extends ProjectTemplatesControllerBase {
   @HandleExceptions()
@@ -555,252 +612,368 @@ export default class ProjectTemplatesController extends ProjectTemplatesControll
     return OnboardingController.setupAccountFromTemplate(req, res);
   }
 
+  public static async runCustomTemplateImport(
+    context: ICustomTemplateImportContext,
+    params: ICustomTemplateImportParams
+  ): Promise<ICustomTemplateImportResult> {
+    if (
+      !isSelfHostedDeployment() &&
+      context.freePlan?.isFreePlan &&
+      context.freePlan.ownerId
+    ) {
+      const limits = await getFreePlanSettings();
+      const projectsCount = await getCurrentProjectsCount(
+        context.freePlan.ownerId
+      );
+      const projectsLimit = parseInt(limits.projects_limit);
+
+      if (parseInt(projectsCount) >= projectsLimit) {
+        throw new CustomTemplateImportError(
+          "FREE_PLAN_LIMIT",
+          `Sorry, the free plan cannot have more than ${projectsLimit} projects.`,
+          403
+        );
+      }
+    }
+
+    const templateId = params.templateId;
+    let projectId: string | null = null;
+
+    const access = await this.getCustomTemplateAccess(
+      templateId,
+      context.teamId
+    );
+    if (!access?.canAccess) {
+      throw new CustomTemplateImportError(
+        "TEMPLATE_NOT_FOUND",
+        "Template not found.",
+        404
+      );
+    }
+
+    const clientId =
+      typeof params.clientId === "string" && params.clientId.trim()
+        ? params.clientId.trim()
+        : null;
+
+    if (clientId) {
+      const clientResult = await db.query(
+        `SELECT id FROM clients WHERE id = $1::UUID AND team_id = $2::UUID AND deleted_at IS NULL LIMIT 1;`,
+        [clientId, context.teamId]
+      );
+      if (!clientResult.rowCount) {
+        throw new CustomTemplateImportError(
+          "CLIENT_NOT_FOUND",
+          "Client not found.",
+          404
+        );
+      }
+    }
+
+    const data = await this.getCustomTemplateData(templateId);
+
+    if (!data) {
+      return { projectId: null, skips: [] };
+    }
+
+    const safeProjectName =
+      typeof params.projectName === "string" ? params.projectName.trim() : "";
+    const safeColorCode =
+      typeof params.colorCode === "string" ? params.colorCode.trim() : "";
+
+    // Check for duplicate project name before creating
+    const nameToUse = safeProjectName || data.name;
+    if (await this.findDuplicateProjectName(nameToUse, context.teamId)) {
+      throw new CustomTemplateImportError(
+        "DUPLICATE_PROJECT_NAME",
+        `A project with the name "${nameToUse}" already exists. Please choose a different name.`,
+        409
+      );
+    }
+
+    // Store the nested arrays separately
+    const tasks = data.tasks;
+    const phases = data.phases;
+    const status = data.status;
+    const labels = data.labels;
+
+    // If no project name provided, use the template name
+    const projectName = nameToUse;
+
+    const projectStartDate =
+      typeof params.startDate === "string" && params.startDate.trim()
+        ? params.startDate.trim()
+        : null;
+
+    const settings =
+      data.settings && typeof data.settings === "object" ? data.settings : {};
+    const overrides: IProjectTemplateSettingsOverrides | null =
+      params.settingsOverrides && typeof params.settingsOverrides === "object"
+        ? { ...params.settingsOverrides }
+        : null;
+
+    const isTeamAdmin = context.isTeamAdmin;
+
+    // Non-admin creators cannot assign another PM or change finance via overrides.
+    if (!isTeamAdmin && overrides) {
+      delete overrides.project_manager_id;
+      delete overrides.budget;
+    }
+
+    const projectDurationDays =
+      settings.project_duration_days !== undefined &&
+      settings.project_duration_days !== null
+        ? Number(settings.project_duration_days)
+        : null;
+
+    let projectEndDate: string | null = null;
+    if (
+      projectStartDate &&
+      projectDurationDays !== null &&
+      Number.isFinite(projectDurationDays)
+    ) {
+      const start = new Date(`${projectStartDate}T00:00:00.000Z`);
+      if (!Number.isNaN(start.getTime())) {
+        start.setUTCDate(start.getUTCDate() + projectDurationDays);
+        projectEndDate = start.toISOString().slice(0, 10);
+      }
+    }
+
+    const merged = this.mergeProjectSettingsForImport(settings, overrides);
+    const resolvedCategoryId = await this.resolveImportCategoryId(
+      merged.category_id,
+      context.teamId
+    );
+
+    const skips: IProjectTemplateApplySkip[] = [];
+    const includes =
+      data.includes && typeof data.includes === "object" ? data.includes : {};
+    const taskIncludes = includes.task || {};
+
+    if (merged.category_id && !resolvedCategoryId) {
+      skips.push({
+        type: "category",
+        reason: "missing_on_team",
+        detail: "Category from template was not found on this team.",
+      });
+    }
+
+    // Create a clean project object with only the fields needed for create_project
+    const projectData: any = {
+      name: projectName,
+      notes: data.description ? data.description.substring(0, 500) : null, // truncate to DB limit of 500 chars
+      phase_label: data.phase_label,
+      color_code: safeColorCode || data.color_code,
+      team_id: context.teamId || null,
+      user_id: context.userId || null,
+      folder_id: null,
+      category_id: resolvedCategoryId,
+      status_id: await this.getDefaultProjectStatus(),
+      project_created_log: LOG_DESCRIPTIONS.PROJECT_CREATED,
+      project_member_added_log: LOG_DESCRIPTIONS.PROJECT_MEMBER_ADDED,
+      working_days: merged.working_days,
+      man_days: merged.man_days,
+      hours_per_day: merged.hours_per_day,
+      use_manual_progress: merged.advanced.use_manual_progress ?? false,
+      use_weighted_progress: merged.advanced.use_weighted_progress ?? false,
+      use_time_progress: merged.advanced.use_time_progress ?? false,
+      auto_assign_task_creator:
+        merged.advanced.auto_assign_task_creator ?? false,
+      restrict_task_creation: merged.advanced.restrict_task_creation ?? false,
+      phase_assignees_enabled:
+        merged.advanced.phase_assignees_enabled ?? false,
+      start_date: projectStartDate,
+      end_date: projectEndDate,
+    };
+
+    projectId = await this.importTemplate(projectData);
+
+    try {
+      if (clientId) {
+        await db.query(`UPDATE projects SET client_id = $1 WHERE id = $2;`, [
+          clientId,
+          projectId,
+        ]);
+      }
+
+      const hasBusinessAccess = context.hasBusinessAccess;
+
+      // Budget is plan-gated
+      if (merged.budget) {
+        if (hasBusinessAccess) {
+          await this.applyImportedBudget(projectId as string, merged.budget);
+        } else {
+          skips.push({
+            type: "plan_gated",
+            reason: "budget",
+            detail: "Budget settings require a Business or Enterprise plan.",
+          });
+        }
+      }
+
+      // Project manager — Phase 5: creator always PM (finance off); template PM
+      // only when caller is Owner/Admin and id differs from creator.
+      await this.applyTemplateProjectManagers(
+        projectId as string,
+        merged.project_manager_id || null,
+        context.teamId as string,
+        context.userId || null,
+        context.teamMemberId,
+        isTeamAdmin,
+        skips
+      );
+
+      // Rate card roles (plan-gated with budget)
+      const rateCard = settings?.budget?.rate_card as
+        | {
+            job_title_id?: string | null;
+            job_title_name: string;
+            rate: number;
+            man_day_rate?: number | null;
+          }[]
+        | undefined;
+      if (rateCard?.length && merged.budget) {
+        if (hasBusinessAccess && context.teamId) {
+          await this.applyImportedRateCard(
+            projectId as string,
+            context.teamId,
+            rateCard,
+            skips
+          );
+        } else if (!hasBusinessAccess) {
+          skips.push({
+            type: "plan_gated",
+            reason: "rate_card",
+            detail: "Rate card requires a Business or Enterprise plan.",
+          });
+        }
+      }
+
+      await this.deleteDefaultStatusForProject(projectId as string);
+      await this.insertTeamLabels(labels, context.teamId ?? undefined);
+      await this.insertProjectPhases(phases, projectId as string);
+      await this.insertProjectStatuses(
+        status,
+        projectId as string,
+        projectData.team_id
+      );
+      const taskSkips = await this.insertProjectTasksFromCustom(
+        tasks,
+        projectData.team_id,
+        projectId as string,
+        projectData.user_id,
+        context.socket,
+        projectStartDate,
+        taskIncludes
+      );
+      skips.push(...taskSkips);
+
+      // Check if template includes custom columns and import them
+      const templateInfoQuery = `SELECT include_custom_columns FROM custom_project_templates WHERE id = $1;`;
+      const templateInfo = await db.query(templateInfoQuery, [templateId]);
+      if (templateInfo.rows[0]?.include_custom_columns) {
+        const customColumns = await this.getTemplateCustomColumns(templateId);
+        if (customColumns && customColumns.length > 0) {
+          await this.insertProjectCustomColumns(
+            customColumns,
+            projectId as string
+          );
+        }
+      }
+    } catch (err) {
+      // Import failed partway through — remove the partially-created project
+      // (FK cascades clean up phases/statuses/tasks/budget/rate card/PM rows)
+      // rather than leaving an orphaned, half-configured project behind.
+      await db.query(`DELETE FROM projects WHERE id = $1`, [projectId]);
+      throw err;
+    }
+
+    const auditUser =
+      context.sessionUser ??
+      (context.organizationId
+        ? ({
+            id: context.userId ?? undefined,
+            name: context.actorName ?? undefined,
+            email: context.actorEmail ?? undefined,
+            organization_id: context.organizationId,
+            team_id: context.teamId ?? undefined,
+          } as IPassportSession)
+        : undefined);
+
+    this.logProjectCreatedFromTemplate(auditUser, projectData.name);
+
+    return { projectId, skips };
+  }
+
   @HandleExceptions()
   public static async importCustomTemplate(
     req: IWorkLenzRequest,
     res: IWorkLenzResponse
   ): Promise<IWorkLenzResponse> {
-    if (!isSelfHostedDeployment() && req.user?.subscription_status === "free" && req.user?.owner_id) {
-      const limits = await getFreePlanSettings();
-      const projectsCount = await getCurrentProjectsCount(req.user.owner_id);
-      const projectsLimit = parseInt(limits.projects_limit);
-
-      if (parseInt(projectsCount) >= projectsLimit) {
-        return res
-          .status(200)
-          .send(
-            new ServerResponse(
-              false,
-              [],
-              `Sorry, the free plan cannot have more than ${projectsLimit} projects.`
-            )
-          );
-      }
-    }
-
-    const { template_id, project_name, color_code, start_date, settings_overrides } =
-      req.body;
-    let project_id: string | null = null;
-
-    const access = await this.getCustomTemplateAccess(
+    const {
       template_id,
-      req.user?.team_id
-    );
-    if (!access?.canAccess) {
-      return res
-        .status(404)
-        .send(new ServerResponse(false, null, "Template not found."));
-    }
+      project_name,
+      color_code,
+      start_date,
+      settings_overrides,
+    } = req.body;
 
-    const data = await this.getCustomTemplateData(template_id);
-
-    if (data) {
-      const safeProjectName =
-        typeof project_name === "string" ? project_name.trim() : "";
-      const safeColorCode =
-        typeof color_code === "string" ? color_code.trim() : "";
-
-      // Check for duplicate project name before creating
-      const nameToUse = safeProjectName || data.name;
-      if (await this.findDuplicateProjectName(nameToUse, req.user?.team_id)) {
-        return res.status(200).send(
-          new ServerResponse(false, null, `A project with the name "${nameToUse}" already exists. Please choose a different name.`)
-        );
-      }
-
-      // Store the nested arrays separately
-      const tasks = data.tasks;
-      const phases = data.phases;
-      const status = data.status;
-      const labels = data.labels;
-
-      // If no project name provided, use the template name
-      const projectName = nameToUse;
-
-      const projectStartDate =
-        typeof start_date === "string" && start_date.trim()
-          ? start_date.trim()
-          : null;
-
-      const settings =
-        data.settings && typeof data.settings === "object" ? data.settings : {};
-      const overrides: IProjectTemplateSettingsOverrides | null =
-        settings_overrides && typeof settings_overrides === "object"
-          ? settings_overrides
-          : null;
-
-      const isTeamAdmin = hasTeamAdminPrivileges(req.user);
-
-      // Non-admin creators cannot assign another PM or change finance via overrides.
-      if (!isTeamAdmin && overrides) {
-        delete overrides.project_manager_id;
-        delete overrides.budget;
-      }
-
-      const projectDurationDays =
-        settings.project_duration_days !== undefined &&
-        settings.project_duration_days !== null
-          ? Number(settings.project_duration_days)
-          : null;
-
-      let projectEndDate: string | null = null;
-      if (
-        projectStartDate &&
-        projectDurationDays !== null &&
-        Number.isFinite(projectDurationDays)
-      ) {
-        const start = new Date(`${projectStartDate}T00:00:00.000Z`);
-        if (!Number.isNaN(start.getTime())) {
-          start.setUTCDate(start.getUTCDate() + projectDurationDays);
-          projectEndDate = start.toISOString().slice(0, 10);
+    try {
+      const result = await this.runCustomTemplateImport(
+        {
+          teamId: req.user?.team_id,
+          userId: req.user?.id,
+          teamMemberId: req.user?.team_member_id,
+          organizationId: req.user?.organization_id,
+          actorName: req.user?.name,
+          actorEmail: req.user?.email,
+          isTeamAdmin: hasTeamAdminPrivileges(req.user),
+          hasBusinessAccess: hasBusinessPlanAccess(req.user),
+          freePlan: {
+            isFreePlan: req.user?.subscription_status === "free",
+            ownerId: req.user?.owner_id,
+          },
+          socket: IO.getSocketById(req.user?.socket_id as string),
+          sessionUser: req.user,
+        },
+        {
+          templateId: template_id,
+          projectName: project_name,
+          colorCode: color_code,
+          startDate: start_date,
+          settingsOverrides: settings_overrides,
         }
-      }
-
-      const merged = this.mergeProjectSettingsForImport(settings, overrides);
-      const resolvedCategoryId = await this.resolveImportCategoryId(
-        merged.category_id,
-        req.user?.team_id
       );
-
-      const skips: IProjectTemplateApplySkip[] = [];
-      const includes =
-        data.includes && typeof data.includes === "object" ? data.includes : {};
-      const taskIncludes = includes.task || {};
-
-      if (merged.category_id && !resolvedCategoryId) {
-        skips.push({
-          type: "category",
-          reason: "missing_on_team",
-          detail: "Category from template was not found on this team.",
-        });
-      }
-
-      // Create a clean project object with only the fields needed for create_project
-      const projectData: any = {
-        name: projectName,
-        notes: data.description ? data.description.substring(0, 500) : null, // truncate to DB limit of 500 chars
-        phase_label: data.phase_label,
-        color_code: safeColorCode || data.color_code,
-        team_id: req.user?.team_id || null,
-        user_id: req.user?.id || null,
-        folder_id: null,
-        category_id: resolvedCategoryId,
-        status_id: await this.getDefaultProjectStatus(),
-        project_created_log: LOG_DESCRIPTIONS.PROJECT_CREATED,
-        project_member_added_log: LOG_DESCRIPTIONS.PROJECT_MEMBER_ADDED,
-        working_days: merged.working_days,
-        man_days: merged.man_days,
-        hours_per_day: merged.hours_per_day,
-        use_manual_progress: merged.advanced.use_manual_progress ?? false,
-        use_weighted_progress: merged.advanced.use_weighted_progress ?? false,
-        use_time_progress: merged.advanced.use_time_progress ?? false,
-        auto_assign_task_creator: merged.advanced.auto_assign_task_creator ?? false,
-        restrict_task_creation: merged.advanced.restrict_task_creation ?? false,
-        phase_assignees_enabled: merged.advanced.phase_assignees_enabled ?? false,
-        start_date: projectStartDate,
-        end_date: projectEndDate,
-      };
-
-      project_id = await this.importTemplate(projectData);
-
-      try {
-        const hasBusinessAccess = hasBusinessPlanAccess(req.user);
-
-        // Budget is plan-gated
-        if (merged.budget) {
-          if (hasBusinessAccess) {
-            await this.applyImportedBudget(project_id as string, merged.budget);
-          } else {
-            skips.push({
-              type: "plan_gated",
-              reason: "budget",
-              detail: "Budget settings require a Business or Enterprise plan.",
-            });
-          }
-        }
-
-        // Project manager — Phase 5: creator always PM (finance off); template PM
-        // only when caller is Owner/Admin and id differs from creator.
-        await this.applyTemplateProjectManagers(
-          project_id as string,
-          merged.project_manager_id || null,
-          req.user?.team_id as string,
-          req.user?.id || null,
-          req.user?.team_member_id,
-          isTeamAdmin,
-          skips
-        );
-
-        // Rate card roles (plan-gated with budget)
-        const rateCard = settings?.budget?.rate_card as
-          | { job_title_id?: string | null; job_title_name: string; rate: number; man_day_rate?: number | null }[]
-          | undefined;
-        if (rateCard?.length && merged.budget) {
-          if (hasBusinessAccess && req.user?.team_id) {
-            await this.applyImportedRateCard(
-              project_id as string,
-              req.user.team_id,
-              rateCard,
-              skips
-            );
-          } else if (!hasBusinessAccess) {
-            skips.push({
-              type: "plan_gated",
-              reason: "rate_card",
-              detail: "Rate card requires a Business or Enterprise plan.",
-            });
-          }
-        }
-
-        await this.deleteDefaultStatusForProject(project_id as string);
-        await this.insertTeamLabels(labels, req.user?.team_id);
-        await this.insertProjectPhases(phases, project_id as string);
-        await this.insertProjectStatuses(
-          status,
-          project_id as string,
-          projectData.team_id
-        );
-        const taskSkips = await this.insertProjectTasksFromCustom(
-          tasks,
-          projectData.team_id,
-          project_id as string,
-          projectData.user_id,
-          IO.getSocketById(req.user?.socket_id as string),
-          projectStartDate,
-          taskIncludes
-        );
-        skips.push(...taskSkips);
-
-        // Check if template includes custom columns and import them
-        const templateInfoQuery = `SELECT include_custom_columns FROM custom_project_templates WHERE id = $1;`;
-        const templateInfo = await db.query(templateInfoQuery, [template_id]);
-        if (templateInfo.rows[0]?.include_custom_columns) {
-          const customColumns = await this.getTemplateCustomColumns(template_id);
-          if (customColumns && customColumns.length > 0) {
-            await this.insertProjectCustomColumns(
-              customColumns,
-              project_id as string
-            );
-          }
-        }
-      } catch (err) {
-        // Import failed partway through — remove the partially-created project
-        // (FK cascades clean up phases/statuses/tasks/budget/rate card/PM rows)
-        // rather than leaving an orphaned, half-configured project behind.
-        await db.query(`DELETE FROM projects WHERE id = $1`, [project_id]);
-        throw err;
-      }
-
-      this.logProjectCreatedFromTemplate(req.user, projectData.name);
 
       return res.status(200).send(
         new ServerResponse(true, {
-          project_id,
-          skips,
+          project_id: result.projectId,
+          skips: result.skips,
         })
       );
+    } catch (err) {
+      if (err instanceof CustomTemplateImportError) {
+        if (err.code === "FREE_PLAN_LIMIT") {
+          return res
+            .status(200)
+            .send(new ServerResponse(false, [], err.message));
+        }
+        if (err.code === "TEMPLATE_NOT_FOUND") {
+          return res
+            .status(404)
+            .send(new ServerResponse(false, null, err.message));
+        }
+        if (err.code === "DUPLICATE_PROJECT_NAME") {
+          return res
+            .status(200)
+            .send(new ServerResponse(false, null, err.message));
+        }
+        return res
+          .status(err.status)
+          .send(new ServerResponse(false, null, err.message));
+      }
+      throw err;
     }
-    return res.status(200).send(new ServerResponse(true, { project_id, skips: [] }));
   }
 
   /**

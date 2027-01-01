@@ -6,11 +6,8 @@ import { ServerResponse } from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { NotificationsService } from "../services/notifications/notifications.service";
-import { decodeHtmlEntities, escapeRegExp, htmlToPlainText, humanFileSize, log_error, megabytesToBytes, sanitizeCommentContent, sanitizePlainText, toActivityLogPlainText } from "../shared/utils";
-import { HTML_TAG_REGEXP } from "../shared/constants";
-import { getBaseUrl } from "../cron_jobs/helpers";
-import { ICommentEmailNotification } from "../interfaces/comment-email-notification";
-import { sendTaskComment } from "../shared/email-notifications";
+import { escapeRegExp, htmlToPlainText, humanFileSize, log_error, megabytesToBytes, sanitizeCommentContent, sanitizePlainText, toActivityLogPlainText } from "../shared/utils";
+import { sendCommentEmail } from "../services/task-comment.service";
 import { getRootDir, uploadBase64, deleteObject, getKey, getTaskAttachmentKey, createPresignedUrlWithClient } from "../shared/storage";
 import { addAttachmentLinks } from "../shared/attachment-links";
 import { getFreePlanSettings, getUsedStorage } from "../shared/paddle-utils";
@@ -32,19 +29,6 @@ interface ITaskAssignee {
   socket_id: string;
   team_id: string;
   user_name: string;
-}
-
-interface IMailConfig {
-  message: string;
-  receiverEmail: string;
-  receiverName: string;
-  content: string;
-  commentId: string;
-  projectId: string;
-  taskId: string;
-  teamName: string;
-  projectName: string;
-  taskName: string;
 }
 
 async function cleanupUploadedCommentAttachments(storageKeys: string[]): Promise<void> {
@@ -117,10 +101,6 @@ export default class TaskCommentsController extends WorklenzControllerBase {
   }
 
   /** Strip rich-text/mention HTML so email clients show readable plain text. */
-  private static toEmailCommentText(content: string): string {
-    return htmlToPlainText(content || "");
-  }
-
   /** Plain-text snippet stored on activity logs for comment create/update/delete. */
   private static toActivityLogCommentText(content: string | null | undefined): string | null {
     return toActivityLogPlainText(content);
@@ -147,39 +127,6 @@ export default class TaskCommentsController extends WorklenzControllerBase {
     const result = await db.query(q, [senderUserId, teamMemberId, projectId]);
     const [data] = result.rows;
     return data;
-  }
-
-  private static async updateComment(commentId: string, messageId: string) {
-    if (!commentId || !messageId) return;
-    try {
-      await db.query("UPDATE task_comments SET ses_message_id = $2 WHERE id = $1;", [commentId, messageId]);
-    } catch (e) {
-      log_error(e);
-    }
-  }
-
-  private static async sendMail(config: IMailConfig) {
-    // Names are stored HTML-escaped via sanitizePlainText; decode before Pug
-    // re-escapes them so & < > render as characters, not &amp; &lt; &gt;.
-    const subject = decodeHtmlEntities(config.message.replace(HTML_TAG_REGEXP, ""));
-    const taskUrl = `${getBaseUrl()}/worklenz/projects/${config.projectId}?tab=tasks-list&task=${config.taskId}&from=notification&focus=comments`;
-    const settingsUrl = `${getBaseUrl()}/worklenz/settings/notifications`;
-
-    const data: ICommentEmailNotification = {
-      greeting: `Hi ${decodeHtmlEntities(config.receiverName || "")}`,
-      summary: subject,
-      team: decodeHtmlEntities(config.teamName || ""),
-      project_name: decodeHtmlEntities(config.projectName || ""),
-      comment: this.toEmailCommentText(config.content),
-      task: decodeHtmlEntities(config.taskName || ""),
-      settings_url: settingsUrl,
-      task_url: taskUrl,
-    };
-
-    const messageId = await sendTaskComment(config.receiverEmail, data);
-    if (messageId) {
-      void TaskCommentsController.updateComment(config.commentId, messageId);
-    }
   }
 
   @HandleExceptions()
@@ -320,7 +267,7 @@ export default class TaskCommentsController extends WorklenzControllerBase {
 
 
       if (member.email_notifications_enabled)
-        await this.sendMail({
+        await sendCommentEmail({
           message: commentMessage,
           receiverEmail: member.email,
           receiverName: member.name,
@@ -355,7 +302,7 @@ export default class TaskCommentsController extends WorklenzControllerBase {
           });
 
           if (member.email_notifications_enabled)
-            await this.sendMail({
+            await sendCommentEmail({
               message: mentionMessage,
               receiverEmail: member.email,
               receiverName: member.user_name,
@@ -581,7 +528,7 @@ export default class TaskCommentsController extends WorklenzControllerBase {
           if (mention) {
             const member = await this.getUserDataByTeamMemberId(senderUserId, mention.team_member_id, taskDetails.project_id);
             if (member && member.email_notifications_enabled) {
-              await this.sendMail({
+              await sendCommentEmail({
                 message: mentionMessage,
                 receiverEmail: member.email,
                 receiverName: member.user_name,
@@ -1101,7 +1048,7 @@ export default class TaskCommentsController extends WorklenzControllerBase {
       });
 
       if (member.email_notifications_enabled)
-        await this.sendMail({
+        await sendCommentEmail({
           message: commentMessage,
           receiverEmail: member.email,
           receiverName: member.name,

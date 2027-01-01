@@ -1,0 +1,76 @@
+{
+  "title": "API 密钥",
+  "subtitle": "使用 API 密钥将其他工具和脚本连接到此团队。",
+  "guestAlert": "访客无法创建 API 密钥。",
+  "planAlert": {
+    "description": "您的套餐不包含 API 访问权限。"
+  },
+  "baseUrl": "API 地址",
+  "headerHint": "每次请求时，请在此标头中发送密钥：",
+  "copy": "复制",
+  "copied": "已复制",
+  "cancel": "取消",
+  "never": "永不",
+  "readOnly": "只读",
+  "readWrite": "读取和写入",
+  "create": {
+    "title": "创建 API 密钥",
+    "submit": "创建密钥",
+    "name": "名称",
+    "namePlaceholder": "例如 Zapier",
+    "nameRequired": "请输入名称。",
+    "accessHint": "该密钥只能查看和更改您在此团队中有权访问的内容。",
+    "in30Days": "30 天后",
+    "in90Days": "90 天后",
+    "in1Year": "1 年后",
+    "onDate": "指定日期",
+    "date": "到期日期",
+    "dateRequired": "请选择日期。",
+    "neverWarning": "此密钥将一直有效，直到有人将其撤销。"
+  },
+  "created": {
+    "title": "复制您的 API 密钥",
+    "warning": "此密钥仅显示这一次。请复制并妥善保管。",
+    "keyLabel": "API 密钥",
+    "done": "完成"
+  },
+  "tabs": {
+    "own": "我的密钥",
+    "team": "所有团队密钥"
+  },
+  "table": {
+    "name": "名称",
+    "member": "成员",
+    "you": "您",
+    "access": "访问权限",
+    "status": "状态",
+    "created": "创建时间",
+    "lastUsed": "上次使用",
+    "expires": "到期时间",
+    "actions": "操作",
+    "revoke": "撤销"
+  },
+  "status": {
+    "active": "有效",
+    "expired": "已过期",
+    "revoked": "已撤销"
+  },
+  "revoke": {
+    "title": "撤销此 API 密钥？",
+    "description": "使用此密钥的所有工具都将停止工作。此操作无法撤消。"
+  },
+  "empty": {
+    "own": "您在此团队中没有 API 密钥。",
+    "team": "此团队中没有人拥有 API 密钥。"
+  },
+  "messages": {
+    "revoked": "API 密钥已撤销。"
+  },
+  "errors": {
+    "loadFailed": "无法加载 API 密钥。",
+    "retry": "重试",
+    "createFailed": "无法创建 API 密钥。请重试。",
+    "revokeFailed": "无法撤销 API 密钥。请重试。",
+    "copyFailed": "无法复制。请选择文本并手动复制。"
+  }
+}

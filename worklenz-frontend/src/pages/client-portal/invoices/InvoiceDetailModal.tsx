@@ -11,6 +11,7 @@ import {
   Modal,
   Result,
   Tag,
+  Tooltip,
   Typography,
   message,
   theme,
@@ -45,6 +46,12 @@ import {
 import './invoices.css';
 import { PortalLoader } from '@/components/client-portal/v2';
 import { RichTextView } from './../shared/rich-text/RichTextView';
+import {
+  InvoiceAccountingProvider,
+  InvoiceAccountingStatusSlot,
+  safeHttpsExternalUrl,
+  useInvoiceAccountingStatus,
+} from '@/addons/invoice-accounting-context';
 
 const INVOICES_PATH = '/worklenz/client-portal/invoices';
 
@@ -67,11 +74,23 @@ const PAYMENT_TAG_COLOR: Record<string, string> = {
 
 /** One invoice's full record, opened as a modal over the list at invoices/:invoiceId. */
 const InvoiceDetailModal = () => {
+  const { invoiceId } = useParams<{ invoiceId: string }>();
+  const invoiceIds = invoiceId ? [invoiceId] : [];
+  return (
+    <InvoiceAccountingProvider invoiceIds={invoiceIds}>
+      <InvoiceDetailModalContent invoiceId={invoiceId} />
+    </InvoiceAccountingProvider>
+  );
+};
+
+const InvoiceDetailModalContent = ({ invoiceId }: { invoiceId?: string }) => {
   const { t } = useTranslation('client-portal-invoices');
   const { token } = theme.useToken();
   const navigate = useNavigate();
   const location = useLocation();
-  const { invoiceId } = useParams<{ invoiceId: string }>();
+  const accountingStatus = useInvoiceAccountingStatus(invoiceId);
+  const isPaymentLocked = Boolean(accountingStatus?.hasExternalCopy);
+  const accountingUrl = safeHttpsExternalUrl(accountingStatus?.externalUrl);
 
   const [previewOpen, setPreviewOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
@@ -249,9 +268,44 @@ const InvoiceDetailModal = () => {
           </Typography.Text>
           <Flex gap={8} wrap="wrap">
             {!isPaid && (
-              <Button type="primary" size="small" onClick={() => setPaymentOpen(true)}>
-                {t('recordPaymentTitle', { defaultValue: 'Record Payment' })}
-              </Button>
+              <Tooltip
+                title={
+                  isPaymentLocked && accountingStatus ? (
+                    <Flex vertical gap={4}>
+                      <span>
+                        {t('paymentLockedInAccounting', {
+                          name: accountingStatus.connectorName,
+                          defaultValue: 'Payments are recorded in {{name}}.',
+                        })}
+                      </span>
+                      {accountingUrl && (
+                        <a
+                          href={accountingUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: 'inherit', textDecoration: 'underline' }}
+                        >
+                          {t('openInAccounting', {
+                            name: accountingStatus.connectorName,
+                            defaultValue: 'Open in {{name}}',
+                          })}
+                        </a>
+                      )}
+                    </Flex>
+                  ) : undefined
+                }
+              >
+                <span>
+                  <Button
+                    type="primary"
+                    size="small"
+                    disabled={isPaymentLocked}
+                    onClick={() => setPaymentOpen(true)}
+                  >
+                    {t('recordPaymentTitle', { defaultValue: 'Record Payment' })}
+                  </Button>
+                </span>
+              </Tooltip>
             )}
             <Button size="small" icon={<EyeOutlined />} onClick={() => setPreviewOpen(true)}>
               {t('previewInvoice', { defaultValue: 'Preview' })}
@@ -264,6 +318,10 @@ const InvoiceDetailModal = () => {
             />
           </Flex>
         </Flex>
+
+        {accountingStatus && (
+          <InvoiceAccountingStatusSlot invoiceId={invoice.id} mode="detail" />
+        )}
 
         <div className="invoices-columns">
           <div className="invoices-column-main">
@@ -483,6 +541,9 @@ const InvoiceDetailModal = () => {
             <Tag color={PAYMENT_TAG_COLOR[normalizePaymentStatus(invoice.paymentStatus)]}>
               {paymentLabel(normalizePaymentStatus(invoice.paymentStatus))}
             </Tag>
+            {accountingStatus && (
+              <InvoiceAccountingStatusSlot invoiceId={invoice.id} mode="tag" />
+            )}
           </Flex>
         ) : null
       }

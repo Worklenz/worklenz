@@ -23,6 +23,7 @@ import {startRecurringTasksJob} from "../cron_jobs/recurring-tasks";
 import {startProjectFilesCleanupJob} from "../cron_jobs/project-files-cleanup-job";
 import {startTaskAttachmentsCleanupJob} from "../cron_jobs/task-attachments-cleanup-job";
 import {startSprintAutoScheduleJob} from "../cron_jobs/sprint-auto-schedule-job";
+import {startPublicApiCleanupJob} from "../cron_jobs/public-api-cleanup-job";
 import {startTaskExportCleanupJob} from "../cron_jobs/task-export-cleanup-job";
 import {startAuditLogExportCleanupJob} from "../cron_jobs/audit-log-export-cleanup-job";
 import {startAuditLogRetentionJob} from "../cron_jobs/audit-log-retention-job";
@@ -192,6 +193,7 @@ function onListening() {
   process.env.ENABLE_RECURRING_JOBS === "true" && startRecurringTasksJob();
   startProjectFilesCleanupJob();
   startTaskAttachmentsCleanupJob();
+  startPublicApiCleanupJob();
   startSprintAutoScheduleJob();
   startTaskExportCleanupJob();
   startAuditLogExportCleanupJob();

@@ -127,6 +127,16 @@ export const FEATURE_REGISTRY = {
   slack_integration: business(),
   priority_support: business(),
 
+  // Integration factory connectors & public API. New features with no legacy check: paid tiers
+  // set alwaysEnforce so lower plans cannot access them while ENTITLEMENTS_ENFORCE is off.
+  integration_accounting: business({ alwaysEnforce: true }),
+  integration_crm: business({ alwaysEnforce: true }),
+  integration_support: business({ alwaysEnforce: true }),
+  integration_calendar: pro({ alwaysEnforce: true }),
+  integration_time_import: pro({ alwaysEnforce: true }),
+  integration_file_links: free(),
+  public_api: free(),
+
   // Hosted MCP and Business-data API access (MCP PRD). New features, so there is no legacy check
   // to mirror: alwaysEnforce keeps them off for Pro and AppSumo-Pro accounts even while
   // ENTITLEMENTS_ENFORCE is off. Because LTD plan sources are kept while a Business subscription

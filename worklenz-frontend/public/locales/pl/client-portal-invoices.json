@@ -203,5 +203,8 @@
   "linkedChangeRequest": "Połączone żądanie zmiany",
   "openChangeRequest": "Otwórz żądanie zmiany",
   "downloadFailed": "Nie udało się pobrać pliku PDF. Spróbuj ponownie.",
-  "defaultInvoiceFooter": "Dziękujemy za współpracę. W razie pytań dotyczących tej faktury prosimy o kontakt przy użyciu danych podanych powyżej."
+  "defaultInvoiceFooter": "Dziękujemy za współpracę. W razie pytań dotyczących tej faktury prosimy o kontakt przy użyciu danych podanych powyżej.",
+  "accountingColumn": "Księgowość",
+  "paymentLockedInAccounting": "Płatności są rejestrowane w {{name}}.",
+  "openInAccounting": "Otwórz w {{name}}"
 }

@@ -1,0 +1,76 @@
+{
+  "title": "Chaves de API",
+  "subtitle": "Use uma chave de API para conectar outras ferramentas e scripts a esta equipe.",
+  "guestAlert": "Convidados não podem criar chaves de API.",
+  "planAlert": {
+    "description": "Seu plano não inclui acesso à API."
+  },
+  "baseUrl": "Endereço da API",
+  "headerHint": "Envie a chave em cada solicitação neste cabeçalho:",
+  "copy": "Copiar",
+  "copied": "Copiado",
+  "cancel": "Cancelar",
+  "never": "Nunca",
+  "readOnly": "Somente leitura",
+  "readWrite": "Leitura e escrita",
+  "create": {
+    "title": "Criar chave de API",
+    "submit": "Criar chave",
+    "name": "Nome",
+    "namePlaceholder": "Por exemplo, Zapier",
+    "nameRequired": "Digite um nome.",
+    "accessHint": "A chave só pode ver e alterar o que você pode nesta equipe.",
+    "in30Days": "Em 30 dias",
+    "in90Days": "Em 90 dias",
+    "in1Year": "Em 1 ano",
+    "onDate": "Em uma data",
+    "date": "Data de expiração",
+    "dateRequired": "Escolha uma data.",
+    "neverWarning": "Esta chave funcionará até que alguém a revogue."
+  },
+  "created": {
+    "title": "Copie sua chave de API",
+    "warning": "Você só pode ver esta chave agora. Copie-a e guarde-a em um lugar seguro.",
+    "keyLabel": "Chave de API",
+    "done": "Concluído"
+  },
+  "tabs": {
+    "own": "Minhas chaves",
+    "team": "Todas as chaves da equipe"
+  },
+  "table": {
+    "name": "Nome",
+    "member": "Membro",
+    "you": "Você",
+    "access": "Acesso",
+    "status": "Status",
+    "created": "Criada",
+    "lastUsed": "Último uso",
+    "expires": "Expira",
+    "actions": "Ações",
+    "revoke": "Revogar"
+  },
+  "status": {
+    "active": "Ativa",
+    "expired": "Expirada",
+    "revoked": "Revogada"
+  },
+  "revoke": {
+    "title": "Revogar esta chave de API?",
+    "description": "Tudo que usa esta chave deixará de funcionar. Não é possível desfazer."
+  },
+  "empty": {
+    "own": "Você não tem chaves de API nesta equipe.",
+    "team": "Ninguém nesta equipe tem uma chave de API."
+  },
+  "messages": {
+    "revoked": "Chave de API revogada."
+  },
+  "errors": {
+    "loadFailed": "Não foi possível carregar as chaves de API.",
+    "retry": "Tentar novamente",
+    "createFailed": "Não foi possível criar a chave de API. Tente novamente.",
+    "revokeFailed": "Não foi possível revogar a chave de API. Tente novamente.",
+    "copyFailed": "Não foi possível copiar. Selecione o texto e copie você mesmo."
+  }
+}

@@ -522,7 +522,8 @@ export const getUsersWhoCanViewTask = async (
   } catch (error) {
     // Fail closed: on DB error, treat as no one visible (IDOR prevention)
     console.error(
-      `[SECURITY] Database error in getUsersWhoCanViewTask for taskId=${taskId}:`,
+      "[SECURITY] Database error in getUsersWhoCanViewTask for taskId=%s:",
+      taskId,
       error
     );
   }
@@ -889,7 +890,9 @@ export const emitToTaskVisibleProjectMembers = async (
   } catch (error) {
     // Fail closed: log error and don't broadcast on DB failure (IDOR prevention)
     console.error(
-      `[SECURITY] Database error in emitToTaskVisibleProjectMembers for projectId=${projectId}, taskId=${taskId}:`,
+      "[SECURITY] Database error in emitToTaskVisibleProjectMembers for projectId=%s, taskId=%s:",
+      projectId,
+      taskId,
       error
     );
   }

@@ -52,8 +52,23 @@ describe("feature registry", () => {
     for (const key of [
       "finance_module", "billable_reporting", "client_portal_branding", "slack_integration",
       "advanced_reporting", "priority_support", "gantt_edit", "planner_schedule_edit", "planner_timeline", "planner_workload",
+      "integration_accounting", "integration_crm", "integration_support",
     ] as const) {
       expect(FEATURE_REGISTRY[key].minTier).toBe("business");
+    }
+  });
+
+  it("registers integration factory and public API features with alwaysEnforce on paid tiers", () => {
+    for (const key of ["integration_accounting", "integration_crm", "integration_support"] as const) {
+      expect(FEATURE_REGISTRY[key].minTier).toBe("business");
+      expect((FEATURE_REGISTRY[key] as { alwaysEnforce?: boolean }).alwaysEnforce).toBe(true);
+    }
+    for (const key of ["integration_calendar", "integration_time_import"] as const) {
+      expect(FEATURE_REGISTRY[key].minTier).toBe("pro");
+      expect((FEATURE_REGISTRY[key] as { alwaysEnforce?: boolean }).alwaysEnforce).toBe(true);
+    }
+    for (const key of ["integration_file_links", "public_api"] as const) {
+      expect(FEATURE_REGISTRY[key].minTier).toBe("free");
     }
   });
 });
