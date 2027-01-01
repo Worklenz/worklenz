@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('react-i18next', () => ({
+  initReactI18next: { type: '3rdParty', init: vi.fn() },
   useTranslation: () => ({
     t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key,
   }),
@@ -54,6 +55,7 @@ const makeEntry = (overrides: Partial<IGroupedTimeEntry>): IGroupedTimeEntry => 
 
 const onDelete = vi.fn();
 const onUpdate = vi.fn();
+const onOpenTask = vi.fn();
 
 const renderRow = (entry: IGroupedTimeEntry) =>
   render(
@@ -63,6 +65,7 @@ const renderRow = (entry: IGroupedTimeEntry) =>
       scope="all"
       onDelete={onDelete}
       onUpdate={onUpdate}
+      onOpenTask={onOpenTask}
     />
   );
 
@@ -78,6 +81,16 @@ describe('TimeEntriesGroupEntryRow - edit/delete permissions', () => {
     vi.clearAllMocks();
     mocks.session = { id: 'u-me' };
     mocks.isOwnerOrAdmin = false;
+  });
+
+  it('opens the corresponding task when its name is clicked', async () => {
+    const user = userEvent.setup();
+    const entry = makeEntry({ task_id: 'task-42', task_name: 'Task A' });
+    renderRow(entry);
+
+    await user.click(screen.getByRole('button', { name: 'Task A — Open task details' }));
+
+    expect(onOpenTask).toHaveBeenCalledWith(entry);
   });
 
   it('shows Edit and Delete on an entry the viewer logged', async () => {
