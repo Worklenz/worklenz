@@ -102,6 +102,7 @@ import {
   ListFilter,
   ListOrdered,
   LoaderCircle,
+  KeyRound,
   Lock,
   LogOut,
   Mail,
@@ -282,6 +283,7 @@ export const InboxOutlined = createIcon('inbox', Inbox);
 export const InfoCircleOutlined = createIcon('info-circle', Info);
 export const InfoCircleTwoTone = createIcon('info-circle', Info);
 export const ItalicOutlined = createIcon('italic', Italic);
+export const KeyOutlined = createIcon('key', KeyRound);
 export const LayoutOutlined = createIcon('layout', PanelsTopLeft);
 export const LeftCircleOutlined = createIcon('left-circle', CircleChevronLeft);
 export const LeftOutlined = createIcon('left', ChevronLeft);

@@ -10,6 +10,7 @@ import {
   Modal,
   Select,
   Table,
+  Tooltip,
   Typography,
   message,
   theme,
@@ -56,6 +57,12 @@ import {
 import '../invoices.css';
 import { PortalLoadingOverlay } from '@/components/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import {
+  InvoiceAccountingProvider,
+  InvoiceAccountingStatusSlot,
+  safeHttpsExternalUrl,
+  useInvoiceAccounting,
+} from '@/addons/invoice-accounting-context';
 
 const { Text } = Typography;
 
@@ -82,10 +89,12 @@ const PaidAmountInput = ({
   invoice,
   onCommit,
   label,
+  disabled = false,
 }: {
   invoice: ClientPortalInvoice;
   onCommit: (amount: number) => void;
   label: string;
+  disabled?: boolean;
 }) => {
   const paidAmount = invoice.paidAmount ?? 0;
   const [draft, setDraft] = useState<number>(paidAmount);
@@ -99,6 +108,7 @@ const PaidAmountInput = ({
   }, [paidAmount]);
 
   const commit = (typedText?: string) => {
+    if (disabled) return;
     const typed = typedText === undefined ? Number.NaN : Number(typedText.replace(/[^0-9.-]/g, ''));
     const next = clampPaidAmount(Number.isFinite(typed) ? typed : draftRef.current, invoice.amount);
     setDraft(next);
@@ -114,6 +124,7 @@ const PaidAmountInput = ({
       max={invoice.amount}
       step={0.01}
       precision={2}
+      disabled={disabled}
       value={draft}
       aria-label={label}
       onChange={value => {
@@ -124,6 +135,177 @@ const PaidAmountInput = ({
       onBlur={event => commit(event.target.value)}
       onPressEnter={event => commit((event.target as HTMLInputElement).value)}
     />
+  );
+};
+
+interface InvoicesDataTableProps {
+  baseColumns: NonNullable<TableProps<ClientPortalInvoice>['columns']>;
+  invoices: ClientPortalInvoice[];
+  loading: boolean;
+  onChange: TableProps<ClientPortalInvoice>['onChange'];
+  scroll: TableProps<ClientPortalInvoice>['scroll'];
+  onRowClick: (record: ClientPortalInvoice) => void;
+  stopRowClick: (node: React.ReactNode) => React.ReactNode;
+  paymentStatusFilterOptions: Array<{ value: string; label: string }>;
+  paymentStatusFilter: string;
+  onPaymentStatusChange: (invoice: ClientPortalInvoice, status: InvoicePaymentStatus) => void;
+  onPaidAmountCommit: (invoice: ClientPortalInvoice, amount: number) => void;
+  t: ReturnType<typeof useTranslation>['t'];
+}
+
+const InvoicesDataTable = ({
+  baseColumns,
+  invoices,
+  loading,
+  onChange,
+  scroll,
+  onRowClick,
+  stopRowClick,
+  paymentStatusFilterOptions,
+  paymentStatusFilter,
+  onPaymentStatusChange,
+  onPaidAmountCommit,
+  t,
+}: InvoicesDataTableProps) => {
+  const { statuses } = useInvoiceAccounting();
+  const hasAnyAccountingStatus = Object.keys(statuses).length > 0;
+
+  const lockTooltip = (invoiceId: string) => {
+    const acct = statuses[invoiceId];
+    if (!acct?.hasExternalCopy) return undefined;
+    const url = safeHttpsExternalUrl(acct.externalUrl);
+    return (
+      <Flex vertical gap={4}>
+        <span>
+          {t('paymentLockedInAccounting', {
+            name: acct.connectorName,
+            defaultValue: 'Payments are recorded in {{name}}.',
+          })}
+        </span>
+        {url && (
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: 'inherit', textDecoration: 'underline' }}
+          >
+            {t('openInAccounting', {
+              name: acct.connectorName,
+              defaultValue: 'Open in {{name}}',
+            })}
+          </a>
+        )}
+      </Flex>
+    );
+  };
+
+  const columns: NonNullable<TableProps<ClientPortalInvoice>['columns']> = [];
+  for (const col of baseColumns) {
+    if (col.key === 'paymentStatus') {
+      columns.push({
+        key: 'paymentStatus',
+        title: t('paymentStatusColumn', { defaultValue: 'Payment Status' }),
+        filters: paymentStatusFilterOptions.map(option => ({
+          text: option.label,
+          value: option.value,
+        })),
+        filteredValue: paymentStatusFilter !== 'all' ? [paymentStatusFilter] : null,
+        render: (_v, record: ClientPortalInvoice) => {
+          const isLocked = Boolean(statuses[record.id]?.hasExternalCopy);
+          const control = (
+            <Select
+              size="small"
+              style={{ minWidth: 130 }}
+              disabled={isLocked}
+              value={normalizePaymentStatus(record.paymentStatus)}
+              options={paymentStatusFilterOptions}
+              onChange={value => onPaymentStatusChange(record, value as InvoicePaymentStatus)}
+              aria-label={t('paymentStatusSelectLabel', {
+                number: record.invoiceNumber,
+                defaultValue: 'Payment status for {{number}}',
+              })}
+            />
+          );
+          return stopRowClick(
+            isLocked ? (
+              <Tooltip title={lockTooltip(record.id)}>
+                <span>{control}</span>
+              </Tooltip>
+            ) : (
+              control
+            )
+          );
+        },
+      });
+      continue;
+    }
+    if (col.key === 'paidAmount') {
+      columns.push({
+        key: 'paidAmount',
+        title: t('paidAmountColumn', { defaultValue: 'Paid Amount' }),
+        render: (_v, record: ClientPortalInvoice) => {
+          const status = normalizePaymentStatus(record.paymentStatus);
+          const paid = record.paidAmount ?? 0;
+          const isLocked = Boolean(statuses[record.id]?.hasExternalCopy);
+          if (status === 'partially_paid') {
+            const input = (
+              <PaidAmountInput
+                invoice={record}
+                disabled={isLocked}
+                label={t('paidAmountSelectLabel', {
+                  number: record.invoiceNumber,
+                  defaultValue: 'Paid amount for {{number}}',
+                })}
+                onCommit={amount => onPaidAmountCommit(record, amount)}
+              />
+            );
+            return stopRowClick(
+              isLocked ? (
+                <Tooltip title={lockTooltip(record.id)}>
+                  <span>{input}</span>
+                </Tooltip>
+              ) : (
+                input
+              )
+            );
+          }
+          return (
+            <Text type={paid > 0 ? 'success' : 'secondary'}>
+              {paid > 0 ? formatMoney(paid, record.currency) : '-'}
+            </Text>
+          );
+        },
+      });
+      continue;
+    }
+    if (col.key === 'actions' && hasAnyAccountingStatus) {
+      columns.push({
+        key: 'accounting',
+        title: t('accountingColumn', { defaultValue: 'Accounting' }),
+        render: (_v, record: ClientPortalInvoice) =>
+          stopRowClick(<InvoiceAccountingStatusSlot invoiceId={record.id} mode="compact" />),
+      });
+    }
+    columns.push(col);
+  }
+
+  return (
+    <PortalLoadingOverlay loading={loading}>
+      <Table
+        columns={columns}
+        dataSource={invoices}
+        rowKey="id"
+        size="middle"
+        sticky
+        pagination={false}
+        onChange={onChange}
+        scroll={scroll}
+        onRow={record => ({
+          onClick: () => onRowClick(record),
+          style: { cursor: 'pointer' },
+        })}
+      />
+    </PortalLoadingOverlay>
   );
 };
 
@@ -214,6 +396,7 @@ export const InvoicesTable = ({ clientId, embedded = false }: InvoicesTableProps
   // Backend returns { invoices, total, page, limit, totals }.
   const invoicesResponse = invoicesData?.body;
   const invoices = useMemo(() => invoicesResponse?.invoices ?? [], [invoicesResponse]);
+  const invoiceIds = useMemo(() => invoices.map(inv => inv.id), [invoices]);
   const totalInvoices = invoicesResponse?.total ?? 0;
   const hasActiveFilters = Boolean(search) || statusFilter !== 'all' || paymentStatusFilter !== 'all';
   const showsTable = invoices.length > 0 || isFetching;
@@ -824,22 +1007,22 @@ export const InvoicesTable = ({ clientId, embedded = false }: InvoicesTableProps
         styles={{ body: { padding: 0 } }}
       >
         {showsTable ? (
-          <PortalLoadingOverlay loading={isFetching}>
-            <Table
-              columns={columns}
-              dataSource={invoices}
-              rowKey="id"
-              size="middle"
-              sticky
-              pagination={false}
+          <InvoiceAccountingProvider invoiceIds={invoiceIds}>
+            <InvoicesDataTable
+              baseColumns={columns}
+              invoices={invoices}
+              loading={isFetching}
               onChange={handleTableChange}
               scroll={embedded ? { x: 'max-content' } : { x: 'max-content', y: tableScrollY }}
-              onRow={record => ({
-                onClick: () => navigate(`/worklenz/client-portal/invoices/${record.id}`),
-                style: { cursor: 'pointer' },
-              })}
+              onRowClick={record => navigate(`/worklenz/client-portal/invoices/${record.id}`)}
+              stopRowClick={stopRowClick}
+              paymentStatusFilterOptions={paymentStatusFilterOptions}
+              paymentStatusFilter={paymentStatusFilter}
+              onPaymentStatusChange={handlePaymentStatusChange}
+              onPaidAmountCommit={handlePaidAmountCommit}
+              t={t}
             />
-          </PortalLoadingOverlay>
+          </InvoiceAccountingProvider>
         ) : (
           renderEmptyState()
         )}

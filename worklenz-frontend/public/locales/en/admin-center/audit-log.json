@@ -38,6 +38,8 @@
   "eventProjectMemberRemoved": "Removed from project",
   "eventProjectSettingChanged": "Project setting changed",
   "eventMemberPermissionChanged": "Member permission changed",
+  "eventApiKeyCreated": "API key created",
+  "eventApiKeyRevoked": "API key revoked",
   "eventTaskCreated": "Task created",
   "eventTaskUpdated": "Task updated",
   "eventTaskDeleted": "Task deleted",

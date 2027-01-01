@@ -1,0 +1,76 @@
+{
+  "title": "Claves de API",
+  "subtitle": "Usa una clave de API para conectar otras herramientas y scripts a este equipo.",
+  "guestAlert": "Los invitados no pueden crear claves de API.",
+  "planAlert": {
+    "description": "Tu plan no incluye acceso a la API."
+  },
+  "baseUrl": "Dirección de la API",
+  "headerHint": "Envía la clave en cada solicitud con este encabezado:",
+  "copy": "Copiar",
+  "copied": "Copiado",
+  "cancel": "Cancelar",
+  "never": "Nunca",
+  "readOnly": "Solo lectura",
+  "readWrite": "Lectura y escritura",
+  "create": {
+    "title": "Crear clave de API",
+    "submit": "Crear clave",
+    "name": "Nombre",
+    "namePlaceholder": "Por ejemplo, Zapier",
+    "nameRequired": "Escribe un nombre.",
+    "accessHint": "La clave solo puede ver y cambiar lo mismo que tú en este equipo.",
+    "in30Days": "En 30 días",
+    "in90Days": "En 90 días",
+    "in1Year": "En 1 año",
+    "onDate": "En una fecha",
+    "date": "Fecha de caducidad",
+    "dateRequired": "Elige una fecha.",
+    "neverWarning": "Esta clave funcionará hasta que alguien la revoque."
+  },
+  "created": {
+    "title": "Copia tu clave de API",
+    "warning": "Solo puedes ver esta clave ahora. Cópiala y guárdala en un lugar seguro.",
+    "keyLabel": "Clave de API",
+    "done": "Listo"
+  },
+  "tabs": {
+    "own": "Mis claves",
+    "team": "Todas las claves del equipo"
+  },
+  "table": {
+    "name": "Nombre",
+    "member": "Miembro",
+    "you": "Tú",
+    "access": "Acceso",
+    "status": "Estado",
+    "created": "Creada",
+    "lastUsed": "Último uso",
+    "expires": "Caduca",
+    "actions": "Acciones",
+    "revoke": "Revocar"
+  },
+  "status": {
+    "active": "Activa",
+    "expired": "Caducada",
+    "revoked": "Revocada"
+  },
+  "revoke": {
+    "title": "¿Revocar esta clave de API?",
+    "description": "Todo lo que use esta clave dejará de funcionar. Esta acción no se puede deshacer."
+  },
+  "empty": {
+    "own": "No tienes claves de API en este equipo.",
+    "team": "Nadie en este equipo tiene una clave de API."
+  },
+  "messages": {
+    "revoked": "Clave de API revocada."
+  },
+  "errors": {
+    "loadFailed": "No se pudieron cargar las claves de API.",
+    "retry": "Reintentar",
+    "createFailed": "No se pudo crear la clave de API. Inténtalo de nuevo.",
+    "revokeFailed": "No se pudo revocar la clave de API. Inténtalo de nuevo.",
+    "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo tú mismo."
+  }
+}

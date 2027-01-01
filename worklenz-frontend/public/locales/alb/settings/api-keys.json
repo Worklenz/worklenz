@@ -1,0 +1,76 @@
+{
+  "title": "Çelësat API",
+  "subtitle": "Përdorni një çelës API për të lidhur mjete dhe skripte të tjera me këtë ekip.",
+  "guestAlert": "Mysafirët nuk mund të krijojnë çelësa API.",
+  "planAlert": {
+    "description": "Plani juaj nuk përfshin qasje në API."
+  },
+  "baseUrl": "Adresa e API-së",
+  "headerHint": "Dërgojeni çelësin me çdo kërkesë në këtë kokë:",
+  "copy": "Kopjo",
+  "copied": "U kopjua",
+  "cancel": "Anulo",
+  "never": "Kurrë",
+  "readOnly": "Vetëm lexim",
+  "readWrite": "Lexim dhe shkrim",
+  "create": {
+    "title": "Krijo çelës API",
+    "submit": "Krijo çelësin",
+    "name": "Emri",
+    "namePlaceholder": "Për shembull, Zapier",
+    "nameRequired": "Shkruani një emër.",
+    "accessHint": "Çelësi mund të shohë dhe ndryshojë vetëm atë që mundeni ju në këtë ekip.",
+    "in30Days": "Pas 30 ditësh",
+    "in90Days": "Pas 90 ditësh",
+    "in1Year": "Pas 1 viti",
+    "onDate": "Në një datë",
+    "date": "Data e skadimit",
+    "dateRequired": "Zgjidhni një datë.",
+    "neverWarning": "Ky çelës do të funksionojë derisa dikush ta revokojë."
+  },
+  "created": {
+    "title": "Kopjoni çelësin tuaj API",
+    "warning": "Këtë çelës mund ta shihni vetëm tani. Kopjojeni dhe ruajeni në një vend të sigurt.",
+    "keyLabel": "Çelësi API",
+    "done": "U krye"
+  },
+  "tabs": {
+    "own": "Çelësat e mi",
+    "team": "Të gjithë çelësat e ekipit"
+  },
+  "table": {
+    "name": "Emri",
+    "member": "Anëtari",
+    "you": "Ju",
+    "access": "Qasja",
+    "status": "Statusi",
+    "created": "Krijuar",
+    "lastUsed": "Përdorur së fundi",
+    "expires": "Skadon",
+    "actions": "Veprimet",
+    "revoke": "Revoko"
+  },
+  "status": {
+    "active": "Aktiv",
+    "expired": "Skaduar",
+    "revoked": "Revokuar"
+  },
+  "revoke": {
+    "title": "Të revokohet ky çelës API?",
+    "description": "Çdo gjë që përdor këtë çelës do të ndalojë së punuari. Kjo nuk mund të zhbëhet."
+  },
+  "empty": {
+    "own": "Nuk keni çelësa API në këtë ekip.",
+    "team": "Askush në këtë ekip nuk ka çelës API."
+  },
+  "messages": {
+    "revoked": "Çelësi API u revokua."
+  },
+  "errors": {
+    "loadFailed": "Çelësat API nuk u ngarkuan dot.",
+    "retry": "Provo përsëri",
+    "createFailed": "Çelësi API nuk u krijua dot. Provoni përsëri.",
+    "revokeFailed": "Çelësi API nuk u revokua dot. Provoni përsëri.",
+    "copyFailed": "Nuk u kopjua dot. Zgjidhni tekstin dhe kopjojeni vetë."
+  }
+}

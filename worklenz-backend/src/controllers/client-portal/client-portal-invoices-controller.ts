@@ -1,5 +1,9 @@
 import { ClientSubjectRequest } from "../../middlewares/client-subject-middleware";
 import { notifyStaff } from "../../services/client-portal-v2/notify.service";
+import {
+  notifyInvoicePaidIfNewlyPaid,
+  writeInvoicePayment,
+} from "../../services/client-portal-v2/invoice-payment.service";
 import ClientPortalControllerBase from "./client-portal-base";
 import { cleanRichNotes } from "../../services/client-portal-v2/rich-text";
 import { AuthenticatedClientRequest } from "../../middlewares/client-auth-middleware";
@@ -51,6 +55,11 @@ import {
   resolveBillableChangeRequest,
 } from "../../services/client-portal-v2/change-request-billing";
 import { PortalError } from "../../services/client-portal-v2/errors";
+import {
+  assertInvoicePaymentUnlocked,
+  hasInvoicePaymentLockProvider,
+  invoicePaymentLockResponse,
+} from "../../shared/invoice-payment-lock";
 import { buildInvoicePdf } from "../../shared/pdf";
 import { PORTAL_LINK_SECONDS, isPrivatePortalKey, openablePortalUrl } from "../../shared/private-portal-files";
 
@@ -1541,7 +1550,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
 
       const checkResult = await db.query(
         `
-        SELECT id, status, payment_status, amount, tax_rate, discount_type, discount_value
+        SELECT id, status, payment_status, amount, paid_amount, tax_rate, discount_type, discount_value
         FROM client_portal_invoices
         WHERE id = $1 AND organization_team_id = $2 ${isClientRequest ? "AND client_id = $3" : ""}
         `,
@@ -1684,6 +1693,11 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
 
       // A smaller total can never leave more paid than the invoice is worth.
       if (newAmount !== null) {
+        // When a payment is already recorded, changing the amount can rewrite paid_amount or
+        // payment_status. Block that while an active accounting connection owns a synced copy.
+        if (current.payment_status !== "unpaid" || parseFloat(current.paid_amount || "0") > 0) {
+          await assertInvoicePaymentUnlocked(organizationId, id);
+        }
         params.push(newAmount);
         const at = `$${params.length}`;
         sets.push(`paid_amount = LEAST(paid_amount, ${at})`);
@@ -1711,6 +1725,18 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       const conn = await db.connect();
       try {
         await conn.query("BEGIN");
+        // An accounting payment may have arrived since the check above, so check again on the locked row.
+        if (newAmount !== null && hasInvoicePaymentLockProvider()) {
+          const locked = await conn.query(
+            `SELECT payment_status, paid_amount FROM client_portal_invoices
+              WHERE id = $1 AND organization_team_id = $2 FOR UPDATE`,
+            [id, organizationId]
+          );
+          const row = locked.rows[0];
+          if (row && (row.payment_status !== "unpaid" || parseFloat(row.paid_amount || "0") > 0)) {
+            await assertInvoicePaymentUnlocked(organizationId, id);
+          }
+        }
         const result = await conn.query(
           `
           UPDATE client_portal_invoices
@@ -1746,6 +1772,8 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         conn.release();
       }
     } catch (error) {
+      const lockResponse = invoicePaymentLockResponse(error);
+      if (lockResponse) return res.status(lockResponse.status).json(lockResponse.body);
       console.error("Error updating invoice:", error);
       return res
         .status(500)
@@ -1942,6 +1970,8 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           .json(new ServerResponse(false, null, "Only sent invoices can be marked as paid"));
       }
 
+      await assertInvoicePaymentUnlocked(organizationId, id);
+
       // Fully paid; the document status is left as it was.
       const updateQuery = `
         UPDATE client_portal_invoices
@@ -1981,6 +2011,8 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         )
       );
     } catch (error) {
+      const lockResponse = invoicePaymentLockResponse(error);
+      if (lockResponse) return res.status(lockResponse.status).json(lockResponse.body);
       console.error("Error marking invoice as paid:", error);
       return res
         .status(500)
@@ -2022,6 +2054,8 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       }
       const invoice = checkResult.rows[0];
 
+      await assertInvoicePaymentUnlocked(organizationId, id);
+
       // Paid locks the amount to the invoice total, Unpaid clears it, Partial is clamped to it.
       const resolved = resolvePayment(paymentStatus, parseFloat(invoice.amount), paidAmount);
 
@@ -2047,53 +2081,26 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       }
 
       // Paid At is the time of the latest recorded payment; going back to Unpaid clears it.
-      const updateResult = await db.query(
-        `
-        WITH replaced_proof AS (
-          -- Older proofs were saved without the mark that keeps them private once nothing points at them.
-          UPDATE client_portal_attachments a
-             SET purpose = 'payment_proof', updated_at = NOW()
-            FROM client_portal_invoices i
-           WHERE $4::text IS NOT NULL AND i.id = $1
-             AND a.file_url = i.payment_proof_url AND a.client_id = i.client_id
-             AND a.organization_team_id = i.organization_team_id
-             AND a.purpose IS DISTINCT FROM 'payment_proof'
-        )
-        UPDATE client_portal_invoices
-        SET payment_status = $2,
-            paid_amount = $3,
-            paid_at = CASE WHEN $2 = 'unpaid' THEN NULL ELSE NOW() END,
-            payment_proof_url = COALESCE($4, payment_proof_url),
-            updated_at = NOW()
-        WHERE id = $1
-        RETURNING id, invoice_no, amount, currency, status, payment_status, paid_amount,
-                  paid_at, updated_at, payment_proof_url
-        `,
-        [id, resolved.paymentStatus, resolved.paidAmount, proofUrl]
-      );
-      const updated = updateResult.rows[0];
+      const updated = await writeInvoicePayment(db, {
+        invoiceId: id,
+        paymentStatus: resolved.paymentStatus,
+        paidAmount: resolved.paidAmount,
+        proofUrl,
+      });
 
       // Tell the client only when the invoice has just become fully paid.
-      if (
-        invoice.client_id &&
-        resolved.paymentStatus === "paid" &&
-        invoice.payment_status !== "paid"
-      ) {
-        try {
-          await this.createNotification(
-            invoice.client_id,
-            organizationId,
-            "invoice_paid",
-            "Invoice Paid",
-            `Invoice ${invoice.invoice_no} has been marked as paid`,
-            id,
-            invoice.invoice_no,
-            { status: "paid", paidAt: updated.paid_at }
-          );
-        } catch (error) {
-          console.error("Error creating invoice paid notification:", error);
-        }
-      }
+      await notifyInvoicePaidIfNewlyPaid(
+        {
+          clientId: invoice.client_id,
+          teamId: organizationId,
+          invoiceId: id,
+          invoiceNo: invoice.invoice_no,
+          previousPaymentStatus: invoice.payment_status,
+          paymentStatus: resolved.paymentStatus,
+          paidAt: updated.paid_at,
+        },
+        (...args) => this.createNotification(...args)
+      );
 
       return res.json(
         new ServerResponse(
@@ -2118,6 +2125,8 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         )
       );
     } catch (error) {
+      const lockResponse = invoicePaymentLockResponse(error);
+      if (lockResponse) return res.status(lockResponse.status).json(lockResponse.body);
       console.error("Error recording invoice payment:", error);
       return res
         .status(500)

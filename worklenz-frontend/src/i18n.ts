@@ -26,7 +26,7 @@ i18n
 
     backend: {
       // Bump when locale JSON changes so browsers do not keep a stale translation file.
-      loadPath: '/locales/{{lng}}/{{ns}}.json?v=20261230-audit-log-task-activity',
+      loadPath: '/locales/{{lng}}/{{ns}}.json?v=20261231-api-keys-and-task-activity',
     },
 
     // Add-on bundles are registered in memory below, alongside the HTTP-loaded namespaces.

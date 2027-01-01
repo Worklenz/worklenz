@@ -1,7 +1,9 @@
 import { Server, Socket } from "socket.io";
 import db from "../config/db";
 import { SocketEvents } from "../socket.io/events";
+import { emitToTaskVisibleProjectMembers } from "./assignee-task-scope";
 import { TASK_STATUS_COLOR_ALPHA } from "./constants";
+import { IO } from "./io";
 import { getColor, log_error } from "./utils";
 import { getAssignees } from "../socket.io/commands/on-quick-assign-or-remove";
 import { NotificationsService } from "../services/notifications/notifications.service";
@@ -402,5 +404,97 @@ export async function autoAdvanceToNextPhase(
     }
   } catch (err) {
     log_error("Error in autoAdvanceToNextPhase: " + err);
+  }
+}
+
+/**
+ * Socket-free variant of `autoAdvanceToNextPhase` for HTTP/Public API callers.
+ * Broadcasts phase/status/assignee updates through `IO.getInstance()`.
+ */
+export async function autoAdvanceToNextPhaseByIo(
+  taskId: string,
+  reporterUserId: string | null
+): Promise<boolean> {
+  try {
+    const next = await resolveNextPhase(taskId);
+    if (!next) return false;
+
+    const { todoStatusId } = await moveTaskToNextPhaseAndAssign(taskId, next, reporterUserId);
+    if (!todoStatusId) return false;
+
+    // Only people who may see this task get its updates.
+    const io = IO.getInstance();
+    const emit = async (event: SocketEvents, payload: unknown): Promise<void> => {
+      if (io) await emitToTaskVisibleProjectMembers(io, next.projectId, taskId, event.toString(), payload);
+    };
+
+    const phaseColor = next.nextPhaseColor
+      ? next.nextPhaseColor + TASK_STATUS_COLOR_ALPHA
+      : getColor(next.nextPhaseName) + TASK_STATUS_COLOR_ALPHA;
+
+    await emit(SocketEvents.TASK_PHASE_CHANGE, {
+      id: next.nextPhaseId,
+      task_id: taskId,
+      parent_task: null,
+      color_code: phaseColor,
+      phase_name: next.nextPhaseName,
+    });
+
+    const statusColorResult = await db.query(
+      `SELECT COALESCE(s.color_code, c.color_code)                       AS color_code,
+              COALESCE(s.color_code, c.color_code_dark, c.color_code) AS color_code_dark
+       FROM task_statuses s
+              INNER JOIN sys_task_status_categories c ON c.id = s.category_id
+       WHERE s.id = $1;`,
+      [todoStatusId]
+    );
+    const statusRow = statusColorResult.rows[0];
+    await emit(SocketEvents.TASK_STATUS_CHANGE, {
+      id: taskId,
+      parent_task: null,
+      status_id: todoStatusId,
+      color_code: (statusRow?.color_code ?? "") + TASK_STATUS_COLOR_ALPHA,
+      color_code_dark: statusRow?.color_code_dark ?? "",
+      completed_deps: true,
+      phase_auto_advanced: true,
+      statusCategory: { is_todo: true, is_doing: false, is_done: false },
+      completed_at: null,
+    });
+
+    if (next.nextPhaseAssigneeTeamMemberId) {
+      const assignees = await getAssignees(taskId);
+      const names = WorklenzControllerBase.createTagList(assignees);
+      await emit(SocketEvents.QUICK_ASSIGNEES_UPDATE, {
+        id: taskId,
+        parent_task: null,
+        assignees,
+        names,
+        mode: 0,
+        team_member_id: next.nextPhaseAssigneeTeamMemberId,
+      });
+
+      if (next.nextPhaseAssigneeUserId && next.nextPhaseAssigneeUserId !== reporterUserId) {
+        const taskNameResult = await db.query(`SELECT name FROM tasks WHERE id = $1;`, [taskId]);
+        const taskName = taskNameResult.rows[0]?.name || "";
+        try {
+          await NotificationsService.sendPhaseTaskAssignedNotification({
+            reporterUserId: reporterUserId || next.nextPhaseAssigneeUserId,
+            assigneeUserId: next.nextPhaseAssigneeUserId,
+            taskId,
+            taskName,
+            phaseName: next.nextPhaseName,
+            projectId: next.projectId,
+            teamId: next.teamId,
+          });
+        } catch (notifErr) {
+          log_error(`Phase auto-advance notification failed: ${notifErr}`);
+        }
+      }
+    }
+
+    return true;
+  } catch (err) {
+    log_error("Error in autoAdvanceToNextPhaseByIo: " + err);
+    return false;
   }
 }

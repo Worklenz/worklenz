@@ -57,5 +57,7 @@
   "mobile-app": "移动应用",
   "mobile-app-search": "ios android 手机 移动端 下载 二维码 应用商店 谷歌应用",
   "ai-assistants": "AI 助手",
-  "ai-assistants-search": "mcp claude cursor chatgpt ai 助手 已连接应用 oauth 令牌"
+  "ai-assistants-search": "mcp claude cursor chatgpt ai 助手 已连接应用 oauth 令牌",
+  "api-keys": "API 密钥",
+  "api-keys-search": "api 密钥 令牌 开发者 rest zapier 连接 脚本"
 }

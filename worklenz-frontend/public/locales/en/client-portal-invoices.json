@@ -204,5 +204,8 @@
   "linkedChangeRequest": "Linked Change Request",
   "openChangeRequest": "Open change request",
   "downloadFailed": "Failed to download the PDF. Please try again.",
-  "defaultInvoiceFooter": "Thank you for your business. If you have any questions about this invoice, please contact us using the details above."
+  "defaultInvoiceFooter": "Thank you for your business. If you have any questions about this invoice, please contact us using the details above.",
+  "accountingColumn": "Accounting",
+  "paymentLockedInAccounting": "Payments are recorded in {{name}}.",
+  "openInAccounting": "Open in {{name}}"
 }

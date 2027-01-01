@@ -45,6 +45,8 @@ export interface AddonSlots {
   navigationItems?: AddonSlotItem[];
   settingsPages?: AddonSlotItem[];
   integrationSettings?: AddonSlotItem[];
+  invoiceAccountingProvider?: AddonSlotItem[];
+  invoiceAccountingStatus?: AddonSlotItem[];
   [customSlotName: string]: AddonSlotItem[] | undefined;
 }
 

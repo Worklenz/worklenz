@@ -1,0 +1,76 @@
+{
+  "title": "Chiavi API",
+  "subtitle": "Usa una chiave API per collegare altri strumenti e script a questo team.",
+  "guestAlert": "Gli ospiti non possono creare chiavi API.",
+  "planAlert": {
+    "description": "Il tuo piano non include l'accesso API."
+  },
+  "baseUrl": "Indirizzo API",
+  "headerHint": "Invia la chiave con ogni richiesta in questa intestazione:",
+  "copy": "Copia",
+  "copied": "Copiato",
+  "cancel": "Annulla",
+  "never": "Mai",
+  "readOnly": "Sola lettura",
+  "readWrite": "Lettura e scrittura",
+  "create": {
+    "title": "Crea chiave API",
+    "submit": "Crea chiave",
+    "name": "Nome",
+    "namePlaceholder": "Per esempio, Zapier",
+    "nameRequired": "Inserisci un nome.",
+    "accessHint": "La chiave può vedere e modificare solo ciò che puoi vedere e modificare tu in questo team.",
+    "in30Days": "Tra 30 giorni",
+    "in90Days": "Tra 90 giorni",
+    "in1Year": "Tra 1 anno",
+    "onDate": "In una data",
+    "date": "Data di scadenza",
+    "dateRequired": "Scegli una data.",
+    "neverWarning": "Questa chiave funzionerà finché qualcuno non la revoca."
+  },
+  "created": {
+    "title": "Copia la tua chiave API",
+    "warning": "Puoi vedere questa chiave solo adesso. Copiala e conservala in un posto sicuro.",
+    "keyLabel": "Chiave API",
+    "done": "Fatto"
+  },
+  "tabs": {
+    "own": "Le mie chiavi",
+    "team": "Tutte le chiavi del team"
+  },
+  "table": {
+    "name": "Nome",
+    "member": "Membro",
+    "you": "Tu",
+    "access": "Accesso",
+    "status": "Stato",
+    "created": "Creata",
+    "lastUsed": "Ultimo utilizzo",
+    "expires": "Scade",
+    "actions": "Azioni",
+    "revoke": "Revoca"
+  },
+  "status": {
+    "active": "Attiva",
+    "expired": "Scaduta",
+    "revoked": "Revocata"
+  },
+  "revoke": {
+    "title": "Revocare questa chiave API?",
+    "description": "Tutto ciò che usa questa chiave smetterà di funzionare. Non puoi annullare questa azione."
+  },
+  "empty": {
+    "own": "Non hai chiavi API in questo team.",
+    "team": "Nessuno in questo team ha una chiave API."
+  },
+  "messages": {
+    "revoked": "Chiave API revocata."
+  },
+  "errors": {
+    "loadFailed": "Impossibile caricare le chiavi API.",
+    "retry": "Riprova",
+    "createFailed": "Impossibile creare la chiave API. Riprova.",
+    "revokeFailed": "Impossibile revocare la chiave API. Riprova.",
+    "copyFailed": "Impossibile copiare. Seleziona il testo e copialo manualmente."
+  }
+}

@@ -265,8 +265,8 @@ export default function verifyTaskAccess(
 
       const {project_id: projectId, project_team_id: projectTeamId} = taskLookup.rows[0];
 
-      // MCP tokens are bound to a single workspace and must never cross teams or auto-switch team.
-      if (req.mcpAuth && projectTeamId !== req.mcpAuth.teamId) {
+      // Workspace-bound bearer tokens (MCP / Public API) must never cross teams or auto-switch team.
+      if (req.tokenAuth && projectTeamId !== req.tokenAuth.teamId) {
         return res.status(403).send(new ServerResponse(false, null, "You do not have permission to access this task"));
       }
 
@@ -377,8 +377,8 @@ export function verifyNonGuestTaskAccess(
 
     try {
       const params: unknown[] = [taskId, userId];
-      const mcpTeamFilter = req.mcpAuth ? "AND p.team_id = $3" : "";
-      if (req.mcpAuth) params.push(req.mcpAuth.teamId);
+      const tokenTeamFilter = req.tokenAuth ? "AND p.team_id = $3" : "";
+      if (req.tokenAuth) params.push(req.tokenAuth.teamId);
 
       const q = `
         SELECT 1
@@ -387,7 +387,7 @@ export function verifyNonGuestTaskAccess(
         ${NON_GUEST_ACCESS_JOIN('$2')}
         WHERE t.id = $1
           AND ${NON_GUEST_ACCESS_PREDICATE}
-          ${mcpTeamFilter}
+          ${tokenTeamFilter}
         LIMIT 1;
       `;
       const result = await db.query(q, params);

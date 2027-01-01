@@ -38,6 +38,8 @@
   "eventProjectMemberRemoved": "Usunięto z projektu",
   "eventProjectSettingChanged": "Zmieniono ustawienie projektu",
   "eventMemberPermissionChanged": "Zmieniono uprawnienie członka",
+  "eventApiKeyCreated": "Utworzono klucz API",
+  "eventApiKeyRevoked": "Unieważniono klucz API",
   "statEvents": "Zdarzenia ({{range}})",
   "statFailedLogins": "Nieudane logowania",
   "statPermissionChanges": "Zmiany uprawnień",

@@ -64,3 +64,23 @@ export {
   type ISignupEmailDomainPolicy,
   type IPrivateExtensionsRegistration,
 } from "../shared/private-extensions";
+export { applyInvoicePayment } from "../services/client-portal-v2/invoice-payment.service";
+export {
+  createTimeLog,
+  updateTimeLog,
+  deleteTimeLog,
+} from "../services/task-work-log.service";
+/** Time log functions queue their audit entries on the client: flush after COMMIT, discard otherwise. */
+export {
+  discardPendingAuditMirrors,
+  flushPendingAuditMirrors,
+} from "../services/activity-logs/activity-logs.service";
+export { createProjectFromCustomTemplate } from "../services/create-project-from-template.service";
+export { canUseFeature, type FeatureKey } from "../shared/entitlements";
+export { teamCanUseFeature } from "../shared/entitlements/gates";
+export {
+  registerInvoicePaymentLockProvider,
+  type IInvoicePaymentLockProvider,
+  type InvoicePaymentLockInfo,
+} from "../shared/invoice-payment-lock";
+export { hasTeamAdminPrivileges } from "../shared/team-permissions";

@@ -43,15 +43,15 @@ export default class NotificationController extends WorklenzControllerBase {
              LEFT JOIN tasks t ON un.task_id = t.id
       WHERE user_id = $1
         AND read = $2
-        ${req.mcpAuth ? "AND un.team_id = $3" : ""}
+        ${req.tokenAuth ? "AND un.team_id = $3" : ""}
       ORDER BY created_at DESC
       LIMIT 100;
 
     `;
 
     const params: unknown[] = [req.user?.id, req.query.filter === "Read"];
-    if (req.mcpAuth) {
-      params.push(req.mcpAuth.teamId);
+    if (req.tokenAuth) {
+      params.push(req.tokenAuth.teamId);
     }
 
     // Retry without whichever newer column is missing (42703 = undefined_column), remembering it so
@@ -154,14 +154,14 @@ export default class NotificationController extends WorklenzControllerBase {
 
   @HandleExceptions()
   public static async getUnreadCount(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    // An MCP connection is limited to one workspace, so it counts only that workspace's
-    // notifications. Invitations belong to other workspaces and are left out.
-    if (req.mcpAuth) {
+    // Workspace-bound bearer tokens (MCP / Public API) are limited to one workspace, so they
+    // count only that workspace's notifications. Invitations belong to other workspaces and are left out.
+    if (req.tokenAuth) {
       const scoped = await db.query(
         `SELECT COUNT(*)::INTEGER AS notifications_count
          FROM user_notifications
          WHERE user_id = $1 AND read = false AND team_id = $2;`,
-        [req.user?.id, req.mcpAuth.teamId]
+        [req.user?.id, req.tokenAuth.teamId]
       );
       return res.status(200).send(new ServerResponse(true, scoped.rows[0]?.notifications_count ?? 0));
     }
