@@ -96,7 +96,7 @@ const FlowDistributionChart = ({ statuses }: { statuses: IFlowStatus[] }) => {
         label: t('reportsIssuesUnit', { defaultValue: 'Issues' }),
         data: statuses.map(status => status.issue_count),
         backgroundColor: barColors,
-        borderRadius: 4,
+        borderRadius: 6,
         maxBarThickness: 22,
       },
     ],

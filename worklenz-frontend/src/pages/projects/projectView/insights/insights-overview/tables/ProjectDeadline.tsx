@@ -6,7 +6,6 @@ import { simpleDateFormat } from '@/utils/simpleDateFormat';
 import logger from '@/utils/errorLogger';
 import { projectInsightsApiService } from '@/api/projects/insights/project-insights.api.service';
 import ProjectStatsCard from '@/components/projects/project-stats-card';
-import warningIcon from '@assets/icons/insightsIcons/warning.png';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useTranslation } from 'react-i18next';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -129,30 +128,30 @@ const ProjectDeadline = () => {
     <Card
       className="custom-insights-card"
       title={
-        <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
+        <span className="wl-section-title">
           {t('projectDeadline.title', { defaultValue: 'Project Deadline' })}{' '}
-          <span style={{ color: colors.lightGray }}>{data?.project_end_date?format(new Date(data.project_end_date),'yyyy-MM-dd'):''}</span>
-        </Typography.Text>
+          <span className="wl-section-note">{data?.project_end_date?format(new Date(data.project_end_date),'yyyy-MM-dd'):''}</span>
+        </span>
       }
       style={{ width: '100%' }}
     >
-      <Flex vertical gap={24}>
-        <Flex gap={12} style={{ width: '100%' }}>
+      <Flex vertical gap={12}>
+        <div className="wl-stats">
           <Skeleton active loading={loading}>
             <ProjectStatsCard
-              icon={warningIcon}
+              accent="var(--ant-color-error)"
               title={t('projectDeadline.overdueTasksHours', { defaultValue: 'Overdue tasks (hours)' })}
               tooltip={t('projectDeadline.overdueTasksHoursTooltip', { defaultValue: 'Tasks that has time logged past the end date of the project' })}
               children={data?.deadline_logged_hours_string || t('common.na', { defaultValue: 'N/A' })}
             />
             <ProjectStatsCard
-              icon={warningIcon}
+              accent="var(--ant-color-error)"
               title={t('projectDeadline.overdueTasks', { defaultValue: 'Overdue tasks' })}
               tooltip={t('projectDeadline.overdueTasksTooltip', { defaultValue: 'Tasks that are past the end date of the project' })}
               children={data?.deadline_tasks_count || t('common.na', { defaultValue: 'N/A' })}
             />
           </Skeleton>
-        </Flex>
+        </div>
         <div ref={tableWrapperRef}>
           <Table
             className="custom-two-colors-row-table insights-overview-table"

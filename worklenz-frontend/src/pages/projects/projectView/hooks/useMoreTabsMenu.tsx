@@ -96,7 +96,7 @@ export const useMoreTabsMenu = ({
               onChange={pinned => toggleHeaderPinnedTab(item.key, pinned)}
             />
             {item.label}
-            {item.disabled && <CrownOutlined style={{ fontSize: 12, color: '#e09a17' }} />}
+            {item.disabled && <CrownOutlined style={{ fontSize: 12, color: 'var(--ant-color-warning)' }} />}
           </Flex>
         ),
       };

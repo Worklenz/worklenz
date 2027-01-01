@@ -537,7 +537,7 @@ const ProjectViewDocsContent = () => {
 
   return (
     <Flex
-      className="min-h-[calc(100vh-220px)] flex-col md:h-[calc(100vh-220px)] md:flex-row md:overflow-hidden"
+      className="wl-docs min-h-[calc(100vh-220px)] flex-col md:h-[calc(var(--wl-pane-h)-112px)] md:flex-row md:overflow-hidden"
       style={{ background: token.colorBgContainer, color: token.colorText }}
     >
       <DocsSidebar

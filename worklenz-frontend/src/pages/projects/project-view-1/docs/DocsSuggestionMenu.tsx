@@ -122,7 +122,7 @@ export const DocsSuggestionMenu = forwardRef<DocsSuggestionMenuHandle, DocsSugge
         className={
           isBlockMenu
             ? 'docs-slash-menu'
-            : 'fixed z-[80] max-h-64 w-72 overflow-auto rounded-md border py-1 shadow-lg'
+            : 'fixed z-[80] max-h-64 w-72 overflow-auto rounded-md border py-1 [box-shadow:var(--wl-shadow-lg)]'
         }
         style={{
           top: menu.top,

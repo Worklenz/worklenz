@@ -10,7 +10,7 @@ interface SectionHeaderProps {
 export const SectionHeader = ({ title, description, extra }: SectionHeaderProps) => (
   <Flex justify="space-between" align="flex-start" gap={12}>
     <div className="min-w-0">
-      <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 2, fontSize: 16 }}>
+      <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 2, fontSize: 15 }}>
         {title}
       </Typography.Title>
       {description && (

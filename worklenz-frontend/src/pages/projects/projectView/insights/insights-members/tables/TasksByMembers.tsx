@@ -68,7 +68,7 @@ const TaskByMembersTable = () => {
         return (
           <Flex gap={8} align="center">
             {member?.task_count && (
-              <button onClick={() => toggleRowExpansion(member.id)}>
+              <button className="wl-chevron" onClick={() => toggleRowExpansion(member.id)}>
                 {expandedRows.includes(member.id) ? <DownOutlined /> : <RightOutlined />}
               </button>
             )}
@@ -103,19 +103,14 @@ const TaskByMembersTable = () => {
 
   return (
     <div className="memberList-container min-h-0 max-w-full overflow-x-auto">
-      <table className="w-full min-w-max border-collapse rounded-sm">
-        <thead
-          style={{
-            height: 42,
-            backgroundColor: themeWiseColor('#f8f7f9', '#17191f', themeMode),
-          }}
-        >
+      <table className="wl-plain-table w-full min-w-max">
+        <thead>
           <tr>
             {columnsList.map(column => (
               <th
                 key={column.key}
-                className={`p-2`}
-                style={{ width: column.width, fontWeight: 500 }}
+                className={column.key === 'name' ? undefined : 'wl-num'}
+                style={{ width: column.width }}
               >
                 {column.columnHeader}
               </th>
@@ -125,11 +120,11 @@ const TaskByMembersTable = () => {
         <tbody>
           {memberList?.map(member => (
             <React.Fragment key={member.id}>
-              <tr key={member.id} className="h-[42px] cursor-pointer">
+              <tr key={member.id} className="cursor-pointer">
                 {columnsList.map(column => (
                   <td
                     key={column.key}
-                    className={`border-t p-2 text-center`}
+                    className={column.key === 'name' ? undefined : 'wl-num'}
                     style={{
                       width: column.width,
                     }}

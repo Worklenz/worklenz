@@ -1,12 +1,11 @@
 import { DownloadOutlined } from '@/shared/antd-imports';
-import { Badge, Button, Checkbox, Flex } from '@/shared/antd-imports';
+import { Button, Checkbox, Flex } from '@/shared/antd-imports';
 import PillToggle from '@/pages/home/PillToggle';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
-import { colors } from '@/styles/colors';
 import InsightsMembers from './insights-members/InsightsMembers';
 import InsightsOverview from './insights-overview/InsightsOverview';
 import InsightsTasks from './insights-tasks/InsightsTasks';
@@ -35,7 +34,6 @@ const ProjectViewInsights = () => {
   const { trackMixpanelEvent } = useMixpanelTracking();
   const exportRef = useRef<HTMLDivElement>(null);
   const { refreshTimestamp } = useAppSelector(state => state.projectReducer);
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
   const dispatch = useAppDispatch();
   const [exportLoading, setExportLoading] = useState(false);
   const { activeSegment, includeArchivedTasks } = useAppSelector(
@@ -190,8 +188,8 @@ const ProjectViewInsights = () => {
   }, [refreshTimestamp]);
 
   return (
-    <Flex vertical gap={24}>
-      <Flex align="center" justify="space-between">
+    <Flex vertical gap={16}>
+      <Flex align="center" justify="space-between" wrap="wrap" gap={8}>
         <PillToggle<SegmentType>
           value={activeSegment}
           onChange={handleSegmentChange}
@@ -202,24 +200,16 @@ const ProjectViewInsights = () => {
           ]}
         />
 
-        <Flex gap={8}>
-          <Flex
-            gap={8}
-            align="center"
-            style={{
-              backgroundColor: themeMode === 'dark' ? '#111318' : '#f7f7f8',
-              padding: '6px 15px',
-              borderRadius: 4,
-            }}
+        <Flex gap={12} align="center">
+          <Checkbox
+            className="items-center"
+            checked={includeArchivedTasks}
+            onClick={toggleArchivedTasks}
           >
-            <Checkbox checked={includeArchivedTasks} onClick={toggleArchivedTasks} />
-            <Badge color={includeArchivedTasks ? colors.limeGreen : colors.vibrantOrange} dot>
-              {t('common.includeArchivedTasks')}
-            </Badge>
-          </Flex>
+            {t('common.includeArchivedTasks')}
+          </Checkbox>
 
           <Button
-            type="primary"
             icon={<DownloadOutlined />}
             onClick={handleExport}
             loading={exportLoading}

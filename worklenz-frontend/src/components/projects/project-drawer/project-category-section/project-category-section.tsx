@@ -150,7 +150,7 @@ const ProjectCategorySection = ({ form, t, disabled }: ProjectCategorySectionPro
             {isFree && (
               <Tooltip title={tCommon('upgrade-plan')} placement="top">
                 <CrownOutlined
-                  style={{ fontSize: '14px', color: '#e09a17', cursor: 'pointer' }}
+                  style={{ fontSize: 13, color: 'var(--ant-color-warning)', cursor: 'pointer' }}
                   onClick={handleSelectClick}
                 />
               </Tooltip>

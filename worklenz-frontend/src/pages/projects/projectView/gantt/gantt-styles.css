@@ -46,31 +46,31 @@
 }
 
 .gantt-chart-scroll::-webkit-scrollbar-thumb {
-  background-color: #cbd5e0;
-  border-radius: 4px;
+  background-color: var(--wl-scroll);
+  border-radius: 6px;
 }
 
 .gantt-chart-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: #a0aec0;
+  background-color: var(--wl-scroll-hover);
 }
 
 /* Firefox - hide horizontal scrollbar */
 .gantt-chart-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e0 transparent;
+  scrollbar-color: var(--wl-scroll) transparent;
 }
 
 /* Dark mode chart scrollbar */
 .dark .gantt-chart-scroll::-webkit-scrollbar-thumb {
-  background-color: #4a5568;
+  background-color: var(--wl-scroll);
 }
 
 .dark .gantt-chart-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: #718096;
+  background-color: var(--wl-scroll-hover);
 }
 
 .dark .gantt-chart-scroll {
-  scrollbar-color: #4a5568 transparent;
+  scrollbar-color: var(--wl-scroll) transparent;
 }
 
 /* Ensure consistent row heights and alignment */
@@ -101,24 +101,15 @@
 }
 
 .gantt-phase-row:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  transform: translateY(-1px);
+  background-color: var(--wl-subtle);
 }
 
-.gantt-phase-row::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background-color: currentColor;
-  opacity: 0.6;
-  transition: opacity 0.2s ease-in-out;
-}
-
-.gantt-phase-row:hover::before {
-  opacity: 0.8;
+/* Small color mark before the group name. */
+.gantt-group-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
 }
 
 /* Task row hover states removed to prevent full-row shading */
@@ -130,8 +121,6 @@
 }
 
 .gantt-add-task-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 /* Phase expansion transitions */
@@ -315,7 +304,7 @@
 }
 
 .gantt-task-bar:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--wl-shadow-md);
 }
 
 .gantt-task-bar.dragging {
@@ -353,12 +342,12 @@
 /* Asana-style interactive task bar on hover */
 .gantt-task-bar--asana-hover {
   overflow: visible;
-  border-radius: 3px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  border-radius: 6px;
+  box-shadow: var(--wl-shadow-sm);
 }
 
 .gantt-task-bar--asana-hover:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  box-shadow: var(--wl-shadow-md);
 }
 
 /* L-shaped dependency connector with dot anchor (Asana pattern) */
@@ -368,7 +357,7 @@
   margin: 0;
   border: none;
   background: transparent;
-  color: var(--gantt-bar-accent, #1f65e0);
+  color: var(--gantt-bar-accent, var(--wl-primary));
   cursor: crosshair;
   z-index: 60;
   line-height: 0;
@@ -388,7 +377,7 @@
 }
 
 .gantt-dependency-connector:hover {
-  color: color-mix(in srgb, var(--gantt-bar-accent, #1f65e0) 85%, #ffffff);
+  color: color-mix(in srgb, var(--gantt-bar-accent, var(--wl-primary)) 85%, #ffffff);
 }
 
 .gantt-dependency-connector:hover .gantt-dependency-connector-svg circle {
@@ -412,7 +401,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--gantt-bar-accent, #1f65e0);
+  background: var(--gantt-bar-accent, var(--wl-primary));
   cursor: ew-resize !important;
   user-select: none;
   z-index: 30;
@@ -489,7 +478,7 @@
 }
 
 .gantt-bar-resize-handle:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--wl-hover);
 }
 
 .gantt-bar-resize-handle:active {
@@ -519,28 +508,28 @@
 
 .gantt-task-no-dates:hover {
   opacity: 1;
-  background: rgba(0, 0, 0, 0.02);
+  background: var(--wl-hover);
 }
 
 .dark .gantt-task-no-dates:hover {
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--wl-hover);
 }
 
 .gantt-task-no-dates-hint {
-  background: white;
-  border: 1px solid #ebecef;
-  border-radius: 4px;
+  background: var(--wl-raised);
+  border: 1px solid var(--wl-line);
+  border-radius: 6px;
   padding: 4px 8px;
   font-size: 11px;
-  color: #6c7382;
+  color: var(--wl-text-3);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   pointer-events: none;
 }
 
 .dark .gantt-task-no-dates-hint {
-  background: #1c1d21;
-  border-color: #2f333d;
-  color: #9ba2b0;
+  background: var(--wl-surface);
+  border-color: var(--wl-border);
+  color: var(--wl-text-3);
 }
 
 /* Disable text selection during resize/drag */
@@ -580,24 +569,24 @@ body.gantt-dragging * {
   z-index: 10010;
   min-width: 220px;
   max-width: 280px;
-  background: #ffffff;
-  color: #15171c;
-  border: 1px solid #d3d7de;
-  border-radius: 12px;
-  box-shadow: 0 22px 38px rgba(15, 23, 42, 0.15);
+  background: var(--wl-surface);
+  color: var(--wl-text);
+  border: 1px solid var(--wl-line);
+  border-radius: 8px;
+  box-shadow: var(--wl-shadow-lg);
   padding: 12px 14px;
 }
 
 .dark .gantt-dependency-popover {
-  background: #1c1d21;
-  color: #f8f9fb;
-  border-color: #2f333d;
+  background: var(--wl-surface);
+  color: var(--wl-text);
+  border-color: var(--wl-border);
 }
 
 .gantt-dependency-popover h4 {
   margin: 0 0 8px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gantt-dependency-popover p {
@@ -609,7 +598,7 @@ body.gantt-dragging * {
 .gantt-dependency-popover button {
   border: none;
   background: transparent;
-  color: #e5484d;
+  color: var(--ant-color-error);
   font-weight: 600;
   cursor: pointer;
   padding: 4px 6px;
@@ -679,8 +668,8 @@ body.gantt-dragging * {
 
 .dark .gantt-dependency-remove-tooltip {
   background: rgba(25, 27, 33, 0.95);
-  color: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--wl-text);
+  border: 1px solid var(--wl-line);
 }
 
 .gantt-dependency-remove-btn {
@@ -711,7 +700,7 @@ body.gantt-dragging * {
 
 .dark .gantt-dependency-remove-btn {
   background: rgba(25, 27, 33, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--wl-line);
 }
 
 .dark .gantt-dependency-remove-btn:hover:not(:disabled) {
@@ -725,83 +714,21 @@ body.gantt-dragging * {
 /* Enhanced Phase Bar Styles */
 .gantt-phase-bar {
   position: relative;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
-
-.gantt-phase-bar:hover {
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.15));
-  /* Removed translateY to prevent push-down effect */
-}
-
-/* Phase bar gradient overlay for depth */
-.gantt-phase-bar::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.2) 0%,
-    rgba(255, 255, 255, 0.1) 50%,
-    rgba(0, 0, 0, 0.1) 100%
-  );
-  border-radius: 0.5rem;
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* Text shadow for better readability */
-.text-shadow {
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-/* Phase bar hover animation */
-@keyframes phaseBarPulse {
-  0% {
-    box-shadow: 0 4px 12px rgba(var(--phase-color), 0.3);
-  }
-  50% {
-    box-shadow: 0 4px 12px rgba(var(--phase-color), 0.5);
-  }
-  100% {
-    box-shadow: 0 4px 12px rgba(var(--phase-color), 0.3);
-  }
-}
-
-.gantt-phase-bar:hover > div {
-  animation: phaseBarPulse 2s ease-in-out infinite;
-}
-
-/* Phase icon styling removed - no longer used */
 
 /* Progress indicator styling */
 .gantt-phase-progress {
   background: rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
+  border-radius: 6px;
   padding: 2px 6px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  backdrop-filter: blur(2px);
-}
-
-/* Distinguish phase bars in dark mode */
-.dark .gantt-phase-bar {
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
-}
-
-.dark .gantt-phase-bar:hover {
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
 }
 
 /* Make phase bars more prominent than task bars */
 .gantt-phase-bar > div {
   position: relative;
   z-index: 20;
-  border-width: 2px;
-  border-style: solid;
 }
 
 /* Ensure phase bars appear above task bars */
@@ -899,7 +826,7 @@ body.gantt-dependency-creating .gantt-row-create-ghost {
 
 .gantt-scroll-container::-webkit-scrollbar-thumb {
   background-color: rgba(155, 155, 155, 0.5);
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .gantt-scroll-container::-webkit-scrollbar-thumb:hover {

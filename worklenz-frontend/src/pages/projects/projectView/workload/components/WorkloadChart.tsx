@@ -1,3 +1,4 @@
+import { getChartAxis } from '@/utils/chart-axis';
 import { useState, useMemo, useEffect } from 'react';
 import { Flex, Select, Empty, theme } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
@@ -152,6 +153,7 @@ const WorkloadChart = ({ data }: WorkloadChartProps) => {
   const { t } = useTranslation('workload');
   const { alertThresholds, dateRange } = useAppSelector(state => state.projectWorkload);
   const { token } = theme.useToken();
+  const themeMode = useAppSelector(state => state.themeReducer.mode);
   type ChartType = 'bar' | 'comparison';
 
   const [chartType, setChartType] = useState<ChartType>(() => {
@@ -278,6 +280,8 @@ const WorkloadChart = ({ data }: WorkloadChartProps) => {
     }
   }, [data, sortBy, dateRange.startDate, dateRange.endDate]);
 
+  const axis = useMemo(() => getChartAxis(themeMode === 'dark'), [themeMode]);
+
   const chartData = useMemo(() => {
     const labels = sortedMembers.map((member: any) => member.name);
 
@@ -288,9 +292,9 @@ const WorkloadChart = ({ data }: WorkloadChartProps) => {
           {
             label: t('chart.capacity'),
             data: sortedMembers.map((member: any) => member.expectedCapacity),
-            backgroundColor: token.colorPrimary,
-            borderColor: token.colorPrimary,
-            borderWidth: 1,
+            backgroundColor: axis.grid,
+            borderColor: axis.grid,
+            borderWidth: 0,
           },
           {
             label: t('chart.allocated'),
@@ -301,7 +305,7 @@ const WorkloadChart = ({ data }: WorkloadChartProps) => {
             borderColor: sortedMembers.map((member: any) =>
               member.isOverallocated ? token.colorError : token.colorSuccess
             ),
-            borderWidth: 1,
+            borderWidth: 0,
           },
         ],
       };
@@ -327,11 +331,11 @@ const WorkloadChart = ({ data }: WorkloadChartProps) => {
               return token.colorWarning;
             return token.colorSuccess;
           }),
-          borderWidth: 1,
+          borderWidth: 0,
         },
       ],
     };
-  }, [sortedMembers, chartType, alertThresholds, t]);
+  }, [sortedMembers, chartType, alertThresholds, t, axis, token]);
 
   const chartOptions: ChartOptions<'bar'> = useMemo(() => {
     return {
@@ -345,6 +349,8 @@ const WorkloadChart = ({ data }: WorkloadChartProps) => {
         legend: {
           display: chartType === 'comparison',
           position: 'top' as const,
+          align: 'end' as const,
+          labels: { color: axis.text, font: axis.font, usePointStyle: true, boxWidth: 8, boxHeight: 8 },
         },
         title: {
           display: false,
@@ -388,7 +394,10 @@ const WorkloadChart = ({ data }: WorkloadChartProps) => {
           grid: {
             display: false,
           },
+          border: { color: axis.grid },
           ticks: {
+            color: axis.text,
+            font: axis.font,
             maxRotation: 45, // Rotate labels if needed
             minRotation: 0,
             autoSkip: false, // Show all labels
@@ -396,7 +405,11 @@ const WorkloadChart = ({ data }: WorkloadChartProps) => {
         },
         y: {
           beginAtZero: true,
+          grid: { color: axis.grid },
+          border: { display: false },
           ticks: {
+            color: axis.text,
+            font: axis.font,
             callback: function (value) {
               if (chartType === 'comparison') {
                 return formatTime(Number(value || 0));
@@ -407,10 +420,11 @@ const WorkloadChart = ({ data }: WorkloadChartProps) => {
           max: chartType === 'comparison' ? undefined : 120,
         },
       },
+      // Keeps a few members from turning into very wide blocks.
+      maxBarThickness: 56,
       elements: {
         bar: {
-          borderRadius: 4, // Rounded corners for better appearance
-          borderSkipped: false, // Apply border radius to all corners
+          borderRadius: 4,
         },
       },
       layout: {
@@ -422,7 +436,7 @@ const WorkloadChart = ({ data }: WorkloadChartProps) => {
         },
       },
     };
-  }, [chartType, t, sortedMembers]);
+  }, [chartType, t, sortedMembers, axis]);
 
   // Check if we have any members to display
   const hasMembers = sortedMembers && sortedMembers.length > 0;
@@ -432,25 +446,7 @@ const WorkloadChart = ({ data }: WorkloadChartProps) => {
   }
 
   return (
-    <Flex vertical gap={16} style={{ padding: 6, flex: 1, minHeight: 0 }}>
-      <style>
-        {`
-          .workload-chart-container::-webkit-scrollbar {
-            height: 8px;
-          }
-          .workload-chart-container::-webkit-scrollbar-track {
-            background: #f3f4f6;
-            border-radius: 4px;
-          }
-          .workload-chart-container::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-          }
-          .workload-chart-container::-webkit-scrollbar-thumb:hover {
-            background: #9ba2b0;
-          }
-        `}
-      </style>
+    <Flex vertical gap={16} style={{ padding: 16, flex: 1, minHeight: 0 }}>
       <Flex justify="space-between" align="center" wrap="wrap" gap={16}>
         <PillToggleGroup<ChartType>
           value={chartType}

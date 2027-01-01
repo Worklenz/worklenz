@@ -47,7 +47,7 @@ const ScheduleTaskGroupHeader: React.FC<ScheduleTaskGroupHeaderProps> = ({
         {/* Chevron button - matching TaskGroupHeader spacing */}
         <div style={{ width: '20px' }} className="flex items-center justify-center">
           <button
-            className="p-0 rounded-sm hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out"
+            className="p-0 rounded-sm hover:[box-shadow:var(--wl-shadow-lg)] hover:scale-105 transition-all duration-300 ease-out"
             style={{ backgroundColor: 'transparent', color: headerTextColor }}
             onClick={e => {
               e.stopPropagation();

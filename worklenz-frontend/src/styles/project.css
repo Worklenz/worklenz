@@ -1,0 +1,371 @@
+/* Screens inside a project: insights, members, files, updates, docs, roadmap,
+   workload, sprints, releases, reports, project settings and the planner.
+   Colors come from the --wl-* variables in design-system.css, so every rule
+   here works in both themes. */
+
+/* ── One tab of a project: a toolbar on top, content below, no outer box ── */
+html .ant-card.wl-view {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html .ant-card.wl-view > .ant-card-head {
+  min-height: 0;
+  margin-bottom: 12px;
+  padding: 0;
+  border-bottom: 0;
+}
+
+html .ant-card.wl-view > .ant-card-head .ant-card-head-title {
+  padding: 0;
+  overflow: visible;
+  white-space: normal;
+}
+
+html .ant-card.wl-view > .ant-card-body {
+  padding: 0;
+}
+
+html .ant-card.wl-view > .ant-card-body > .ant-table-wrapper,
+html .wl-table-panel.ant-table-wrapper {
+  overflow: hidden;
+  border: 1px solid var(--wl-line);
+  border-radius: 8px;
+}
+
+.wl-view-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 0 0 4px;
+}
+
+.wl-bar-label {
+  color: var(--wl-text-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+html .ant-btn.wl-btn-on {
+  border-color: transparent;
+  background: var(--wl-active);
+  box-shadow: none;
+}
+
+/* ── Small helpers ────────────────────────────────────────────────────── */
+.wl-info {
+  color: var(--wl-text-3);
+  cursor: help;
+  font-size: 13px;
+}
+
+.wl-section-title .wl-info {
+  margin-inline-start: 6px;
+  vertical-align: -2px;
+}
+
+.wl-section-note {
+  margin-inline-start: 4px;
+  color: var(--wl-text-3);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-stats-wide {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.wl-stat-plain::before {
+  display: none;
+}
+
+.wl-stat-note {
+  margin-top: 4px;
+  color: var(--wl-text-3);
+  font-size: 12px;
+}
+
+.wl-stat-split {
+  display: flex;
+  gap: 24px;
+}
+
+.wl-stat-split > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.wl-stat-split small {
+  color: var(--wl-text-3);
+  font-size: 12px;
+}
+
+.wl-file-name {
+  color: var(--wl-text);
+  font-weight: 500;
+}
+
+.wl-file-name:hover {
+  color: var(--wl-primary);
+}
+
+.wl-storage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+/* A role is plain text with a small color mark, not loud colored text. */
+html .wl-role.ant-typography {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-transform: capitalize;
+}
+
+.wl-role::before {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--wl-role, var(--wl-border-strong));
+  content: '';
+}
+
+.wl-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  color: var(--wl-text-3);
+  font-size: 12px;
+}
+
+.wl-chevron:hover {
+  background: var(--wl-hover);
+  color: var(--wl-text);
+}
+
+/* ── Plain HTML tables ────────────────────────────────────────────────── */
+.wl-plain-table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.wl-plain-table th {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--wl-line);
+  color: var(--wl-text-3);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: start;
+}
+
+.wl-plain-table td {
+  height: 40px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--wl-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-plain-table .wl-num {
+  text-align: end;
+}
+
+.wl-plain-table > tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+.wl-plain-table > tbody > tr.cursor-pointer:hover > td {
+  background: var(--wl-hover);
+}
+
+/* ── Insights ─────────────────────────────────────────────────────────── */
+.wl-insights-scroll {
+  height: calc(var(--wl-pane-h) - 150px);
+  min-height: 320px;
+  scrollbar-width: thin;
+}
+
+html .custom-insights-card.ant-card > .ant-card-head {
+  min-height: 44px;
+  padding: 0 16px;
+  border-bottom: 0;
+}
+
+html .custom-insights-card.ant-card > .ant-card-body {
+  padding: 4px 16px 16px;
+}
+
+.wl-donut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 40px;
+  min-height: 260px;
+}
+
+.wl-donut-chart {
+  position: relative;
+  width: 200px;
+  height: 200px;
+}
+
+.wl-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.wl-donut-center strong {
+  color: var(--wl-text);
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+}
+
+.wl-donut-center span {
+  color: var(--wl-text-3);
+  font-size: 12px;
+}
+
+.wl-legend {
+  flex: 0 1 220px;
+  min-width: 150px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wl-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  color: var(--wl-text-2);
+  font-size: 13px;
+}
+
+.wl-legend i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+}
+
+.wl-legend b {
+  margin-inline-start: auto;
+  color: var(--wl-text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Loading blocks ───────────────────────────────────────────────────── */
+html .ant-progress .ant-progress-text {
+  color: var(--wl-text-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Planner ──────────────────────────────────────────────────────────── */
+:root {
+  --wl-planner-total: #fafafb;
+  --wl-over: rgba(229, 72, 77, 0.05);
+}
+
+html[data-theme='dark'] {
+  --wl-planner-total: #20232a;
+  --wl-over: rgba(242, 135, 138, 0.07);
+}
+
+.wl-planner-bar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+.wl-planner-range {
+  margin-inline-end: 8px;
+  color: var(--wl-text);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+html .ant-btn.wl-filter {
+  border-color: var(--wl-line);
+  box-shadow: none;
+  color: var(--wl-text-2);
+}
+
+html .ant-btn.wl-filter:hover {
+  color: var(--wl-text);
+}
+
+html .ant-btn.wl-filter-on {
+  border-color: transparent;
+  background: var(--wl-primary-bg);
+  color: var(--wl-primary-text);
+}
+
+/* ── Docs, settings and software lists ────────────────────────────────── */
+.wl-docs {
+  border: 1px solid var(--wl-line);
+  border-radius: 8px;
+}
+
+html .custom-insights-card.ant-card > .ant-card-head {
+  background: transparent;
+}
+
+/* Status and priority groups sit on the page, like the sprint headers do. */
+.tasklist-backlog {
+  --tl-group-header-bg: var(--tl-backlog-group-header-bg);
+}
+
+html .wl-settings-nav .ant-menu-item {
+  height: 32px;
+  margin-block: 1px;
+  color: var(--wl-text-2);
+  line-height: 32px;
+}
+
+html .wl-settings-nav .ant-menu-item:hover {
+  background: var(--wl-hover);
+  color: var(--wl-text);
+}
+
+html .wl-settings-nav .ant-menu-item-selected {
+  background: var(--wl-active);
+  color: var(--wl-text);
+  font-weight: 500;
+}
+
+html .wl-settings-nav .ant-menu-item-danger,
+html .wl-settings-nav .ant-menu-item-danger.ant-menu-item-selected {
+  color: var(--wl-danger);
+}
+
+html .wl-settings-nav .ant-menu-item-group-title {
+  padding: 10px 12px 4px;
+  color: var(--wl-text-3);
+  font-size: 11px;
+  font-weight: 500;
+}

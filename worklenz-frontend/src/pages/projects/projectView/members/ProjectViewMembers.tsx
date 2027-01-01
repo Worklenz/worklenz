@@ -1,7 +1,8 @@
+import SingleAvatar from '@/components/common/single-avatar/single-avatar';
+import { SkeletonRows } from '@/components/SkeletonRows';
 // Ant Design Components
 import {
-  Avatar,
-  Button,
+    Button,
   Card,
   Dropdown,
   Flex,
@@ -10,8 +11,7 @@ import {
   Modal,
   Popconfirm,
   Progress,
-  Skeleton,
-  Table,
+    Table,
   TableProps,
   Tooltip,
   Typography,
@@ -527,9 +527,7 @@ const ProjectViewMembers = () => {
             : null,
       render: (_, record: IProjectMemberViewModel) => (
         <Flex gap={8} align="center">
-          <Avatar size={28} src={record.avatar_url}>
-            {record.name?.charAt(0)}
-          </Avatar>
+          <SingleAvatar name={record.name} avatarUrl={record.avatar_url} size={26} />
           <Typography.Text>{record.name}</Typography.Text>
         </Flex>
       ),
@@ -553,7 +551,7 @@ const ProjectViewMembers = () => {
         };
       },
       render: (_, record: IProjectMemberViewModel) => (
-        <Typography.Text style={{ marginInlineStart: 12 }}>
+        <Typography.Text className="tabular-nums">
           {record?.job_title || '-'}
         </Typography.Text>
       ),
@@ -578,7 +576,7 @@ const ProjectViewMembers = () => {
       title: t('tasksColumn'),
       width: 90,
       render: (_, record: IProjectMemberViewModel) => (
-        <Typography.Text style={{ marginInlineStart: 12 }}>
+        <Typography.Text className="tabular-nums">
           {`${record.completed_tasks_count}/${record.all_tasks_count}`}
         </Typography.Text>
       ),
@@ -588,6 +586,7 @@ const ProjectViewMembers = () => {
       title: t('taskProgressColumn'),
       render: (_, record: IProjectMemberViewModel) => (
         <Progress
+          size="small"
           percent={calculateProgressPercent(record.completed_tasks_count, record.all_tasks_count)}
         />
       ),
@@ -608,9 +607,10 @@ const ProjectViewMembers = () => {
         const displayAccess = access.toLowerCase() === 'owner' ? 'Team Owner' : access;
         return (
           <Typography.Text
-            style={{ textTransform: 'capitalize', color: getRoleColor(access, themeMode === 'dark') }}
+            className="wl-role"
+            style={{ '--wl-role': getRoleColor(access, themeMode === 'dark') } as React.CSSProperties}
           >
-            {displayAccess}
+            {displayAccess.toLowerCase().replace(/_/g, ' ')}
           </Typography.Text>
         );
 
@@ -740,7 +740,7 @@ const ProjectViewMembers = () => {
   return (
     <>
       <Card
-        style={{ width: '100%' }}
+        className="wl-view"
         title={
           <Flex justify="space-between" align="center" gap={12} wrap="wrap">
             <PillToggle<MembersTab>
@@ -754,7 +754,7 @@ const ProjectViewMembers = () => {
               {isMembersListTab && (
                 <>
                   {isOwnerOrAdmin && (
-                    <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                    <Typography.Text type="secondary" className="text-xs">
                       {seatUsageText}
                     </Typography.Text>
                   )}
@@ -773,7 +773,6 @@ const ProjectViewMembers = () => {
                       void getProjectMembers(value, membersListMemberType);
                     }}
                     style={{ width: 220 }}
-                    enterButton
                     size="middle"
                   />
                 </>
@@ -788,7 +787,6 @@ const ProjectViewMembers = () => {
                   value={clientSearchQuery}
                   onChange={e => setClientSearchQuery(e.target.value)}
                   style={{ width: 220 }}
-                  enterButton
                   size="middle"
                   aria-label={t('clientPortal.searchPlaceholder', {
                     defaultValue: 'Search client users',
@@ -814,7 +812,7 @@ const ProjectViewMembers = () => {
               }
             />
           ) : isLoading ? (
-            <Skeleton />
+            <SkeletonRows rows={6} />
           ) : (
             <>
               <Table
@@ -823,6 +821,7 @@ const ProjectViewMembers = () => {
                 columns={columns}
                 rowKey={record => record.id}
                 pagination={false}
+                scroll={{ x: 860 }}
                 onChange={handleTableChange}
                 onRow={record => ({
                   style: {

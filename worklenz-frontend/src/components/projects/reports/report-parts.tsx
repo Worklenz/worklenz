@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Col, Empty, Flex, Result, Row, Skeleton, Typography, theme } from '@/shared/antd-imports';
+import { Button, Col, Empty, Flex, Result, Row, Skeleton, theme } from '@/shared/antd-imports';
 
 export type ReportNoteTone = 'default' | 'success' | 'warning' | 'danger';
 
@@ -29,17 +29,10 @@ const ReportStatCard = ({ stat }: { stat: ReportStat }) => {
 
   return (
     <div
-      className="h-full p-4"
-      style={{
-        background: token.colorBgContainer,
-        border: `1px solid ${token.colorBorderSecondary}`,
-        borderRadius: 8,
-      }}
+      className="wl-stat h-full"
     >
-      <Typography.Text type="secondary" className="block text-xs">
-        {stat.label}
-      </Typography.Text>
-      <div className="text-2xl font-semibold mt-1 truncate" style={{ color: token.colorText }}>
+      <div className="wl-stat-label wl-stat-plain">{stat.label}</div>
+      <div className="wl-stat-value truncate">
         {stat.value}
       </div>
       {stat.note && (
@@ -59,22 +52,13 @@ interface ReportPanelProps {
 
 /** Bordered container for a chart or breakdown. */
 export const ReportPanel = ({ title, extra, children }: ReportPanelProps) => {
-  const { token } = theme.useToken();
-
   return (
     <section
-      className="h-full p-4 flex flex-col gap-3"
-      style={{
-        background: token.colorBgContainer,
-        border: `1px solid ${token.colorBorderSecondary}`,
-        borderRadius: 8,
-      }}
+      className="wl-panel h-full p-4 flex flex-col gap-3"
       aria-label={title}
     >
       <Flex align="center" gap={8} wrap="wrap">
-        <Typography.Text strong className="text-sm">
-          {title}
-        </Typography.Text>
+        <span className="wl-section-title">{title}</span>
         {extra && <div className="ml-auto">{extra}</div>}
       </Flex>
       {children}

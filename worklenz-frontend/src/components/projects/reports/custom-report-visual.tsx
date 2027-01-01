@@ -215,7 +215,7 @@ export const CustomReportVisual = ({
               label: metricLabel,
               data: values,
               backgroundColor: colors,
-              borderRadius: 4,
+              borderRadius: 6,
               maxBarThickness: 36,
             },
           ],

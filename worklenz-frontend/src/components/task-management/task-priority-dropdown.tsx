@@ -153,7 +153,7 @@ const TaskPriorityDropdown: React.FC<TaskPriorityDropdownProps> = ({
         aria-expanded={isOpen}
         className={
           isInline
-            ? `inline-flex items-center gap-1.5 h-[30px] px-2 rounded-md text-xs font-semibold max-w-full
+            ? `inline-flex items-center gap-1.5 h-[30px] px-2 rounded-md text-xs font-medium max-w-full
                whitespace-nowrap bg-transparent border border-transparent transition-colors duration-150
                hover:border-gray-300 dark:hover:border-gray-600 focus-visible:outline focus-visible:outline-2
                ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`
@@ -166,7 +166,7 @@ const TaskPriorityDropdown: React.FC<TaskPriorityDropdownProps> = ({
         }
         style={
           isInline
-            ? { color: priorityColor }
+            ? { color: 'var(--wl-text)' }
             : softColorVars(priorityColor)
         }
       >

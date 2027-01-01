@@ -20,7 +20,7 @@ const generateSampleTasks = (): GanttTask[] => {
       type: 'project',
       status: 'in-progress',
       priority: 'high',
-      color: '#1f65e0',
+      color: 'var(--wl-primary)',
       hasChildren: true,
       isExpanded: true,
       level: 0,
@@ -35,7 +35,7 @@ const generateSampleTasks = (): GanttTask[] => {
       status: 'in-progress',
       priority: 'high',
       parent: 'project-1',
-      color: '#2b9a66',
+      color: 'var(--ant-color-success)',
       hasChildren: true,
       isExpanded: true,
       level: 1,
@@ -263,7 +263,7 @@ const generateSampleTasks = (): GanttTask[] => {
       status: 'not-started',
       priority: 'critical',
       parent: 'project-1',
-      color: '#dc3e42',
+      color: 'var(--ant-color-error)',
       hasChildren: true,
       isExpanded: false,
       level: 1,
@@ -502,7 +502,7 @@ const AdvancedGanttDemo: React.FC = () => {
         <div className="p-6">
           <div className="flex justify-between items-start mb-4">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+              <h1 className="text-3xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
                 🚀 Advanced Gantt Chart Demo
               </h1>
               <p className="text-gray-600 dark:text-gray-400 mb-4">
@@ -540,7 +540,7 @@ const AdvancedGanttDemo: React.FC = () => {
               <div className="text-blue-600 dark:text-blue-400 text-sm font-medium">
                 Total Tasks
               </div>
-              <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">
+              <div className="text-2xl font-semibold text-blue-700 dark:text-blue-300">
                 {taskStats.total}
               </div>
             </div>
@@ -548,7 +548,7 @@ const AdvancedGanttDemo: React.FC = () => {
               <div className="text-green-600 dark:text-green-400 text-sm font-medium">
                 Completed
               </div>
-              <div className="text-2xl font-bold text-green-700 dark:text-green-300">
+              <div className="text-2xl font-semibold text-green-700 dark:text-green-300">
                 {taskStats.completed}
               </div>
             </div>
@@ -556,7 +556,7 @@ const AdvancedGanttDemo: React.FC = () => {
               <div className="text-yellow-600 dark:text-yellow-400 text-sm font-medium">
                 In Progress
               </div>
-              <div className="text-2xl font-bold text-yellow-700 dark:text-yellow-300">
+              <div className="text-2xl font-semibold text-yellow-700 dark:text-yellow-300">
                 {taskStats.inProgress}
               </div>
             </div>
@@ -564,7 +564,7 @@ const AdvancedGanttDemo: React.FC = () => {
               <div className="text-purple-600 dark:text-purple-400 text-sm font-medium">
                 Avg Progress
               </div>
-              <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">
+              <div className="text-2xl font-semibold text-purple-700 dark:text-purple-300">
                 {Math.round(taskStats.avgProgress)}%
               </div>
             </div>

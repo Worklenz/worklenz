@@ -1,8 +1,4 @@
 import ProjectStatsCard from '@/components/projects/project-stats-card';
-import { Flex } from '@/shared/antd-imports';
-import groupIcon from '@/assets/icons/insightsIcons/group.png';
-import warningIcon from '@/assets/icons/insightsIcons/warning.png';
-import unassignedIcon from '@/assets/icons/insightsIcons/block-user.png';
 import { useEffect, useState } from 'react';
 import { projectInsightsApiService } from '@/api/projects/insights/project-insights.api.service';
 import { IProjectMemberStats } from '@/types/project/project-insights.types';
@@ -40,26 +36,26 @@ const MemberStats = () => {
   }, [projectId, includeArchivedTasks, refreshTimestamp]);
 
   return (
-    <Flex gap={24} className="grid sm:grid-cols-2 sm:grid-rows-2 lg:grid-cols-3 lg:grid-rows-1">
+    <div className="wl-stats wl-stats-wide">
       <ProjectStatsCard
-        icon={groupIcon}
+        accent="var(--wl-primary)"
         title={t('memberStats.projectMembers', { defaultValue: 'Project Members' })}
         children={memberStats?.total_members_count}
         loading={loadingStats}
       />
       <ProjectStatsCard
-        icon={warningIcon}
+        accent="var(--ant-color-error)"
         title={t('memberStats.assigneesWithOverdueTasks', { defaultValue: 'Assignees with overdue tasks' })}
         children={memberStats?.overdue_members}
         loading={loadingStats}
       />
       <ProjectStatsCard
-        icon={unassignedIcon}
+        accent="var(--wl-border-strong)"
         title={t('memberStats.unassignedMembers', { defaultValue: 'Unassigned Members' })}
         children={memberStats?.unassigned_members}
         loading={loadingStats}
       />
-    </Flex>
+    </div>
   );
 };
 

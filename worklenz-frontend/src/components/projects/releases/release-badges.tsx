@@ -11,7 +11,7 @@ export const ReleaseStatusTag = ({ status }: { status: ReleaseStatus }) => {
     <Tag
       bordered={false}
       color={isReleased ? 'success' : 'default'}
-      className="m-0 rounded-full px-2 text-[11px] font-bold leading-[20px]"
+      className="m-0"
     >
       {isReleased
         ? t('releaseStatusReleased', { defaultValue: 'Released' })
@@ -27,12 +27,11 @@ export const ReleaseConfidenceLabel = ({ confidence }: { confidence: ReleaseConf
   return (
     <Tooltip title={t(tooltipKey, { defaultValue: defaultTooltip })}>
       <span
-        className="inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap"
-        style={{ color: getConfidenceColor(confidence, token) }}
+        className="inline-flex items-center gap-1.5 text-[13px] whitespace-nowrap"
       >
         <span
           aria-hidden="true"
-          className="inline-block w-2 h-2 rounded-full"
+          className="inline-block w-1.5 h-1.5 rounded-full"
           style={{ backgroundColor: getConfidenceColor(confidence, token) }}
         />
         {t(labelKey, { defaultValue: defaultLabel })}

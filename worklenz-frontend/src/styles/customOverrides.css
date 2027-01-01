@@ -9,7 +9,7 @@
 }
 
 .custom-two-colors-row-table table tr:nth-child(even) {
-  background: #464b5610 !important;
+  background: transparent;
 }
 
 .custom-two-colors-row-table table tr {
@@ -18,15 +18,14 @@
 
 .custom-two-colors-row-table table tr td,
 .custom-two-colors-row-table table th {
-  border-bottom: none !important;
+  border-bottom: 1px solid var(--wl-line) !important;
   padding: 6px 12px !important;
 }
 
 .custom-two-colors-row-table table th,
 .custom-project-view-task-list-table table th {
-  padding-bottom: 12px !important;
-  border: none !important;
-  font-weight: 400 !important;
+  padding-block: 8px !important;
+  font-weight: 500 !important;
 }
 
 .custom-two-colors-row-table table th::before {
@@ -76,7 +75,7 @@
 
 /* insights card hover  */
 .custom-insights-card:hover {
-  border: 1px solid #d0d2d6;
+  border-color: var(--wl-border);
 }
 
 /* Overview stat cards */

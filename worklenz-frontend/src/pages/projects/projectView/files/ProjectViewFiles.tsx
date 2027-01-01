@@ -701,9 +701,9 @@ const ProjectViewFiles = () => {
           <img
             src={`/file-types/${getFileTypeIcon(record.type)}`}
             alt={t('fileIconAlt')}
-            style={{ width: '100%', maxWidth: 24 }}
+            className="h-5 w-5 flex-none"
           />
-          <Typography.Link>{record.name}</Typography.Link>
+          <span className="wl-file-name">{record.name}</span>
         </Flex>
       ),
     },
@@ -744,9 +744,10 @@ const ProjectViewFiles = () => {
       title: t('actionsColumn', { defaultValue: 'Actions' }),
       width: 120,
       render: (_: unknown, record: ProjectFile) => (
-        <Flex gap={8} align="center" style={{ padding: 0 }}>
+        <Flex gap={2} align="center">
           <Tooltip title={t('downloadTooltip', { defaultValue: 'Download' })}>
             <Button
+              type="text"
               size="small"
               icon={<CloudDownloadOutlined />}
               loading={downloadingId === record.id}
@@ -769,6 +770,7 @@ const ProjectViewFiles = () => {
           >
             <Tooltip title={t('deleteTooltip', { defaultValue: 'Delete' })}>
               <Button
+                type="text"
                 size="small"
                 danger
                 icon={<DeleteOutlined />}
@@ -797,9 +799,9 @@ const ProjectViewFiles = () => {
           <img
             src={`/file-types/${getFileTypeIcon(record.type)}`}
             alt={t('fileIconAlt')}
-            style={{ width: '100%', maxWidth: 24 }}
+            className="h-5 w-5 flex-none"
           />
-          <Typography.Link>{record.name}</Typography.Link>
+          <span className="wl-file-name">{record.name}</span>
         </Flex>
       ),
     },
@@ -849,9 +851,10 @@ const ProjectViewFiles = () => {
       title: t('actionsColumn', { defaultValue: 'Actions' }),
       width: 120,
       render: (_: unknown, record: ITaskAttachmentViewModel) => (
-        <Flex gap={8} align="center">
+        <Flex gap={2} align="center">
           <Tooltip title={t('downloadTooltip', { defaultValue: 'Download' })}>
             <Button
+              type="text"
               size="small"
               icon={<CloudDownloadOutlined />}
               onClick={event => {
@@ -872,6 +875,7 @@ const ProjectViewFiles = () => {
           >
             <Tooltip title={t('deleteTooltip', { defaultValue: 'Delete' })}>
               <Button
+                type="text"
                 size="small"
                 danger
                 icon={<DeleteOutlined />}
@@ -887,7 +891,7 @@ const ProjectViewFiles = () => {
 
   return (
     <Card
-      style={{ width: '100%' }}
+      className="wl-view"
       title={
         <Flex justify="space-between" align="center" wrap gap={8}>
           <PillToggle<'project' | 'task' | 'links'>
@@ -915,16 +919,12 @@ const ProjectViewFiles = () => {
                 allowClear
                 style={{
                   width: 220,
-                  height: 32,
-                  borderRadius: 7,
-                  fontSize: 12,
                 }}
               />
               <Button
                 type="primary"
                 icon={<ImportOutlined />}
-                style={{ height: 30, fontSize: 12 }}
-                onClick={openUploader}
+                                onClick={openUploader}
                 disabled={!projectId}
               >
                 {t('uploadButton', { defaultValue: 'Upload File' })}
@@ -936,8 +936,7 @@ const ProjectViewFiles = () => {
             <Button
               type="primary"
               icon={<PlusOutlined />}
-              style={{ height: 30, fontSize: 12 }}
-              onClick={() => setLinkAddModalOpen(true)}
+                            onClick={() => setLinkAddModalOpen(true)}
               disabled={!projectId}
             >
               {t('addLink', { defaultValue: 'Add Link' })}
@@ -949,15 +948,15 @@ const ProjectViewFiles = () => {
       {activeTab === 'project' && (
         <>
           {isOwnerOrAdmin && (
-            <>
-              <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 4 }}>
+            <div className="wl-storage">
+              <Typography.Text type="secondary" className="text-xs">
                 {formattedStorage}
               </Typography.Text>
               {storageTotalBytes !== null && (
                 <Progress
                   percent={Math.min(storagePercent, 100)}
                   size="small"
-                  style={{ marginBottom: 12 }}
+                  style={{ width: 160, margin: 0 }}
                   status={storagePercent >= 90 ? 'exception' : 'normal'}
                   showInfo={false}
                 />
@@ -1002,12 +1001,12 @@ const ProjectViewFiles = () => {
                     </Flex>
                   }
                 >
-                  <Button size="small" type="default" style={{ marginBottom: 16 }}>
+                  <Button size="small" type="default">
                     {t('addMoreStorage', { defaultValue: 'Add More Storage' })}
                   </Button>
                 </Popover>
               )}
-            </>
+            </div>
           )}
 
           <Table<ProjectFile>
@@ -1175,7 +1174,7 @@ const ProjectViewFiles = () => {
                 if (typedFile.status === 'uploading') {
                   return (
                     <Flex align="center" gap={6}>
-                      <ClockCircleOutlined style={{ color: '#7c8392' }} />
+                      <ClockCircleOutlined style={{ color: 'var(--wl-text-3)' }} />
                       <Typography.Text type="secondary">
                         {typedFile.percent
                           ? `${typedFile.percent}%`

@@ -97,7 +97,7 @@ export const ProjectViewReleases = () => {
           <button
             type="button"
             onClick={() => setDetailReleaseId(release.id)}
-            className="border-0 bg-transparent p-0 font-bold cursor-pointer hover:underline focus-visible:outline focus-visible:outline-2"
+            className="border-0 bg-transparent p-0 font-semibold cursor-pointer hover:underline focus-visible:outline focus-visible:outline-2"
             style={{ color: token.colorPrimary }}
             aria-label={t('releaseOpenDetails', {
               defaultValue: 'Open {{name}} details',
@@ -159,7 +159,7 @@ export const ProjectViewReleases = () => {
       align: 'center',
       render: (_, release) => (
         <span
-          className="font-semibold"
+          className="tabular-nums font-medium"
           style={{
             color: release.open_critical_bug_count ? token.colorError : token.colorTextSecondary,
           }}
@@ -189,7 +189,6 @@ export const ProjectViewReleases = () => {
         {canManageReleases && (
           <Button
             type="primary"
-            size="small"
             icon={<PlusOutlined />}
             className="ml-auto"
             onClick={handleOpenCreate}
@@ -213,7 +212,7 @@ export const ProjectViewReleases = () => {
           loading={isLoading && !releases.length}
           pagination={false}
           scroll={{ x: 800 }}
-          style={{ border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 8 }}
+          className="wl-table-panel"
           locale={{
             emptyText: (
               <Empty

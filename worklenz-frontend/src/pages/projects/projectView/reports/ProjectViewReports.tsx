@@ -32,7 +32,7 @@ export const ProjectViewReports = () => {
     <div className="flex flex-col gap-3">
       <Flex align="center" gap={12} wrap="wrap">
         <div className="min-w-0">
-          <Typography.Title level={5} className="!m-0">
+          <Typography.Title level={5} className="!m-0 !text-[15px]">
             {t('reportsTitle', { defaultValue: 'Project reports' })}
           </Typography.Title>
           <Typography.Text type="secondary" className="text-[13px]">
@@ -46,7 +46,7 @@ export const ProjectViewReports = () => {
             onChange={value => setActiveReport(value as ReportKey)}
             aria-label={t('reportsViewSelector', { defaultValue: 'Report type' })}
           />
-          <Button type="primary" size="small" icon={<PlusOutlined />} onClick={handleOpenBuilder}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleOpenBuilder}>
             {t('customReportCreate', { defaultValue: 'Create report' })}
           </Button>
         </Flex>

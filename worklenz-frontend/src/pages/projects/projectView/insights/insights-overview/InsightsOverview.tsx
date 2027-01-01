@@ -1,4 +1,4 @@
-import { Button, Card, Flex, Typography } from '@/shared/antd-imports';
+import { Button, Card, Flex } from '@/shared/antd-imports';
 import { useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -26,22 +26,17 @@ const InsightsOverview = ({ t }: { t: TFunction }) => {
   return (
     <div
       data-insights-scroll-container
-      className="overflow-y-auto overflow-x-hidden px-6"
-      style={{
-        height: 'calc(100vh - 220px)',
-        scrollbarWidth: 'thin',
-        scrollbarColor: 'rgba(155, 155, 155, 0.5) transparent',
-      }}
+      className="wl-insights-scroll overflow-y-auto overflow-x-hidden"
     >
-      <Flex vertical gap={24} style={{ paddingBottom: '24px' }}>
+      <Flex vertical gap={16} className="pb-4">
         <ProjectStats t={t} />
-        <Flex gap={24} className="grid md:grid-cols-2">
+        <Flex gap={16} className="grid md:grid-cols-2">
           <Card
             className="custom-insights-card"
             title={
-              <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
+              <span className="wl-section-title">
                 {t('overview.statusOverview')}
-              </Typography.Text>
+              </span>
             }
             style={{ width: '100%' }}
           >
@@ -50,25 +45,25 @@ const InsightsOverview = ({ t }: { t: TFunction }) => {
           <Card
             className="custom-insights-card"
             title={
-              <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
+              <span className="wl-section-title">
                 {t('overview.priorityOverview')}
-              </Typography.Text>
+              </span>
             }
             style={{ width: '100%' }}
           >
             <PriorityOverview />
           </Card>
         </Flex>
-        <Flex gap={24} className="grid lg:grid-cols-2">
+        <Flex gap={16} className="grid lg:grid-cols-2">
           <Card
             className="custom-insights-card"
             title={
-              <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
+              <span className="wl-section-title">
                 {t('overview.lastUpdatedTasks')}
-              </Typography.Text>
+              </span>
             }
             extra={
-              <Button type="link" onClick={handleSeeAllLastUpdated}>
+              <Button type="text" size="small" onClick={handleSeeAllLastUpdated}>
                 {t('common.seeAll')}
               </Button>
             }

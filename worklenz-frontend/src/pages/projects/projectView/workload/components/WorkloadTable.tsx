@@ -331,10 +331,11 @@ const WorkloadTable = ({ data }: WorkloadTableProps) => {
           {record.isOverallocated && (
             <Tag
               color="red"
+              bordered={false}
+              className="w-fit"
               style={{
                 fontSize: 11,
                 backgroundColor: token.colorErrorBg,
-                borderColor: token.colorError,
               }}
             >
               +{workload - record.expectedCapacity}
@@ -401,9 +402,9 @@ const WorkloadTable = ({ data }: WorkloadTableProps) => {
           return (
             <Tooltip title={getStatusTooltip()} placement="top">
               <Tag
+                bordered={false}
                 style={{
                   backgroundColor: token.colorErrorBg,
-                  borderColor: token.colorError,
                   color: token.colorError,
                 }}
               >
@@ -416,9 +417,9 @@ const WorkloadTable = ({ data }: WorkloadTableProps) => {
           return (
             <Tooltip title={getStatusTooltip()} placement="top">
               <Tag
+                bordered={false}
                 style={{
                   backgroundColor: token.colorWarningBg,
-                  borderColor: token.colorWarning,
                   color: token.colorWarning,
                 }}
               >
@@ -430,9 +431,9 @@ const WorkloadTable = ({ data }: WorkloadTableProps) => {
         return (
           <Tooltip title={getStatusTooltip()} placement="top">
             <Tag
+              bordered={false}
               style={{
                 backgroundColor: token.colorSuccessBg,
-                borderColor: token.colorSuccess,
                 color: token.colorSuccess,
               }}
             >
@@ -574,7 +575,7 @@ const WorkloadTable = ({ data }: WorkloadTableProps) => {
 
   return (
     <>
-      <div className="workload-table-compact" style={{ padding: 6, flex: 1, minHeight: 0 }}>
+      <div className="workload-table-compact" style={{ padding: 0, flex: 1, minHeight: 0 }}>
         <Table
           columns={columns}
           dataSource={workloadMembers}

@@ -45,7 +45,7 @@ const DangerZoneSection = ({ onConfirmDelete, isDeleting, canDelete }: DangerZon
       <div
         style={{
           border: `1px solid ${token.colorErrorBorder}`,
-          borderRadius: 10,
+          borderRadius: 8,
           background: token.colorErrorBg,
           padding: 16,
         }}

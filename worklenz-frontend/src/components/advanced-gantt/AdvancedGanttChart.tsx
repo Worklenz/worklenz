@@ -401,8 +401,8 @@ const AdvancedGanttChart: React.FC<AdvancedGanttProps> = ({
   // Theme-aware colors
   const colors = useMemo(
     () => ({
-      background: themeWiseColor('#ffffff', '#1c1d21', themeMode),
-      border: themeWiseColor('#ebecef', '#4b5160', themeMode),
+      background: 'var(--wl-surface)',
+      border: 'var(--wl-line)',
       timelineBackground: themeWiseColor('#f8f9fb', '#2f333d', themeMode),
     }),
     [themeMode]

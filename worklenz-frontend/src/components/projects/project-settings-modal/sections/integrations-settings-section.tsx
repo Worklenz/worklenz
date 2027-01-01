@@ -123,7 +123,7 @@ const IntegrationsSettingsSection = ({
 
       <div
         style={{
-          borderRadius: 10,
+          borderRadius: 8,
           border: `1px solid ${token.colorBorderSecondary}`,
           overflow: 'hidden',
         }}
@@ -150,7 +150,7 @@ const IntegrationsSettingsSection = ({
       ) : (
         <div
           style={{
-            borderRadius: 10,
+            borderRadius: 8,
             border: `1px solid ${token.colorBorderSecondary}`,
             overflow: 'hidden',
           }}
@@ -169,7 +169,7 @@ const IntegrationsSettingsSection = ({
       {/* Coming soon integrations stay at the bottom */}
       <div
         style={{
-          borderRadius: 10,
+          borderRadius: 8,
           border: `1px solid ${token.colorBorderSecondary}`,
           overflow: 'hidden',
         }}

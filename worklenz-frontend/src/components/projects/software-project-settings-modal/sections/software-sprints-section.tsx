@@ -393,7 +393,7 @@ export const SoftwareSprintsSection = ({
       <div
         style={{
           border: `1px solid ${token.colorBorderSecondary}`,
-          borderRadius: 10,
+          borderRadius: 8,
           background: token.colorBgContainer,
           overflow: 'hidden',
         }}
@@ -485,7 +485,7 @@ export const SoftwareSprintsSection = ({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <Typography.Text strong ellipsis style={{ display: 'block', fontSize: 14 }}>
+                  <Typography.Text strong ellipsis style={{ display: 'block', fontSize: 13 }}>
                     {sprint.name}
                   </Typography.Text>
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>

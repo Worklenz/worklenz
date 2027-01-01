@@ -397,13 +397,6 @@ const WorkloadCalendar = ({ data }: WorkloadCalendarProps) => {
               : status === 'warning'
                 ? token.colorWarningBg
                 : token.colorSuccessBg,
-          border: `1px solid ${
-            status === 'error'
-              ? token.colorErrorBorder
-              : status === 'warning'
-                ? token.colorWarningBorder
-                : token.colorSuccessBorder
-          }`,
           cursor: 'pointer',
           transition: 'all 0.2s ease',
         }}
@@ -467,7 +460,7 @@ const WorkloadCalendar = ({ data }: WorkloadCalendarProps) => {
   }
 
   return (
-    <Flex gap={16} className="workload-calendar-layout" style={{ padding: 6, flex: 1, minHeight: 0 }}>
+    <Flex gap={16} className="workload-calendar-layout" style={{ padding: 12, flex: 1, minHeight: 0 }}>
       <div
         className="workload-calendar-main"
         style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}
@@ -489,7 +482,7 @@ const WorkloadCalendar = ({ data }: WorkloadCalendarProps) => {
         className="workload-calendar-side-panel"
         title={
           <Flex align="center" justify="space-between">
-            <Typography.Text style={{ fontSize: 16, fontWeight: 600 }}>
+            <Typography.Text style={{ fontSize: 13, fontWeight: 600 }}>
               {selectedDate.format('MMM DD, YYYY')}
             </Typography.Text>
             <Typography.Text style={{ fontSize: 12, color: token.colorTextSecondary }}>
@@ -503,8 +496,7 @@ const WorkloadCalendar = ({ data }: WorkloadCalendarProps) => {
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: token.boxShadow,
-          borderRadius: '8px',
+          borderRadius: 8,
         }}
         styles={{
           body: {
@@ -534,7 +526,7 @@ const WorkloadCalendar = ({ data }: WorkloadCalendarProps) => {
                 <Typography.Text
                   style={{
                     fontSize: 20,
-                    fontWeight: 700,
+                    fontWeight: 600,
                     color:
                       selectedDateWorkload.totalCapacity > 0 &&
                       selectedDateWorkload.totalHours / selectedDateWorkload.totalCapacity > 1
@@ -606,17 +598,15 @@ const WorkloadCalendar = ({ data }: WorkloadCalendarProps) => {
                 style={{
                   flex: 1,
                   padding: '12px',
-                  background: token.colorPrimaryBg,
-                  borderRadius: '6px',
-                  border: `1px solid ${token.colorPrimaryBorder}`,
-                  textAlign: 'center',
+                  borderRadius: 8,
+                  border: `1px solid ${token.colorBorderSecondary}`,
                 }}
               >
                 <Typography.Text
                   style={{
-                    fontSize: 24,
-                    fontWeight: 700,
-                    color: token.colorPrimary,
+                    fontSize: 20,
+                    fontWeight: 600,
+                    color: token.colorText,
                     display: 'block',
                   }}
                 >
@@ -632,17 +622,15 @@ const WorkloadCalendar = ({ data }: WorkloadCalendarProps) => {
                 style={{
                   flex: 1,
                   padding: '12px',
-                  background: token.colorInfoBg,
-                  borderRadius: '6px',
-                  border: `1px solid ${token.colorInfoBorder}`,
-                  textAlign: 'center',
+                  borderRadius: 8,
+                  border: `1px solid ${token.colorBorderSecondary}`,
                 }}
               >
                 <Typography.Text
                   style={{
-                    fontSize: 24,
-                    fontWeight: 700,
-                    color: token.colorInfo,
+                    fontSize: 20,
+                    fontWeight: 600,
+                    color: token.colorText,
                     display: 'block',
                   }}
                 >
@@ -663,8 +651,6 @@ const WorkloadCalendar = ({ data }: WorkloadCalendarProps) => {
                   fontSize: 12,
                   fontWeight: 600,
                   color: token.colorTextSecondary,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.5px',
                 }}
               >
                 {t('calendar.assignedTasks')}
@@ -705,13 +691,7 @@ const WorkloadCalendar = ({ data }: WorkloadCalendarProps) => {
                       >
                         <Flex align="flex-start" gap={10}>
                           <Tooltip title={member?.name}>
-                            <Avatar
-                              size={32}
-                              style={{
-                                backgroundColor: token.colorPrimary,
-                                flexShrink: 0,
-                              }}
-                            >
+                            <Avatar size={26} style={{ flexShrink: 0 }}>
                               {member?.name.charAt(0) || t('calendar.unknownInitial')}
                             </Avatar>
                           </Tooltip>
@@ -784,8 +764,6 @@ const WorkloadCalendar = ({ data }: WorkloadCalendarProps) => {
                     fontSize: 12,
                     fontWeight: 600,
                     color: token.colorTextSecondary,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
                   }}
                 >
                   {t('calendar.teamAvailability')}

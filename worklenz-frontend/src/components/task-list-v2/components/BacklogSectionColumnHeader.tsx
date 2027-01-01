@@ -31,12 +31,12 @@ export const BacklogSectionColumnHeader: React.FC<BacklogSectionColumnHeaderProp
 
     return (
       <div
-        className="flex items-center px-1 text-[11px] font-semibold uppercase tracking-[0.35px]"
+        className="flex items-center px-1 text-xs font-medium"
         style={{
           minWidth: 'max-content',
           height: 32,
           background: token.colorBgContainer,
-          color: token.colorTextSecondary,
+          color: 'var(--wl-text-3)',
           borderBottom: `1px solid ${token.colorBorderSecondary}`,
           ...(!pinned && {
             borderLeft: isActiveSprint
@@ -70,7 +70,6 @@ export const BacklogSectionColumnHeader: React.FC<BacklogSectionColumnHeaderProp
                 display: 'flex',
                 alignItems: 'center',
                 position: 'relative',
-                borderRight: `1px solid ${token.colorBorderSecondary}`,
                 ...(typeof column.minWidth === 'string' && { minWidth: column.minWidth }),
                 ...(typeof column.maxWidth === 'string' && { maxWidth: column.maxWidth }),
                 ...(column.isSticky && {
@@ -99,7 +98,6 @@ export const BacklogSectionColumnHeader: React.FC<BacklogSectionColumnHeaderProp
             style={{
               width: 40,
               height: '100%',
-              borderRight: `1px solid ${token.colorBorderSecondary}`,
             }}
           >
             <AddCustomColumnButton compact />

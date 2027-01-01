@@ -20,7 +20,7 @@ export const WorkItemSummary = ({ item, onOpen }: WorkItemSummaryProps) => {
     <span className="flex items-center gap-2 min-w-0">
       <IssueTypeBadge type={issueType} />
       <span
-        className="text-[11px] font-bold whitespace-nowrap"
+        className="text-[11px] font-semibold whitespace-nowrap"
         style={{ color: token.colorTextSecondary }}
       >
         {item.task_key}
@@ -46,7 +46,7 @@ export const WorkItemSummary = ({ item, onOpen }: WorkItemSummaryProps) => {
       {item.is_blocked && !item.is_done && (
         <Tooltip title={t('releaseBlockedTooltip', { defaultValue: 'Flagged as blocked' })}>
           <span
-            className="text-[11px] font-bold whitespace-nowrap"
+            className="text-[11px] font-semibold whitespace-nowrap"
             style={{ color: token.colorError }}
           >
             ⚑ {t('releaseBlocked', { defaultValue: 'Blocked' })}

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { projectInsightsApiService } from '@/api/projects/insights/project-insights.api.service';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useTranslation } from 'react-i18next';
+import { getChartAxis } from '@/utils/chart-axis';
 
 Chart.register(ArcElement, Tooltip, CategoryScale, LinearScale, BarElement);
 
@@ -19,6 +20,7 @@ const priorityNameMap: Record<string, string> = {
 
 const PriorityOverview = () => {
   const { includeArchivedTasks, projectId } = useAppSelector(state => state.projectInsightsReducer);
+  const themeMode = useAppSelector(state => state.themeReducer.mode);
   const { t } = useTranslation('project-view-insights');
 
   const [stats, setStats] = useState<ITaskPriorityCounts[]>([]);
@@ -58,29 +60,36 @@ const PriorityOverview = () => {
     [t]
   );
 
+  const axis = getChartAxis(themeMode === 'dark');
+
   const options: ChartOptions<'bar'> = {
     responsive: true,
     maintainAspectRatio: false,
+    animation: { duration: 400 },
     scales: {
       x: {
         title: {
           display: true,
           text: t('priorityChart.priorityAxis', { defaultValue: 'Priority' }),
           align: 'end',
+          color: axis.text,
+          font: axis.font,
         },
-        grid: {
-          color: 'rgba(200, 200, 200, 0.5)',
-        },
+        grid: { display: false },
+        border: { color: axis.grid },
+        ticks: { color: axis.text, font: axis.font },
       },
       y: {
         title: {
           display: true,
           text: t('priorityChart.taskCountAxis', { defaultValue: 'Task Count' }),
           align: 'end',
+          color: axis.text,
+          font: axis.font,
         },
-        grid: {
-          color: 'rgba(200, 200, 200, 0.5)',
-        },
+        grid: { color: axis.grid },
+        border: { display: false },
+        ticks: { color: axis.text, font: axis.font, precision: 0, maxTicksLimit: 6 },
         beginAtZero: true,
       },
     },
@@ -108,6 +117,8 @@ const PriorityOverview = () => {
           return stat.data || 0;
         }),
         backgroundColor: stats.map(stat => stat.color),
+        borderRadius: 4,
+        maxBarThickness: 44,
       },
     ],
   };
@@ -125,7 +136,7 @@ const PriorityOverview = () => {
   };
   if (loading) {
     return (
-      <Flex justify="center" align="center" style={{ height: 350 }}>
+      <Flex justify="center" align="center" style={{ height: 260 }}>
         <Spin size="large" />
       </Flex>
     );
@@ -134,7 +145,7 @@ const PriorityOverview = () => {
   return (
     <Flex justify="center">
       {loading && <Spin />}
-      <Bar options={options} data={data} className="h-[350px] w-full md:max-w-[580px]" />
+      <Bar options={options} data={data} className="h-[260px] w-full" />
     </Flex>
   );
 };

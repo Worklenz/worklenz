@@ -65,7 +65,7 @@ const SelectionColorPicker = ({
           width: 16,
           height: 16,
           padding: 0,
-          borderRadius: 4,
+          borderRadius: 6,
           cursor: 'pointer',
           backgroundColor: draftColor,
           border: `1px solid ${token.colorBorderSecondary}`,

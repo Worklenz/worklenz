@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Flex, Card, Spin, Empty, Skeleton, theme } from '@/shared/antd-imports';
+import { Button, Flex, Card, Spin, Empty, Skeleton } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -26,7 +26,6 @@ const ProjectViewWorkload = React.memo(() => {
   const { t } = useTranslation('workload');
   const { projectId } = useParams<{ projectId: string }>();
   const dispatch = useAppDispatch();
-  const { token } = theme.useToken();
 
   useProjectWorkloadSocketHandlers();
 
@@ -152,7 +151,7 @@ const ProjectViewWorkload = React.memo(() => {
           <Empty
             description={
               <div>
-                <p>{t('errorLoadingData')}</p>
+                <p className="wl-empty-title">{t('errorLoadingData')}</p>
                 <p
                   style={{
                     fontSize: '12px',
@@ -162,16 +161,11 @@ const ProjectViewWorkload = React.memo(() => {
                 >
                   {typeof finalError === 'string' ? finalError : JSON.stringify(finalError)}
                 </p>
-                <button
+                <Button
                   onClick={handleRetry}
-                  className="ant-btn ant-btn-primary"
-                  style={{
-                    padding: '8px 16px',
-                    cursor: 'pointer',
-                  }}
                 >
                   {t('retry')}
-                </button>
+                </Button>
               </div>
             }
           />
@@ -190,18 +184,12 @@ const ProjectViewWorkload = React.memo(() => {
           <Empty
             description={
               <div>
-                <p>{t('noWorkloadData')}</p>
-                <button
+                <p className="wl-empty-title">{t('noWorkloadData')}</p>
+                <Button
                   onClick={handleRetry}
-                  className="ant-btn ant-btn-primary"
-                  style={{
-                    padding: '8px 16px',
-                    cursor: 'pointer',
-                    marginTop: '16px',
-                  }}
                 >
                   {t('refreshData')}
-                </button>
+                </Button>
               </div>
             }
           />
@@ -216,7 +204,7 @@ const ProjectViewWorkload = React.memo(() => {
     <Flex
       vertical
       style={{
-        height: 'calc(100vh - 186px)', // Matches Roadmap's header-height offset so content fills to the screen bottom
+        height: 'calc(var(--wl-pane-h) - 112px)', // Matches Roadmap's header-height offset so content fills to the screen bottom
       }}
     >
       {/* Fixed Header Section - View Tabs and Filters */}
@@ -224,15 +212,8 @@ const ProjectViewWorkload = React.memo(() => {
         justify="space-between"
         align="center"
         wrap="wrap"
-        gap={16}
-        style={{
-          marginBottom: '8px',
-          padding: '6px',
-          background: token.colorBgContainer,
-          border: `1px solid ${token.colorBorderSecondary}`,
-          borderRadius: 6,
-          boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-        }}
+        gap={8}
+        className="mb-3"
       >
         <PillToggleGroup<WorkloadView>
           value={localView}
@@ -263,7 +244,7 @@ const ProjectViewWorkload = React.memo(() => {
       >
         <Flex
           vertical
-          gap={8}
+          gap={12}
           style={{
             flex: 1,
             minHeight: 0,

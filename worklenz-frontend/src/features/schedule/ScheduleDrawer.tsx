@@ -109,7 +109,7 @@ const ScheduleDrawer = () => {
             <CustomAvatar avatarName={selectedMember.name || ''} avatarUrl={selectedMember.avatar_url}
               size={32} />
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: '14px', fontWeight: 600 }}>{selectedMember.name}</span>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>{selectedMember.name}</span>
               {selectedProject && (
                 <span style={{ fontSize: '12px', color: '#9196a1', fontWeight: 'normal' }}>
                   {decodeHtmlEntities(selectedProject.name)}

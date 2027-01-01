@@ -1,5 +1,5 @@
-import { Button, Card, Flex, Tooltip, Typography } from '@/shared/antd-imports';
-import { ExclamationCircleOutlined } from '@/shared/antd-imports';
+import { Button, Card, Flex, Tooltip } from '@/shared/antd-imports';
+import { InfoCircleOutlined } from '@/shared/antd-imports';
 import { colors } from '@/styles/colors';
 import OverdueTasksTable from './tables/OverdueTasksTable';
 import OverLoggedTasksTable from './tables/OverLoggedTasksTable';
@@ -13,25 +13,19 @@ const InsightsTasks = ({ t }: { t: TFunction }) => {
   const { includeArchivedTasks, projectId } = useAppSelector(state => state.projectInsightsReducer);
 
   return (
-    <Flex vertical gap={24}>
+    <Flex vertical gap={16}>
       <ProjectStats t={t} />
 
-      <Flex gap={24} className="grid lg:grid-cols-2">
+      <Flex gap={16} className="grid lg:grid-cols-2">
         <Card
           className="custom-insights-card"
           title={
-            <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
+            <span className="wl-section-title">
               {t('tasks.overdueTasks')}
               <Tooltip title={t('tasks.overdueTasksTooltip')}>
-                <ExclamationCircleOutlined
-                  style={{
-                    color: colors.skyBlue,
-                    fontSize: 13,
-                    marginInlineStart: 4,
-                  }}
-                />
+                <InfoCircleOutlined className="wl-info" />
               </Tooltip>
-            </Typography.Text>
+            </span>
           }
          
           style={{ width: '100%' }}
@@ -42,18 +36,12 @@ const InsightsTasks = ({ t }: { t: TFunction }) => {
         <Card
           className="custom-insights-card"
           title={
-            <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
+            <span className="wl-section-title">
               {t('tasks.overLoggedTasks')}
               <Tooltip title={t('tasks.overLoggedTasksTooltip')}>
-                <ExclamationCircleOutlined
-                  style={{
-                    color: colors.skyBlue,
-                    fontSize: 13,
-                    marginInlineStart: 4,
-                  }}
-                />
+                <InfoCircleOutlined className="wl-info" />
               </Tooltip>
-            </Typography.Text>
+            </span>
           }
          
           style={{ width: '100%' }}
@@ -64,9 +52,9 @@ const InsightsTasks = ({ t }: { t: TFunction }) => {
         <Card
           className="custom-insights-card"
           title={
-            <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
+            <span className="wl-section-title">
               {t('tasks.tasksCompletedEarly')}
-            </Typography.Text>
+            </span>
           }
           
           style={{ width: '100%' }}
@@ -80,9 +68,9 @@ const InsightsTasks = ({ t }: { t: TFunction }) => {
         <Card
           className="custom-insights-card"
           title={
-            <Typography.Text style={{ fontSize: 16, fontWeight: 500 }}>
+            <span className="wl-section-title">
               {t('tasks.tasksCompletedLate')}
-            </Typography.Text>
+            </span>
           }
   
           style={{ width: '100%' }}

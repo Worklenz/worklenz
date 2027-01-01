@@ -203,7 +203,7 @@ const PeopleDropdown: React.FC<PeopleDropdownProps> = ({
             ref={dropdownRef}
             onClick={e => e.stopPropagation()}
             className={`
-            fixed w-72 rounded-md shadow-lg border people-dropdown-portal ${className}
+            fixed w-72 rounded-md [box-shadow:var(--wl-shadow-lg)] border people-dropdown-portal ${className}
             ${isDarkMode ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'}
           `}
             style={{

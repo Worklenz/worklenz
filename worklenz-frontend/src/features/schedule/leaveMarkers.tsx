@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { ClockCircleOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import {
   useFetchTimeOffConflictsQuery,
@@ -50,9 +51,10 @@ export const PendingLeaveBadge: React.FC<{ count: number }> = ({ count }) => {
     <Link
       to={TIME_OFF_TAB_PATH}
       data-testid="pending-leave-badge"
-      style={{ fontSize: 12, fontWeight: 600, color: '#b87a0c', whiteSpace: 'nowrap' }}
+      style={{ fontSize: 12, fontWeight: 500, color: 'var(--wl-text-2)', whiteSpace: 'nowrap' }}
     >
-      ⏳ {t('pendingTimeOff', { count, defaultValue: '{{count}} pending' })}
+      <ClockCircleOutlined style={{ marginInlineEnd: 4, color: 'var(--ant-color-warning)' }} />
+      {t('pendingTimeOff', { count, defaultValue: '{{count}} pending' })}
     </Link>
   );
 };
@@ -73,7 +75,7 @@ export const LeaveCellMarkers: React.FC<{ pending: boolean; conflict: boolean }>
             margin: '2px 0',
             color: '#8c6d00',
             background: 'repeating-linear-gradient(45deg, #fff7e0, #fff7e0 4px, #ffe9a8 4px, #ffe9a8 8px)',
-            borderRadius: 3,
+            borderRadius: 6,
           }}
         >
           {t('pendingLeave', { defaultValue: 'Pending' })}

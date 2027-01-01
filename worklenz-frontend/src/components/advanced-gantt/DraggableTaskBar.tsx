@@ -211,7 +211,7 @@ const DraggableTaskBar: React.FC<DraggableTaskBarProps> = ({
       <div
         ref={taskBarRef}
         className={`task-bar relative cursor-pointer select-none transition-all duration-200 ${
-          isDragging ? 'z-10 shadow-lg' : ''
+          isDragging ? 'z-10 [box-shadow:var(--wl-shadow-lg)]' : ''
         } ${isSelected ? 'ring-2 ring-blue-500 ring-opacity-50' : ''}`}
         style={{
           position: 'absolute',
@@ -221,7 +221,7 @@ const DraggableTaskBar: React.FC<DraggableTaskBarProps> = ({
           height: taskPosition.height,
           backgroundColor: dragState?.isDragging ? colors.hover : colors.background,
           border: `1px solid ${colors.border}`,
-          borderRadius: '4px',
+          borderRadius: 6,
           transform: isDragging ? 'translateY(-2px)' : 'none',
           boxShadow: isDragging ? '0 4px 12px rgba(0,0,0,0.15)' : '0 1px 3px rgba(0,0,0,0.1)',
         }}

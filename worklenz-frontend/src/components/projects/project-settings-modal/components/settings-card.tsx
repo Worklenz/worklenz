@@ -22,7 +22,7 @@ const SettingsCard = ({ title, description, extra, children, style }: SettingsCa
     <div
       style={{
         border: `1px solid ${token.colorBorderSecondary}`,
-        borderRadius: 10,
+        borderRadius: 8,
         padding: 16,
         background: token.colorBgContainer,
         ...style,

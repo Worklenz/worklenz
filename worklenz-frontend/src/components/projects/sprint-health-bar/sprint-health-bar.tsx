@@ -179,7 +179,7 @@ export const SprintHealthBar = ({ projectId }: SprintHealthBarProps) => {
         <Tag
           bordered={false}
           color={RISK_TAG_COLORS[risk]}
-          className="m-0 rounded-full px-2 font-bold"
+          className="m-0 rounded-full px-2 font-semibold"
         >
           {risk === 'overdue'
             ? t('sprintHealthOverdue', { defaultValue: 'Overdue' })

@@ -1384,7 +1384,7 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
     return (
       <div
         style={{
-          height: 'calc(100vh - 176px)', // matches the loaded view's own height below, so
+          height: 'calc(var(--wl-pane-h) - 112px)', // matches the loaded view's own height below, so
           // centering doesn't depend on an ancestor happening to have an explicit height
           // (h-full alone collapsed to content height here, leaving the loader pinned near
           // the top instead of vertically centered).
@@ -1418,7 +1418,7 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
         ref={rootRef}
         className={`gantt-scroll-container${isDragging ? ' resizing' : ''}`}
         style={{
-          height: 'calc(100vh - 186px)', // Adjust based on your header height
+          height: 'calc(var(--wl-pane-h) - 112px)', // Adjust based on your header height
           overflowY: 'hidden',
           overflowX: 'hidden',
           display: 'flex',

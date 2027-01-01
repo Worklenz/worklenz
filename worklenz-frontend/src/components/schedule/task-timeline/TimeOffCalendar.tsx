@@ -271,7 +271,7 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
           {record.member_email && (
             <span
               style={{
-                color: themeWiseColor('#9196a1', '#5e636e', themeMode),
+                color: 'var(--wl-text-3)',
                 fontSize: 12,
                 wordBreak: 'break-word',
               }}
@@ -428,7 +428,7 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
           style={{
             padding: 16,
             marginBottom: 16,
-            backgroundColor: themeWiseColor('#fafafb', '#191b21', themeMode),
+            backgroundColor: 'var(--wl-subtle)',
             borderRadius: 8,
           }}
         >

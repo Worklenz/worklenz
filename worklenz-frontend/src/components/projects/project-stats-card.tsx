@@ -1,57 +1,34 @@
-import { ReactNode } from 'react';
-import { Card, Flex, Skeleton, Tooltip, Typography } from '@/shared/antd-imports';
-import { ExclamationCircleOutlined } from '@/shared/antd-imports';
-import { colors } from '@/styles/colors';
+import { CSSProperties, ReactNode } from 'react';
+import { InfoCircleOutlined, Skeleton, Tooltip } from '@/shared/antd-imports';
 
 type InsightCardProps = {
-  icon: string;
+  /** Color of the small dot next to the title. */
+  accent?: string;
   title: string;
   tooltip?: string;
   children: ReactNode;
   loading?: boolean;
 };
 
-const ProjectStatsCard = ({ icon, title, tooltip, children, loading }: InsightCardProps) => {
+const ProjectStatsCard = ({ accent, title, tooltip, children, loading }: InsightCardProps) => {
   return (
-    <Card
-      className="custom-insights-card"
-      style={{ width: '100%' }}
-      styles={{ body: { paddingInline: 16 } }}
-    >
-      <Skeleton loading={loading} active paragraph={{ rows: 2 }}>
-        <Flex gap={16} align="center">
-          <img
-            src={icon}
-            alt={`${title.toLowerCase()} icon`}
-            style={{
-              width: '100%',
-              maxWidth: 42,
-              height: '100%',
-              maxHeight: 42,
-            }}
-          />
-          <Flex vertical>
-            <Typography.Text style={{ fontSize: 16 }}>
-              {title}
-              {tooltip && (
-                <Tooltip title={tooltip}>
-                  <ExclamationCircleOutlined
-                    style={{
-                      color: colors.skyBlue,
-                      fontSize: 13,
-                      marginInlineStart: 4,
-                    }}
-                  />
-                </Tooltip>
-              )}
-            </Typography.Text>
-            <Typography.Title level={2} style={{ marginBlock: 0 }}>
-              {children}
-            </Typography.Title>
-          </Flex>
-        </Flex>
-      </Skeleton>
-    </Card>
+    <div className="wl-stat" style={{ '--wl-stat-accent': accent } as CSSProperties}>
+      <div className="wl-stat-label">
+        <span>{title}</span>
+        {tooltip && (
+          <Tooltip title={tooltip}>
+            <InfoCircleOutlined className="wl-info" />
+          </Tooltip>
+        )}
+      </div>
+      <div className="wl-stat-value">
+        {loading ? (
+          <Skeleton.Input active size="small" style={{ width: 64, minWidth: 64, height: 20 }} />
+        ) : (
+          children
+        )}
+      </div>
+    </div>
   );
 };
 

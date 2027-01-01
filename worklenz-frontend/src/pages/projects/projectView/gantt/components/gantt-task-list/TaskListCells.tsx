@@ -134,7 +134,7 @@ export const TaskListHeader: React.FC<HeaderProps> = ({
 
   const menu = (
     <div
-      className="rounded-md shadow-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 py-1 min-w-[160px]"
+      className="rounded-md [box-shadow:var(--wl-shadow-lg)] border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 py-1 min-w-[160px]"
       role="menu"
     >
       <div className="px-3 py-1 text-xs text-gray-400">{t('list.columns', { defaultValue: 'Columns' })}</div>

@@ -644,11 +644,11 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
         <Flex style={{ minHeight: 520 }}>
           <nav
             aria-label={t('projectSettings', { defaultValue: 'Project Settings' })}
-            className="hidden shrink-0 overflow-y-auto sm:block"
+            className="wl-settings-nav hidden shrink-0 overflow-y-auto sm:block"
             style={{
               width: 232,
               borderRight: `1px solid ${token.colorBorderSecondary}`,
-              background: token.colorFillQuaternary,
+              background: 'var(--wl-subtle)',
               padding: '8px',
               maxHeight: '72vh',
             }}

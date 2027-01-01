@@ -79,7 +79,7 @@ const ProjectManagerDropdown: React.FC<ProjectManagerDropdownProps> = ({
           >
             <SingleAvatar avatarUrl={member.avatar_url} name={member.name} email={member.email} />
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <Typography.Text style={{ fontSize: '14px' }}>{member.name}</Typography.Text>
+              <Typography.Text style={{ fontSize: 13 }}>{member.name}</Typography.Text>
               <Typography.Text
                 type="secondary"
                 style={{ fontSize: '11.2px', maxWidth: '212px' }}

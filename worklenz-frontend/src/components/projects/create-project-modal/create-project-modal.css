@@ -130,7 +130,7 @@
   position: relative;
   display: block;
   border: 1px solid var(--wl-border);
-  border-radius: 4px;
+  border-radius: 6px;
   background: var(--wl-surface);
 }
 

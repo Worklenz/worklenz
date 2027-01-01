@@ -45,11 +45,11 @@ export const ProjectSettingsNav = ({ sections, activeKey, onSelect }: ProjectSet
   return (
     <nav
       aria-label={t('projectSettings', { defaultValue: 'Project Settings' })}
-      className="hidden shrink-0 sm:block"
+      className="wl-settings-nav hidden shrink-0 sm:block"
       style={{
         width: 232,
         borderRight: `1px solid ${token.colorBorderSecondary}`,
-        background: token.colorFillQuaternary,
+        background: 'var(--wl-subtle)',
       }}
     >
       <div

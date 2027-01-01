@@ -575,7 +575,7 @@ const TeamDocsContent = () => {
   return (
     <>
       <Flex
-        className="min-h-[480px] flex-col md:h-[calc(100vh-100px)] md:flex-row md:overflow-hidden"
+        className="wl-docs min-h-[480px] flex-col md:h-[calc(100vh-100px)] md:flex-row md:overflow-hidden"
         style={{ background: token.colorBgContainer, color: token.colorText }}
       >
         <DocsSidebar

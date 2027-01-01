@@ -1,9 +1,5 @@
 import ProjectStatsCard from '@/components/projects/project-stats-card';
-import { Flex, Tooltip } from '@/shared/antd-imports';
-import checkIcon from '@assets/icons/insightsIcons/insights-check.png';
-import clipboardIcon from '@assets/icons/insightsIcons/clipboard.png';
-import clockIcon from '@assets/icons/insightsIcons/clock-green.png';
-import warningIcon from '@assets/icons/insightsIcons/warning.png';
+import { Tooltip } from '@/shared/antd-imports';
 import { useEffect, useState } from 'react';
 import { projectInsightsApiService } from '@/api/projects/insights/project-insights.api.service';
 import { IProjectInsightsGetRequest } from '@/types/project/projectInsights.types';
@@ -57,28 +53,28 @@ const ProjectStats = ({ t }: { t: TFunction }) => {
   );
 
   return (
-    <Flex gap={24} className="grid sm:grid-cols-2 sm:grid-rows-2 lg:grid-cols-4 lg:grid-rows-1">
+    <div className="wl-stats wl-stats-wide">
       <ProjectStatsCard
-        icon={checkIcon}
+        accent="var(--ant-color-success)"
         title={t('common.completedTasks')}
         loading={loading}
         children={stats.completed_tasks_count ?? 0}
       />
       <ProjectStatsCard
-        icon={clipboardIcon}
+        accent="var(--ant-color-warning)"
         title={t('common.incompleteTasks')}
         loading={loading}
         children={stats.todo_tasks_count ?? 0}
       />
       <ProjectStatsCard
-        icon={warningIcon}
+        accent="var(--ant-color-error)"
         title={t('common.overdueTasks')}
         tooltip={t('common.overdueTasksTooltip')}
         loading={loading}
         children={stats.overdue_count ?? 0}
       />
       <ProjectStatsCard
-        icon={clockIcon}
+        accent="var(--wl-primary)"
         title={t('common.totalLoggedHours')}
         tooltip={t('common.totalLoggedHoursTooltip')}
         loading={loading}
@@ -88,7 +84,7 @@ const ProjectStats = ({ t }: { t: TFunction }) => {
           </Tooltip>
         }
       />
-    </Flex>
+    </div>
   );
 };
 

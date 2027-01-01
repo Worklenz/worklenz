@@ -594,7 +594,7 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
             <Row gutter={[16, 16]}>
               <Col span={8}>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-green-500 dark:text-green-400">
+                  <div className="text-2xl font-semibold text-green-500 dark:text-green-400">
                     {phaseStats.completedTasks}
                   </div>
                   <Text type="secondary">{t('taskBreakdown.completed')}</Text>
@@ -602,7 +602,7 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
               </Col>
               <Col span={8}>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-yellow-500 dark:text-yellow-400">
+                  <div className="text-2xl font-semibold text-yellow-500 dark:text-yellow-400">
                     {phaseStats.pendingTasks}
                   </div>
                   <Text type="secondary">{t('taskBreakdown.pending')}</Text>
@@ -610,7 +610,7 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
               </Col>
               <Col span={8}>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-red-500 dark:text-red-400">
+                  <div className="text-2xl font-semibold text-red-500 dark:text-red-400">
                     {phaseStats.overdueTasks}
                   </div>
                   <Text type="secondary">{t('taskBreakdown.overdue')}</Text>
@@ -695,17 +695,17 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
                           {task.progress === 100 ? (
                             <CheckCircleOutlined
                               className="flex-shrink-0"
-                              style={{ color: token.colorSuccess, fontSize: '14px' }}
+                              style={{ color: token.colorSuccess, fontSize: 13 }}
                             />
                           ) : taskStatus === 'overdue' ? (
                             <ClockCircleOutlined
                               className="flex-shrink-0"
-                              style={{ color: token.colorError, fontSize: '14px' }}
+                              style={{ color: token.colorError, fontSize: 13 }}
                             />
                           ) : (
                             <ClockCircleOutlined
                               className="flex-shrink-0"
-                              style={{ color: token.colorWarning, fontSize: '14px' }}
+                              style={{ color: token.colorWarning, fontSize: 13 }}
                             />
                           )}
 

@@ -70,7 +70,7 @@ export const SeatLimitModal: React.FC<SeatLimitModalProps> = ({
 
         {/* Description Section */}
         <Flex vertical gap={16} style={{ textAlign: 'center' }}>
-          <Typography.Paragraph style={{ fontSize: 14, margin: 0, lineHeight: 1.6 }}>
+          <Typography.Paragraph style={{ fontSize: 13, margin: 0, lineHeight: 1.6 }}>
             {isAppSumoUser
               ? t('seatLimitLifetimeDealMessage', {
                   defaultValue: 'Your lifetime deal includes {{planLimit}} members. Deactivate a member to invite someone new, or upgrade to Business for {{businessLimit}} members.',

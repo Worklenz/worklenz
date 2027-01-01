@@ -25,28 +25,28 @@
   position: absolute;
   width: 3px;
   height: 40px;
-  background-color: #dfe1e6;
+  background-color: var(--wl-border);
   border-radius: 1.5px;
   transition: background-color 0.2s ease;
   cursor: col-resize;
 }
 
 .gantt-resize-handle:hover::before {
-  background-color: #1f65e0;
+  background-color: var(--wl-primary);
 }
 
 .gantt-resize-handle.dragging::before {
-  background-color: #1f65e0;
+  background-color: var(--wl-primary);
 }
 
 /* Dark mode support */
 .dark .gantt-resize-handle::before {
-  background-color: #5a5e69;
+  background-color: var(--wl-border-strong);
 }
 
 .dark .gantt-resize-handle:hover::before,
 .dark .gantt-resize-handle.dragging::before {
-  background-color: #3f7fee;
+  background-color: var(--wl-primary);
 }
 
 .gantt-left-panel {

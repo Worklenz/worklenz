@@ -724,7 +724,7 @@ const ColorControl = ({
                 setOpen(false);
               }}
             >
-              {!item.value && <span style={{ fontSize: 11, color: '#7c8392' }}>✕</span>}
+              {!item.value && <span style={{ fontSize: 11, color: 'var(--wl-text-3)' }}>✕</span>}
             </button>
           ))}
         </div>

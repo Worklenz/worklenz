@@ -205,10 +205,10 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
                 gap: 0,
               }}
             >
-              <span style={{ fontSize: 10, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
+              <span style={{ fontSize: 10, fontWeight: 400, lineHeight: 1.4, color: 'var(--wl-text-2)', textAlign: 'center' }}>
                 {tCommon('sidebarTrialDays', { count: trialDaysLeft, defaultValue: '{{count}} days' })}
               </span>
-              <span style={{ fontSize: 10, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
+              <span style={{ fontSize: 10, fontWeight: 400, lineHeight: 1.4, color: 'var(--wl-text-2)', textAlign: 'center' }}>
                 {tCommon('sidebarTrialLabel', { defaultValue: 'Trial' })}
               </span>
             </button>
@@ -232,22 +232,14 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
                 borderRadius: 7,
                 cursor: 'pointer',
                 border: 'none',
-                background: 'linear-gradient(135deg,#e5484d,#ee7c80)',
-                color: '#fff',
+                background: 'var(--wl-primary-bg)',
+                color: 'var(--wl-primary-text)',
                 fontSize: 10,
-                fontWeight: 700,
+                fontWeight: 600,
                 letterSpacing: 0.2,
                 textAlign: 'center',
                 overflowWrap: 'anywhere',
                 lineHeight: 1.2,
-              }}
-              onMouseEnter={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'linear-gradient(135deg,#c62a2f,#e5484d)';
-                (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 12px rgba(229,72,77,.4)';
-              }}
-              onMouseLeave={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'linear-gradient(135deg,#e5484d,#ee7c80)';
-                (e.currentTarget as HTMLButtonElement).style.boxShadow = 'none';
               }}
             >
               <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>⚡</span>
@@ -288,7 +280,7 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
                     (e.currentTarget as HTMLDivElement).style.background = 'transparent';
                   }}
                 >
-                  <span style={{ fontSize: 14, display: 'flex' }}>{link.icon}</span>
+                  <span style={{ fontSize: 13, display: 'flex' }}>{link.icon}</span>
                   <span>{link.label}</span>
                 </div>
               ))}
@@ -320,7 +312,7 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
                     fontSize: 11,
                     fontWeight: 500,
                     padding: '2px 8px',
-                    borderRadius: 10,
+                    borderRadius: 8,
                     background: isDark ? token.colorPrimary : 'rgba(0,0,0,.08)',
                     color: isDark ? '#fff' : 'rgba(0,0,0,.55)',
                   }}
@@ -424,7 +416,7 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
                     el.style.color = isDark ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.85)';
                   }}
                 >
-                  <span style={{ fontSize: 14, display: 'flex' }}>{link.icon}</span>
+                  <span style={{ fontSize: 13, display: 'flex' }}>{link.icon}</span>
                   <span>{link.label}</span>
                 </div>
               ))}

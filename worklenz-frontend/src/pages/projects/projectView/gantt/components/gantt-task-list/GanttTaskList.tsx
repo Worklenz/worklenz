@@ -196,7 +196,7 @@ const TaskRow: React.FC<
           <div className="flex-shrink-0 ml-2 max-w-full min-w-0">
             {dateRangeLabel ? (
               <span
-                className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 cursor-pointer transition-colors"
+                className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-[color:var(--wl-hover)] text-[color:var(--wl-text-2)] hover:bg-[color:var(--wl-active)] cursor-pointer transition-colors"
                 title={t('list.clickToEditDates', { defaultValue: 'Click to edit dates' })}
                 onClick={e => {
                   e.stopPropagation();
@@ -212,7 +212,7 @@ const TaskRow: React.FC<
                   e.stopPropagation();
                   handlePhaseClick();
                 }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-dashed border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-gray-400 dark:hover:border-gray-500 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border border-dashed border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-gray-400 dark:hover:border-gray-500 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
               >
                 <CalendarOutlined className="text-[11px]" />
                 {t('list.setDates', { defaultValue: 'Set dates' })}
@@ -413,8 +413,8 @@ const TaskRow: React.FC<
               ? {
                   boxShadow:
                     dropPosition === 'after'
-                      ? 'inset 0 -2px 0 0 #3a7eee'
-                      : 'inset 0 2px 0 0 #3a7eee',
+                      ? 'inset 0 -2px 0 0 var(--wl-primary)'
+                      : 'inset 0 2px 0 0 var(--wl-primary)',
                 }
               : {}),
           }}
@@ -422,10 +422,9 @@ const TaskRow: React.FC<
           {...(!isPhase && isDraggable ? dragListeners : {})}
         >
           <div
-            className={`min-w-0 px-3 py-1 text-xs ${isPhase ? '' : 'text-gray-800 dark:text-gray-200'} flex items-center justify-between`}
+            className={`min-w-0 px-3 py-1 text-[13px] text-[color:var(--wl-text)] flex items-center justify-between`}
             style={{
               paddingLeft: `${12 + indentLevel + (isPhase && task.id === 'phase-unmapped' ? 28 : 0)}px`,
-              color: isPhase && task.color ? task.color : undefined,
             }}
           >
             <div className="flex items-center gap-2 truncate flex-1">
@@ -435,7 +434,6 @@ const TaskRow: React.FC<
                   {...dragAttributes}
                   {...dragListeners}
                   className="opacity-40 hover:opacity-100 cursor-grab active:cursor-grabbing p-0.5 rounded hover:bg-black/5"
-                  style={{ color: task.color }}
                   title="Drag to reorder"
                 >
                   <HolderOutlined className="text-xs" />
@@ -458,13 +456,16 @@ const TaskRow: React.FC<
               {getExpandIcon()}
 
               <div className="flex items-center gap-2 flex-1 min-w-0">
+                {isPhase && task.color && (
+                  <span className="gantt-group-dot" style={{ backgroundColor: task.color }} aria-hidden />
+                )}
                 {getTaskIcon()}
 
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <span
                     className={`truncate ${task.type === 'milestone'
-                        ? 'font-semibold text-xs'
-                        : 'cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 transition-colors'
+                        ? 'font-semibold text-[13px]'
+                        : 'cursor-pointer wl-text-link transition-colors'
                       }`}
                     onClick={!isPhase ? handleTaskNameClick : undefined}
                     title={decodeHtmlEntities(task.name)}
@@ -592,17 +593,15 @@ interface AddPhaseRowProps {
 const AddPhaseRow: React.FC<AddPhaseRowProps> = memo(({ projectId, onCreatePhase }) => {
   const { t } = useTranslation('gantt');
   return (
-    <div className="gantt-add-phase-row flex h-12 border-b border-gray-100 dark:border-gray-700 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors cursor-pointer">
+    <div className="gantt-add-phase-row flex h-12 border-b border-gray-100 dark:border-gray-700 hover:bg-[color:var(--wl-hover)] transition-colors cursor-pointer">
       <div
         className="w-full px-3 py-1 text-xs flex items-center"
         style={{ paddingLeft: `12px` }}
         onClick={onCreatePhase}
       >
         <div className="flex items-center gap-2">
-          <div className="w-5 h-5 flex items-center justify-center rounded-md bg-blue-500 text-white flex-shrink-0">
-            <PlusOutlined className="text-xs" />
-          </div>
-          <span className="font-semibold text-blue-600 dark:text-blue-400">{t('list.addNewPhase', { defaultValue: 'Add New Phase' })}</span>
+          <PlusOutlined className="text-xs text-[color:var(--wl-text-3)]" />
+          <span className="font-medium text-[color:var(--wl-text-2)]">{t('list.addNewPhase', { defaultValue: 'Add New Phase' })}</span>
         </div>
       </div>
     </div>
@@ -620,17 +619,15 @@ interface AddStatusRowProps {
 const AddStatusRow: React.FC<AddStatusRowProps> = memo(({ projectId, onCreateStatus }) => {
   const { t } = useTranslation('gantt');
   return (
-    <div className="gantt-add-status-row flex h-12 border-b border-gray-100 dark:border-gray-700 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors cursor-pointer">
+    <div className="gantt-add-status-row flex h-12 border-b border-gray-100 dark:border-gray-700 hover:bg-[color:var(--wl-hover)] transition-colors cursor-pointer">
       <div
         className="w-full px-3 py-1 text-xs flex items-center"
         style={{ paddingLeft: `12px` }}
         onClick={onCreateStatus}
       >
         <div className="flex items-center gap-2">
-          <div className="w-5 h-5 flex items-center justify-center rounded-md bg-blue-500 text-white flex-shrink-0">
-            <PlusOutlined className="text-xs" />
-          </div>
-          <span className="font-semibold text-blue-600 dark:text-blue-400">{t('list.addNewStatus', { defaultValue: 'Add New Status' })}</span>
+          <PlusOutlined className="text-xs text-[color:var(--wl-text-3)]" />
+          <span className="font-medium text-[color:var(--wl-text-2)]">{t('list.addNewStatus', { defaultValue: 'Add New Status' })}</span>
         </div>
       </div>
     </div>
@@ -1227,9 +1224,9 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
               {activeRow ? (
                 <div
                   style={{
-                    boxShadow: '0 6px 16px rgba(0,0,0,0.22)',
+                    boxShadow: 'var(--wl-shadow-lg)',
                     background: token.colorBgElevated,
-                    borderRadius: 4,
+                    borderRadius: 6,
                     cursor: 'grabbing',
                   }}
                 >
@@ -1268,7 +1265,7 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
           {/* Priority view has no "add new" concept — render a matching trailing
               spacer so the row still lines up with GanttChart.tsx's own trailing spacer. */}
           {groupingMode === 'priority' && (
-            <div className="h-12 border-b border-gray-100 dark:border-gray-700 bg-blue-50 dark:bg-blue-900/20" />
+            <div className="h-12 border-b border-gray-100 dark:border-gray-700 " />
           )}
         </div>
       </div>

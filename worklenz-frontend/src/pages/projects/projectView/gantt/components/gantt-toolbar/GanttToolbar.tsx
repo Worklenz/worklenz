@@ -1,5 +1,5 @@
 import React, { memo, useState } from 'react';
-import { Button, Dropdown, Space, theme } from '@/shared/antd-imports';
+import { Button, Dropdown, Space } from '@/shared/antd-imports';
 import { ZoomInOutlined, ZoomOutOutlined, ExpandOutlined, ExportOutlined } from '@/shared/icons';
 import { GanttViewMode, GanttGroupingMode, PhaseSortMode } from '../../types/gantt-types';
 import { RoadmapExportFormat } from '../../utils/roadmap-export';
@@ -23,9 +23,7 @@ interface GanttToolbarProps {
   projectId?: string;
 }
 
-// Pill-style toggle button group — mirrors PillToggle.tsx (pages/home) and the
-// zoomBtnStyle helper in PlannerScheduleView.tsx/PlannerTimelineView.tsx, duplicated
-// locally per the codebase's existing convention rather than importing cross-feature.
+// The look comes from `.wl-segmented` in styles/views.css.
 interface PillOption<T extends string> {
   label: string;
   value: T;
@@ -38,34 +36,15 @@ interface PillToggleGroupProps<T extends string> {
 }
 
 function PillToggleGroup<T extends string>({ value, options, onChange }: PillToggleGroupProps<T>) {
-  const { token } = theme.useToken();
-
   return (
-    <div
-      style={{
-        display: 'inline-flex',
-        flexShrink: 0,
-        border: `1px solid ${token.colorBorderSecondary}`,
-        borderRadius: 7,
-        overflow: 'hidden',
-      }}
-    >
-      {options.map((opt, idx) => (
+    <div className="wl-segmented" role="group">
+      {options.map(opt => (
         <button
           key={opt.value}
+          type="button"
+          className={value === opt.value ? 'is-active' : undefined}
+          aria-pressed={value === opt.value}
           onClick={() => onChange(opt.value)}
-          style={{
-            padding: '5px 12px',
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: 12,
-            fontWeight: 500,
-            borderRight: idx < options.length - 1 ? `1px solid ${token.colorBorderSecondary}` : 'none',
-            background: value === opt.value ? 'var(--wl-active)' : 'transparent',
-            color: value === opt.value ? 'var(--wl-text)' : 'var(--wl-text-2)',
-            transition: 'all .15s',
-            whiteSpace: 'nowrap',
-          }}
         >
           {opt.label}
         </button>
@@ -92,7 +71,6 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
     projectId,
   }) => {
     const { t } = useTranslation('gantt');
-    const { token } = theme.useToken();
     const [isTodaySelected, setIsTodaySelected] = useState(false);
 
     const zoomIndex = ZOOM_ORDER.indexOf(viewMode);
@@ -117,11 +95,11 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
     };
 
     return (
-      <div className="p-1.5 bg-white dark:bg-[#191b21] border border-gray-200 dark:border-[#272a32] rounded-md shadow-sm flex flex-wrap justify-between items-center gap-2">
-        <div className="flex items-center gap-2">
+      <div className="wl-view-bar">
+        <div className="flex flex-wrap items-center gap-2">
           <AssigneeScopeIndicator />
           {/* Grouping Mode Selector */}
-          <span style={{ fontSize: 12, fontWeight: 500, color: token.colorTextSecondary }}>
+          <span className="wl-bar-label">
             {t('toolbar.viewBy', { defaultValue: 'View by' })}
           </span>
           <PillToggleGroup
@@ -140,7 +118,7 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
           {/* Phase sort mode — only meaningful when grouped by Phase */}
           {groupingMode === 'phase' && (
             <>
-              <span style={{ fontSize: 12, fontWeight: 500, color: token.colorTextSecondary }}>
+              <span className="wl-bar-label">
                 {t('toolbar.sortBy', { defaultValue: 'Sort by' })}
               </span>
               <PillToggleGroup
@@ -155,7 +133,7 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {projectId && <RoadmapLayoutControl projectId={projectId} />}
           <Dropdown
             disabled={exportDisabled || exporting || !onExport}
@@ -189,8 +167,9 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
           {/* Zoom in/out + fullscreen — same circular icon-button style as Planner > Timeline.
               This is now the only way to switch Day/Week/Month (the separate pill toggle for
               it was removed), so it remains even though the buttons look secondary. */}
-          <Space size={4}>
+          <Space size={2}>
             <Button
+              type="text"
               size="small"
               icon={<ZoomInOutlined />}
               onClick={handleZoomIn}
@@ -198,6 +177,7 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
               title={t('toolbar.zoomIn', { defaultValue: 'Zoom In' })}
             />
             <Button
+              type="text"
               size="small"
               icon={<ZoomOutOutlined />}
               onClick={handleZoomOut}
@@ -205,6 +185,7 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
               title={t('toolbar.zoomOut', { defaultValue: 'Zoom Out' })}
             />
             <Button
+              type="text"
               size="small"
               icon={<ExpandOutlined />}
               onClick={onToggleFullscreen}
@@ -212,32 +193,13 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
             />
           </Space>
 
-          {/* Today — same single-button pill as Planner > Timeline's Today button */}
-          <div
-            style={{
-              display: 'inline-flex',
-              border: `1px solid ${token.colorBorderSecondary}`,
-              borderRadius: 7,
-              overflow: 'hidden',
-            }}
+          <Button
+            size="small"
+            className={isTodaySelected ? 'wl-btn-on' : undefined}
+            onClick={handleTodayClick}
           >
-            <button
-              onClick={handleTodayClick}
-              style={{
-                padding: '5px 12px',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: 12,
-                fontWeight: 500,
-                background: isTodaySelected ? 'var(--wl-active)' : 'transparent',
-                color: isTodaySelected ? 'var(--wl-text)' : 'var(--wl-text-2)',
-                transition: 'all .15s',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {t('toolbar.today', { defaultValue: 'Today' })}
-            </button>
-          </div>
+            {t('toolbar.today', { defaultValue: 'Today' })}
+          </Button>
         </div>
       </div>
     );

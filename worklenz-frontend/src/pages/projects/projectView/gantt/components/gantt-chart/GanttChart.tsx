@@ -27,7 +27,6 @@ import { isDateSaveInFlight } from '../../utils/pending-task-dates';
 import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
 import { formatDateLocal } from '../../utils/date-utils';
-import { addAlphaToHex } from '../../utils/color-utils';
 import {
   assignLanes,
   BarGeometry,
@@ -218,7 +217,7 @@ const GridColumn: React.FC<GridColumnProps> = memo(({ columnWidth, highlight }) 
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const backgroundColor =
     highlight === 'today'
-      ? `${token.colorPrimary}1F`
+      ? `${token.colorPrimary}14`
       : highlight === 'weekend' || highlight === 'alt'
         ? token.colorFillQuaternary
         : undefined;
@@ -937,7 +936,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
             bottom: '0.5rem',
             backgroundColor: band.fill,
             borderTop: `2px solid ${band.line}`,
-            borderRadius: 3,
+            borderRadius: 6,
           }}
         />
       );
@@ -962,7 +961,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
             className="absolute inset-0 flex items-center opacity-0 hover:opacity-100 transition-opacity cursor-pointer"
             title={t('task.clickTimelineSetDates', 'Click on timeline to set dates for this phase')}
           >
-            <div className="text-xs text-gray-400 bg-white dark:bg-gray-800 px-2 py-1 rounded shadow-sm border border-gray-200 dark:border-gray-600 ml-2">
+            <div className="text-xs text-gray-400 bg-white dark:bg-gray-800 px-2 py-1 rounded-md border border-gray-200 dark:border-gray-600 ml-2">
               {t('task.clickTimelineAddDates', 'Click timeline to add dates')}
             </div>
           </div>
@@ -1016,22 +1015,14 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
             endDate: actualEndDate.toLocaleDateString(),
           })}
         >
-          {/* Main phase bar with gradient and distinctive styling */}
           <div
-            className="h-full rounded-lg flex items-center text-xs text-white font-bold shadow-lg border-2 relative overflow-hidden"
-            style={{
-              background: `linear-gradient(135deg, ${task.color || '#3a7eee'} 0%, ${addAlphaToHex(task.color || '#3a7eee', 0.8)} 100%)`,
-              borderColor: task.color || '#3a7eee',
-              boxShadow: `0 4px 12px ${addAlphaToHex(task.color || '#3a7eee', 0.3)}`,
-            }}
+            className="h-full rounded-md flex items-center text-xs text-white font-semibold relative overflow-hidden"
+            style={{ background: task.color || '#3a7eee' }}
           >
-            {/* Left accent stripe */}
-            <div className="absolute left-0 top-0 bottom-0 w-1 bg-white opacity-60" />
-
             {/* Phase content - non-draggable */}
             <div className="flex-1 flex items-center px-3 min-w-0 h-full pointer-events-none relative">
               {/* Phase name */}
-              <div className="truncate flex-1 select-none font-bold tracking-wide text-shadow">
+              <div className="truncate flex-1 select-none font-semibold">
                 {decodeHtmlEntities(task.name)}
               </div>
 
@@ -1047,23 +1038,6 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
                 </div>
               )}
             </div>
-
-            {/* Subtle pattern overlay */}
-            <div
-              className="absolute inset-0 opacity-10"
-              style={{
-                backgroundImage: `repeating-linear-gradient(
-                  45deg,
-                  transparent,
-                  transparent 4px,
-                  rgba(255, 255, 255, 0.1) 4px,
-                  rgba(255, 255, 255, 0.1) 8px
-                )`,
-              }}
-            />
-
-            {/* Right accent stripe */}
-            <div className="absolute right-0 top-0 bottom-0 w-1 bg-white opacity-60" />
           </div>
         </div>
       );
@@ -1096,7 +1070,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
             <div className="absolute inset-0 gantt-task-preview-container group">
               {/* Guest-view placeholder: show task name and default duration hint */}
               <div
-                className="px-2 py-1 mt-1 rounded bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 text-xs font-medium whitespace-nowrap overflow-hidden text-ellipsis cursor-default"
+                className="px-2 py-1 mt-1 rounded bg-[color:var(--wl-active)] text-[color:var(--wl-text-2)] text-xs font-medium whitespace-nowrap overflow-hidden text-ellipsis cursor-default"
                 title={t('task.undatedTaskReadOnly', 'Task without dates (read-only for guests)', {
                   name: decodeHtmlEntities(task.name),
                   duration: getDurationText()
@@ -1193,7 +1167,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
                   left: '0px',
                   width: '0px', // Will be set dynamically
                   opacity: 0,
-                  border: `1.5px dashed ${token.colorPrimary}`,
+                  border: `1px dashed ${token.colorPrimary}`,
                   background: token.colorPrimaryBg,
                   color: token.colorPrimary,
                   fontSize: 12,
@@ -1321,8 +1295,8 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
 
           <div
             ref={barRef}
-            className={`absolute top-1/2 h-6 flex items-stretch text-xs font-medium shadow-sm group gantt-task-bar ${
-              showHoverControls ? 'gantt-task-bar--asana-hover' : 'rounded-sm'
+            className={`absolute top-1/2 h-6 flex items-stretch text-xs font-medium group gantt-task-bar ${
+              showHoverControls ? 'gantt-task-bar--asana-hover' : 'rounded-[5px]'
             } ${
               isCreatingDependency
                 ? 'dependency-creating cursor-crosshair'
@@ -1337,10 +1311,10 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
               width: `${width}px`,
               backgroundColor: showHoverControls ? token.colorBgContainer : `var(--gantt-bar-fill, ${task.color || '#6c7382'})`,
               color: showHoverControls ? token.colorText : 'var(--gantt-bar-text, #ffffff)',
-              border: showHoverControls ? `2px solid ${accentColor}` : undefined,
+              border: showHoverControls ? `1.5px solid ${accentColor}` : undefined,
               opacity: isResizing || isDragging ? 0.8 : 1,
               transform: 'translateY(-50%)',
-              boxShadow: isDragging || isResizing ? '0 4px 12px rgba(0,0,0,0.3)' : undefined,
+              boxShadow: isDragging || isResizing ? 'var(--wl-shadow-lg)' : undefined,
               ['--gantt-bar-accent' as string]: accentColor,
               ...barFillVars,
             }}
@@ -1362,7 +1336,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
                 padding: '3px 8px',
                 borderRadius: 6,
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 whiteSpace: 'nowrap',
                 pointerEvents: 'none',
                 zIndex: 1000,
@@ -1680,8 +1654,8 @@ const AddTaskTimelineRow: React.FC<AddTaskTimelineRowProps> = memo(
               top: '50%',
               transform: 'translateY(-50%)',
               height: 24,
-              borderRadius: 4,
-              border: `1.5px dashed ${token.colorPrimary}`,
+              borderRadius: 6,
+              border: `1px dashed ${token.colorPrimary}`,
               background: token.colorPrimaryBg,
               display: 'flex',
               alignItems: 'center',
@@ -3181,7 +3155,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                             left: 0,
                             width: 0,
                             opacity: 0,
-                            border: `1.5px dashed ${token.colorPrimary}`,
+                            border: `1px dashed ${token.colorPrimary}`,
                             background: token.colorPrimaryBg,
                             color: token.colorPrimary,
                             fontSize: 12,
@@ -3341,7 +3315,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                                     left: 0,
                                     width: 0,
                                     opacity: 0,
-                                    border: `1.5px dashed ${token.colorPrimary}`,
+                                    border: `1px dashed ${token.colorPrimary}`,
                                     background: token.colorPrimaryBg,
                                     color: token.colorPrimary,
                                     fontSize: 12,

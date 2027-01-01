@@ -339,9 +339,9 @@ const WorkloadManagement: React.FC<ResourceAllocationProps> = ({ memberId, onClo
       <Flex gap={16} style={{ marginBottom: 24 }}>
         <Card size="small" style={{ flex: 1 }}>
           <Flex align="center" gap={8}>
-            <UserOutlined style={{ color: '#1f65e0' }} />
+            <UserOutlined style={{ color: 'var(--wl-primary)' }} />
             <div>
-              <div style={{ fontSize: '20px', fontWeight: 'bold' }}>{totalMembers}</div>
+              <div style={{ fontSize: '20px', fontWeight: 600 }}>{totalMembers}</div>
               <div style={{ fontSize: '12px', color: '#5e636e' }}>
                 {t('totalMembers', { defaultValue: 'Total Members' })}
               </div>
@@ -351,9 +351,9 @@ const WorkloadManagement: React.FC<ResourceAllocationProps> = ({ memberId, onClo
 
         <Card size="small" style={{ flex: 1 }}>
           <Flex align="center" gap={8}>
-            <WarningOutlined style={{ color: '#dc3e42' }} />
+            <WarningOutlined style={{ color: 'var(--ant-color-error)' }} />
             <div>
-              <div style={{ fontSize: '20px', fontWeight: 'bold' }}>{overallocated}</div>
+              <div style={{ fontSize: '20px', fontWeight: 600 }}>{overallocated}</div>
               <div style={{ fontSize: '12px', color: '#5e636e' }}>
                 {t('overAllocated', { defaultValue: 'Over Allocated' })}
               </div>
@@ -363,9 +363,9 @@ const WorkloadManagement: React.FC<ResourceAllocationProps> = ({ memberId, onClo
 
         <Card size="small" style={{ flex: 1 }}>
           <Flex align="center" gap={8}>
-            <ClockCircleOutlined style={{ color: '#e09a17' }} />
+            <ClockCircleOutlined style={{ color: 'var(--ant-color-warning)' }} />
             <div>
-              <div style={{ fontSize: '20px', fontWeight: 'bold' }}>{fullyAllocated}</div>
+              <div style={{ fontSize: '20px', fontWeight: 600 }}>{fullyAllocated}</div>
               <div style={{ fontSize: '12px', color: '#5e636e' }}>
                 {t('fullyAllocated', { defaultValue: 'Fully Allocated' })}
               </div>
@@ -375,9 +375,9 @@ const WorkloadManagement: React.FC<ResourceAllocationProps> = ({ memberId, onClo
 
         <Card size="small" style={{ flex: 1 }}>
           <Flex align="center" gap={8}>
-            <UserOutlined style={{ color: '#2b9a66' }} />
+            <UserOutlined style={{ color: 'var(--ant-color-success)' }} />
             <div>
-              <div style={{ fontSize: '20px', fontWeight: 'bold' }}>{available}</div>
+              <div style={{ fontSize: '20px', fontWeight: 600 }}>{available}</div>
               <div style={{ fontSize: '12px', color: '#5e636e' }}>
                 {t('available', { defaultValue: 'Available' })}
               </div>
@@ -465,7 +465,7 @@ const WorkloadManagement: React.FC<ResourceAllocationProps> = ({ memberId, onClo
                   </div>
                   <div>
                     <Text type="secondary">{t('capacity', { defaultValue: 'Capacity' })}</Text>
-                    <div style={{ fontSize: '16px', fontWeight: 'bold' }}>
+                    <div style={{ fontSize: '16px', fontWeight: 600 }}>
                       {selectedMemberData.allocatedHours}h / {selectedMemberData.totalHours}h
                     </div>
                   </div>

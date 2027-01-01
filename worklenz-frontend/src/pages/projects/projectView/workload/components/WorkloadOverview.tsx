@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Row, Col, Skeleton, Typography, theme, Tooltip } from '@/shared/antd-imports';
 import { InfoCircleOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
@@ -243,82 +243,38 @@ interface CompactStatCardProps {
   split?: CompactStatCardSplit;
 }
 
-const CompactStatCard = ({ label, tooltip, value, valueColor, caption, split }: CompactStatCardProps) => {
-  const { token } = theme.useToken();
-
-  return (
-    <div
-      style={{
-        height: '100%',
-        borderRadius: 10,
-        padding: '12px 16px',
-        border: `1px solid ${token.colorBorderSecondary}`,
-        background: token.colorBgContainer,
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 4,
-          fontSize: 12,
-          marginBottom: 4,
-          color: token.colorTextSecondary,
-        }}
+const CompactStatCard = ({ label, tooltip, value, valueColor, caption, split }: CompactStatCardProps) => (
+  <div className="wl-stat h-full" style={{ '--wl-stat-accent': valueColor } as CSSProperties}>
+    <div className={valueColor ? 'wl-stat-label' : 'wl-stat-label wl-stat-plain'}>
+      <span>{label}</span>
+      <Tooltip
+        styles={{ root: { maxWidth: 'none' }, body: { width: 'max-content', maxWidth: 320 } }}
+        title={tooltip}
       >
-        <span>{label}</span>
-        <Tooltip
-          styles={{ root: { maxWidth: 'none' }, body: { width: 'max-content', maxWidth: 320 } }}
-          title={tooltip}
-        >
-          <InfoCircleOutlined style={{ fontSize: 11, cursor: 'help' }} />
-        </Tooltip>
-      </div>
-      {split ? (
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
-          <div>
-            <div
-              style={{
-                fontSize: 18,
-                fontWeight: 700,
-                lineHeight: 1.2,
-                color: split.leftColor ?? token.colorText,
-              }}
-            >
-              {split.leftValue}
-            </div>
-            <div style={{ fontSize: 11, color: token.colorTextSecondary, marginTop: 2 }}>
-              {split.leftLabel}
-            </div>
-          </div>
-          <div style={{ width: 1, alignSelf: 'stretch', background: token.colorBorderSecondary }} />
-          <div style={{ textAlign: 'right' }}>
-            <div
-              style={{
-                fontSize: 18,
-                fontWeight: 700,
-                lineHeight: 1.2,
-                color: split.rightColor ?? token.colorText,
-              }}
-            >
-              {split.rightValue}
-            </div>
-            <div style={{ fontSize: 11, color: token.colorTextSecondary, marginTop: 2 }}>
-              {split.rightLabel}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2, color: valueColor ?? token.colorText }}>
-          {value}
-        </div>
-      )}
-      {caption && (
-        <div style={{ fontSize: 12, color: token.colorTextSecondary, marginTop: 8 }}>{caption}</div>
-      )}
+        <InfoCircleOutlined className="wl-info" />
+      </Tooltip>
     </div>
-  );
-};
+    {split ? (
+      <div className="wl-stat-split">
+        <div>
+          <span className="wl-stat-value" style={{ color: split.leftColor }}>
+            {split.leftValue}
+          </span>
+          <small>{split.leftLabel}</small>
+        </div>
+        <div>
+          <span className="wl-stat-value" style={{ color: split.rightColor }}>
+            {split.rightValue}
+          </span>
+          <small>{split.rightLabel}</small>
+        </div>
+      </div>
+    ) : (
+      <div className="wl-stat-value">{value}</div>
+    )}
+    {caption && <div className="wl-stat-note">{caption}</div>}
+  </div>
+);
 
 interface WorkloadOverviewProps {
   data?: IWorkloadData | any; // Allow raw API responses
@@ -332,7 +288,7 @@ const WorkloadOverview = ({ data, isLoading }: WorkloadOverviewProps) => {
 
   const cardShellStyle = {
     height: '100%',
-    borderRadius: 10,
+    borderRadius: 8,
     padding: '12px 16px',
     border: `1px solid ${token.colorBorderSecondary}`,
     background: token.colorBgContainer,
@@ -340,7 +296,7 @@ const WorkloadOverview = ({ data, isLoading }: WorkloadOverviewProps) => {
 
   if (isLoading) {
     return (
-      <Row gutter={[16, 16]}>
+      <Row gutter={[12, 12]}>
         {[1, 2, 3, 4].map(key => (
           <Col xs={12} sm={12} lg={6} key={key}>
             <div style={cardShellStyle}>
@@ -354,7 +310,7 @@ const WorkloadOverview = ({ data, isLoading }: WorkloadOverviewProps) => {
 
   if (!data) {
     return (
-      <Row gutter={[16, 16]}>
+      <Row gutter={[12, 12]}>
         <Col span={24}>
           <div style={cardShellStyle}>
             <div style={{ textAlign: 'center', padding: '20px' }}>
@@ -378,7 +334,7 @@ const WorkloadOverview = ({ data, isLoading }: WorkloadOverviewProps) => {
         : token.colorSuccess;
 
   return (
-    <Row gutter={[16, 16]}>
+    <Row gutter={[12, 12]}>
       <Col xs={12} sm={12} md={6}>
         <CompactStatCard
           label={t('overview.teamMembers')}
@@ -480,7 +436,7 @@ const WorkloadOverview = ({ data, isLoading }: WorkloadOverviewProps) => {
           split={{
             leftValue: summary.criticalTasks,
             leftLabel: t('overview.criticalTasks'),
-            leftColor: summary.criticalTasks > 0 ? token.colorError : token.colorSuccess,
+            leftColor: summary.criticalTasks > 0 ? 'var(--wl-danger)' : undefined,
             rightValue: summary.totalTasks,
             rightLabel: t('overview.totalTasksLabel'),
           }}

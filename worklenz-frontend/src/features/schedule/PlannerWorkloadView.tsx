@@ -1,3 +1,4 @@
+import { getSoftColor } from '@/utils/soft-color';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dayjs, { Dayjs } from 'dayjs';
 import isoWeek from 'dayjs/plugin/isoWeek';
@@ -79,19 +80,6 @@ const UTIL_LEVELS: { value: string; label: string; test: (pct: number) => boolea
 // Same tab-pill look as PlannerScheduleView.tsx's zoomBtnStyle / PlannerTimelineView.tsx's
 // zoomBtnStyle — kept as one shared helper so every pill toggle across Planner's three
 // sub-views (Schedule, Timeline, Workload) renders identically.
-const pillBtnStyle = (active: boolean, isLast: boolean, token: ReturnType<typeof theme.useToken>['token']): React.CSSProperties => ({
-  padding: '5px 12px',
-  border: 'none',
-  cursor: 'pointer',
-  fontSize: 12,
-  fontWeight: 500,
-  borderRight: isLast ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-  background: active ? 'var(--wl-active)' : 'transparent',
-  color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
-  transition: 'all .15s',
-  whiteSpace: 'nowrap',
-});
-
 const businessDayCount = (start: Dayjs, end: Dayjs, isWorkingDay: (d: Dayjs) => boolean) => {
   let n = 0;
   const span = Math.max(0, end.diff(start, 'day'));
@@ -186,7 +174,7 @@ interface ToastState {
   undo?: () => void;
 }
 
-const FALLBACK_PROJECT_COLORS = ['#1f65e0', '#7a4fd6', '#13a8a8', '#d8468f', '#e97a1f', '#2b9a66'];
+const FALLBACK_PROJECT_COLORS = ['#1f65e0', '#7a4fd6', '#13a8a8', '#d8468f', 'var(--ant-color-warning)', '#2b9a66'];
 const colorForId = (id: string) => {
   let hash = 0;
   for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
@@ -205,12 +193,12 @@ const PlannerWorkloadView: React.FC = () => {
 
   const weekdayShort = useMemo(() => WEEKDAY_KEYS.map(k => t(k, { defaultValue: k.replace('Short', '') })), [t]);
 
-  const bg = themeWiseColor('#fff', '#111318', themeMode);
-  const cardBg = themeWiseColor('#fff', '#191b21', themeMode);
-  const borderColor = themeWiseColor('#ebecef', '#272a32', themeMode);
+  const bg = 'var(--wl-surface)';
+  const cardBg = 'var(--wl-surface)';
+  const borderColor = 'var(--wl-line)';
   // Opaque shade for the sticky "Team Total" row — colorFillTertiary is a translucent
   // token meant for overlays, so using it directly let scrolled-past rows show through.
-  const totalRowBg = themeWiseColor('#fafafb', '#22252c', themeMode);
+  const totalRowBg = 'var(--wl-planner-total)';
 
   // ── Shared workspace settings — same values Schedule/Resources use, not a second copy ──
   const workingHours = useAppSelector(state => state.scheduleReducer.workingHours) || 8;
@@ -739,7 +727,7 @@ const PlannerWorkloadView: React.FC = () => {
       meterColor: p.color,
       avatar: (
         <span
-          style={{ width: 12, height: 12, borderRadius: 3, background: p.color, display: 'inline-block', flexShrink: 0 }}
+          style={{ width: 12, height: 12, borderRadius: 6, background: p.color, display: 'inline-block', flexShrink: 0 }}
         />
       ),
     }));
@@ -771,10 +759,10 @@ const PlannerWorkloadView: React.FC = () => {
           <div
             style={{
               fontSize: 12,
-              fontWeight: 700,
-              color: '#e5484d',
+              fontWeight: 600,
+              color: 'var(--ant-color-error)',
               background: 'rgba(229,72,77,.12)',
-              borderRadius: 3,
+              borderRadius: 6,
               padding: '3px 6px',
               marginBottom: 6,
             }}
@@ -782,7 +770,7 @@ const PlannerWorkloadView: React.FC = () => {
             ⚠ {t('exceedsWorkingHours', { defaultValue: 'Exceeds working hours' })} ({hours.toFixed(1)}h / {workingHours}h)
           </div>
         )}
-        <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 6 }}>
+        <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 6 }}>
           {wl.isSubTask && '↳ '}
           {wl.title}
         </div>
@@ -799,7 +787,7 @@ const PlannerWorkloadView: React.FC = () => {
           )}
           <div>
             <span style={{ opacity: 0.65 }}>{t('estHoursPerDay', { defaultValue: 'Estimated Hours' })}: </span>
-            <span style={{ color: overCapacity ? '#e5484d' : undefined, fontWeight: overCapacity ? 700 : undefined }}>
+            <span style={{ color: overCapacity ? '#e5484d' : undefined, fontWeight: overCapacity ? 600 : undefined }}>
               {hours.toFixed(1)}h{wl.estHours == null ? ' *' : ''}
             </span>
           </div>
@@ -810,7 +798,7 @@ const PlannerWorkloadView: React.FC = () => {
                 style={{
                   display: 'inline-block',
                   padding: '0 6px',
-                  borderRadius: 3,
+                  borderRadius: 6,
                   background: wl.statusColor || '#808590',
                   color: '#fff',
                   fontSize: 12,
@@ -841,7 +829,7 @@ const PlannerWorkloadView: React.FC = () => {
     const denom = businessDayCount(dayjs(b.startDay), dayjs(b.endDay), isWorkingDay);
     return (
       <div style={{ maxWidth: 220 }}>
-        <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 6 }}>{p?.name || '-'}</div>
+        <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 6 }}>{p?.name || '-'}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12 }}>
           <div>
             <span style={{ opacity: 0.65 }}>{t('type', { defaultValue: 'Type' })}: </span>
@@ -875,7 +863,7 @@ const PlannerWorkloadView: React.FC = () => {
         body:
           themeMode === 'dark'
             ? undefined
-            : { color: token.colorText, boxShadow: '0 2px 8px rgba(0,0,0,.15)' },
+            : { color: token.colorText, boxShadow: 'var(--wl-shadow-md)' },
       }}
       title={renderTaskChipTooltip(wl)}
     >
@@ -897,15 +885,15 @@ const PlannerWorkloadView: React.FC = () => {
           setCtxMenu({ x: e.clientX, y: e.clientY, task: wl });
         }}
         style={{
-          borderRadius: 4,
-          background: `${wl.color}18`,
+          borderRadius: 6,
+          background: getSoftColor(wl.color, themeMode === 'dark').background,
           borderLeft: `3px solid ${wl.color}`,
           padding: '4px 7px',
           cursor: 'grab',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: wl.color }}>
+          <span style={{ fontSize: 12, fontWeight: 600, color: getSoftColor(wl.color, themeMode === 'dark').color }}>
             {wl.estHours}h{wl.defaulted ? '*' : ''}
           </span>
           {axis === 'project' && (
@@ -933,7 +921,7 @@ const PlannerWorkloadView: React.FC = () => {
           body:
             themeMode === 'dark'
               ? undefined
-              : { color: token.colorText, boxShadow: '0 2px 8px rgba(0,0,0,.15)' },
+              : { color: token.colorText, boxShadow: 'var(--wl-shadow-md)' },
         }}
         title={renderBlockChipTooltip(b)}
       >
@@ -943,7 +931,7 @@ const PlannerWorkloadView: React.FC = () => {
             setPeek({ block: b });
           }}
           style={{
-            borderRadius: 4,
+            borderRadius: 6,
             borderLeft: `3px solid ${c}`,
             padding: '4px 7px',
             cursor: 'pointer',
@@ -951,7 +939,7 @@ const PlannerWorkloadView: React.FC = () => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: c }}>{(b.hours / denom).toFixed(1)}h</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: getSoftColor(c, themeMode === 'dark').color }}>{(b.hours / denom).toFixed(1)}h</span>
             {axis === 'project' && (
               <CustomAvatar avatarName={wlMembers.find(m => m.id === b.memberId)?.name || '?'} size={14} />
             )}
@@ -977,7 +965,7 @@ const PlannerWorkloadView: React.FC = () => {
           placement={showTaskDrawer ? 'left' : undefined}
           title={
             <div>
-              <div style={{ fontWeight: 700, marginBottom: 4 }}>{t('utilTooltipTitle', { defaultValue: 'Utilization (UTIL)' })}</div>
+              <div style={{ fontWeight: 600, marginBottom: 4 }}>{t('utilTooltipTitle', { defaultValue: 'Utilization (UTIL)' })}</div>
               <div>
                 {t('utilTooltipFormula', {
                   defaultValue: 'Scheduled hours ÷ capacity for the period, as a percentage.',
@@ -996,8 +984,8 @@ const PlannerWorkloadView: React.FC = () => {
           }
         >
           <div style={{ textAlign: 'center', width: '100%', cursor: 'default' }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color }}>{pct}%</div>
-            <div style={{ fontSize: 12, opacity: 0.6 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color }}>{pct}%</div>
+            <div style={{ fontSize: 12, color: 'var(--wl-text-3)' }}>
               {load}h / {cap}h
             </div>
           </div>
@@ -1011,7 +999,7 @@ const PlannerWorkloadView: React.FC = () => {
         placement={showTaskDrawer ? 'left' : undefined}
         title={
           <div>
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>{t('loadTooltipTitle', { defaultValue: 'Load' })}</div>
+            <div style={{ fontWeight: 600, marginBottom: 4 }}>{t('loadTooltipTitle', { defaultValue: 'Load' })}</div>
             <div>
               {t('loadTooltipFormula', {
                 defaultValue: 'Total hours scheduled on this project for the period.',
@@ -1030,8 +1018,8 @@ const PlannerWorkloadView: React.FC = () => {
         }
       >
         <div style={{ textAlign: 'center', width: '100%', cursor: 'default' }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: meterColor || token.colorPrimary }}>{load}h</div>
-          <div style={{ fontSize: 12, opacity: 0.55 }}>{pct}%</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--wl-text)' }}>{load}h</div>
+          <div style={{ fontSize: 12, color: 'var(--wl-text-3)' }}>{pct}%</div>
         </div>
       </Tooltip>
     );
@@ -1060,13 +1048,9 @@ const PlannerWorkloadView: React.FC = () => {
 
   // Members/Projects axis toggle — sits in the top toolbar row, before the Status filter.
   const groupToggle = (
-    <div style={{ display: 'flex', width: 200, flexShrink: 0, border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 7, overflow: 'hidden' }}>
-      {(['members', 'projects'] as Group[]).map((g, idx, arr) => (
-        <button
-          key={g}
-          onClick={() => setGroup(g)}
-          style={{ ...pillBtnStyle(group === g, idx === arr.length - 1, token), flex: 1, textAlign: 'center' }}
-        >
+    <div className="wl-segmented">
+      {(['members', 'projects'] as Group[]).map(g => (
+        <button key={g} onClick={() => setGroup(g)} className={group === g ? 'is-active' : undefined}>
           {g === 'members' ? t('members', { defaultValue: 'Members' }) : t('projects', { defaultValue: 'Projects' })}
         </button>
       ))}
@@ -1081,12 +1065,12 @@ const PlannerWorkloadView: React.FC = () => {
   // consistent surface.
   const emptyStateBlock = (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 32, textAlign: 'center' }}>
-      <div style={{ fontSize: 14, fontWeight: 700 }}>
+      <div className="wl-empty-title">
         {anyFilterActive
           ? t('workloadEmptyFilteredTitle', { defaultValue: "You're all caught up here" })
           : t('workloadEmptyTitle', { defaultValue: 'Nothing to show yet' })}
       </div>
-      <div style={{ fontSize: 12, opacity: 0.55, maxWidth: 340 }}>
+      <div className="wl-empty-text">
         {anyFilterActive
           ? t('workloadEmptyFilteredDesc', {
             defaultValue: 'No one matches the current filters. Try widening Project Status, Project Priority, or Utilization.',
@@ -1126,14 +1110,9 @@ const PlannerWorkloadView: React.FC = () => {
           sub-views read as one consistent chrome. Boxed to mirror the task list
           view's rounded/bordered filter bar (ImprovedTaskFiltersContainer). ── */}
       <div
-        style={{
-          background: cardBg,
-          border: `1px solid ${borderColor}`,
-          borderRadius: 8,
-          flexShrink: 0,
-        }}
+        className="wl-planner-bar"
       >
-        <Flex align="center" gap={8} wrap="wrap" style={{ padding: '10px 12px' }}>
+        <Flex align="center" gap={8} wrap="wrap">
           {groupToggle}
           {leaveMarkers.isApprover && <PendingLeaveBadge count={leaveMarkers.pendingCount} />}
           <PlannerMultiFilterDropdown
@@ -1157,7 +1136,7 @@ const PlannerWorkloadView: React.FC = () => {
             />
           )}
 
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 12, opacity: 0.5, marginLeft: 8 }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 12, color: 'var(--wl-text-3)', marginLeft: 8 }}>
             <span>
               <span
                 style={{
@@ -1204,26 +1183,25 @@ const PlannerWorkloadView: React.FC = () => {
           align="center"
           gap={8}
           wrap="wrap"
-          style={{ padding: '8px 12px', borderTop: `1px solid ${borderColor}` }}
         >
-          <span style={{ fontSize: 14, fontWeight: 600, marginRight: 8 }}>{rangeLabel}</span>
-          <Button size="small" style={{ fontSize: 12, borderRadius: 7 }} onClick={() => stepAnchor(-1)} title={t('previous', { defaultValue: 'Previous' })}>
+          <span className="wl-planner-range">{rangeLabel}</span>
+          <Button size="small" onClick={() => stepAnchor(-1)} title={t('previous', { defaultValue: 'Previous' })}>
             ‹
           </Button>
-          <Button size="small" style={{ fontSize: 12, borderRadius: 7 }} onClick={goToToday}>
+          <Button size="small" onClick={goToToday}>
             {t('today', { defaultValue: 'Today' })}
           </Button>
-          <Button size="small" style={{ fontSize: 12, borderRadius: 7 }} onClick={() => stepAnchor(1)} title={t('next', { defaultValue: 'Next' })}>
+          <Button size="small" onClick={() => stepAnchor(1)} title={t('next', { defaultValue: 'Next' })}>
             ›
           </Button>
 
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
-            <div style={{ display: 'flex', border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 7, overflow: 'hidden' }}>
-              {(Object.entries(RANGE_CFG) as [RangeKey, typeof RANGE_CFG[RangeKey]][]).map(([k, r], idx, arr) => (
+            <div className="wl-segmented">
+              {(Object.entries(RANGE_CFG) as [RangeKey, typeof RANGE_CFG[RangeKey]][]).map(([k, r]) => (
                 <button
                   key={k}
                   onClick={() => setRange(k)}
-                  style={pillBtnStyle(range === k, idx === arr.length - 1, token)}
+                  className={range === k ? 'is-active' : undefined}
                 >
                   {t(k, { defaultValue: r.label })}
                 </button>
@@ -1304,10 +1282,10 @@ const PlannerWorkloadView: React.FC = () => {
                     <div style={{ fontSize: 11, fontWeight: 600, color: d.date.isSame(dayjs(), 'day') ? token.colorPrimary : undefined }}>
                       {weekdayShort[(d.date.day() + 6) % 7]} {d.date.date()}
                     </div>
-                    <div style={{ fontSize: 12, opacity: 0.45 }}>{d.date.format('MMM')}</div>
+                    <div style={{ fontSize: 12, color: 'var(--wl-text-3)' }}>{d.date.format('MMM')}</div>
                   </div>
                 ))}
-                <div style={{ ...stickyRightStyle, zIndex: 7, padding: '8px 8px', fontSize: 12, fontWeight: 600, opacity: 0.45, textAlign: 'center' }}>
+                <div style={{ ...stickyRightStyle, zIndex: 7, padding: '8px 8px', fontSize: 12, fontWeight: 500, color: 'var(--wl-text-3)', textAlign: 'center' }}>
                   {group === 'members' ? t('util', { defaultValue: 'UTIL' }) : t('load', { defaultValue: 'LOAD' })}
                 </div>
               </div>
@@ -1376,7 +1354,7 @@ const PlannerWorkloadView: React.FC = () => {
                             borderRight: `1px solid ${borderColor}`,
                             padding: '6px 5px',
                             background: over
-                              ? 'rgba(229,72,77,.06)'
+                              ? 'var(--wl-over)'
                               : isFullDayTimeOff
                                 ? themeMode === 'dark'
                                   ? 'repeating-linear-gradient(45deg, rgba(224, 154, 23, 0.08) 0 4px, transparent 4px 8px)'
@@ -1439,8 +1417,8 @@ const PlannerWorkloadView: React.FC = () => {
                             </div>
                           )}
                           {isFullDayTimeOff && (
-                            <div style={{ fontSize: 11, color: '#e97a1f', fontWeight: 600, textAlign: 'center' }}>
-                              🔵 {t('timeOff', { defaultValue: 'Time Off' })}
+                            <div style={{ fontSize: 11, color: 'var(--ant-color-warning)', fontWeight: 600, textAlign: 'center' }}>
+                              {t('timeOff', { defaultValue: 'Time Off' })}
                             </div>
                           )}
                           {row.axis === 'member' && (
@@ -1450,12 +1428,12 @@ const PlannerWorkloadView: React.FC = () => {
                             />
                           )}
                           {isHoliday && effectiveDayCap === 0 && !isFullDayTimeOff && (
-                            <div style={{ fontSize: 11, color: '#e09a17', fontWeight: 600, textAlign: 'center' }}>
+                            <div style={{ fontSize: 11, color: 'var(--ant-color-warning)', fontWeight: 600, textAlign: 'center' }}>
                               🎉 {t('holiday', { defaultValue: 'Holiday' })}
                             </div>
                           )}
                           {isPartialTimeOff && (
-                            <div style={{ fontSize: 11, color: '#e97a1f', fontWeight: 600, textAlign: 'center' }}>
+                            <div style={{ fontSize: 11, color: 'var(--ant-color-warning)', fontWeight: 600, textAlign: 'center' }}>
                               {dayCapInfo.time_off_hours}h {t('timeOff', { defaultValue: 'Time Off' })}
                             </div>
                           )}
@@ -1464,9 +1442,8 @@ const PlannerWorkloadView: React.FC = () => {
                               style={{
                                 marginTop: 'auto',
                                 fontSize: 12,
-                                opacity: over ? 1 : 0.35,
-                                color: over ? '#e5484d' : undefined,
-                                fontWeight: over ? 700 : 400,
+                                color: over ? 'var(--wl-danger)' : 'var(--wl-text-3)',
+                                fontWeight: over ? 600 : 400,
                                 textAlign: 'center',
                               }}
                             >
@@ -1483,7 +1460,7 @@ const PlannerWorkloadView: React.FC = () => {
                 ))}
 
               {group === 'members' && !loading && gridRows.length > 0 && (
-                <div style={{ display: 'flex', position: 'sticky', bottom: 0, zIndex: 6, background: totalRowBg, borderTop: `2px solid ${borderColor}` }}>
+                <div style={{ display: 'flex', position: 'sticky', bottom: 0, zIndex: 6, background: totalRowBg, borderTop: `1px solid var(--wl-border)` }}>
                   <div
                     style={{
                       ...stickyLeftStyle,
@@ -1491,7 +1468,7 @@ const PlannerWorkloadView: React.FC = () => {
                       background: totalRowBg,
                       padding: '16px 16px',
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       opacity: 0.75,
                       display: 'flex',
                       alignItems: 'center',
@@ -1508,8 +1485,8 @@ const PlannerWorkloadView: React.FC = () => {
                     }, 0);
                     return (
                       <div key={d.offset} style={{ flex: 1, minWidth: 90, borderRight: `1px solid ${borderColor}`, padding: '12px 5px', textAlign: 'center' }}>
-                        <div style={{ fontSize: 12, fontWeight: 700 }}>{totalDay}h</div>
-                        <div style={{ fontSize: 11, opacity: 0.5 }}>/ {totalCapDay}h</div>
+                        <div style={{ fontSize: 12, fontWeight: 600 }}>{totalDay}h</div>
+                        <div style={{ fontSize: 11, color: 'var(--wl-text-3)' }}>/ {totalCapDay}h</div>
                       </div>
                     );
                   })}
@@ -1521,7 +1498,7 @@ const PlannerWorkloadView: React.FC = () => {
                       const color = capColor(pct);
                       return (
                         <div style={{ textAlign: 'center' }}>
-                          <div style={{ fontSize: 13, fontWeight: 700, color }}>{pct}%</div>
+                          <div style={{ fontSize: 13, fontWeight: 600, color }}>{pct}%</div>
                           <div style={{ fontSize: 12, opacity: 0.7 }}>
                             {Math.round(totalLoad * 10) / 10}h / {totalCap}h
                           </div>
@@ -1551,7 +1528,7 @@ const PlannerWorkloadView: React.FC = () => {
                         <div style={{ fontWeight: 600, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {row.label}
                         </div>
-                        {row.sub && <div style={{ fontSize: 12, opacity: 0.45 }}>{row.sub}</div>}
+                        {row.sub && <div style={{ fontSize: 12, color: 'var(--wl-text-3)' }}>{row.sub}</div>}
                       </div>
                     </div>
                     {weekBuckets.map((w, i) => (
@@ -1634,7 +1611,7 @@ const PlannerWorkloadView: React.FC = () => {
               background: cardBg,
               border: `1px solid ${borderColor}`,
               borderRadius: 8,
-              boxShadow: '0 8px 24px rgba(0,0,0,.12)',
+              boxShadow: 'var(--wl-shadow-lg)',
               padding: 4,
               zIndex: 498,
               minWidth: 180,
@@ -1659,7 +1636,7 @@ const PlannerWorkloadView: React.FC = () => {
                   background: 'transparent',
                   cursor: 'pointer',
                   fontSize: 13,
-                  borderRadius: 5,
+                  borderRadius: 6,
                   textAlign: 'left',
                   color: o.danger ? '#e5484d' : token.colorText,
                 }}
@@ -1688,7 +1665,7 @@ const PlannerWorkloadView: React.FC = () => {
             alignItems: 'center',
             gap: 14,
             fontSize: 13,
-            boxShadow: '0 8px 24px rgba(0,0,0,.25)',
+            boxShadow: 'var(--wl-shadow-lg)',
           }}
         >
           <span>{toast.message}</span>
@@ -1698,7 +1675,7 @@ const PlannerWorkloadView: React.FC = () => {
                 toast.undo?.();
                 setToast(null);
               }}
-              style={{ background: 'transparent', border: 'none', color: '#85b4fb', fontWeight: 700, cursor: 'pointer', fontSize: 13 }}
+              style={{ background: 'transparent', border: 'none', color: 'var(--wl-primary)', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}
             >
               {t('undo', { defaultValue: 'Undo' })}
             </button>
@@ -2159,7 +2136,7 @@ const PeekBody: React.FC<{
       <div style={{ flex: 1 }}>
         <div style={{ marginBottom: 16 }}>
           <div style={{ fontSize: 11, opacity: 0.6, marginBottom: 4 }}>{task ? t('estimate', { defaultValue: 'Estimate' }) : t('totalHours', { defaultValue: 'Total hours' })}</div>
-          <div style={{ fontSize: 14, fontWeight: 600 }}>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>
             {task
               ? `${task.estHours}h${task.defaulted ? ' (default)' : ''}`
               : `${block!.hours}h, spread evenly`}
@@ -2195,7 +2172,7 @@ const PeekBody: React.FC<{
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 8, paddingTop: 12, borderTop: '1px solid rgba(0,0,0,.06)' }}>
+      <div style={{ display: 'flex', gap: 8, paddingTop: 12, borderTop: '1px solid var(--wl-line)' }}>
         <Button
           type="primary"
           style={{ flex: 1 }}

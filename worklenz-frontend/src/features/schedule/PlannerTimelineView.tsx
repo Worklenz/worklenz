@@ -239,7 +239,7 @@ interface TimelineBarRowProps {
 // rest of Planner's light-mode chrome), left to antd's own dark styling in dark mode.
 const tooltipProps = (themeMode: string, token: any) => ({
   color: themeMode === 'dark' ? undefined : '#fff',
-  styles: { body: themeMode === 'dark' ? undefined : { color: token.colorText, boxShadow: '0 2px 8px rgba(0,0,0,.15)' } },
+  styles: { body: themeMode === 'dark' ? undefined : { color: token.colorText, boxShadow: 'var(--wl-shadow-md)' } },
 });
 
 // Drag handle at a bar edge — mousedown starts a resize that only moves that one edge's
@@ -357,15 +357,15 @@ const TimelineProjectBarRow: React.FC<TimelineBarRowProps> = ({
   // mode, making them read as a single block instead of two. Opacity blends against
   // whatever's behind the bar, so the three stay visually distinct in either theme.
   const baseColor = isOverdue ? token.colorError : token.colorPrimary;
-  const opacity = { done: 1, doing: 0.55, todo: 0.25 };
+  const opacity = { done: 0.9, doing: 0.45, todo: 0.18 };
 
   // One line per status (count + its share of the total in brackets), matching the
   // label/value layout of Schedule's own task tooltip (opacity-dimmed label, plain value).
   const projectTooltip = (
     <div style={{ minWidth: 170 }}>
-      <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 6 }}>{decodeHtmlEntities(project.name)}</div>
+      <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 6 }}>{decodeHtmlEntities(project.name)}</div>
       {isOverdue && (
-        <div style={{ fontSize: 12, fontWeight: 700, color: token.colorError, marginBottom: 6 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: token.colorError, marginBottom: 6 }}>
           ⚠ {t('overdue', { defaultValue: 'Overdue' })}
         </div>
       )}
@@ -381,7 +381,7 @@ const TimelineProjectBarRow: React.FC<TimelineBarRowProps> = ({
               style={{
                 display: 'inline-block',
                 padding: '0 6px',
-                borderRadius: 3,
+                borderRadius: 6,
                 background: project.status_color || '#808590',
                 color: '#fff',
                 fontSize: 12,
@@ -451,10 +451,9 @@ const TimelineProjectBarRow: React.FC<TimelineBarRowProps> = ({
             style={{
               flex: 1,
               height: '100%',
-              borderRadius: 2,
+              borderRadius: 5,
               overflow: 'hidden',
               display: 'flex',
-              boxShadow: `0 0 0 1px ${token.colorBorderSecondary}`,
             }}
           >
             {project.total_tasks > 0 ? (
@@ -499,11 +498,11 @@ const TimelineProjectBarRow: React.FC<TimelineBarRowProps> = ({
             transform: 'translateX(-50%)',
             background: themeMode === 'dark' ? token.colorBgSpotlight : '#fff',
             color: themeMode === 'dark' ? (token.colorTextLightSolid ?? '#fff') : token.colorText,
-            boxShadow: themeMode === 'dark' ? undefined : '0 2px 8px rgba(0,0,0,.15)',
+            boxShadow: themeMode === 'dark' ? undefined : 'var(--wl-shadow-md)',
             fontSize: 12,
-            fontWeight: 700,
+            fontWeight: 600,
             padding: '2px 7px',
-            borderRadius: 4,
+            borderRadius: 6,
             whiteSpace: 'nowrap',
             zIndex: 2,
             pointerEvents: 'none',
@@ -597,8 +596,8 @@ const TimelineProjectPlaceholderRow: React.FC<TimelinePlaceholderRowProps> = ({
             top: '50%',
             transform: 'translateY(-50%)',
             height: BAR_HEIGHT,
-            borderRadius: 2,
-            border: `1.5px dashed ${token.colorPrimary}`,
+            borderRadius: 5,
+            border: `1px dashed ${token.colorPrimary}`,
             background: token.colorPrimaryBg,
             display: 'flex',
             alignItems: 'center',
@@ -928,7 +927,7 @@ const TimelineTaskBarRow: React.FC<TimelineTaskBarRowProps> = ({
         <Tooltip
           title={
             <div style={{ minWidth: 170 }}>
-              <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 6 }}>{decodeHtmlEntities(task.name)}</div>
+              <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 6 }}>{decodeHtmlEntities(task.name)}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12 }}>
                 <div>
                   <span style={{ opacity: 0.65 }}>{t('dates', { defaultValue: 'Dates' })}: </span>
@@ -951,10 +950,9 @@ const TimelineTaskBarRow: React.FC<TimelineTaskBarRowProps> = ({
               left: xForDate(effectiveStart),
               width: Math.max(4, xForDate(effectiveEnd) - xForDate(effectiveStart) + pxPerDay),
               height: TASK_BAR_HEIGHT,
-              borderRadius: 2,
+              borderRadius: 5,
               background: task.status_color || token.colorPrimary,
               opacity: task.is_done_status ? 0.55 : 1,
-              boxShadow: `0 0 0 1px ${token.colorBorderSecondary}`,
               cursor: dragMode === 'move' ? 'grabbing' : 'grab',
             }}
           >
@@ -1471,22 +1469,9 @@ const PlannerTimelineView: React.FC = () => {
     }
   };
 
-  const bg = themeWiseColor('#fff', '#111318', themeMode);
-  const cardBg = themeWiseColor('#fff', '#191b21', themeMode);
-  const borderColor = themeWiseColor('#ebecef', '#272a32', themeMode);
-
-  const zoomBtnStyle = (active: boolean, isLast: boolean): React.CSSProperties => ({
-    padding: '5px 12px',
-    border: 'none',
-    cursor: 'pointer',
-    fontSize: 12,
-    fontWeight: 500,
-    borderRight: isLast ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-    background: active ? 'var(--wl-active)' : 'transparent',
-    color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
-    transition: 'all .15s',
-    whiteSpace: 'nowrap',
-  });
+  const bg = 'var(--wl-surface)';
+  const cardBg = 'var(--wl-surface)';
+  const borderColor = 'var(--wl-line)';
 
   // Matches the LEFT/RIGHT panels' actual header stack height (topGroups row is
   // conditional, the unit row is always there) so the empty-state overlay starts right
@@ -1503,12 +1488,12 @@ const PlannerTimelineView: React.FC = () => {
   const emptyStateBlock = (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 32, textAlign: 'center' }}>
-        <div style={{ fontSize: 14, fontWeight: 700 }}>
+        <div className="wl-empty-title">
           {anyFilterActive
             ? t('timelineEmptyFilteredTitle', { defaultValue: "You're all caught up here" })
             : t('timelineEmptyTitle', { defaultValue: 'Nothing to show yet' })}
         </div>
-        <div style={{ fontSize: 12, opacity: 0.55, maxWidth: 340 }}>
+        <div className="wl-empty-text">
           {anyFilterActive
             ? t('timelineEmptyFilteredDesc', {
               defaultValue: 'No projects match the current filters. Try widening Projects, Status, Priority, Category, or Clients.',
@@ -1568,15 +1553,10 @@ const PlannerTimelineView: React.FC = () => {
           rounded/bordered filter bar (see ImprovedTaskFiltersContainer) and
           PlannerScheduleView's own toolbar box. */}
       <div
-        style={{
-          background: cardBg,
-          border: `1px solid ${borderColor}`,
-          borderRadius: 8,
-          flexShrink: 0,
-        }}
+        className="wl-planner-bar"
       >
         {/* Filters row */}
-        <Flex align="center" gap={8} wrap="wrap" style={{ padding: '10px 12px' }}>
+        <Flex align="center" gap={8} wrap="wrap">
           <PlannerMultiFilterDropdown
             label={t('allProjects', { defaultValue: 'Projects' })}
             options={allProjects.map(p => ({ value: p.id, label: decodeHtmlEntities(p.name) || '' }))}
@@ -1637,13 +1617,13 @@ const PlannerTimelineView: React.FC = () => {
             align="center"
             gap={8}
             wrap="wrap"
-            style={{ padding: '8px 12px', borderTop: `1px solid ${borderColor}` }}
           >
-            <span style={{ fontSize: 14, fontWeight: 600, marginRight: 8 }}>{rangeLabel}</span>
+            <span className="wl-planner-range">{rangeLabel}</span>
 
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Space size={4}>
                 <Button
+                  type="text"
                   size="small"
                   icon={<ZoomInOutlined />}
                   onClick={handleZoomIn}
@@ -1651,6 +1631,7 @@ const PlannerTimelineView: React.FC = () => {
                   title={t('zoomIn', { defaultValue: 'Zoom In' })}
                 />
                 <Button
+                  type="text"
                   size="small"
                   icon={<ZoomOutOutlined />}
                   onClick={handleZoomOut}
@@ -1658,6 +1639,7 @@ const PlannerTimelineView: React.FC = () => {
                   title={t('zoomOut', { defaultValue: 'Zoom Out' })}
                 />
                 <Button
+                  type="text"
                   size="small"
                   icon={<ExpandOutlined />}
                   onClick={handleFullscreen}
@@ -1665,11 +1647,9 @@ const PlannerTimelineView: React.FC = () => {
                 />
               </Space>
 
-              <div style={{ display: 'inline-flex', border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 7, overflow: 'hidden' }}>
-                <button onClick={handleToday} style={zoomBtnStyle(false, true)}>
-                  {t('today', { defaultValue: 'Today' })}
-                </button>
-              </div>
+              <Button size="small" onClick={handleToday}>
+                {t('today', { defaultValue: 'Today' })}
+              </Button>
             </div>
           </Flex>
         </div>
@@ -1755,9 +1735,8 @@ const PlannerTimelineView: React.FC = () => {
                 justifyContent: 'space-between',
                 padding: '0 12px 0 16px',
                 fontSize: 12,
-                fontWeight: 600,
-                opacity: 0.45,
-                textTransform: 'uppercase',
+                fontWeight: 500,
+                color: 'var(--wl-text-3)',
                 borderBottom: `1px solid ${borderColor}`,
               }}
             >
@@ -1782,7 +1761,6 @@ const PlannerTimelineView: React.FC = () => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: token.colorTextSecondary,
-                  textTransform: 'none',
                 }}
               >
                 {allExpanded ? <DownOutlined style={{ fontSize: 11 }} /> : <RightOutlined style={{ fontSize: 11 }} />}

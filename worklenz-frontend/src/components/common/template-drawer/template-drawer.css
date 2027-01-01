@@ -83,7 +83,7 @@
 }
 
 .custom-template-list .selected-custom-template-dark {
-  background-color: #111318;
+  background-color: var(--wl-subtle);
 }
 
 .custom-template-list .selected-custom-template:hover {

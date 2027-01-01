@@ -104,7 +104,7 @@ const SaveRoadmapTabModal: React.FC<SaveRoadmapTabModalProps> = memo(
           style={{ marginTop: 4 }}
         />
         {touched && errorCode && (
-          <div role="alert" style={{ color: '#e5484d', fontSize: 12, marginTop: 4 }}>
+          <div role="alert" style={{ color: 'var(--ant-color-error)', fontSize: 12, marginTop: 4 }}>
             {errorText[errorCode]}
           </div>
         )}

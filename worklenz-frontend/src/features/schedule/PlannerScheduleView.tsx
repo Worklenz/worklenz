@@ -1,3 +1,4 @@
+import { getSoftColor } from '@/utils/soft-color';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import dayjs from 'dayjs';
 import isoWeek from 'dayjs/plugin/isoWeek';
@@ -760,10 +761,10 @@ const PlannerScheduleView: React.FC = () => {
           <div
             style={{
               fontSize: 12,
-              fontWeight: 700,
-              color: '#e5484d',
+              fontWeight: 600,
+              color: 'var(--ant-color-error)',
               background: 'rgba(229,72,77,.12)',
-              borderRadius: 3,
+              borderRadius: 6,
               padding: '3px 6px',
               marginBottom: 6,
             }}
@@ -771,7 +772,7 @@ const PlannerScheduleView: React.FC = () => {
             ⚠ {t('exceedsWorkingHours', { defaultValue: 'Exceeds working hours' })} ({hours.toFixed(1)}h / {effectiveDayCap}h)
           </div>
         )}
-        <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 6 }}>
+        <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 6 }}>
           {task.parent_task_id && '↳ '}
           {decodeHtmlEntities(task.name)}
         </div>
@@ -789,7 +790,7 @@ const PlannerScheduleView: React.FC = () => {
           {isWorkingDay(date) && (
             <div>
               <span style={{ opacity: 0.65 }}>{t('estHoursPerDay', { defaultValue: 'Estimated Hours' })}: </span>
-              <span style={{ color: overCapacity ? '#e5484d' : undefined, fontWeight: overCapacity ? 700 : undefined }}>
+              <span style={{ color: overCapacity ? '#e5484d' : undefined, fontWeight: overCapacity ? 600 : undefined }}>
                 {hours.toFixed(1)}h
               </span>
             </div>
@@ -801,7 +802,7 @@ const PlannerScheduleView: React.FC = () => {
                 style={{
                   display: 'inline-block',
                   padding: '0 6px',
-                  borderRadius: 3,
+                  borderRadius: 6,
                   background: task.status_color || '#808590',
                   color: '#fff',
                   fontSize: 12,
@@ -1290,27 +1291,14 @@ const PlannerScheduleView: React.FC = () => {
     </div>
   );
 
-  const bg = themeWiseColor('#fff', '#111318', themeMode);
-  const cardBg = themeWiseColor('#fff', '#191b21', themeMode);
-  const borderColor = themeWiseColor('#ebecef', '#272a32', themeMode);
+  const bg = 'var(--wl-surface)';
+  const cardBg = 'var(--wl-surface)';
+  const borderColor = 'var(--wl-line)';
   const todayStr = dayjs().format('YYYY-MM-DD');
 
   // Matches src/pages/home/home-continue-card/HomeContinueCard.tsx's tab-pill group
   // (same border/radius/active-fill pattern) so Planner's zoom toggle reads as the same
   // control family as Home.
-  const zoomBtnStyle = (active: boolean, isLast: boolean): React.CSSProperties => ({
-    padding: '5px 12px',
-    border: 'none',
-    cursor: 'pointer',
-    fontSize: 12,
-    fontWeight: 500,
-    borderRight: isLast ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-    background: active ? 'var(--wl-active)' : 'transparent',
-    color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
-    transition: 'all .15s',
-    whiteSpace: 'nowrap',
-  });
-
   // Closing the task drawer on any click within the Planner page (filters, date-nav,
   // grid cells/chips, empty space) — the drawer itself and the add-task modal are both
   // rendered via portals outside this subtree, so clicks inside them never reach here.
@@ -1333,12 +1321,12 @@ const PlannerScheduleView: React.FC = () => {
   const emptyStateBlock = (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 32, textAlign: 'center' }}>
-        <div style={{ fontSize: 14, fontWeight: 700 }}>
+        <div className="wl-empty-title">
           {anyFilterActive
             ? t('scheduleEmptyFilteredTitle', { defaultValue: "You're all caught up here" })
             : t('scheduleEmptyTitle', { defaultValue: 'Nothing to show yet' })}
         </div>
-        <div style={{ fontSize: 12, opacity: 0.55, maxWidth: 340 }}>
+        <div className="wl-empty-text">
           {anyFilterActive
             ? t('scheduleEmptyFilteredDesc', {
                 defaultValue: 'No one matches the current filters. Try widening Role, Members, Projects, Clients, Status, Priority, or Utilization.',
@@ -1381,15 +1369,10 @@ const PlannerScheduleView: React.FC = () => {
       {/* Filters + date-nav box — boxed toolbar, mirrors the task list view's
           rounded/bordered filter bar (see ImprovedTaskFiltersContainer). */}
       <div
-        style={{
-          background: cardBg,
-          border: `1px solid ${borderColor}`,
-          borderRadius: 8,
-          flexShrink: 0,
-        }}
+        className="wl-planner-bar"
       >
       {/* Filters row */}
-      <Flex align="center" gap={8} wrap="wrap" style={{ padding: '10px 12px' }}>
+      <Flex align="center" gap={8} wrap="wrap">
         <PlannerMultiFilterDropdown
           label={t('allRoles', { defaultValue: 'Role' })}
           options={roles.map(r => ({ value: r, label: r }))}
@@ -1443,43 +1426,34 @@ const PlannerScheduleView: React.FC = () => {
         align="center"
         gap={8}
         wrap="wrap"
-        style={{ padding: '8px 12px', borderTop: `1px solid ${borderColor}` }}
       >
-        <span style={{ fontSize: 14, fontWeight: 600, marginRight: 8 }}>{rangeLabel}</span>
+        <span className="wl-planner-range">{rangeLabel}</span>
         <Button
           size="small"
-          style={{ fontSize: 12, borderRadius: 7 }}
+         
           onClick={handlePrevious}
           title={t('previous', { defaultValue: 'Previous' })}
         >
           ‹
         </Button>
-        <Button size="small" style={{ fontSize: 12, borderRadius: 7 }} onClick={handleCurrent}>
+        <Button size="small" onClick={handleCurrent}>
           {t('today', { defaultValue: 'Today' })}
         </Button>
         <Button
           size="small"
-          style={{ fontSize: 12, borderRadius: 7 }}
+         
           onClick={handleNext}
           title={t('next', { defaultValue: 'Next' })}
         >
           ›
         </Button>
 
-        <div
-          style={{
-            marginLeft: 'auto',
-            display: 'inline-flex',
-            border: `1px solid ${token.colorBorderSecondary}`,
-            borderRadius: 7,
-            overflow: 'hidden',
-          }}
-        >
-          {Object.entries(ZOOM_CFG).map(([k, z], idx, arr) => (
+        <div className="wl-segmented ms-auto">
+          {Object.entries(ZOOM_CFG).map(([k, z]) => (
             <button
               key={k}
               onClick={() => setZoom(k as ZoomLevel)}
-              style={zoomBtnStyle(zoom === k, idx === arr.length - 1)}
+              className={zoom === k ? 'is-active' : undefined}
             >
               {t(`zoom${k.charAt(0).toUpperCase()}${k.slice(1)}`, { defaultValue: z.label })}
             </button>
@@ -1583,15 +1557,14 @@ const PlannerScheduleView: React.FC = () => {
           {zoom === 'weeks' && <div style={{ height: 24, minHeight: 24, borderBottom: `1px solid ${borderColor}` }} />}
           <div
             style={{
-              height: 40,
-              minHeight: 40,
+              height: 41,
+              minHeight: 41,
               display: 'flex',
               alignItems: 'center',
               padding: '0 16px',
               fontSize: 12,
-              fontWeight: 600,
-              opacity: 0.45,
-              textTransform: 'uppercase',
+              fontWeight: 500,
+              color: 'var(--wl-text-3)',
               borderBottom: `1px solid ${borderColor}`,
             }}
           >
@@ -1618,7 +1591,8 @@ const PlannerScheduleView: React.FC = () => {
                   <div
                     key={memberId}
                     style={{
-                      height: rowHeights[memberId] ?? ROW_HEIGHT_FLOOR,
+                      // The measured height leaves out the grid row's 1px line.
+                      height: rowHeights[memberId] ? rowHeights[memberId] + 1 : ROW_HEIGHT_FLOOR,
                       minHeight: ROW_HEIGHT_FLOOR,
                       borderBottom: `1px solid ${borderColor}`,
                       padding: '10px 12px',
@@ -1630,7 +1604,7 @@ const PlannerScheduleView: React.FC = () => {
                     <CustomAvatar avatarName={m.name || '?'} avatarUrl={m.avatar_url} size={30} />
                     <div>
                       <div style={{ fontWeight: 600, fontSize: 12 }}>{m.name}</div>
-                      <div style={{ fontSize: 12, opacity: 0.45 }}>{totalHoursLabel}</div>
+                      <div style={{ fontSize: 12, color: 'var(--wl-text-3)' }}>{totalHoursLabel}</div>
                     </div>
                   </div>
                 );
@@ -1736,7 +1710,7 @@ const PlannerScheduleView: React.FC = () => {
                         </Tooltip>
                       )}
                     </div>
-                    {cfg.dense !== 'bar' && <div style={{ fontSize: 12, opacity: 0.45 }}>{d.date.format('MMM')}</div>}
+                    {cfg.dense !== 'bar' && <div style={{ fontSize: 12, color: 'var(--wl-text-3)' }}>{d.date.format('MMM')}</div>}
                   </div>
                 );
               })}
@@ -1840,7 +1814,7 @@ const PlannerScheduleView: React.FC = () => {
                             borderRight: `1px solid ${borderColor}`,
                             padding: '6px 5px',
                             background: over
-                              ? 'rgba(229,72,77,.06)'
+                              ? 'var(--wl-over)'
                               : isFullDayTimeOff
                                 ? themeMode === 'dark'
                                   ? 'repeating-linear-gradient(45deg, rgba(224, 154, 23, 0.08) 0 4px, transparent 4px 8px)'
@@ -1887,6 +1861,7 @@ const PlannerScheduleView: React.FC = () => {
                             )}
                             {visibleTasks.map((task: any) => {
                               const color = task.project_color || token.colorPrimary;
+                              const soft = getSoftColor(color, themeMode === 'dark');
                               const hours = hoursForTaskOnDay(task, d.date, memberId);
                               const dateStr = d.date.format('YYYY-MM-DD');
                               const taskRange = taskDateRange(task);
@@ -1906,7 +1881,7 @@ const PlannerScheduleView: React.FC = () => {
                                     body:
                                       themeMode === 'dark'
                                         ? undefined
-                                        : { color: token.colorText, boxShadow: '0 2px 8px rgba(0,0,0,.15)' },
+                                        : { color: token.colorText, boxShadow: 'var(--wl-shadow-md)' },
                                   }}
                                   title={renderTaskTooltipTitle(task, d.date, memberId)}
                                 >
@@ -1921,10 +1896,9 @@ const PlannerScheduleView: React.FC = () => {
                                   style={{
                                     position: 'relative',
                                     cursor: canEditSchedule ? 'grab' : 'default',
-                                    borderRadius: 4,
+                                    borderRadius: 6,
                                     marginLeft: isSubtask ? 8 : 0,
-                                    background: isSubtask ? `${color}0c` : `${color}18`,
-                                    border: `1px solid ${color}${isSubtask ? '30' : '40'}`,
+                                    background: isSubtask ? `${soft.background}80` : soft.background,
                                     borderLeft: `3px solid ${color}`,
                                     padding: cfg.dense === 'full' ? '3px 6px' : cfg.dense === 'compact' ? '2px 4px' : 0,
                                     height: cfg.dense === 'bar' ? MONTH_TASK_BAR_HEIGHT : undefined,
@@ -1955,8 +1929,9 @@ const PlannerScheduleView: React.FC = () => {
                                             minWidth: 36,
                                             flexShrink: 0,
                                             fontSize: 12,
-                                            fontWeight: 700,
-                                            color,
+                                            fontWeight: 600,
+                                            fontVariantNumeric: 'tabular-nums',
+                                            color: soft.color,
                                             whiteSpace: 'nowrap',
                                           }}
                                         >
@@ -1975,8 +1950,8 @@ const PlannerScheduleView: React.FC = () => {
                                         <span
                                           style={{
                                             minWidth: 0,
-                                            fontSize: 12,
-                                            opacity: 0.5,
+                                            fontSize: 11,
+                                            color: 'var(--wl-text-2)',
                                             whiteSpace: 'nowrap',
                                             overflow: 'hidden',
                                             textOverflow: 'ellipsis',
@@ -2002,12 +1977,11 @@ const PlannerScheduleView: React.FC = () => {
                                   {cfg.dense === 'compact' && (
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 3, overflow: 'hidden' }}>
                                       {isWorkingDay(d.date) && (
-                                        <span style={{ fontSize: 12, fontWeight: 700, color, flexShrink: 0 }}>{hours.toFixed(1)}h</span>
+                                        <span style={{ fontSize: 12, fontWeight: 600, color: soft.color, flexShrink: 0 }}>{hours.toFixed(1)}h</span>
                                       )}
                                       <span
                                         style={{
                                           fontSize: 12,
-                                          color,
                                           fontWeight: 500,
                                           whiteSpace: 'nowrap',
                                           overflow: 'hidden',
@@ -2061,7 +2035,7 @@ const PlannerScheduleView: React.FC = () => {
                                           body:
                                             themeMode === 'dark'
                                               ? undefined
-                                              : { color: token.colorText, boxShadow: '0 2px 8px rgba(0,0,0,.15)' },
+                                              : { color: token.colorText, boxShadow: 'var(--wl-shadow-md)' },
                                         }}
                                         title={renderTaskTooltipTitle(task, d.date, memberId)}
                                       >
@@ -2078,7 +2052,7 @@ const PlannerScheduleView: React.FC = () => {
                                             padding: cfg.dense === 'bar' ? '5px 8px' : '5px 8px 9px',
                                             marginLeft: task.parent_task_id ? 8 : 0,
                                             fontSize: 12,
-                                            borderRadius: 4,
+                                            borderRadius: 6,
                                             cursor: canEditSchedule ? 'grab' : 'default',
                                             opacity: task.parent_task_id ? 0.85 : 1,
                                             borderLeft: `3px solid ${task.project_color || token.colorPrimary}`,
@@ -2088,7 +2062,7 @@ const PlannerScheduleView: React.FC = () => {
                                           }}
                                         >
                                           {isWorkingDay(d.date) && (
-                                            <span style={{ fontWeight: 700 }}>
+                                            <span style={{ fontWeight: 600 }}>
                                               {hoursForTaskOnDay(task, d.date, memberId).toFixed(1)}h{' '}
                                             </span>
                                           )}
@@ -2117,10 +2091,10 @@ const PlannerScheduleView: React.FC = () => {
                                   onClick={e => e.stopPropagation()}
                                   style={{
                                     fontSize: 12,
-                                    fontWeight: 700,
+                                    fontWeight: 600,
                                     textAlign: 'center',
                                     padding: '3px 4px',
-                                    borderRadius: 4,
+                                    borderRadius: 6,
                                     cursor: 'pointer',
                                     background: token.colorFillSecondary,
                                     color: token.colorTextSecondary,
@@ -2148,8 +2122,8 @@ const PlannerScheduleView: React.FC = () => {
                             )}
                           </div>
                           {isFullDayTimeOff && (
-                            <div style={{ fontSize: 11, color: '#e97a1f', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
-                              🔵 {t('timeOff', { defaultValue: 'Time Off' })}
+                            <div style={{ fontSize: 11, color: 'var(--ant-color-warning)', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
+                              {t('timeOff', { defaultValue: 'Time Off' })}
                             </div>
                           )}
                           <LeaveCellMarkers
@@ -2157,12 +2131,12 @@ const PlannerScheduleView: React.FC = () => {
                             conflict={leaveMarkers.hasConflict(memberId, dateStr)}
                           />
                           {isHoliday && effectiveDayCap === 0 && !isFullDayTimeOff && (
-                            <div style={{ fontSize: 11, color: '#e09a17', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
+                            <div style={{ fontSize: 11, color: 'var(--ant-color-warning)', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
                               🎉 {t('holiday', { defaultValue: 'Holiday' })}
                             </div>
                           )}
                           {isPartialTimeOff && (
-                            <div style={{ fontSize: 11, color: '#e97a1f', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
+                            <div style={{ fontSize: 11, color: 'var(--ant-color-warning)', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
                               {capInfo.time_off_hours}h {t('timeOff', { defaultValue: 'Time Off' })}
                             </div>
                           )}
@@ -2170,9 +2144,9 @@ const PlannerScheduleView: React.FC = () => {
                             <div
                               style={{
                                 fontSize: 12,
-                                fontWeight: over ? 700 : 400,
-                                opacity: over ? 1 : 0.4,
-                                color: over ? '#e5484d' : undefined,
+                                fontWeight: over ? 600 : 400,
+                                color: over ? 'var(--wl-danger)' : 'var(--wl-text-3)',
+                                fontVariantNumeric: 'tabular-nums',
                                 textAlign: 'center',
                                 marginTop: cfg.dense === 'full' ? 6 : 3,
                               }}

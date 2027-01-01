@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Doughnut } from 'react-chartjs-2';
 import { Chart, ArcElement } from 'chart.js';
-import { Badge, Flex, Tooltip, Typography, Spin } from '@/shared/antd-imports';
+import { Flex, Spin } from '@/shared/antd-imports';
 import { ChartOptions } from 'chart.js';
 import { projectInsightsApiService } from '@/api/projects/insights/project-insights.api.service';
 import { ITaskStatusCounts } from '@/types/project/project-insights.types';
@@ -41,9 +41,13 @@ const StatusOverview = () => {
     getTaskStatusCounts();
   }, [projectId, includeArchivedTasks, refreshTimestamp]);
 
+  const totalCount = stats.reduce((sum, status) => sum + (Number(status.y) || 0), 0);
+
   const options: ChartOptions<'doughnut'> = {
     responsive: true,
     maintainAspectRatio: false,
+    cutout: '72%',
+    animation: { duration: 400 },
     plugins: {
       datalabels: {
         display: false,
@@ -70,38 +74,42 @@ const StatusOverview = () => {
         data: stats.map(status => status.y),
         backgroundColor: stats.map(status => status.color),
         hoverBackgroundColor: stats.map(status => status.color + '90'),
-        borderWidth: 1,
+        // Real gaps, so no panel color shows up in the PDF export.
+        borderWidth: 0,
+        spacing: 3,
+        borderRadius: 3,
       },
     ],
   };
 
   if (loading) {
     return (
-      <Flex justify="center" align="center" style={{ height: 350 }}>
+      <Flex justify="center" align="center" style={{ height: 260 }}>
         <Spin size="large" />
       </Flex>
     );
   }
 
   return (
-    <Flex gap={24} wrap="wrap-reverse" justify="center">
-      {loading && <Spin />}
-      <div style={{ position: 'relative', height: 350, width: '100%', maxWidth: 350 }}>
+    <div className="wl-donut">
+      <div className="wl-donut-chart">
         <Doughnut options={options} data={data} />
+        <div className="wl-donut-center">
+          <strong>{totalCount}</strong>
+          <span>{t('priorityChart.tasks', { defaultValue: 'Tasks' })}</span>
+        </div>
       </div>
 
-      <Flex gap={12} style={{ marginBlockStart: 12 }} wrap="wrap" className="flex-row xl:flex-col">
+      <ul className="wl-legend">
         {stats.map(status => (
-          <Flex key={status.name} gap={8} align="center">
-            <Badge color={status.color} />
-            <Typography.Text>
-              {status.name}
-              <span style={{ marginLeft: 4 }}>({status.y})</span>
-            </Typography.Text>
-          </Flex>
+          <li key={status.name}>
+            <i style={{ backgroundColor: status.color }} />
+            <span>{status.name}</span>
+            <b>{status.y}</b>
+          </li>
         ))}
-      </Flex>
-    </Flex>
+      </ul>
+    </div>
   );
 };
 

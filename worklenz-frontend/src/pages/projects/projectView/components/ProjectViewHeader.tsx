@@ -756,10 +756,10 @@ const ProjectViewHeader = memo(() => {
           <ArrowLeftOutlined
             className={styles.backButton}
             style={{
-              fontSize: 14,
+              fontSize: 13,
               cursor: 'pointer',
               transition: 'all 0.2s cubic-bezier(0.645, 0.045, 0.355, 1)',
-              color: isBackButtonHovered ? '#1f65e0' : 'inherit',
+              color: isBackButtonHovered ? 'var(--wl-text)' : 'var(--wl-text-2)',
             }}
             onMouseEnter={() => setIsBackButtonHovered(true)}
             onMouseLeave={() => setIsBackButtonHovered(false)}

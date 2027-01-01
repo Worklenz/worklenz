@@ -190,7 +190,7 @@ const WithStartAndEndDates = () => {
           borderRadius: '15px',
         }}
       >
-        <span style={{ fontSize: '24px', fontWeight: 'bold', color: 'rgba(112, 113, 114, 1)' }}>
+        <span style={{ fontSize: '24px', fontWeight: 600, color: 'rgba(112, 113, 114, 1)' }}>
           {dateRange.startDate} - {dateRange.endDate}
         </span>
 

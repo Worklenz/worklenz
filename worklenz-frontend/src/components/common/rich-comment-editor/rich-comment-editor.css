@@ -4,8 +4,8 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  border: 1px solid var(--rce-border, #dfe1e6);
-  background-color: var(--rce-bg, #ffffff);
+  border: 1px solid var(--rce-border, var(--wl-border));
+  background-color: var(--rce-bg, var(--wl-surface));
   color: var(--rce-text, #000000);
   border-radius: var(--rce-radius, 8px);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -14,18 +14,18 @@
 }
 
 .rich-comment-editor-wrapper:focus-within {
-  border-color: var(--rce-focus-border, #1f65e0);
+  border-color: var(--rce-focus-border, var(--wl-primary));
   box-shadow: 0 0 0 2px var(--rce-focus-ring, rgba(31, 101, 224, 0.2));
 }
 
 .rich-comment-editor-wrapper.has-error {
-  border-color: var(--rce-error-color, #e5484d);
+  border-color: var(--rce-error-color, var(--ant-color-error));
 }
 
 .rich-comment-editor-wrapper.is-disabled {
   opacity: 0.6;
   cursor: not-allowed;
-  background-color: var(--rce-disabled-bg, #f7f7f8);
+  background-color: var(--rce-disabled-bg, var(--wl-subtle));
 }
 
 /* Toolbar */
@@ -35,7 +35,7 @@
   align-items: center;
   gap: 2px;
   padding: 4px 6px;
-  border-bottom: 1px solid var(--rce-border-secondary, #eff0f2);
+  border-bottom: 1px solid var(--rce-border-secondary, var(--wl-line));
   background-color: var(--rce-toolbar-bg, transparent);
   border-top-left-radius: inherit;
   border-top-right-radius: inherit;
@@ -49,24 +49,24 @@
   height: 28px;
   padding: 0;
   font-size: 14px;
-  border-radius: 4px;
-  color: var(--rce-text-secondary, #5a5e69);
+  border-radius: 6px;
+  color: var(--rce-text-secondary, var(--wl-text-2));
 }
 
 .rich-comment-toolbar .ant-btn:hover {
   color: var(--rce-text, #000000);
-  background-color: var(--rce-hover-bg, rgba(0, 0, 0, 0.04));
+  background-color: var(--rce-hover-bg, var(--wl-hover));
 }
 
 .rich-comment-toolbar .ant-btn.is-active {
-  color: var(--rce-primary, #1f65e0);
+  color: var(--rce-primary, var(--wl-primary));
   background-color: var(--rce-active-bg, rgba(31, 101, 224, 0.12));
 }
 
 .rich-comment-toolbar-divider {
   width: 1px;
   height: 16px;
-  background-color: var(--rce-border-secondary, #ebecef);
+  background-color: var(--rce-border-secondary, var(--wl-line));
   margin: 0 4px;
 }
 
@@ -103,7 +103,7 @@
 .rich-comment-content .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
-  color: var(--rce-placeholder, #c1c4cc);
+  color: var(--rce-placeholder, var(--wl-text-3));
   pointer-events: none;
   height: 0;
 }
@@ -113,8 +113,8 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;
   padding: 1px 4px;
-  border-radius: 4px;
-  background-color: var(--rce-code-bg, rgba(0, 0, 0, 0.06));
+  border-radius: 6px;
+  background-color: var(--rce-code-bg, var(--wl-hover));
   color: var(--rce-code-text, #d8468f);
 }
 
@@ -142,10 +142,10 @@
 /* Blockquote */
 .rich-comment-content blockquote,
 .rich-comment-rendered blockquote {
-  border-left: 3px solid var(--rce-primary, #1f65e0);
+  border-left: 3px solid var(--rce-primary, var(--wl-primary));
   margin: 6px 0;
   padding-left: 10px;
-  color: var(--rce-text-secondary, #5a5e69);
+  color: var(--rce-text-secondary, var(--wl-text-2));
   font-style: italic;
   opacity: 0.9;
 }
@@ -213,13 +213,13 @@
 .rich-task-item.is-checked > div,
 li[data-checked="true"] > div {
   text-decoration: line-through;
-  color: var(--rce-text-tertiary, #7c8392);
+  color: var(--rce-text-tertiary, var(--wl-text-3));
 }
 
 /* Links */
 .rich-comment-content a,
 .rich-comment-rendered a {
-  color: var(--rce-primary, #1f65e0);
+  color: var(--rce-primary, var(--wl-primary));
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -238,10 +238,10 @@ li[data-checked="true"] > div {
 .rich-comment-rendered .mentions {
   display: inline-block;
   padding: 0 4px;
-  border-radius: 4px;
+  border-radius: 6px;
   font-weight: 500;
   background-color: var(--rce-mention-bg, rgba(31, 101, 224, 0.12));
-  color: var(--rce-mention-color, #1f65e0);
+  color: var(--rce-mention-color, var(--wl-primary));
   margin-inline: 1px;
 }
 
@@ -257,7 +257,7 @@ li[data-checked="true"] > div {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--wl-border);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -277,8 +277,8 @@ li[data-checked="true"] > div {
   max-width: 300px;
   max-height: 220px;
   overflow-y: auto;
-  background: var(--rce-menu-bg, #ffffff);
-  border: 1px solid var(--rce-menu-border, #dfe1e6);
+  background: var(--rce-menu-bg, var(--wl-surface));
+  border: 1px solid var(--rce-menu-border, var(--wl-border));
   border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   padding: 4px;
@@ -292,7 +292,7 @@ li[data-checked="true"] > div {
   padding: 6px 10px;
   border: none;
   background: transparent;
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
   text-align: left;
   font-size: 13px;
@@ -302,12 +302,12 @@ li[data-checked="true"] > div {
 .rich-comment-mention-item:hover,
 .rich-comment-mention-item.is-selected {
   background-color: var(--rce-menu-hover-bg, rgba(31, 101, 224, 0.1));
-  color: var(--rce-primary, #1f65e0);
+  color: var(--rce-primary, var(--wl-primary));
 }
 
 .rich-comment-mention-empty {
   padding: 8px 12px;
-  color: var(--rce-text-tertiary, #7c8392);
+  color: var(--rce-text-tertiary, var(--wl-text-3));
   font-size: 12px;
   text-align: center;
 }
@@ -317,5 +317,5 @@ li[data-checked="true"] > div {
   font-size: 11px;
   padding: 2px 8px 4px;
   text-align: right;
-  color: var(--rce-text-tertiary, #7c8392);
+  color: var(--rce-text-tertiary, var(--wl-text-3));
 }

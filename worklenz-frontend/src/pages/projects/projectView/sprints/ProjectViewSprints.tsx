@@ -7,9 +7,9 @@ import {
   PlayCircleOutlined,
   PlusOutlined,
   Select,
-  Typography,
 } from '@/shared/antd-imports';
 import { useParams } from 'react-router-dom';
+import { EmptyState } from '@/components/EmptyState';
 import { useStore } from 'react-redux';
 
 import { useAuthService } from '@/hooks/useAuth';
@@ -276,23 +276,14 @@ export const ProjectViewSprints = () => {
     return (
       <div className="flex flex-col gap-3">
         {sprintModalContextHolder}
-        <Flex vertical align="center" justify="center" style={{ padding: 48 }}>
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={
-              <Flex vertical gap={2} align="center">
-                <strong>
-                  {t('sprintsNoActiveTitle', { defaultValue: 'No active sprint' })}
-                </strong>
-                <Typography.Text type="secondary" className="text-xs">
-                  {t('sprintsNoActiveHintCreate', {
-                    defaultValue: 'Create a sprint and start it to track work here.',
-                  })}
-                </Typography.Text>
-              </Flex>
-            }
-          >
-            {canManageSprints && (
+        <EmptyState
+          icon={<PlayCircleOutlined />}
+          title={t('sprintsNoActiveTitle', { defaultValue: 'No active sprint' })}
+          text={t('sprintsNoActiveHintCreate', {
+                  defaultValue: 'Create a sprint and start it to track work here.',
+                })}
+          action={
+            canManageSprints && (
               <Button
                 type="primary"
                 icon={<PlusOutlined />}
@@ -301,9 +292,9 @@ export const ProjectViewSprints = () => {
               >
                 {t('createSprint', { defaultValue: 'Create sprint' })}
               </Button>
-            )}
-          </Empty>
-        </Flex>
+            )
+          }
+        />
       </div>
     );
   }
@@ -313,28 +304,19 @@ export const ProjectViewSprints = () => {
       <div className="flex flex-col gap-3">
         {sprintModalContextHolder}
         <Flex justify="end">{sprintDropdown}</Flex>
-        <Flex vertical align="center" justify="center" style={{ padding: 48 }}>
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={
-              <Flex vertical gap={2} align="center">
-                <strong>
-                  {t('sprintsNoActiveTitle', { defaultValue: 'No active sprint' })}
-                </strong>
-                <Typography.Text type="secondary" className="text-xs">
-                  {nextPlannedSprint
-                    ? t('sprintsNoActiveHintStart', {
-                        defaultValue: 'Start {{name}} to track its work here.',
-                        name: nextPlannedSprint.name,
-                      })
-                    : t('sprintsSelectHint', {
-                        defaultValue: 'Select a sprint from the dropdown to view its work.',
-                      })}
-                </Typography.Text>
-              </Flex>
-            }
-          >
-            {canManageSprints && nextPlannedSprint && (
+        <EmptyState
+          icon={<PlayCircleOutlined />}
+          title={t('sprintsNoActiveTitle', { defaultValue: 'No active sprint' })}
+          text={nextPlannedSprint
+                  ? t('sprintsNoActiveHintStart', {
+                      defaultValue: 'Start {{name}} to track its work here.',
+                      name: nextPlannedSprint.name,
+                    })
+                  : t('sprintsSelectHint', {
+                      defaultValue: 'Select a sprint from the dropdown to view its work.',
+                    })}
+          action={
+            canManageSprints && nextPlannedSprint && (
               <Button
                 type="primary"
                 icon={<PlayCircleOutlined />}
@@ -346,9 +328,9 @@ export const ProjectViewSprints = () => {
                   name: nextPlannedSprint.name,
                 })}
               </Button>
-            )}
-          </Empty>
-        </Flex>
+            )
+          }
+        />
       </div>
     );
   }

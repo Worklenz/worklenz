@@ -35,6 +35,9 @@ export const getThemeConfig = (currentTheme: 'light' | 'dark'): ThemeConfig => {
       colorSuccess: semantic.success,
       colorWarning: semantic.warning,
       colorError: semantic.error,
+      ...(isDark
+        ? {}
+        : { colorSuccessBg: '#e7f5ed', colorWarningBg: '#fdf3e0', colorErrorBg: '#fdecec' }),
 
       // Seeds for preset tags and badges (<Tag color="blue" /> and friends).
       blue: surfaces.light.primary,

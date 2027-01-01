@@ -120,7 +120,7 @@ const CustomColumnsSettingsSection = ({
         </div>
         <Tooltip title={addButtonTooltip}>
           <Button
-            icon={isFree && !disabled ? <CrownOutlined style={{ color: '#e09a17' }} /> : <PlusOutlined />}
+            icon={isFree && !disabled ? <CrownOutlined style={{ color: 'var(--ant-color-warning)' }} /> : <PlusOutlined />}
             onClick={handleAddColumn}
             disabled={disabled}
             aria-label={t('addColumn', { defaultValue: 'Add Column' })}

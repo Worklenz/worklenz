@@ -1,12 +1,13 @@
+import { MessageOutlined } from '@/shared/icons';
+import { EmptyState } from '@/components/EmptyState';
+import { SkeletonRows } from '@/components/SkeletonRows';
 import {
   Button,
   Card,
-  Empty,
-  Flex,
+    Flex,
   Popconfirm,
   Space,
-  Spin,
-  theme,
+    theme,
   Tooltip,
   Input,
   message,
@@ -579,7 +580,7 @@ const ProjectViewUpdates = ({ projectId: projectIdProp, fullHeight }: ProjectVie
       <span
         style={{
           backgroundColor: token.colorBgContainer,
-          color: token.colorTextSecondary,
+          color: token.colorTextTertiary,
         }}
       >
         {formatDateForSeparator(date, t, i18n.language)}
@@ -614,7 +615,7 @@ const ProjectViewUpdates = ({ projectId: projectIdProp, fullHeight }: ProjectVie
     <Card
       className={`project-view-updates theme-${themeMode}`}
       styles={{ body: { padding: 0, height: '100%', display: 'flex', flexDirection: 'column' } }}
-      style={{ height: fullHeight ? '100%' : 'calc(100vh - 260px)' }}
+      style={{ height: fullHeight ? '100%' : 'calc(var(--wl-pane-h) - 112px)' }}
     >
       <div
         className="updates-list-container"
@@ -625,11 +626,9 @@ const ProjectViewUpdates = ({ projectId: projectIdProp, fullHeight }: ProjectVie
       >
         <div style={{ maxWidth: '900px', margin: '0 auto', width: '100%' }}>
           {loading && updatesList.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px' }}>
-              <Spin size="large" />
-            </div>
+            <SkeletonRows rows={6} />
           ) : visibleUpdates.length === 0 ? (
-            <Empty description={t('emptyState')} />
+            <EmptyState icon={<MessageOutlined />} title={t('emptyState')} />
           ) : (
             <div>
               {lockedUpdatesCount > 0 && (
@@ -638,7 +637,7 @@ const ProjectViewUpdates = ({ projectId: projectIdProp, fullHeight }: ProjectVie
                   justify="space-between"
                   style={{ marginBottom: 12, paddingInline: 16 }}
                 >
-                  <span style={{ fontSize: 12, color: '#7c8392' }}>
+                  <span style={{ fontSize: 12, color: 'var(--wl-text-3)' }}>
                     {t('historyLockedBoundary', {
                       defaultValue: 'Chat history is limited to the last 90 days on this plan',
                     })}
@@ -771,7 +770,7 @@ const ProjectViewUpdates = ({ projectId: projectIdProp, fullHeight }: ProjectVie
                                 onClick={() => handlePinToggle(item)}
                               >
                                 {item.pinned_at ? (
-                                  <PushpinFilled style={{ fontSize: 14, color: '#1f65e0' }} />
+                                  <PushpinFilled style={{ fontSize: 13, color: 'var(--wl-primary)' }} />
                                 ) : (
                                   <PushpinOutlined style={{ fontSize: 14 }} />
                                 )}
@@ -1094,8 +1093,7 @@ const ProjectViewUpdates = ({ projectId: projectIdProp, fullHeight }: ProjectVie
             disabled={submitting || !commentValue.trim()}
             className="send-button"
             style={{
-              height: 40,
-              paddingInline: 24,
+              height: 32,
               flexShrink: 0,
               fontWeight: 500,
             }}

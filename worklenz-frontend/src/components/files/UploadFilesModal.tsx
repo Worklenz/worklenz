@@ -268,7 +268,7 @@ export const UploadFilesModal: React.FC<UploadFilesModalProps> = ({ open, onClos
             if (typedFile.status === 'uploading') {
               return (
                 <Flex align="center" gap={6}>
-                  <ClockCircleOutlined style={{ color: '#7c8392' }} />
+                  <ClockCircleOutlined style={{ color: 'var(--wl-text-3)' }} />
                   <Typography.Text type="secondary">
                     {typedFile.percent ? `${typedFile.percent}%` : t('uploadingLabel', { defaultValue: 'Uploading' })}
                   </Typography.Text>

@@ -1,3 +1,4 @@
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Flex, Tooltip, Typography } from '@/shared/antd-imports';
 
@@ -73,21 +74,21 @@ const AssignedTasksListTable: React.FC<AssignedTasksListTableProps> = ({
       case 'status':
         return (
           <Flex
+            className={SOFT_COLOR_CLASS}
             gap={4}
             style={{
               width: 'fit-content',
-              borderRadius: 24,
+              borderRadius: 6,
               paddingInline: 6,
-              backgroundColor: task.status_color,
-              color: colors.darkGray,
               cursor: 'pointer',
+              ...softColorVars(task.status_color),
             }}
           >
             <Typography.Text
               ellipsis={{ expanded: false }}
               style={{
-                color: colors.darkGray,
-                fontSize: 13,
+                color: 'inherit',
+                fontSize: 12,
               }}
             >
               {task.status}
@@ -112,16 +113,15 @@ const AssignedTasksListTable: React.FC<AssignedTasksListTableProps> = ({
   return (
     <div
       className="min-h-0 max-w-full overflow-x-auto py-2 pl-12 pr-4"
-      style={{ backgroundColor: themeWiseColor('#f3f4f6', '#000', themeMode) }}
+      style={{ backgroundColor: 'var(--wl-column-bg)' }}
     >
-      <table className="w-full min-w-max border-collapse">
+      <table className="wl-plain-table w-full min-w-max">
         <thead>
           <tr>
             {columnsList.map(column => (
               <th
                 key={column.key}
-                className="p-2 text-left"
-                style={{ width: column.width, fontWeight: 500 }}
+                style={{ width: column.width }}
               >
                 {column.columnHeader}
               </th>
@@ -130,9 +130,9 @@ const AssignedTasksListTable: React.FC<AssignedTasksListTableProps> = ({
         </thead>
         <tbody>
           {memberTasks.map(task => (
-            <tr key={task.id} className="h-[42px] border-t">
+            <tr key={task.id}>
               {columnsList.map(column => (
-                <td key={column.key} className="p-2" style={{ width: column.width }}>
+                <td key={column.key} style={{ width: column.width }}>
                   {renderColumnContent(column.key, task)}
                 </td>
               ))}

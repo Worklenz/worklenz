@@ -31,7 +31,7 @@ const ProjectStatusIcon = React.forwardRef<HTMLSpanElement, ProjectStatusIconPro
       return (
         <span ref={ref} style={{ display: 'inline-block' }}>
           <Flex align="center" gap={6}>
-            <IconComponent style={{ color: color, fontSize: 14 }} />
+            <IconComponent style={{ color: color, fontSize: 13 }} />
             <Typography.Text style={{ fontSize: 13, color: color, fontWeight: 500 }}>
               {statusName}
             </Typography.Text>

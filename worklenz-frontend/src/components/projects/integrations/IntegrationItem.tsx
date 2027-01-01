@@ -86,7 +86,7 @@ export const IntegrationItem: React.FC<IntegrationItemProps> = ({
         <div style={{ fontSize: 24, flexShrink: 0, marginTop: 2 }}>{icon}</div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-            <span style={{ fontWeight: 500, fontSize: 14, color: token.colorText }}>{title}</span>
+            <span style={{ fontWeight: 500, fontSize: 13, color: token.colorText }}>{title}</span>
             {comingSoon && (
               <Tag color="purple" style={{ margin: 0, fontSize: 11, padding: '0 6px' }}>
                 🔜 {t('comingSoon', { defaultValue: 'Coming Soon' })}

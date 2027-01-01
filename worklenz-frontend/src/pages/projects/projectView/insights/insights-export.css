@@ -9,25 +9,76 @@
    the intentional status-color pills and accent colors that set their own
    inline `background-color` / `color`. */
 
+/* The PDF is always light, so the theme variables are set back to their light
+   values inside the captured area. Keep in step with styles/design-system.css. */
+.insights-export-light {
+  --wl-primary: #1f65e0;
+  --wl-primary-hover: #3274ea;
+  --wl-solid: #1f65e0;
+  --wl-solid-hover: #3274ea;
+  --wl-primary-bg: #ebf3ff;
+  --wl-primary-text: #1a51b8;
+  --wl-canvas: #f7f7f8;
+  --wl-surface: #ffffff;
+  --wl-raised: #ffffff;
+  --wl-subtle: #fafafb;
+  --wl-line: #ebecef;
+  --wl-column-bg: #f3f4f6;
+  --wl-border: #dfe1e6;
+  --wl-border-strong: #c1c4cc;
+  --wl-text: #1c1d21;
+  --wl-text-2: #5a5e69;
+  --wl-text-3: #6b6f7a;
+  --wl-danger: #d93a3f;
+  --wl-hover: rgba(28, 29, 33, 0.04);
+  --wl-active: rgba(28, 29, 33, 0.07);
+  --wl-ring: rgba(31, 101, 224, 0.45);
+  --wl-scroll: rgba(28, 29, 33, 0.18);
+  --wl-scroll-hover: rgba(28, 29, 33, 0.34);
+  --wl-shadow-sm: 0 1px 2px rgba(28, 29, 33, 0.05);
+  --wl-shadow-md: 0 1px 2px rgba(28, 29, 33, 0.04), 0 4px 12px -2px rgba(28, 29, 33, 0.07);
+  --wl-shadow-lg:
+    0 0 0 1px rgba(28, 29, 33, 0.06), 0 2px 6px -1px rgba(28, 29, 33, 0.06),
+    0 12px 28px -8px rgba(28, 29, 33, 0.14);
+
+  --ant-color-text: var(--wl-text);
+  --ant-color-text-secondary: var(--wl-text-2);
+  --ant-color-bg-container: var(--wl-surface);
+  --ant-color-border-secondary: var(--wl-line);
+}
+
+/* Status chips keep their own tint. */
+.insights-export-light .wl-soft.wl-soft.wl-soft,
+.insights-export-light .wl-soft.wl-soft.wl-soft * {
+  background-color: var(--soft-bg) !important;
+  color: var(--soft-ink) !important;
+}
+
+/* Text over the chart must not cover it. */
+.insights-export-light .wl-donut-center.wl-donut-center.wl-donut-center,
+.insights-export-light .wl-donut-center.wl-donut-center.wl-donut-center * {
+  background-color: transparent !important;
+}
+
 /* Catch-all: white background everywhere except elements with their own
    inline background (e.g. status-color pills keep their color). */
 .insights-export-light :not([style*='background-color']):not([style*='background']) {
-  background-color: #ffffff !important;
+  background-color: var(--wl-surface) !important;
 }
 
 /* Catch-all: dark, readable text everywhere except elements with their own
    inline color (e.g. skyBlue accents, status text keep their color). */
 .insights-export-light :not([style*='color']) {
-  color: rgba(0, 0, 0, 0.88) !important;
+  color: var(--wl-text) !important;
 }
 
 /* Explicit Ant Design surface overrides (belt-and-suspenders for dark tokens). */
 .insights-export-light .ant-card,
 .insights-export-light .ant-card-head,
 .insights-export-light .ant-card-body {
-  background-color: #ffffff !important;
-  border-color: #eff0f2 !important;
-  color: rgba(0, 0, 0, 0.88) !important;
+  background-color: var(--wl-surface) !important;
+  border-color: var(--wl-line) !important;
+  color: var(--wl-text) !important;
 }
 
 .insights-export-light .ant-table,
@@ -36,43 +87,43 @@
 .insights-export-light .ant-table-content,
 .insights-export-light .ant-table-body,
 .insights-export-light .ant-table-header {
-  background-color: #ffffff !important;
-  color: rgba(0, 0, 0, 0.88) !important;
+  background-color: var(--wl-surface) !important;
+  color: var(--wl-text) !important;
 }
 
 .insights-export-light .ant-table-thead > tr > th,
 .insights-export-light .ant-table-cell {
-  background-color: #fafafb !important;
-  color: rgba(0, 0, 0, 0.88) !important;
-  border-color: #eff0f2 !important;
+  background-color: var(--wl-subtle) !important;
+  color: var(--wl-text) !important;
+  border-color: var(--wl-line) !important;
 }
 
 .insights-export-light .ant-table-tbody > tr > td {
-  background-color: #ffffff !important;
-  color: rgba(0, 0, 0, 0.88) !important;
-  border-color: #eff0f2 !important;
+  background-color: var(--wl-surface) !important;
+  color: var(--wl-text) !important;
+  border-color: var(--wl-line) !important;
 }
 
 .insights-export-light .ant-typography,
 .insights-export-light .ant-typography.ant-typography-secondary,
 .insights-export-light .ant-typography-title,
 .insights-export-light .ant-typography-paragraph {
-  color: rgba(0, 0, 0, 0.88) !important;
+  color: var(--wl-text) !important;
 }
 
 .insights-export-light .ant-progress-text {
-  color: rgba(0, 0, 0, 0.88) !important;
+  color: var(--wl-text) !important;
 }
 .insights-export-light .ant-progress-bg {
-  background-color: #1f65e0 !important;
+  background-color: var(--wl-primary) !important;
 }
 .insights-export-light .ant-progress-inner {
-  background-color: rgba(0, 0, 0, 0.06) !important;
+  background-color: var(--wl-hover) !important;
 }
 
 .insights-export-light .ant-checkbox-inner {
-  background-color: #ffffff !important;
-  border-color: #dfe1e6 !important;
+  background-color: var(--wl-surface) !important;
+  border-color: var(--wl-border) !important;
 }
 
 /* --- Custom dark inline backgrounds (computed from themeMode) -> light --- */
@@ -82,7 +133,7 @@
 }
 /* assigned-tasks-list: dark inline wrapper background */
 .insights-export-light .py-2.pl-12.pr-4 {
-  background-color: #f3f4f6 !important;
+  background-color: var(--wl-column-bg) !important;
 }
 
 /* --- chart.js axis/grid tuned for dark mode -> readable on white --- */
@@ -90,5 +141,5 @@
 .insights-export-light .ant-typography,
 .insights-export-light text,
 .insights-export-light span {
-  color: rgba(0, 0, 0, 0.88) !important;
+  color: var(--wl-text) !important;
 }

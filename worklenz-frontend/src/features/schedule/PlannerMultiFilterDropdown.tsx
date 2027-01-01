@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, Checkbox, Dropdown, Input, List } from '@/shared/antd-imports';
+import { Button, Checkbox, Dropdown, Input, List } from '@/shared/antd-imports';
 import { CaretDownFilled, SearchOutlined } from '@/shared/icons';
 import { InputRef } from 'antd/es/input';
 
@@ -59,7 +59,7 @@ const PlannerMultiFilterDropdown: React.FC<PlannerMultiFilterDropdownProps> = ({
       open={open}
       onOpenChange={handleOpenChange}
       popupRender={() => (
-        <Card size="small" styles={{ body: { padding: 8, width: 220 } }}>
+        <div className="wl-pop" style={{ padding: 8, width: 240 }}>
           {showSearch && (
             <Input
               ref={inputRef}
@@ -83,12 +83,12 @@ const PlannerMultiFilterDropdown: React.FC<PlannerMultiFilterDropdownProps> = ({
               </List.Item>
             )}
           />
-        </Card>
+        </div>
       )}
     >
-      <Button>
+      <Button size="small" className={selected.length > 0 ? 'wl-filter wl-filter-on' : 'wl-filter'}>
         {label}
-        {selected.length > 0 && <span style={{ color: 'var(--wl-text-3)' }}> ({selected.length})</span>}
+        {selected.length > 0 && <span> ({selected.length})</span>}
         <CaretDownFilled style={{ fontSize: 11, marginLeft: 4 }} />
       </Button>
     </Dropdown>
