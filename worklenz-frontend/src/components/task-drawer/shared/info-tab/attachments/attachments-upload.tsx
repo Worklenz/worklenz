@@ -27,7 +27,6 @@ const AttachmentsUpload = ({
   showUpgradeLink = true,
 }: AttachmentsUploadProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
   const { trackMixpanelEvent } = useMixpanelTracking();
 
   const busy = loadingTask || uploading;
@@ -63,7 +62,7 @@ const AttachmentsUpload = ({
           role="button"
           onClick={handleClick}
           style={{
-            backgroundColor: themeMode === 'dark' ? '#25272d' : '#fafafb',
+            backgroundColor: 'var(--wl-subtle)',
           }}
         >
           <input
@@ -79,7 +78,8 @@ const AttachmentsUpload = ({
             <div
               style={{
                 marginTop: '8px',
-                fontSize: '11px',
+                fontSize: 13,
+                color: 'var(--wl-text)',
                 marginLeft: 'auto',
                 marginRight: 'auto',
                 paddingLeft: '8px',
@@ -90,7 +90,7 @@ const AttachmentsUpload = ({
                 ? t('taskInfoTab.attachments.uploading')
                 : t('taskInfoTab.attachments.chooseOrDropFileToUpload')}
             </div>
-            <div style={{ marginTop: 6, fontSize: 11, color: '#7c8392' }}>
+            <div style={{ marginTop: 6, fontSize: 11, color: 'var(--wl-text-3)' }}>
               {t('taskInfoTab.attachments.maxFileSizeText', {
                 maxSize: maxFileSizeMb,
                 defaultValue: 'Max file size: {{maxSize}}MB',
@@ -105,7 +105,7 @@ const AttachmentsUpload = ({
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: '#1f65e0',
+                    color: 'var(--wl-primary)',
                     padding: 0,
                     cursor: 'pointer',
                     fontSize: 11,
@@ -117,7 +117,7 @@ const AttachmentsUpload = ({
                 </button>
               )}
             </div>
-            <div style={{ marginTop: 2, fontSize: 11, color: '#7c8392' }}>
+            <div style={{ marginTop: 2, fontSize: 11, color: 'var(--wl-text-3)' }}>
               {t('taskInfoTab.attachments.pasteHint', {
                 defaultValue: 'You can also paste a file with Ctrl+V',
               })}

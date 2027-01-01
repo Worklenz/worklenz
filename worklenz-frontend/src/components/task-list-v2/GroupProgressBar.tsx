@@ -47,7 +47,7 @@ const GroupProgressBar: React.FC<GroupProgressBarProps> = ({
   return (
     <div className="flex items-center gap-2">
       {/* Compact progress text */}
-      <span className="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap font-medium">
+      <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap tabular-nums">
         {doneProgress || 0}% {t('done')}
       </span>
 

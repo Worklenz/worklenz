@@ -36,7 +36,7 @@ export const SoftwareQuickFilterChips = ({ onChange }: SoftwareQuickFilterChipsP
             variant="outlined"
             aria-pressed={isActive}
             onClick={() => handleToggle(key)}
-            style={{ height: 30, background: isActive ? token.colorPrimaryBg : undefined }}
+            style={{ height: 28, background: isActive ? token.colorPrimaryBg : undefined }}
           >
             {t(labelKey, { defaultValue: defaultLabel })}
           </Button>

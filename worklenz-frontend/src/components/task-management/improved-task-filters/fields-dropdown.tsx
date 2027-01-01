@@ -245,19 +245,7 @@ export const FieldsDropdown: React.FC<FieldsDropdownProps> = ({
         onClick={() => setOpen(!open)}
         title={fieldsTitle}
         aria-label={fieldsTitle}
-        className={`
-          inline-flex h-7 box-border items-center ${isSoftwareProject ? 'justify-center gap-1 px-2' : 'gap-1.5 px-2.5'} py-0 text-xs font-medium rounded-md
-          border transition-all duration-200 ease-in-out
-          ${
-            visibleCount > 0
-              ? isDarkMode
-                ? 'bg-[#191b21] hover:bg-[#22252c] text-[#dfe1e6] border-[#353943]'
-                : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-300'
-              : `${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`
-          }
-          focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2
-          ${isDarkMode ? 'focus:ring-offset-gray-900' : 'focus:ring-offset-white'}
-        `}
+        className="wl-tool"
         aria-expanded={open}
         aria-haspopup="true"
       >
@@ -267,7 +255,7 @@ export const FieldsDropdown: React.FC<FieldsDropdownProps> = ({
         )}
         {visibleCount > 0 && (
           <span
-            className={`inline-flex items-center justify-center w-4 h-4 text-xs font-bold ${isDarkMode ? 'text-white bg-gray-500' : 'text-gray-800 bg-gray-300'} rounded-full`}
+            className="wl-tool-count"
           >
             {visibleCount}
           </span>
@@ -276,17 +264,17 @@ export const FieldsDropdown: React.FC<FieldsDropdownProps> = ({
 
       {open && (
         <div
-          className={`absolute top-full right-[-8px] z-50 mt-1 w-56 max-w-[calc(100vw-16px)] ${themeClasses.dropdownBg} rounded-lg [box-shadow:var(--wl-shadow-lg)] border ${themeClasses.dropdownBorder}`}
+          className={`absolute top-full right-[-8px] z-50 mt-1 w-60 max-w-[calc(100vw-16px)] wl-pop`}
         >
-          <div className="max-h-48 overflow-y-auto">
+          <div className="max-h-80 overflow-y-auto">
             {sortedFields.length === 0 ? (
               <div className={`p-2 text-xs text-center ${themeClasses.secondaryText}`}>
                 {t('noOptionsFound', { defaultValue: 'No Options Found' })}
               </div>
             ) : (
-              <div className="p-0.5">
+              <div className="p-1">
                 <div
-                  className={`px-2 py-1 text-[11px] uppercase tracking-wide ${themeClasses.secondaryText}`}
+                  className="wl-pop-label"
                 >
                   {t('standardFieldsSection', { defaultValue: 'Standard fields' })}
                 </div>
@@ -297,27 +285,10 @@ export const FieldsDropdown: React.FC<FieldsDropdownProps> = ({
                     <button
                       key={field.key}
                       onClick={() => handleFieldToggle(field.key, field.visible)}
-                      className={`
-                        w-full flex items-center gap-2 px-2 py-1.5 text-xs rounded
-                        transition-colors duration-150 text-left
-                        ${
-                          isSelected
-                            ? isDarkMode
-                              ? 'text-white font-semibold'
-                              : 'text-gray-800 font-semibold'
-                            : `${themeClasses.optionText} ${themeClasses.optionHover}`
-                        }
-                      `}
+                      className="wl-option"
                     >
                       <div
-                        className={`
-                          flex items-center justify-center w-3.5 h-3.5 border rounded
-                          ${
-                            isSelected
-                              ? 'bg-gray-600 border-gray-600 text-white'
-                              : 'border-gray-300 dark:border-gray-600'
-                          }
-                        `}
+                        className={`wl-check ${isSelected ? 'is-checked' : ''}`}
                       >
                         {isSelected && <CheckOutlined className="w-2.5 h-2.5" />}
                       </div>
@@ -331,9 +302,9 @@ export const FieldsDropdown: React.FC<FieldsDropdownProps> = ({
 
                 {customFields.length > 0 && (
                   <>
-                    <div className={`my-1 border-t ${themeClasses.dropdownBorder}`} />
+                    <div className={`my-1 border-t ${themeClasses.dividerBorder}`} />
                     <div
-                      className={`px-2 py-1 text-[11px] uppercase tracking-wide ${themeClasses.secondaryText}`}
+                      className="wl-pop-label"
                     >
                       {t('customFieldsSection', { defaultValue: 'Custom fields' })}
                     </div>
@@ -343,27 +314,10 @@ export const FieldsDropdown: React.FC<FieldsDropdownProps> = ({
                         <button
                           key={field.key}
                           onClick={() => handleFieldToggle(field.key, field.visible, true)}
-                          className={`
-                            w-full flex items-center gap-2 px-2 py-1.5 text-xs rounded
-                            transition-colors duration-150 text-left
-                            ${
-                              isSelected
-                                ? isDarkMode
-                                  ? 'text-white font-semibold'
-                                  : 'text-gray-800 font-semibold'
-                                : `${themeClasses.optionText} ${themeClasses.optionHover}`
-                            }
-                          `}
+                          className="wl-option"
                         >
                           <div
-                            className={`
-                              flex items-center justify-center w-3.5 h-3.5 border rounded
-                              ${
-                                isSelected
-                                  ? 'bg-gray-600 border-gray-600 text-white'
-                                  : 'border-gray-300 dark:border-gray-600'
-                              }
-                            `}
+                            className={`wl-check ${isSelected ? 'is-checked' : ''}`}
                           >
                             {isSelected && <CheckOutlined className="w-2.5 h-2.5" />}
                           </div>

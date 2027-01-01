@@ -11,7 +11,6 @@ import {
   Tooltip,
   Space,
   Badge,
-  Divider,
   DatePicker,
 } from '@/shared/antd-imports';
 import {
@@ -96,7 +95,7 @@ const ActionButton = React.memo<{
     const buttonStyle = useMemo(
       () => ({
         background: 'transparent',
-        color: isDarkMode ? '#ebecef' : '#2f333d',
+        color: 'var(--wl-text)',
         border: 'none',
         display: 'flex',
         alignItems: 'center',
@@ -104,13 +103,13 @@ const ActionButton = React.memo<{
         padding: '6px',
         height: '32px',
         width: '32px',
-        fontSize: '14px',
+        fontSize: 13,
         borderRadius: '6px',
         transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
         cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.5 : 1,
         ...(danger && {
-          color: '#e5484d',
+          color: 'var(--wl-danger)',
         }),
       }),
       [isDarkMode, danger, disabled]
@@ -118,14 +117,9 @@ const ActionButton = React.memo<{
 
     const hoverStyle = useMemo(
       () => ({
-        backgroundColor: isDarkMode
-          ? danger
-            ? 'rgba(229, 72, 77, 0.1)'
-            : 'rgba(255, 255, 255, 0.1)'
-          : danger
-            ? 'rgba(229, 72, 77, 0.1)'
-            : 'rgba(0, 0, 0, 0.05)',
-        transform: 'scale(1.05)',
+        backgroundColor: danger
+          ? 'color-mix(in srgb, var(--wl-danger) 12%, transparent)'
+          : 'var(--wl-active)',
       }),
       [isDarkMode, danger]
     );
@@ -693,7 +687,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
     const makeButtonStyle = useCallback(
       (colorOverride?: string): React.CSSProperties => ({
         background: 'transparent',
-        color: colorOverride ?? (isDarkMode ? '#ebecef' : '#2f333d'),
+        color: colorOverride ?? 'var(--wl-text)',
         border: 'none',
         display: 'flex',
         alignItems: 'center',
@@ -701,7 +695,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
         padding: '6px',
         height: '32px',
         width: '32px',
-        fontSize: '14px',
+        fontSize: 13,
         borderRadius: '6px',
         transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
       }),
@@ -716,14 +710,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
         left: '50%',
         transform: `translateX(-50%) translateY(${isVisible ? '0' : '20px'})`,
         zIndex: 1000,
-        background: isDarkMode ? 'rgba(30, 32, 39, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-        borderRadius: '16px',
-        padding: '12px 20px',
-        boxShadow: isDarkMode
-          ? '0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 10px 10px -5px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(47, 51, 61, 0.3)'
-          : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.05)',
+        padding: '8px 8px 8px 14px',
         display: 'flex',
         alignItems: 'center',
         gap: '4px',
@@ -731,20 +718,17 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
         maxWidth: '90vw',
         opacity: isVisible ? 1 : 0,
         visibility: isVisible ? 'visible' : 'hidden',
-        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        border: isDarkMode
-          ? '1px solid rgba(47, 51, 61, 0.3)'
-          : '1px solid rgba(230, 232, 236, 0.8)',
+        transition: 'opacity 0.2s, transform 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
       }),
       [isDarkMode, isVisible]
     );
 
     const textStyle = useMemo(
       () => ({
-        color: isDarkMode ? '#f3f4f6' : '#2f333d',
-        fontSize: '14px',
+        color: 'var(--wl-text)',
+        fontSize: 13,
         fontWeight: 500,
-        marginRight: '12px',
+        marginRight: '6px',
         whiteSpace: 'nowrap' as const,
       }),
       [isDarkMode]
@@ -753,11 +737,9 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
     const datePickerDropdownStyle = useMemo(
       () => ({
         padding: '8px',
-        background: isDarkMode ? '#1c1d21' : '#ffffff',
+        background: 'var(--wl-raised)',
         borderRadius: '8px',
-        boxShadow: isDarkMode
-          ? '0 4px 12px rgba(0, 0, 0, 0.3)'
-          : '0 4px 12px rgba(0, 0, 0, 0.1)',
+        boxShadow: 'var(--wl-shadow-lg)',
       }),
       [isDarkMode]
     );
@@ -767,13 +749,14 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
     }
 
     return (
-      <div style={containerStyle}>
+      <div className="wl-bulk-bar" style={containerStyle}>
         {/* Selection Count */}
         <Text style={textStyle}>
           <Badge
             count={totalSelected}
             style={{
-              backgroundColor: isDarkMode ? '#3a7eee' : '#1f65e0',
+              backgroundColor: 'var(--wl-solid)',
+              boxShadow: 'none',
               color: 'white',
               fontSize: '11px',
               height: '18px',
@@ -785,14 +768,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
           {t('TASKS_SELECTED', { count: totalSelected })}
         </Text>
 
-        <Divider
-          type="vertical"
-          style={{
-            height: '20px',
-            margin: '0 8px',
-            borderColor: isDarkMode ? 'rgba(47, 51, 61, 0.5)' : 'rgba(230, 232, 236, 0.8)',
-          }}
-        />
+        <span aria-hidden="true" className="wl-bulk-divider" />
 
         {/* Actions */}
         <Space size={2}>
@@ -1066,7 +1042,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <span>{t('createTaskTemplate')}</span>
                           {isFree && (
-                            <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
+                            <CrownOutlined style={{ fontSize: '14px', color: 'var(--ant-color-warning)' }} />
                           )}
                         </div>
                       ),
@@ -1087,14 +1063,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
             </Tooltip>
           )}
 
-          <Divider
-            type="vertical"
-            style={{
-              height: '20px',
-              margin: '0 4px',
-              borderColor: isDarkMode ? 'rgba(47, 51, 61, 0.5)' : 'rgba(230, 232, 236, 0.8)',
-            }}
-          />
+          <span aria-hidden="true" className="wl-bulk-divider" />
 
           {/* Clear Selection */}
           <ActionButton

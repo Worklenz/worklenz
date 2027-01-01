@@ -327,7 +327,7 @@ export const ExampleTaskRows = ({
                         onBlur={handleBlur}
                         placeholder={addTaskPlaceholder}
                         className="w-full border-none shadow-none bg-transparent"
-                        style={{ height: '100%', padding: '4px 8px', fontSize: '14px' }}
+                        style={{ height: '100%', padding: '4px 8px', fontSize: 13 }}
                         disabled={creatingTask}
                         autoFocus
                       />

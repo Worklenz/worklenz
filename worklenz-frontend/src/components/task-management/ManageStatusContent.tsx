@@ -215,7 +215,7 @@ const SortableStatusItem: React.FC<StatusItemProps & { id: string }> = ({
             style={{
               width: 12,
               height: 12,
-              borderRadius: 3,
+              borderRadius: 4,
               cursor: disabled ? 'not-allowed' : 'pointer',
               backgroundColor: color,
               border: `1px solid ${token.colorBorderSecondary}`,
@@ -355,7 +355,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({
     <div
       ref={setNodeRef}
       style={{
-        borderRadius: 10,
+        borderRadius: 8,
         border: `1px solid ${highlightDrop ? token.colorPrimary : token.colorBorderSecondary}`,
         background: token.colorBgContainer,
         minHeight: 60,

@@ -65,7 +65,7 @@ const TaskListSkeleton: React.FC<TaskListSkeletonProps> = ({ visibleColumns }) =
 
   return (
     <div>
-      <div className="flex flex-col bg-white dark:bg-gray-900 h-full overflow-hidden">
+      <div className="flex flex-col bg-[var(--tl-surface-bg)] h-full overflow-hidden">
         {/* Table Container */}
         <div
           className="border border-gray-200 dark:border-gray-700 rounded-lg"
@@ -78,7 +78,7 @@ const TaskListSkeleton: React.FC<TaskListSkeletonProps> = ({ visibleColumns }) =
         >
           {/* Skeleton Content */}
           <div
-            className="flex-1 bg-white dark:bg-gray-900 relative"
+            className="flex-1 bg-[var(--tl-surface-bg)] relative"
             style={{
               overflowX: 'auto',
               overflowY: 'auto',
@@ -87,7 +87,7 @@ const TaskListSkeleton: React.FC<TaskListSkeletonProps> = ({ visibleColumns }) =
           >
             {/* Skeleton Column Headers */}
             <div
-              className="sticky top-0 z-30 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700"
+              className="sticky top-0 z-30 bg-[var(--tl-surface-bg)] border-b border-gray-200 dark:border-gray-700"
               style={{ width: '100%', minWidth: 'max-content' }}
             >
               <div
@@ -129,7 +129,7 @@ const TaskListSkeleton: React.FC<TaskListSkeletonProps> = ({ visibleColumns }) =
               {/* First Group */}
               <div className="mt-2">
                 {/* Group Header Skeleton */}
-                <div className="flex items-center px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                <div className="flex items-center px-4 py-2 bg-[var(--tl-surface-bg)] border-b border-gray-200 dark:border-gray-700">
                   <Skeleton.Button size="small" shape="circle" active />
                   <div className="ml-3 flex-1">
                     <Skeleton.Input size="small" active style={{ width: '150px' }} />
@@ -144,7 +144,7 @@ const TaskListSkeleton: React.FC<TaskListSkeletonProps> = ({ visibleColumns }) =
               {/* Second Group */}
               <div className="mt-2">
                 {/* Group Header Skeleton */}
-                <div className="flex items-center px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                <div className="flex items-center px-4 py-2 bg-[var(--tl-surface-bg)] border-b border-gray-200 dark:border-gray-700">
                   <Skeleton.Button size="small" shape="circle" active />
                   <div className="ml-3 flex-1">
                     <Skeleton.Input size="small" active style={{ width: '150px' }} />
@@ -159,7 +159,7 @@ const TaskListSkeleton: React.FC<TaskListSkeletonProps> = ({ visibleColumns }) =
               {/* Third Group */}
               <div className="mt-2">
                 {/* Group Header Skeleton */}
-                <div className="flex items-center px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                <div className="flex items-center px-4 py-2 bg-[var(--tl-surface-bg)] border-b border-gray-200 dark:border-gray-700">
                   <Skeleton.Button size="small" shape="circle" active />
                   <div className="ml-3 flex-1">
                     <Skeleton.Input size="small" active style={{ width: '150px' }} />

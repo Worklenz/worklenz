@@ -45,7 +45,7 @@ export const PointsColumn: React.FC<PointsColumnProps> = memo(
         <Select
           size="small"
           variant="borderless"
-          className="w-full font-bold text-center"
+          className="w-full font-semibold text-center"
           value={currentPoints === null ? NO_ESTIMATE_VALUE : String(currentPoints)}
           options={options}
           onChange={handleChange}

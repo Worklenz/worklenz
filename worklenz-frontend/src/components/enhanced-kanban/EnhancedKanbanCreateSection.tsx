@@ -188,22 +188,14 @@ const EnhancedKanbanCreateSection: React.FC = () => {
       vertical
       gap={16}
       style={{
-        minWidth: 325,
-        padding: 8,
-        borderRadius: 12,
+        minWidth: 300,
       }}
-      className="h-[400px] max-h-[400px] overflow-y-scroll"
+      className="h-[400px] max-h-[400px]"
     >
       <div
         style={{
           borderRadius: 6,
-          padding: 8,
           height: 300,
-          background: themeWiseColor(
-            'linear-gradient( 180deg, #fafafb, rgba(245, 243, 243, 0))',
-            'linear-gradient( 180deg, #2a2b2d, rgba(42, 43, 45, 0))',
-            themeMode
-          ),
         }}
       >
         {isAdding ? (
@@ -246,32 +238,32 @@ const EnhancedKanbanCreateSection: React.FC = () => {
                       {selectedCategory?.name || t('changeCategory')}
                     </span>
                     <DownOutlined
-                      style={{ fontSize: 12, color: themeMode === 'dark' ? '#4d525d' : '#4d525d' }}
+                      style={{ fontSize: 12, color: 'var(--wl-text-2)' }}
                     />
                   </button>
                   {showCategoryDropdown && (
                     <div
-                      className="absolute right-0 mt-1 w-30 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
+                      className="absolute right-0 mt-1 min-w-[160px] wl-pop z-50"
                       style={{ zIndex: 1000 }}
                     >
-                      <div className="py-1">
+                      <div className="p-1">
                         {statusCategories
                           .filter(cat => typeof cat.id === 'string')
                           .map(cat => (
                             <button
                               key={cat.id}
                               type="button"
-                              className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+                              className="wl-option"
                               onClick={() => {
                                 if (typeof cat.id === 'string') setSelectedCategoryId(cat.id);
                                 setShowCategoryDropdown(false);
                               }}
                             >
                               <div
-                                className="w-3 h-3 rounded-full"
+                                className="w-2 h-2 rounded-full"
                                 style={{ backgroundColor: cat.color_code }}
                               ></div>
-                              <span className={selectedCategoryId === cat.id ? 'font-bold' : ''}>
+                              <span className={selectedCategoryId === cat.id ? 'font-semibold' : ''}>
                                 {cat.name}
                               </span>
                             </button>
@@ -308,12 +300,7 @@ const EnhancedKanbanCreateSection: React.FC = () => {
         ) : (
           <Button
             type="text"
-            style={{
-              height: '38px',
-              width: '100%',
-              borderRadius: 6,
-              boxShadow: 'none',
-            }}
+            className="wl-board-add-column"
             icon={<PlusOutlined />}
             onClick={handleAddSection}
           >

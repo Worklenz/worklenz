@@ -1,44 +1,43 @@
 .description-editor-shell .description-content a {
-  color: #1f65e0;
+  color: var(--wl-primary);
   text-decoration: underline;
 }
 
 .description-editor-shell .description-content a:hover {
-  color: #5693f5;
+  color: var(--wl-primary);
 }
 
 .description-editor-shell .description-content .mentions,
 .description-editor-shell .ql-editor .mentions {
   display: inline-block;
   padding: 0 4px;
-  border-radius: 4px;
+  border-radius: 6px;
   font-weight: 500;
   background-color: rgba(31, 101, 224, 0.12);
-  color: #1f65e0;
+  color: var(--wl-primary);
   margin-inline: 1px;
   border: none;
 }
 
 .description-editor-shell .description-editor-preview {
-  min-height: 120px;
-  padding: 12px;
-  border: 1px solid #dfe1e6;
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid var(--wl-line);
   border-radius: 6px;
   cursor: text;
   transition: all 0.2s ease;
-  background-color: #ffffff;
-  color: #000000;
-  font-size: 14px;
+  background-color: var(--wl-surface);
+  color: var(--wl-text);
+  font-size: 13px;
   line-height: 1.6;
 }
 
 .description-editor-shell .description-editor-preview.is-hovered {
-  background-color: #fafafb;
+  background-color: var(--wl-subtle);
 }
 
 .description-editor-shell .description-placeholder {
-  color: #9196a1;
-  font-style: italic;
+  color: var(--wl-text-3);
 }
 
 .description-editor-shell .description-editor-active {
@@ -54,31 +53,31 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.72);
+  background: color-mix(in srgb, var(--wl-surface) 75%, transparent);
 }
 
 .description-editor-shell .ql-toolbar.ql-snow {
-  border: 1px solid #dfe1e6;
+  border: 1px solid var(--wl-border);
   border-bottom: 0;
   border-radius: 8px 8px 0 0;
-  background: #f8f9fb;
+  background: var(--wl-subtle);
 }
 
 .description-editor-shell .ql-container.ql-snow {
-  border: 1px solid #dfe1e6;
+  border: 1px solid var(--wl-border);
   border-radius: 0 0 8px 8px;
   min-height: 200px;
   max-height: 400px;
   overflow-y: visible;
-  background: #ffffff;
-  color: #111318;
+  background: var(--wl-surface);
+  color: var(--wl-text);
 }
 
 .description-editor-shell .ql-editor {
   min-height: 160px;
   max-height: 400px;
   overflow-y: auto;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.6;
   padding: 12px;
 }
@@ -103,14 +102,14 @@
 .description-editor-shell .description-editor-footer {
   margin-top: 6px;
   font-size: 12px;
-  color: #7c8392;
+  color: var(--wl-text-3);
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
 .description-editor-shell .description-editor-save-error {
-  color: #e5484d;
+  color: var(--wl-danger);
   flex: 1;
 }
 
@@ -121,66 +120,66 @@
 }
 
 .description-editor-shell.is-dark .description-content a {
-  color: #4dabf7;
+  color: var(--wl-primary);
 }
 
 .description-editor-shell.is-dark .description-content a:hover {
-  color: #74c0fc;
+  color: var(--wl-primary-hover);
 }
 
 .description-editor-shell.is-dark .description-content .mentions,
 .description-editor-shell.is-dark .ql-editor .mentions {
-  color: #85b4fb;
+  color: var(--wl-primary);
 }
 
 .description-editor-shell.is-dark .description-editor-preview {
-  border-color: #353944;
-  background-color: #191b21;
-  color: #eff0f2;
+  border-color: var(--wl-border);
+  background-color: var(--wl-surface);
+  color: var(--wl-text);
 }
 
 .description-editor-shell.is-dark .description-editor-preview.is-hovered {
-  background-color: #22252c;
+  background-color: var(--wl-hover);
 }
 
 .description-editor-shell.is-dark .description-placeholder {
-  color: #838893;
+  color: var(--wl-text-3);
 }
 
 .description-editor-shell.is-dark .description-editor-loading {
   background: rgba(30, 30, 30, 0.74);
-  color: #eff0f2;
+  color: var(--wl-text);
 }
 
 .description-editor-shell.is-dark .ql-toolbar.ql-snow {
-  border-color: #353944;
-  background: #22252c;
+  border-color: var(--wl-border);
+  background: var(--wl-hover);
 }
 
 .description-editor-shell.is-dark .ql-toolbar.ql-snow .ql-stroke {
-  stroke: #d3d5d9;
+  stroke: var(--wl-text);
 }
 
 .description-editor-shell.is-dark .ql-toolbar.ql-snow .ql-fill {
-  fill: #d3d5d9;
+  fill: var(--wl-text);
 }
 
 .description-editor-shell.is-dark .ql-toolbar.ql-snow .ql-picker {
-  color: #d3d5d9;
+  color: var(--wl-text);
 }
 
 .description-editor-shell.is-dark .ql-container.ql-snow {
-  border-color: #353944;
-  background: #191b21;
-  color: #eff0f2;
+  border-color: var(--wl-border);
+  background: var(--wl-surface);
+  color: var(--wl-text);
 }
 
 .description-editor-shell.is-dark .ql-editor.ql-blank::before {
-  color: #838893;
+  color: var(--wl-text-3);
 }
 
 .description-editor-shell.is-dark .description-editor-footer {
-  color: #979ca7;
+  color: var(--wl-text-3);
 }
 
 /* ── Text wrapping fix to prevent overflow ── */
@@ -310,24 +309,24 @@ ol.ql-nested-list {
   width: 280px;
   max-height: 220px;
   overflow-y: auto;
-  border: 1px solid #dfe1e6;
+  border: 1px solid var(--wl-border);
   border-radius: 6px;
   padding: 4px;
-  background: #ffffff;
+  background: var(--wl-surface);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
 }
 
 .description-mention-suggestions.is-dark {
-  border-color: #353943;
-  background: #191b21;
-  color: #eff0f2;
+  border-color: var(--wl-border);
+  background: var(--wl-surface);
+  color: var(--wl-text);
 }
 
 .description-editor-shell .description-mention-suggestion {
   display: block;
   width: 100%;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   padding: 7px 10px;
   background: transparent;
   color: inherit;
@@ -337,17 +336,17 @@ ol.ql-nested-list {
 
 .description-editor-shell .description-mention-suggestion:hover,
 .description-editor-shell .description-mention-suggestion.is-selected {
-  background: #f3f4f6;
+  background: var(--wl-column-bg);
 }
 
 .description-mention-suggestions.is-dark .description-mention-suggestion:hover,
 .description-mention-suggestions.is-dark .description-mention-suggestion.is-selected {
-  background: #272a32;
+  background: var(--wl-hover);
 }
 
 .description-mention-suggestion-message {
   padding: 7px 10px;
-  color: #7c8392;
+  color: var(--wl-text-3);
   font-size: 13px;
 }
 
@@ -403,7 +402,7 @@ ol.ql-nested-list {
 }
 
 .description-editor-shell.is-dark .ql-snow .ql-tooltip input[type='text'] {
-  background-color: #272a33 !important;
+  background-color: var(--wl-hover) !important;
   color: #ffffff !important;
-  border: 1px solid #636873 !important;
+  border: 1px solid var(--wl-border) !important;
 }

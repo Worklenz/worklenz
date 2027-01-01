@@ -24,7 +24,7 @@ export const TaskListDragOverlay: React.FC<TaskListDragOverlayProps> = React.mem
     <DragOverlay dropAnimation={{ duration: 200, easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)' }}>
       {activeId ? (
         <div
-          className="bg-white dark:bg-gray-800 shadow-2xl rounded-lg border-2 border-blue-500 dark:border-blue-400 opacity-95"
+          className="wl-pop opacity-95"
           style={{ width: titleWidth }}
         >
           <div className="px-4 py-3">

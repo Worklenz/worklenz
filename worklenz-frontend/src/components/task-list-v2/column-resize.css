@@ -22,7 +22,7 @@
 /* Hover state - show gray indicator */
 .column-resize-handle:hover,
 .column-resize-handle:active {
-  background-color: #9ba2b0; /* gray */
+  background-color: var(--wl-border-strong); /* gray */
   cursor: col-resize !important;
 }
 
@@ -35,14 +35,14 @@ th.group:hover .column-resize-handle {
 /* Active dragging state */
 .column-resize-handle:active,
 .column-resize-handle.resizing {
-  background-color: #9ba2b0; /* gray */
+  background-color: var(--wl-border-strong); /* gray */
   width: 4px;
   box-shadow: 0 0 4px rgba(155, 162, 176, 0.5);
 }
 
 /* At limit state */
 .column-resize-handle.at-limit {
-  background-color: #e5484d !important;
+  background-color: var(--ant-color-error) !important;
   cursor: not-allowed !important;
 }
 
@@ -55,7 +55,7 @@ body.column-resizing {
 /* Dark theme support */
 [data-theme="dark"] .column-resize-handle:hover,
 [data-theme="dark"] .column-resize-handle:active {
-  background-color: #9ba2b0; /* gray even in dark */
+  background-color: var(--wl-border-strong); /* gray even in dark */
 }
 
 [data-theme="dark"] th.group:hover .column-resize-handle {
@@ -73,7 +73,7 @@ th.sticky .column-resize-handle {
   position: absolute;
   top: 0;
   width: 2px;
-  background-color: #1f65e0;
+  background-color: var(--wl-primary);
   pointer-events: none;
   z-index: 9999;
   opacity: 0;
@@ -83,12 +83,12 @@ th.sticky .column-resize-handle {
 
 /* Dark theme support for indicator */
 [data-theme="dark"] .column-resize-indicator {
-  background-color: #5693f5;
+  background-color: var(--wl-primary);
   box-shadow: 0 0 4px rgba(86, 147, 245, 0.5);
 }
 
 .dark .column-resize-indicator {
-  background-color: #5693f5;
+  background-color: var(--wl-primary);
   box-shadow: 0 0 4px rgba(86, 147, 245, 0.5);
 }
 
@@ -98,7 +98,7 @@ th.sticky .column-resize-handle {
   background-color: rgba(0, 0, 0, 0.75);
   color: white;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: 6px;
   font-size: 12px;
   pointer-events: none;
   white-space: nowrap;
@@ -107,7 +107,7 @@ th.sticky .column-resize-handle {
 
 [data-theme="dark"] .column-resize-tooltip {
   background-color: rgba(255, 255, 255, 0.9);
-  color: #000;
+  color: var(--wl-text);
 }
 
 /* Remove width transitions to make resize feel immediate */
@@ -137,13 +137,13 @@ td {
 /* Minimum width indicator when reaching limit */
 th.min-width-reached .column-resize-handle,
 th.max-width-reached .column-resize-handle {
-  background-color: #e5484d !important;
+  background-color: var(--ant-color-error) !important;
   cursor: not-allowed !important;
 }
 
 /* Accessibility - keyboard focus */
 .column-resize-handle:focus-visible {
-  outline: 2px solid #1f65e0;
+  outline: 2px solid var(--wl-primary);
   outline-offset: -2px;
 }
 
@@ -157,7 +157,7 @@ th.max-width-reached .column-resize-handle {
   border-radius: 9999px;
   border: none;
   background: transparent;
-  color: #9ba2b0;
+  color: var(--wl-text-3);
   font-size: 12px;
   font-weight: 600;
   cursor: grab;
@@ -175,7 +175,7 @@ th.max-width-reached .column-resize-handle {
 
 .column-drag-handle:hover {
   background: rgba(31, 101, 224, 0.1);
-  color: #3a7eee;
+  color: var(--wl-primary);
   transform: translateY(-1px);
 }
 
@@ -205,12 +205,12 @@ th.max-width-reached .column-resize-handle {
 }
 
 [data-theme="dark"] .column-drag-handle {
-  color: #6c7382;
+  color: var(--wl-text-3);
 }
 
 [data-theme="dark"] .column-drag-handle:hover {
   background: rgba(31, 101, 224, 0.15);
-  color: #629cf6;
+  color: var(--wl-primary);
 }
 
 /* Drop target highlighting */

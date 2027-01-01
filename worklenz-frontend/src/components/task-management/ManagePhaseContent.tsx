@@ -1173,7 +1173,7 @@ const ManagePhaseContent: React.FC<ManagePhaseContentProps> = ({
         {/* Phase List with Drag & Drop */}
         <div
           style={{
-            borderRadius: 10,
+            borderRadius: 8,
             border: `1px solid ${token.colorBorderSecondary}`,
             background: token.colorBgContainer,
             padding: 8,

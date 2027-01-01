@@ -381,8 +381,8 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .task-group .group-header {
-  background: #22252c;
-  border-bottom-color: #272a32;
+  background: var(--wl-hover);
+  border-bottom-color: var(--wl-line);
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -391,13 +391,13 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .task-row {
-  background-color: #191b21;
+  background-color: var(--wl-surface);
   color: rgba(255, 255, 255, 0.85);
-  border-color: #272a32;
+  border-color: var(--wl-line);
 }
 
 .dark .task-row:hover {
-  background-color: #22252c !important;
+  background-color: var(--wl-hover) !important;
   border-left-color: #5a5e69;
 }
 
@@ -441,23 +441,23 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .ant-card {
-  background-color: #191b21;
-  border-color: #272a32;
+  background-color: var(--wl-surface);
+  border-color: var(--wl-line);
 }
 
 .dark .ant-card-head {
-  background-color: #22252c;
-  border-bottom-color: #272a32;
+  background-color: var(--wl-hover);
+  border-bottom-color: var(--wl-line);
 }
 
 .dark .ant-card-body {
-  background-color: #191b21;
+  background-color: var(--wl-surface);
   color: rgba(255, 255, 255, 0.85);
 }
 
 .dark .ant-dropdown-menu {
-  background-color: #191b21;
-  border-color: #272a32;
+  background-color: var(--wl-surface);
+  border-color: var(--wl-line);
 }
 
 .dark .ant-dropdown-menu-item {
@@ -465,13 +465,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .ant-dropdown-menu-item:hover {
-  background-color: #22252c;
-}
-
-.dark .ant-select-selector {
-  background-color: #22252c !important;
-  border-color: #353943 !important;
-  color: rgba(255, 255, 255, 0.85) !important;
+  background-color: var(--wl-hover);
 }
 
 .dark .ant-select-arrow {
@@ -483,8 +477,8 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .ant-checkbox-inner {
-  background-color: #22252c;
-  border-color: #353943;
+  background-color: var(--wl-surface);
+  border-color: var(--wl-border-strong);
 }
 
 .dark .ant-checkbox-checked .ant-checkbox-inner {
@@ -493,30 +487,30 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .ant-avatar {
-  background-color: #353943;
+  background-color: var(--wl-border);
   color: rgba(255, 255, 255, 0.85);
 }
 
 .dark .ant-tooltip-inner {
-  background-color: #191b21;
+  background-color: var(--wl-surface);
   color: rgba(255, 255, 255, 0.85);
 }
 
 .dark .ant-tooltip-arrow-content {
-  background-color: #191b21;
+  background-color: var(--wl-surface);
 }
 
 .dark .ant-popover-inner {
-  background-color: #191b21;
+  background-color: var(--wl-surface);
   color: rgba(255, 255, 255, 0.85);
 }
 
 .dark .ant-popover-arrow-content {
-  background-color: #191b21;
+  background-color: var(--wl-surface);
 }
 
 .dark .task-subtasks {
-  border-left-color: #272a32;
+  border-left-color: var(--wl-line);
 }
 
 .dark .task-subtasks .task-row {
@@ -528,11 +522,11 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .task-groups-container::-webkit-scrollbar-track {
-  background-color: #22252c;
+  background-color: var(--wl-hover);
 }
 
 .dark .task-groups-container::-webkit-scrollbar-thumb {
-  background-color: #353943;
+  background-color: var(--wl-border);
 }
 
 .dark .task-groups-container::-webkit-scrollbar-thumb:hover {
@@ -560,15 +554,15 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .border-gray-100 {
-  border-color: #22252c !important;
+  border-color: var(--wl-hover) !important;
 }
 
 .dark .border-gray-200 {
-  border-color: #272a32 !important;
+  border-color: var(--wl-line) !important;
 }
 
 .dark .border-gray-300 {
-  border-color: #353943 !important;
+  border-color: var(--wl-border) !important;
 }
 
 .dark .bg-gray-50 {
@@ -580,7 +574,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .bg-white {
-  background-color: #191b21 !important;
+  background-color: var(--wl-surface) !important;
 }
 
 .dark .text-red-500 {
@@ -592,7 +586,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .task-group .group-header .bg-gray-200 {
-  background-color: #22252c !important;
+  background-color: var(--wl-hover) !important;
 }
 
 /* System preference fallback - only apply when explicitly in dark mode */

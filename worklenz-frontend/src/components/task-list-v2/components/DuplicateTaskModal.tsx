@@ -18,7 +18,7 @@ import logger from '@/utils/errorLogger';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import type { IDuplicateOptions } from '@/types/tasks/task-duplicate.types';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 interface DuplicateTaskModalProps {
   open: boolean;
@@ -35,7 +35,6 @@ const DuplicateTaskModal: React.FC<DuplicateTaskModalProps> = ({
   const dispatch = useAppDispatch();
   const { trackMixpanelEvent } = useMixpanelTracking();
 
-  const isDarkMode = useAppSelector(state => state.themeReducer?.mode === 'dark');
   const currentProjectId = useAppSelector(state => state.projectReducer.projectId);
   const projectId = propProjectId || currentProjectId;
   const task = useAppSelector(state => state.taskManagement.duplicateTask);
@@ -121,11 +120,7 @@ const DuplicateTaskModal: React.FC<DuplicateTaskModalProps> = ({
 
   return (
     <Modal
-      title={
-        <Title level={4} className={`m-0 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-          {t('duplicateTask') || 'Duplicate Task'}
-        </Title>
-      }
+      title={t('duplicateTask') || 'Duplicate Task'}
       open={open}
       onCancel={onClose}
       width={520}
@@ -139,25 +134,24 @@ const DuplicateTaskModal: React.FC<DuplicateTaskModalProps> = ({
           </Button>
         </div>
       }
-      className={isDarkMode ? 'dark-modal' : ''}
+      
     >
-      <Text className={isDarkMode ? 'text-gray-300' : 'text-gray-600'}>
+      <Text type="secondary">
         {decodeHtmlEntities(task.title) || 'Task Title'}
       </Text>
 
-      <div className="mt-6">
+      <div className="mt-4">
         <Checkbox.Group
           value={(Object.keys(options) as Array<keyof IDuplicateOptions>).filter(k => options[k])}
           className="w-full"
         >
-          <Space direction="vertical" size={12} className="w-full">
+          <Space direction="vertical" size={10} className="w-full">
             {checkboxItems.map(item => (
               <Checkbox
                 key={item.key}
                 value={item.key}
                 checked={options[item.key]}
                 onChange={() => toggle(item.key)}
-                className="text-base"
               >
                 {t(`duplicateOptions.${item.key}`) || item.label}
               </Checkbox>

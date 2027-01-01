@@ -73,7 +73,7 @@ const ExampleKanbanCards = ({
   }, []);
 
   return (
-    <div style={{ padding: 8 }}>
+    <div className="wl-board-examples">
       {exampleNames.map((name, i) => (
         <div
           key={i}
@@ -82,8 +82,8 @@ const ExampleKanbanCards = ({
             display: 'block',
             position: 'relative',
             cursor: 'text',
-            background: isDarkMode ? '#181a20' : '#fff',
-            color: isDarkMode ? '#dddfe3' : '#15171c',
+            background: 'var(--wl-surface)',
+            color: 'var(--wl-text)',
           }}
           onClick={onClick}
         >
@@ -98,7 +98,7 @@ const ExampleKanbanCards = ({
                 opacity: showText ? 0.45 : 0,
                 transition: 'opacity 0.25s ease-in',
                 marginBottom: 4,
-                color: isDarkMode ? '#9ba2b0' : '#9ba2b0',
+                color: 'var(--wl-text-3)',
               }}
             >
               {egPrefix} {name}
@@ -116,13 +116,13 @@ const ExampleKanbanCards = ({
               transition: 'opacity 0.25s ease-in',
             }}
           >
-            <div style={{ fontSize: 11, color: isDarkMode ? '#6c7382' : '#a2a7b2' }}>—</div>
+            <div style={{ fontSize: 11, color: 'var(--wl-text-3)' }}>—</div>
             <div
               style={{
                 width: 24,
                 height: 24,
                 borderRadius: '50%',
-                backgroundColor: isDarkMode ? '#2f333d' : '#ebecef',
+                backgroundColor: 'var(--wl-line)',
               }}
             />
           </div>
@@ -708,14 +708,14 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                 {/* Collapse/Expand Icon */}
                 <button
                   type="button"
-                  className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex-shrink-0"
+                  className="wl-board-action"
                   onClick={handleToggleCollapse}
                   title={isCollapsed ? t('expand', { defaultValue: 'Expand' }) : t('collapse', { defaultValue: 'Collapse' })}
                 >
                   {isCollapsed ? (
-                    <ChevronRightIcon className="w-4 h-4" style={{ color: headerTextColor }} />
+                    <ChevronRightIcon className="w-4 h-4" />
                   ) : (
-                    <ChevronDownIcon className="w-4 h-4" style={{ color: headerTextColor }} />
+                    <ChevronDownIcon className="w-4 h-4" />
                   )}
                 </button>
 
@@ -770,7 +770,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                       }}
                     >
                       {displayName}
-                      <span className="ml-2 text-xs font-normal tabular-nums text-[var(--wl-text-3)]">
+                      <span className="ml-2 text-xs font-medium tabular-nums text-[var(--wl-text-3)]">
                         {group.tasks.length}
                       </span>
                     </div>
@@ -780,10 +780,10 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
 
               {/* Only show action buttons when expanded */}
               {!isCollapsed && canCreateTask && (
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-0.5">
                   <button
                     type="button"
-                    className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                    className="wl-board-action"
                     onClick={() => handleOpenCreateCard('top')}
                     aria-label={
                       isSoftwareProject
@@ -793,7 +793,6 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                   >
                     <svg
                       className="w-4 h-4"
-                      style={{ color: headerTextColor }}
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -818,13 +817,13 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                     >
                       <button
                         type="button"
-                        className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                        className="wl-board-action"
                         onClick={e => {
                           e.stopPropagation();
                           setDropdownVisible(!dropdownVisible);
                         }}
                       >
-                        <EllipsisHorizontalIcon className="w-4 h-4" style={{ color: headerTextColor }} />
+                        <EllipsisHorizontalIcon className="w-4 h-4" />
                       </button>
                     </Dropdown>
                   )}
@@ -881,14 +880,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                       onDrop={e => onTaskDrop(e, group.id, idx)}
                     >
                       <div
-                        className="w-full h-full bg-red-500"
-                        style={{
-                          height: 80,
-                          background: themeMode === 'dark' ? '#262932' : '#E2EAF4',
-                          borderRadius: 6,
-                          border: `5px`,
-                        }}
-                      ></div>
+                        className="wl-drop-slot"></div>
                     </div>
                   )}
                 <TaskCard
@@ -910,14 +902,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                 onDrop={e => onTaskDrop(e, group.id, group.tasks.length)}
               >
                 <div
-                  className="w-full h-full bg-red-500"
-                  style={{
-                    height: 80,
-                    background: themeMode === 'dark' ? '#262932' : '#E2EAF4',
-                    borderRadius: 6,
-                    border: `5px`,
-                  }}
-                ></div>
+                  className="wl-drop-slot"></div>
               </div>
             )}
 
@@ -934,7 +919,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
             {!showNewCardTop && !showNewCardBottom && group.tasks.length > 0 && canCreateTask && (
               <button
                 type="button"
-                className="h-10 w-full rounded-md border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500 transition-colors flex items-center justify-center gap-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 mt-2"
+                className="wl-board-add"
                 onClick={() => handleOpenCreateCard('bottom')}
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

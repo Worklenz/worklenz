@@ -31,7 +31,7 @@ export const BacklogSectionColumnHeader: React.FC<BacklogSectionColumnHeaderProp
 
     return (
       <div
-        className="flex items-center px-1 text-[11px] font-bold uppercase tracking-[0.35px]"
+        className="flex items-center px-1 text-[11px] font-semibold uppercase tracking-[0.35px]"
         style={{
           minWidth: 'max-content',
           height: 32,

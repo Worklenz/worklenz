@@ -1,133 +1,52 @@
+/* ── Column ───────────────────────────────────────────────────────────── */
 .enhanced-kanban-group {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
   width: 300px;
   min-width: 300px;
   max-width: 300px;
-  background: transparent;
-  border-radius: 8px;
   padding: 8px;
-  border: none;
-  transition: all 0.2s ease;
-  display: flex;
-  flex-direction: column;
+  border-radius: 8px;
+  background: transparent;
 }
 
-/* Collapsed state - compact width */
+/* A collapsed column shrinks to its heading. */
 .enhanced-kanban-group.collapsed {
   width: auto;
   min-width: auto;
   max-width: none;
   padding: 0;
-  border: none;
-  box-shadow: none;
-  background: transparent;
-}
-
-.enhanced-kanban-group.drag-over {
-  border-color: var(--ant-color-primary);
-  box-shadow: 0 0 0 2px var(--ant-color-primary-border);
-}
-
-.enhanced-kanban-group.group-dragging {
-  opacity: 0.5;
-  z-index: 1000;
-  box-shadow: 0 8px 24px var(--ant-color-shadow);
-}
-
-.enhanced-kanban-group.group-dragging .enhanced-kanban-group-tasks {
-  background: var(--ant-color-bg-elevated);
 }
 
 .enhanced-kanban-group-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin: 0 0 8px;
+  padding: 2px 0;
+  border-radius: 6px;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  transition: all 0.2s ease;
-  border-radius: 6px;
-  padding: 2px 2px 2px 0;
-  margin: 0 0 6px;
-}
-
-/* Collapsed header - compact and standalone */
-.enhanced-kanban-group.collapsed .enhanced-kanban-group-header {
-  margin: 0;
-  padding: 8px 12px;
-  background: var(--wl-column-bg);
-  border-radius: 8px;
-  cursor: grab; /* Show grab cursor for dragging */
-  width: fit-content;
-  min-width: 150px;
-}
-
-/* Collapsed header when dragging */
-.enhanced-kanban-group.collapsed .enhanced-kanban-group-header:active {
-  cursor: grabbing;
-}
-
-/* Visual feedback when dragging collapsed group */
-.enhanced-kanban-group.collapsed.group-dragging {
-  opacity: 0.7;
-  transform: scale(0.98);
-}
-
-.enhanced-kanban-group.collapsed.group-dragging .enhanced-kanban-group-header {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-/* Collapsed header text - smaller and compact */
-.enhanced-kanban-group.collapsed .enhanced-kanban-group-header .text-sm {
-  font-size: 13px;
-  min-width: auto;
-  white-space: nowrap;
 }
 
 .enhanced-kanban-group-header:active {
   cursor: grabbing;
 }
 
-.enhanced-kanban-group-header h3 {
+.enhanced-kanban-group.collapsed .enhanced-kanban-group-header {
+  width: fit-content;
+  min-width: 150px;
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: inherit;
-  text-shadow: 0 1px 2px var(--ant-color-shadow);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 180px;
-  display: inline-block;
-  vertical-align: middle;
-}
-
-.task-count {
-  background: var(--ant-color-bg-container);
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 12px;
-  color: var(--ant-color-text);
-  font-weight: 500;
-  border: 1px solid var(--ant-color-border);
-  opacity: 0.8;
-}
-
-.virtualization-indicator {
-  background: var(--ant-color-warning);
-  color: var(--ant-color-warning-text);
-  padding: 2px 6px;
+  padding: 10px 12px 10px 8px;
   border-radius: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: help;
-  transition: all 0.2s ease;
+  background: var(--wl-column-bg);
 }
 
-.virtualization-indicator:hover {
-  background: var(--ant-color-warning-hover);
-  transform: scale(1.1);
+.enhanced-kanban-group.collapsed .enhanced-kanban-group-header .text-\[13px\] {
+  min-width: auto;
+  white-space: nowrap;
 }
 
 .enhanced-kanban-group-tasks {
@@ -136,148 +55,87 @@
   gap: 8px;
   min-height: 200px;
   max-height: 600px;
-  transition: all 0.2s ease;
-  overflow-y: auto;
   overflow-x: hidden;
+  overflow-y: auto;
   background: transparent;
+  scrollbar-width: thin;
 }
 
-/* Performance optimizations for large lists */
-.enhanced-kanban-group-tasks.large-list {
-  contain: layout style paint;
-  will-change: transform;
-}
-
-/* Drop preview indicators */
-.drop-preview-indicator {
-  height: 4px;
-  margin: 4px 0;
-  display: flex;
+/* ── Column buttons ───────────────────────────────────────────────────── */
+.wl-board-action {
+  display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-}
-
-.drop-line {
-  height: 2px;
-  background: var(--ant-color-primary);
-  border-radius: 1px;
-  width: 100%;
-  box-shadow: 0 0 4px var(--ant-color-primary);
-  animation: dropPulse 1.5s ease-in-out infinite;
-}
-
-@keyframes dropPulse {
-  0%,
-  100% {
-    opacity: 0.6;
-    transform: scaleX(0.8);
-  }
-  50% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-}
-
-/* Empty state drop zone */
-.drop-preview-empty {
-  min-height: 80px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px dashed var(--ant-color-border);
+  width: 24px;
+  height: 24px;
   border-radius: 6px;
-  background: var(--ant-color-bg-container);
-  transition: all 0.2s ease;
+  color: var(--wl-text-3);
 }
 
-.enhanced-kanban-group.drag-over .drop-preview-empty {
-  border-color: var(--ant-color-primary);
+.wl-board-action:hover {
+  background: var(--wl-active);
+  color: var(--wl-text);
 }
 
-.drop-indicator {
-  color: var(--ant-color-text-secondary);
-  font-size: 14px;
+.wl-board-add {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--wl-text-3);
+  font-size: 13px;
   font-weight: 500;
 }
 
-.enhanced-kanban-group.drag-over .drop-indicator {
-  color: var(--ant-color-primary);
+.wl-board-add:hover {
+  background: var(--wl-active);
+  color: var(--wl-text);
 }
 
-/* Group drag overlay */
-.group-drag-overlay {
-  background: var(--ant-color-bg-elevated);
-  border: 1px solid var(--ant-color-border);
+html .ant-btn.wl-board-add-column {
+  justify-content: flex-start;
+  width: 100%;
+  height: 40px;
   border-radius: 8px;
-  padding: 12px;
-  box-shadow: 0 8px 24px var(--ant-color-shadow);
-  min-width: 280px;
-  max-width: 320px;
-  opacity: 0.9;
-  pointer-events: none;
-  z-index: 1000;
+  color: var(--wl-text-3);
 }
 
-.group-drag-overlay .group-header-content {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+html .ant-btn.wl-board-add-column:hover {
+  color: var(--wl-text);
 }
 
-.group-drag-overlay h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--ant-color-text);
+/* ── New card box ─────────────────────────────────────────────────────── */
+.wl-board-composer {
+  z-index: 1;
+  flex: none;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--wl-border);
+  border-radius: 8px;
+  background: var(--wl-surface);
+  box-shadow: var(--wl-shadow-md);
 }
 
-.group-drag-overlay .task-count {
-  background: var(--ant-color-bg-container);
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 12px;
-  color: var(--ant-color-text);
-  border: 1px solid var(--ant-color-border);
+/* ── Drag and drop ────────────────────────────────────────────────────── */
+.wl-drop-slot {
+  height: 80px;
+  border: 1px dashed var(--wl-primary);
+  border-radius: 8px;
+  background: var(--wl-primary-bg);
 }
 
-/* Responsive design for different screen sizes */
 @media (max-width: 768px) {
   .enhanced-kanban-group {
-    min-width: 240px;
+    min-width: 260px;
     max-width: 280px;
   }
 
   .enhanced-kanban-group-tasks {
-    max-height: 400px;
+    max-height: 60vh;
   }
-}
-
-@media (max-width: 480px) {
-  .enhanced-kanban-group {
-    min-width: 200px;
-    max-width: 240px;
-  }
-
-  .enhanced-kanban-group-tasks {
-    max-height: 300px;
-  }
-}
-
-.enhanced-kanban-task-card {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.task-title {
-  font-weight: 500;
-  color: var(--ant-color-text);
-  margin-bottom: 4px;
-  line-height: 1.4;
-  word-break: break-word;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 220px;
-  display: inline-block;
-  vertical-align: middle;
 }

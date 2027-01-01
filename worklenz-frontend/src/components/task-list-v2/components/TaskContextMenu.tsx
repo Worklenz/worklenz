@@ -590,12 +590,12 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
           <button
             onClick={canCreateTask ? handleAssignToMe : undefined}
             disabled={updatingAssignToMe || !canCreateTask}
-            className={`flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 w-full text-left ${!canCreateTask ? disabledCls : ''}`}
+            className={`wl-option ${!canCreateTask ? disabledCls : ''}`}
           >
             {updatingAssignToMe ? (
-              <LoadingOutlined className="text-gray-500 dark:text-gray-400" />
+              <LoadingOutlined className="wl-option-icon" />
             ) : (
-              <UserAddOutlined className="text-gray-500 dark:text-gray-400" />
+              <UserAddOutlined className="wl-option-icon" />
             )}
             <span>{t('contextMenu.assignToMe')}</span>
           </button>
@@ -607,9 +607,9 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
           <button
             onClick={canCreateTask ? handleDuplicateTask : undefined}
             disabled={!canCreateTask}
-            className={`flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 w-full text-left ${!canCreateTask ? disabledCls : ''}`}
+            className={`wl-option ${!canCreateTask ? disabledCls : ''}`}
           >
-            <CopyOutlined className="text-gray-500 dark:text-gray-400" />
+            <CopyOutlined className="wl-option-icon" />
             <span>{t('contextMenu.duplicateTask')}</span>
           </button>
         ),
@@ -620,12 +620,12 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
           <button
             onClick={canCreateTask && !task?.is_sub_task ? onCopyToProject : undefined}
             disabled={!canCreateTask || task?.is_sub_task}
-            className={`flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 w-full text-left ${
+            className={`wl-option ${
               !canCreateTask || task?.is_sub_task ? disabledCls : ''
             }`}
             title={task?.is_sub_task ? 'Only main tasks can be copied to other projects' : ''}
           >
-            <CopyOutlined className="text-gray-500 dark:text-gray-400" />
+            <CopyOutlined className="wl-option-icon" />
             <span>{tDuplicate('copyToProject.title', { defaultValue: 'Copy to project' })}</span>
           </button>
         ),
@@ -635,9 +635,9 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
         label: (
           <button
             onClick={handleCopyLink}
-            className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 w-full text-left"
+            className="wl-option"
           >
-            <LinkOutlined className="text-gray-500 dark:text-gray-400" />
+            <LinkOutlined className="wl-option-icon" />
             <span>{t('contextMenu.copyLink')}</span>
           </button>
         ),
@@ -651,9 +651,9 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
               setShowMoveProjectModal(true);
             } : undefined}
             disabled={!canCreateTask}
-            className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 w-full text-left"
+            className="wl-option"
           >
-            <RetweetOutlined className="text-gray-500 dark:text-gray-400" />
+            <RetweetOutlined className="wl-option-icon" />
             <span>
               {t('contextMenu.moveToProject', { defaultValue: 'Move to project' })}
             </span>
@@ -669,7 +669,7 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
         key: 'moveTo',
         label: (
           <ContextSubmenu
-            icon={<RetweetOutlined className="text-gray-500 dark:text-gray-400" />}
+            icon={<RetweetOutlined className="wl-option-icon" />}
             label={t('contextMenu.moveTo')}
             options={moveToOptions}
           />
@@ -682,7 +682,7 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
         key: 'moveToSprint',
         label: (
           <ContextSubmenu
-            icon={<RocketOutlined className="text-gray-500 dark:text-gray-400" />}
+            icon={<RocketOutlined className="wl-option-icon" />}
             label={t('contextMenu.moveToSprint', { defaultValue: 'Move to sprint' })}
             options={sprintMoveOptions}
           />
@@ -698,13 +698,13 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
           <button
             onClick={canCreateTask ? handleArchive : undefined}
             disabled={!canCreateTask}
-            className={`flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 w-full text-left ${!canCreateTask ? disabledCls : ''}`}
+            className={`wl-option ${!canCreateTask ? disabledCls : ''}`}
           >
             <div className="flex items-center gap-2">
-              <InboxOutlined className="text-gray-500 dark:text-gray-400" />
+              <InboxOutlined className="wl-option-icon" />
               <span>{archived ? t('contextMenu.unarchive') : t('contextMenu.archive')}</span>
               {isFree && !archived && (
-                <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
+                <CrownOutlined style={{ fontSize: '14px', color: 'var(--ant-color-warning)' }} />
               )}
             </div>
           </button>
@@ -761,9 +761,9 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
                   }
                 : undefined
             }
-            className={`flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 w-full text-left ${!canCreateTask ? disabledCls : ''}`}
+            className={`wl-option ${!canCreateTask ? disabledCls : ''}`}
           >
-            <DoubleRightOutlined className="text-gray-500 dark:text-gray-400" />
+            <DoubleRightOutlined className="wl-option-icon" />
             <span>{t('contextMenu.convertToSubTask')}</span>
           </button>
         ),
@@ -787,9 +787,9 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
                   }
                 : undefined
             }
-            className={`flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 w-full text-left ${!canCreateTask ? disabledCls : ''}`}
+            className={`wl-option ${!canCreateTask ? disabledCls : ''}`}
           >
-            <RetweetOutlined className="text-gray-500 dark:text-gray-400" />
+            <RetweetOutlined className="wl-option-icon" />
             <span>
               {t('contextMenu.moveSubtask', { defaultValue: 'Move to parent task' })}
             </span>
@@ -803,9 +803,9 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
           <button
             onClick={canCreateTask ? handleConvertToTask : undefined}
             disabled={!canCreateTask}
-            className={`flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 w-full text-left ${!canCreateTask ? disabledCls : ''}`}
+            className={`wl-option ${!canCreateTask ? disabledCls : ''}`}
           >
-            <DoubleRightOutlined className="text-gray-500 dark:text-gray-400" />
+            <DoubleRightOutlined className="wl-option-icon" />
             <span>{t('contextMenu.convertToTask')}</span>
           </button>
         ),
@@ -817,20 +817,20 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
       items.push({
         key: 'delete-confirm',
         label: (
-          <div className="flex items-center gap-2 px-4 py-2 bg-red-50 dark:bg-red-900/10">
-            <DeleteOutlined className="text-red-500 dark:text-red-400" />
-            <span className="text-sm text-gray-700 dark:text-gray-300 flex-1">
+          <div className="flex items-center gap-2 px-2 py-1.5 rounded-md text-[color:var(--wl-danger)]">
+            <DeleteOutlined />
+            <span className="text-[13px] text-[color:var(--wl-text)] flex-1">
               {t('contextMenu.deleteConfirmOk', { defaultValue: 'Delete' })}?
             </span>
             <button
               onClick={handleDeleteConfirm}
-              className="px-2 py-0.5 text-xs text-white bg-red-600 hover:bg-red-700 rounded"
+              className="px-2 py-0.5 text-xs font-medium text-white bg-[#d93a3f] hover:brightness-95 rounded-md"
             >
               Yes
             </button>
             <button
               onClick={handleDeleteCancel}
-              className="px-2 py-0.5 text-xs text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
+              className="px-2 py-0.5 text-xs font-medium rounded-md text-[color:var(--wl-text-2)] hover:bg-[var(--wl-hover)]"
             >
               No
             </button>
@@ -844,9 +844,9 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
           <button
             onClick={canCreateTask ? handleDeleteClick : undefined}
             disabled={!canCreateTask}
-            className={`flex items-center gap-2 px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/20 w-full text-left ${!canCreateTask ? disabledCls : ''}`}
+            className={`wl-option is-danger ${!canCreateTask ? disabledCls : ''}`}
           >
-            <DeleteOutlined className="text-red-500 dark:text-red-400" />
+            <DeleteOutlined />
             <span>{t('contextMenu.delete')}</span>
           </button>
         ),
@@ -881,7 +881,7 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
     <>
       {!showMoveProjectModal && !suppressMenu && <div
       ref={menuRef}
-      className="fixed bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg py-1 min-w-48"
+      className="wl-pop fixed p-1 min-w-[200px]"
       style={{
         top: adjustedPosition.y,
         left: adjustedPosition.x,
@@ -940,14 +940,14 @@ const ContextSubmenu: React.FC<ContextSubmenuProps> = ({ icon, label, options })
         aria-haspopup="true"
         aria-expanded={isOpen}
         onFocus={() => setIsOpen(true)}
-        className="flex items-center justify-between gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 w-full text-left"
+        className="wl-option justify-between"
       >
         <div className="flex items-center gap-2">
           {icon}
           <span>{label}</span>
         </div>
         <svg
-          className="w-4 h-4 text-gray-500 dark:text-gray-400"
+          className="wl-option-icon w-3.5 h-3.5"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -958,14 +958,14 @@ const ContextSubmenu: React.FC<ContextSubmenuProps> = ({ icon, label, options })
       </button>
       {isOpen && (
         <ul
-          className="fixed w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg z-[10000]"
+          className="wl-pop fixed w-48 p-1 max-h-[60vh] overflow-y-auto z-[10000]"
           style={{ left: rect ? rect.right : 0, top: rect ? rect.top : 0 }}
         >
           {options.map(option => (
             <li key={option.key}>
               <button
                 onClick={option.onClick}
-                className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 w-full text-left"
+                className="wl-option"
               >
                 {option.label}
               </button>

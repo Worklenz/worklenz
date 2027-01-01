@@ -703,7 +703,7 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
             </span>
             {isSoftwareProject && currentGrouping === 'phase' && currentPhaseData?.sprint_status && (
               <span
-                className="ml-2 text-[11px] font-semibold uppercase tracking-wide opacity-80"
+                className="ml-2 text-[11px] font-medium opacity-80"
                 style={{ color: headerTextColor }}
               >
                 {currentPhaseData.sprint_status === 'active'
@@ -752,7 +752,7 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
           groupProgressValues.doneProgress === 0
         ) && (
           <div
-            className="flex items-center bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-md shadow-sm px-3 py-1.5 ml-auto"
+            className="flex items-center bg-[var(--tl-group-header-bg)] px-3 ml-auto"
             style={{
               position: 'sticky',
               right: '16px',

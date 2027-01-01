@@ -24,8 +24,6 @@ import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { setTargetCommentId } from '@/features/task-drawer/task-drawer.slice';
 
 import { updateTaskCounts } from '@/features/task-management/task-management.slice';
-import { themeWiseColor } from '@/utils/themeWiseColor';
-import { colors } from '@/styles/colors';
 import AttachmentsGrid from '../attachments/attachments-grid';
 import { TFunction } from 'i18next';
 import { formatDate } from '@/utils/dateUtils';
@@ -598,20 +596,21 @@ const TaskComments = ({ taskId, t, isGuest = false }: { taskId?: string; t: TFun
 
   // Theme-aware styles
   const authorStyle = {
-    color: themeWiseColor(colors.lightGray, colors.deepLightGray, themeMode),
-    fontSize: '12px',
+    color: 'var(--wl-text)',
+    fontSize: '13px',
+    fontWeight: 500,
   };
 
   const dateStyle = {
-    color: themeWiseColor(colors.deepLightGray, colors.lightGray, themeMode),
-    fontSize: '11px',
+    color: 'var(--wl-text-3)',
+    fontSize: '12px',
   };
 
   const renderTimeSeparator = (date: string) => (
     <div className="comment-time-separator">
       <span
         style={{
-          backgroundColor: themeWiseColor('#fff', '#181a20', themeMode),
+          backgroundColor: 'var(--wl-surface)',
         }}
       >
         {formatDateForSeparator(date, t)}
@@ -651,7 +650,7 @@ const TaskComments = ({ taskId, t, isGuest = false }: { taskId?: string; t: TFun
           <>
             {lockedCommentsCount > 0 && (
               <div style={{ marginBottom: 12, display: 'flex', justifyContent: 'space-between' }}>
-                <p style={{ margin: 0, fontSize: 12, color: '#7c8392' }}>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--wl-text-3)' }}>
                   {t('taskInfoTab.comments.historyLockedBoundary', {
                     defaultValue: 'Comment history is limited to the last 90 days on this plan',
                   })}
@@ -718,12 +717,8 @@ const TaskComments = ({ taskId, t, isGuest = false }: { taskId?: string; t: TFun
                       ? {
                         borderRadius: 6,
                         transition: 'background-color 0.4s ease',
-                        backgroundColor: themeMode === 'dark'
-                          ? 'rgba(31, 101, 224, 0.18)'
-                          : 'rgba(31, 101, 224, 0.12)',
-                        outline: themeMode === 'dark'
-                          ? '1.5px solid rgba(31, 101, 224, 0.45)'
-                          : '1.5px solid rgba(31, 101, 224, 0.35)',
+                        backgroundColor: 'var(--wl-primary-bg)',
+                        outline: '1.5px solid var(--wl-ring)',
                       }
                       : { transition: 'background-color 0.4s ease', outline: '1.5px solid transparent' }
 
@@ -749,7 +744,7 @@ const TaskComments = ({ taskId, t, isGuest = false }: { taskId?: string; t: TFun
                             style={{
                               marginLeft: 6,
                               fontSize: '11px',
-                              color: themeWiseColor(colors.lightGray, colors.deepLightGray, themeMode),
+                              color: 'var(--wl-text-3)',
                               fontStyle: 'italic',
                             }}
                           >
@@ -856,7 +851,7 @@ const TaskComments = ({ taskId, t, isGuest = false }: { taskId?: string; t: TFun
                             <p
                               style={{
                                 fontStyle: 'italic',
-                                color: themeWiseColor(colors.lightGray, colors.deepLightGray, themeMode),
+                                color: 'var(--wl-text-3)',
                                 margin: 0,
                               }}
                             >
@@ -981,7 +976,7 @@ const TaskComments = ({ taskId, t, isGuest = false }: { taskId?: string; t: TFun
             <p
               style={{
                 textAlign: 'center',
-                color: themeWiseColor(colors.lightGray, colors.deepLightGray, themeMode),
+                color: 'var(--wl-text-3)',
                 padding: '16px 0',
               }}
             >

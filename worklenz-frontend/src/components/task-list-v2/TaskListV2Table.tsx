@@ -26,7 +26,7 @@ import {
   verticalListSortingStrategy,
   sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable';
-import { theme } from '@/shared/antd-imports';
+import { ExclamationCircleOutlined, theme } from '@/shared/antd-imports';
 import './column-resize.css';
 
 // Redux hooks and selectors
@@ -81,6 +81,7 @@ import { evt_project_task_list_visit } from '@/shared/worklenz-analytics-events'
 import { TaskListColumnHeaders } from './components/TaskListColumnHeaders';
 import { TaskListGroupRow } from './components/TaskListGroupRow';
 import { TaskListRowItem } from './components/TaskListRowItem';
+import { EmptyState } from '@/components/EmptyState';
 import { TaskListEmptyState } from './components/TaskListEmptyState';
 import { TaskListDragOverlay } from './components/TaskListDragOverlay';
 import { TaskListBulkActionBar } from './components/TaskListBulkActionBar';
@@ -417,9 +418,10 @@ const TaskListV2Section: React.FC<TaskListV2SectionProps> = ({ isGuest = false }
   }
   if (error) {
     return (
-      <div>
-        {t('emptyStates.errorPrefix')} {error}
-      </div>
+      <EmptyState
+        icon={<ExclamationCircleOutlined />}
+        title={`${t('emptyStates.errorPrefix', { defaultValue: 'Error:' })} ${error}`}
+      />
     );
   }
 

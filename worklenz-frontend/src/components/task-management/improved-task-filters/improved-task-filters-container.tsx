@@ -62,11 +62,18 @@ import { SoftwareQuickFilterChips } from './software-quick-filter-chips';
 import { resetSoftwareQuickFilters } from '@/features/projects/singleProject/quick-filters/software-quick-filters.slice';
 import { SortDropdown } from './sort-dropdown';
 import { FilteredTaskExportButton } from './filtered-task-export-button';
-import { FilterSection, ImprovedTaskFiltersProps } from './types';
+import { FilterSection, ImprovedTaskFiltersProps, ThemeClasses } from './types';
 import { projectsApiService } from '@/api/projects/projects.api.service';
 
 const ManageStatusModal = lazy(() => import('@/components/task-management/ManageStatusModal'));
 const ManagePhaseModal = lazy(() => import('@/components/task-management/ManagePhaseModal'));
+
+const THEME_CLASSES: ThemeClasses = {
+  optionText: 'text-[var(--wl-text)]',
+  optionHover: 'hover:bg-[var(--wl-hover)]',
+  secondaryText: 'text-[var(--wl-text-3)]',
+  dividerBorder: 'border-[var(--wl-line)]',
+};
 
 const FILTER_DEBOUNCE_DELAY = 300;
 const SEARCH_DEBOUNCE_DELAY = 500;
@@ -548,29 +555,7 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
     return items;
   }, [currentGroupByValue, currentGroupBySection, t, canConfigure, isSoftwareProject]);
 
-  const themeClasses = useMemo(
-    () => ({
-      containerBg: isDarkMode ? 'bg-[#191b21]' : 'bg-white',
-      containerBorder: isDarkMode ? 'border-[#272a32]' : 'border-gray-200',
-      buttonBg: isDarkMode ? 'bg-[#111318] hover:bg-[#22252c]' : 'bg-white hover:bg-gray-50',
-      buttonBorder: isDarkMode ? 'border-[#272a32]' : 'border-gray-300',
-      buttonText: isDarkMode ? 'text-[#dfe1e6]' : 'text-gray-700',
-      dropdownBg: isDarkMode ? 'bg-[#191b21]' : 'bg-white',
-      dropdownBorder: isDarkMode ? 'border-[#272a32]' : 'border-gray-200',
-      optionText: isDarkMode ? 'text-[#dfe1e6]' : 'text-gray-700',
-      optionHover: isDarkMode ? 'hover:bg-[#22252c]' : 'hover:bg-gray-50',
-      secondaryText: isDarkMode ? 'text-[#7c8392]' : 'text-gray-500',
-      dividerBorder: isDarkMode ? 'border-[#353943]' : 'border-gray-200',
-      pillBg: isDarkMode ? 'bg-[#111318]' : 'bg-gray-100',
-      pillText: isDarkMode ? 'text-[#dfe1e6]' : 'text-gray-700',
-      pillActiveBg: isDarkMode ? 'bg-gray-600' : 'bg-gray-200',
-      pillActiveText: isDarkMode ? 'text-white' : 'text-gray-800',
-      searchBg: isDarkMode ? 'bg-[#111318]' : 'bg-gray-50',
-      searchBorder: isDarkMode ? 'border-[#272a32]' : 'border-gray-300',
-      searchText: isDarkMode ? 'text-[#dfe1e6]' : 'text-gray-900',
-    }),
-    [isDarkMode]
-  );
+  const themeClasses = THEME_CLASSES;
 
   useEffect(() => {
     debouncedFilterChangeRef.current = createDebouncedFunction((nextProjectId: string) => {
@@ -990,7 +975,7 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
 
   return (
     <div
-      className={`${themeClasses.containerBg} border ${themeClasses.containerBorder} rounded-lg p-1.5 ${className}`}
+      className={className}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 min-h-[28px]">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
@@ -1019,16 +1004,13 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
 
           {position === 'board' && !isSoftwareProject && (
             <label
-              className={`inline-flex items-center gap-2 h-7 box-border cursor-pointer px-2.5 rounded-md border text-xs ${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`}
+              className="wl-tool"
             >
               <input
                 type="checkbox"
                 checked={showArchived}
                 onChange={toggleArchived}
-                className={`w-3.5 h-3.5 rounded focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 ${isDarkMode
-                  ? 'border-[#272a32] bg-[#111318] focus:ring-offset-gray-800'
-                  : 'border-gray-300 bg-white focus:ring-offset-white'
-                  }`}
+                className="wl-check-input"
               />
               <span>{t('showArchivedText', { defaultValue: 'Show Archived' })}</span>
             </label>
@@ -1071,9 +1053,9 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
             </>
           ) : (
             <div
-              className={`flex items-center gap-2 px-2.5 py-1.5 text-xs ${themeClasses.secondaryText}`}
+              className={`flex items-center gap-2 px-2 h-7 text-[13px] ${themeClasses.secondaryText}`}
             >
-              <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-gray-500"></div>
+              <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-[var(--wl-text-3)]"></div>
               <span>{t('loadingFilters', { defaultValue: 'Loading Filters' })}</span>
             </div>
           )}
@@ -1090,12 +1072,7 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
             >
               <button
                 aria-label={t('more', { defaultValue: 'More' })}
-                className={`
-                  inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md
-                  border transition-all duration-200 ease-in-out flex-shrink-0
-                  ${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}
-                  focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0
-                `}
+                className="wl-tool"
               >
                 <MenuOutlined className="w-3.5 h-3.5" />
                 <span>{t('more', { defaultValue: 'More' })}</span>
@@ -1138,16 +1115,7 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
                         className="inline-flex items-center gap-2 w-full min-w-[160px]"
                       >
                         <span
-                          className={`
-                            inline-flex items-center justify-center w-3.5 h-3.5 border rounded
-                            ${
-                              showArchived
-                                ? 'bg-gray-600 border-gray-600 text-white'
-                                : isDarkMode
-                                  ? 'border-gray-600'
-                                  : 'border-gray-300'
-                            }
-                          `}
+                          className={`wl-check ${showArchived ? 'is-checked' : ''}`}
                         >
                           {showArchived && <CheckOutlined className="text-[11px]" />}
                         </span>
@@ -1171,12 +1139,7 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
                 type="button"
                 aria-label={t('optionsMenu', { defaultValue: 'Options' })}
                 title={t('optionsMenu', { defaultValue: 'Options' })}
-                className={`
-                  inline-flex h-7 box-border items-center justify-center px-2 py-0 text-xs font-medium rounded-md
-                  border transition-all duration-200 ease-in-out flex-shrink-0
-                  ${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}
-                  focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset
-                `}
+                className="wl-tool"
               >
                 <MoreOutlined className="w-3.5 h-3.5" />
               </button>

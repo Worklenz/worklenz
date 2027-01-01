@@ -200,7 +200,7 @@ const AddSubtaskRow: React.FC<AddSubtaskRowProps> = memo(
                           height: '100%',
                           minHeight: '32px',
                           padding: '4px 8px',
-                          fontSize: '14px',
+                          fontSize: 13,
                         }}
                         autoFocus
                       />

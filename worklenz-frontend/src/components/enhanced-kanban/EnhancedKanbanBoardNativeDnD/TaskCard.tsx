@@ -34,7 +34,6 @@ const formatDate = (dateString: string): string => {
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
 import { getUserSession } from '@/utils/session-helper';
-import { themeWiseColor } from '@/utils/themeWiseColor';
 import {
   toggleTaskExpansion,
   fetchBoardSubTasks,
@@ -100,7 +99,7 @@ const PriorityLevelLabel = ({ priorityValue }: { priorityValue?: number }) => {
       style={{ color: colorByLevel[level.labelKey] }}
       title={t('priorityTooltip', { defaultValue: 'Priority: {{level}}', level: label })}
     >
-      <span aria-hidden className="text-[10px]">
+      <span aria-hidden className="text-[11px]">
         ◆
       </span>
       {label}
@@ -133,7 +132,7 @@ const StoryPointsBadge = ({ storyPoints }: { storyPoints?: number | null }) => {
     <Tooltip title={label}>
       <span
         aria-label={label}
-        className="mr-1.5 inline-grid h-[20px] min-w-[22px] place-items-center rounded-md px-1.5 text-[11px] font-bold"
+        className="mr-1.5 inline-grid h-[20px] min-w-[22px] place-items-center rounded-md px-1.5 text-[11px] font-semibold"
         style={{ background: token.colorFillSecondary, color: token.colorTextSecondary }}
       >
         {hasEstimate ? formatStoryPoints(storyPoints) : '–'}
@@ -169,8 +168,8 @@ const TaskCard: React.FC<TaskCardProps> = memo(
     );
     const { token } = theme.useToken();
     const archived = useSelector((state: RootState) => state.enhancedKanbanReducer.archived);
-    const background = themeWiseColor('#fff', '#181a20', themeMode);
-    const color = themeWiseColor('#15171c', '#fff', themeMode);
+    const background = 'var(--wl-surface)';
+    const color = 'var(--wl-text)';
     const dispatch = useAppDispatch();
     const { t } = useTranslation('kanban-board');
 
@@ -499,7 +498,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
       
       const iconStyle = { 
         color, 
-        fontSize: 14, // Increased from 12 for better visibility
+        fontSize: 13,
         fontWeight: 600, // Make icon bolder
       };
 
@@ -536,11 +535,9 @@ const TaskCard: React.FC<TaskCardProps> = memo(
             display: 'inline-flex', 
             alignItems: 'center', 
             justifyContent: 'center',
+            flex: 'none',
             cursor: 'help',
-            padding: '2px 4px',
-            borderRadius: '3px',
-            backgroundColor: themeMode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.03)',
-            marginRight: '6px',
+            marginRight: 6,
           }}
         >
           {icon}
@@ -555,54 +552,24 @@ const TaskCard: React.FC<TaskCardProps> = memo(
           createPortal(
             <div
               ref={contextMenuRef}
+              className="wl-pop wl-board-menu"
               style={{
                 position: 'fixed',
                 top: contextMenu.y,
                 left: contextMenu.x,
                 zIndex: 99999,
-                background: themeWiseColor('#fff', '#181a20', themeMode),
-                borderRadius: 8,
-                boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
-                padding: 0,
-                transition: 'translateY(0)',
               }}
             >
               <Button
                 type="text"
-                icon={<UserAddOutlined style={{ color: '#3a7eee', fontSize: 16 }} />}
-                style={{
-                  color: '#3a7eee',
-                  width: '100%',
-                  textAlign: 'left',
-                  padding: '8px 16px',
-                  fontWeight: 500,
-                  borderBottom: `1px solid ${themeWiseColor('#f3f4f6', '#2f333d', themeMode)}`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  whiteSpace: 'nowrap',
-                }}
+                icon={<UserAddOutlined />}
                 onClick={() => handleAssignToMe(selectedTask || null)}
               >
                 {t('assignToMe', 'Assign to me')}
               </Button>
               <Button
                 type="text"
-                icon={<InboxOutlined style={{ color: '#6c7382', fontSize: 16 }} />}
-                style={{
-                  color: !canCreateTask ? '#9ba2b0' : '#6c7382',
-                  width: '100%',
-                  textAlign: 'left',
-                  padding: '8px 16px',
-                  fontWeight: 500,
-                  borderBottom: `1px solid ${themeWiseColor('#f3f4f6', '#2f333d', themeMode)}`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  whiteSpace: 'nowrap',
-                  opacity: !canCreateTask ? 0.4 : 1,
-                  cursor: !canCreateTask ? 'not-allowed' : 'pointer',
-                }}
+                icon={<InboxOutlined />}
                 disabled={!canCreateTask}
                 onClick={canCreateTask ? () => handleArchiveTask(selectedTask || null) : undefined}
               >
@@ -612,20 +579,8 @@ const TaskCard: React.FC<TaskCardProps> = memo(
               </Button>
               <Button
                 type="text"
-                icon={<DeleteOutlined style={{ color: !canCreateTask ? '#fca5a5' : '#e5484d', fontSize: 16 }} />}
-                style={{
-                  color: !canCreateTask ? '#fca5a5' : '#e5484d',
-                  width: '100%',
-                  textAlign: 'left',
-                  padding: '8px 16px',
-                  fontWeight: 500,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  whiteSpace: 'nowrap',
-                  opacity: !canCreateTask ? 0.4 : 1,
-                  cursor: !canCreateTask ? 'not-allowed' : 'pointer',
-                }}
+                danger
+                icon={<DeleteOutlined />}
                 disabled={!canCreateTask}
                 onClick={canCreateTask ? () => handleDeleteTask(selectedTask || null) : undefined}
               >
@@ -639,7 +594,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
           style={{ background, color, display: 'block', position: 'relative' }}
         >
           {/* Progress circle at top right */}
-          <div style={{ position: 'absolute', top: 6, right: 6, zIndex: 2 }}>
+          <div className="wl-card-progress">
             <TaskProgressCircle task={task} size={20} />
           </div>
           <div
@@ -669,7 +624,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                   <IssueTypeBadge type={task.parent_task_id ? 'subtask' : task.issue_type ?? 'task'} />
                   {task.task_key && (
                     <span
-                      className="text-[11px] font-bold whitespace-nowrap"
+                      className="text-[11px] font-semibold whitespace-nowrap"
                       style={{ color: token.colorTextSecondary }}
                     >
                       {task.task_key}
@@ -680,7 +635,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                       title={t('blockedTooltip', { defaultValue: 'This issue is flagged as blocked' })}
                     >
                       <span
-                        className="inline-flex items-center gap-0.5 whitespace-nowrap text-[11px] font-bold"
+                        className="inline-flex items-center gap-0.5 whitespace-nowrap text-[11px] font-semibold"
                         style={{ color: token.colorError }}
                       >
                         <span aria-hidden>⚑</span>
@@ -690,7 +645,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                   )}
                 </div>
               )}
-              <div className="task_labels" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 6, paddingRight: 24 }}>
+              <div className="task_labels">
                 {task.labels?.map(label => {
                   const bgColor = label.color_code || label.color || '#000000';
                   return (
@@ -713,10 +668,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                   );
                 })}
               </div>
-              <div className="task-content" style={{ display: 'flex', alignItems: 'center' }}>
-                {!task.is_parent_container &&
-                  !isSoftwareProject &&
-                  renderPriorityIcon(task.priority_value, task.priority_color, task.priority_color_dark)}
+              <div className="task-content">
                 <div className="task-title" title={decodeHtmlEntities(task.name)} style={{ marginLeft: 0 }}>
                   {decodeHtmlEntities(task.name)}
                 </div>
@@ -732,6 +684,9 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                 }}
               >
                 <div className="relative flex items-center">
+                  {!task.is_parent_container &&
+                    !isSoftwareProject &&
+                    renderPriorityIcon(task.priority_value, task.priority_color, task.priority_color_dark)}
                   {isSoftwareProject && !task.is_parent_container && (
                     <>
                       <PriorityLevelLabel priorityValue={task.priority_value} />
@@ -746,8 +701,8 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                         : 'cursor-default opacity-60'
                     }`}
                     style={{
-                      fontSize: 11,
-                      color: '#808590',
+                      fontSize: 12,
+                      color: 'var(--wl-text-3)',
                       marginRight: 8,
                       whiteSpace: 'nowrap',
                       display: 'inline-block',
@@ -767,7 +722,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                   {showDatePicker && dropdownPosition && (
                     <Portal>
                       <div
-                        className="w-52 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-[9999] p-1"
+                        className="wl-pop w-60 z-[9999] p-3"
                         style={{
                           position: 'absolute',
                           top: dropdownPosition.top,
@@ -776,28 +731,28 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                         ref={datePickerRef}
                         onClick={e => e.stopPropagation()}
                       >
-                        <div className="flex items-center justify-between mb-0.5">
+                        <div className="flex items-center justify-between mb-2">
                           <button
-                            className="px-0.5 py-0.5 text-[11px] rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                            className="w-6 h-6 text-[13px] text-[var(--wl-text-2)] rounded-md hover:bg-[var(--wl-hover)]"
                             onClick={() => setCalendarMonth(new Date(year, month - 1, 1))}
                             type="button"
                           >
                             &lt;
                           </button>
-                          <span className="font-semibold text-xs text-gray-800 dark:text-gray-100">
+                          <span className="font-semibold text-[13px] text-[var(--wl-text)]">
                             {calendarMonth.toLocaleString('default', { month: 'long' })} {year}
                           </span>
                           <button
-                            className="px-0.5 py-0.5 text-[11px] rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                            className="w-6 h-6 text-[13px] text-[var(--wl-text-2)] rounded-md hover:bg-[var(--wl-hover)]"
                             onClick={() => setCalendarMonth(new Date(year, month + 1, 1))}
                             type="button"
                           >
                             &gt;
                           </button>
                         </div>
-                        <div className="grid grid-cols-7 gap-0.5 mb-0.5 text-[11px] text-center">
+                        <div className="grid grid-cols-7 gap-0.5 mb-1 text-[11px] text-center justify-items-center">
                           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => (
-                            <div key={d} className="font-medium text-gray-500 dark:text-gray-400">
+                            <div key={d} className="font-medium text-[var(--wl-text-3)]">
                               {d}
                             </div>
                           ))}
@@ -814,14 +769,13 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                                   <button
                                     key={j}
                                     className={
-                                      'w-5 h-5 rounded-full flex items-center justify-center text-[11px] ' +
+                                      'w-7 h-7 rounded-md flex items-center justify-center text-xs tabular-nums ' +
                                       (isSelected
-                                        ? 'bg-blue-600 text-white'
+                                        ? 'bg-[var(--wl-solid)] text-white'
                                         : isToday
-                                          ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200'
-                                          : 'hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100')
+                                          ? 'bg-[var(--wl-primary-bg)] text-[var(--wl-primary-text)] font-semibold'
+                                          : 'hover:bg-[var(--wl-hover)] text-[var(--wl-text)]')
                                     }
-                                    style={{ outline: 'none' }}
                                     disabled={!date}
                                     onClick={() => date && handleDateChange(date)}
                                     type="button"
@@ -833,17 +787,17 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                             </React.Fragment>
                           ))}
                         </div>
-                        <div className="flex gap-0.5 mt-1">
+                        <div className="flex gap-1 mt-2">
                           <button
                             type="button"
-                            className="flex-1 px-0.5 py-0.5 text-[11px] bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+                            className="flex-1 h-7 px-2 text-xs font-medium bg-[var(--wl-solid)] text-white rounded-md hover:bg-[var(--wl-solid-hover)] transition-colors"
                             onClick={handleToday}
                           >
                             {t('today')}
                           </button>
                           <button
                             type="button"
-                            className="px-1 py-0.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                            className="h-7 px-2 text-xs font-medium text-[var(--wl-danger)] hover:bg-[var(--wl-hover)] rounded-md transition-colors"
                             onClick={handleClearDate}
                           >
                             {t('clear')}
@@ -852,14 +806,14 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                         <div className="flex gap-1 mt-1">
                           <button
                             type="button"
-                            className="flex-1 px-1 py-0.5 text-xs bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+                            className="flex-1 h-7 px-2 text-xs font-medium bg-[var(--wl-hover)] text-[var(--wl-text)] rounded-md hover:bg-[var(--wl-active)] transition-colors"
                             onClick={handleTomorrow}
                           >
                             {t('tomorrow')}
                           </button>
                           <button
                             type="button"
-                            className="flex-1 px-1 py-0.5 text-xs bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+                            className="flex-1 h-7 px-2 text-xs font-medium bg-[var(--wl-hover)] text-[var(--wl-text)] rounded-md hover:bg-[var(--wl-active)] transition-colors"
                             onClick={handleNextWeek}
                           >
                             {t('nextWeek')}
@@ -869,7 +823,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                     </Portal>
                   )}
                 </div>
-                <div className="task-assignees" style={{ display: 'flex', alignItems: 'center' }}>
+                <div className="wl-card-people" style={{ display: 'flex', alignItems: 'center' }}>
                   <AvatarGroup
                     members={task.names || []}
                     maxCount={3}
@@ -886,17 +840,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                   {(task.sub_tasks_count ?? 0) > 0 && (
                     <button
                       type="button"
-                      className={
-                        'ml-2 px-2 py-0.5 rounded-full flex items-center gap-1 text-xs font-medium transition-colors ' +
-                        (task.show_sub_tasks
-                          ? 'bg-gray-100 dark:bg-gray-800'
-                          : 'bg-white dark:bg-[#181a20] hover:bg-gray-50 dark:hover:bg-gray-700')
-                      }
-                      style={{
-                        backgroundColor: themeWiseColor('white', '#181a20', themeMode),
-                        border: 'none',
-                        outline: 'none',
-                      }}
+                      className={`wl-card-subtasks ${task.show_sub_tasks ? 'is-open' : ''}`}
                       onClick={handleSubtaskButtonClick}
                       title={
                         task.show_sub_tasks
@@ -906,8 +850,8 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                     >
                       {/* Fork/branch icon */}
                       <svg
-                        style={{ color: '#808590' }}
-                        className="w-2 h-2"
+                        style={{ color: 'var(--wl-text-3)' }}
+                        className="w-3 h-3"
                         fill="none"
                         stroke="currentColor"
                         strokeWidth={2}
@@ -922,7 +866,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                       <span
                         style={{
                           fontSize: 11,
-                          color: '#808590',
+                          color: 'var(--wl-text-3)',
                           whiteSpace: 'nowrap',
                           display: 'inline-block',
                         }}
@@ -967,10 +911,10 @@ const TaskCard: React.FC<TaskCardProps> = memo(
               transform: task.show_sub_tasks ? 'translateY(0)' : 'translateY(-10px)',
             }}
           >
-            <div className="mt-2 border-t border-gray-100 dark:border-gray-700 pt-2">
+            <div className="mt-2 border-t border-[var(--wl-line)] pt-2">
               {/* Loading state */}
               {task.sub_tasks_loading && (
-                <div className="h-4 rounded bg-gray-200 dark:bg-gray-700 animate-pulse" />
+                <div className="h-4 rounded bg-[var(--wl-active)] animate-pulse" />
               )}
               {/* Loaded subtasks */}
               {!task.sub_tasks_loading &&
@@ -981,7 +925,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                       <li
                         key={sub.id}
                         onClick={e => handleCardClick(e, sub.id!)}
-                        className="flex items-center gap-2 px-2 py-1 rounded hover:bg-gray-50 dark:hover:bg-gray-800"
+                        className="flex items-center gap-2 -mx-1 px-1 py-1 rounded-md hover:bg-[var(--wl-hover)]"
                         onContextMenu={e => {
                           e.preventDefault();
                           setContextMenu({ visible: true, x: e.clientX, y: e.clientY });
@@ -990,12 +934,12 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                       >
                         {!sub.is_parent_container && renderPriorityIcon(sub.priority_value, sub.priority_color, sub.priority_color_dark)}
                         <span
-                          className="flex-1 truncate text-xs text-gray-800 dark:text-gray-100"
+                          className="flex-1 truncate text-xs text-[var(--wl-text)]"
                           title={decodeHtmlEntities(sub.name)}
                         >
                           {decodeHtmlEntities(sub.name)}
                         </span>
-                        <span className="task-due-date ml-2 text-[11px] text-gray-500 dark:text-gray-400">
+                        <span className="task-due-date ml-2 text-[11px] text-[var(--wl-text-3)]">
                           {sub.end_date ? formatDate(sub.end_date) : ''}
                         </span>
                         <span className="flex items-center">
@@ -1022,7 +966,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
               {/* Empty state */}
               {!task.sub_tasks_loading &&
                 (!Array.isArray(task.sub_tasks) || task.sub_tasks.length === 0) && (
-                  <div className="py-2 text-xs text-gray-400 dark:text-gray-500">
+                  <div className="py-2 text-xs text-[var(--wl-text-3)]">
                     {t('noSubtasks', 'No subtasks')}
                   </div>
                 )}

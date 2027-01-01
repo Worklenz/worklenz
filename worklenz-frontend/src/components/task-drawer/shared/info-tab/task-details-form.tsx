@@ -196,10 +196,11 @@ const TaskDetailsForm = ({ taskFormViewModel = null, canCreateTask = true, isGue
       <ConfigProvider theme={{ components: { Form: { itemMarginBottom: 10 } } }}>
         <Form
           form={form}
+          className="wl-task-fields"
           layout="horizontal"
           labelAlign="left"
           labelCol={{ flex: '120px' }}
-          wrapperCol={{ flex: 1 }}
+          wrapperCol={{ flex: '1 1 0' }}
           colon={false}
           initialValues={FORM_INITIAL_VALUES}
           onFinish={handleSubmit}
@@ -246,15 +247,18 @@ const TaskDetailsForm = ({ taskFormViewModel = null, canCreateTask = true, isGue
     <ConfigProvider
       theme={{
         components: {
-          Form: { itemMarginBottom: 8 },
+          Form: { itemMarginBottom: 6 },
         },
       }}
     >
       <Form
         form={form}
+        className="wl-task-fields"
         layout="horizontal"
-        labelCol={{ span: 6 }}
-        wrapperCol={{ span: 18 }}
+        labelAlign="left"
+        labelCol={{ flex: '140px' }}
+        wrapperCol={{ flex: '1 1 0' }}
+        colon={false}
         initialValues={FORM_INITIAL_VALUES}
         onFinish={handleSubmit}
         disabled={isReadOnly}

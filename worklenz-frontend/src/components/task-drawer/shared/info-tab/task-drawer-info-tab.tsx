@@ -717,6 +717,7 @@ const TaskDrawerInfoTab = ({ t, canCreateTask, isGuest }: TaskDrawerInfoTabProps
           </div>
         )}
         <Collapse
+          className="wl-task-sections"
           items={infoItems}
           bordered={false}
           activeKey={collapseActiveKeys}
@@ -736,9 +737,9 @@ const SOFTWARE_SECTION_ORDER = [
   'comments',
 ];
 
-/** Small uppercase section heading used by the software issue drawer. */
+/** Section heading used by the software issue drawer. */
 const SoftwareSectionLabel = ({ children }: { children: React.ReactNode }) => (
-  <span className="uppercase tracking-wide text-xs opacity-70">{children}</span>
+  <span className="text-[13px]">{children}</span>
 );
 
 export default TaskDrawerInfoTab;

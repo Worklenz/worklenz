@@ -115,14 +115,10 @@ const SortableSubtaskRow = ({ subtask, themeMode, onEdit, onDelete, t, isGuest =
     alignItems: 'center',
     gap: 8,
     padding: '4px 8px',
-    borderRadius: 4,
+    borderRadius: 6,
     minHeight: 36,
     cursor: 'pointer',
-    background: isDragging
-      ? themeMode === 'dark'
-        ? '#262932'
-        : '#eff0f2'
-      : 'transparent',
+    background: isDragging ? 'var(--wl-active)' : undefined,
   };
 
   return (
@@ -231,9 +227,9 @@ const SortableSubtaskRow = ({ subtask, themeMode, onEdit, onDelete, t, isGuest =
           <Tag
             style={{ 
               margin: 0,
-              color: themeMode === 'dark' ? '#7c8392' : '#c1c4cc',
-              background: themeMode === 'dark' ? '#22252c' : '#f7f7f8',
-              border: `1px solid ${themeMode === 'dark' ? '#353943' : '#dfe1e6'}`,
+              color: 'var(--wl-text-3)',
+              background: 'var(--wl-subtle)',
+              border: '1px solid var(--wl-border)',
             }}
           >
             —
@@ -262,6 +258,7 @@ const SortableSubtaskRow = ({ subtask, themeMode, onEdit, onDelete, t, isGuest =
           <Tooltip title={typeof t === 'function' ? t('taskInfoTab.subTasks.edit') : 'Edit'}>
             <Button
               size="small"
+              type="text"
               icon={<EditOutlined />}
               onClick={e => {
                 e.stopPropagation();
@@ -282,7 +279,7 @@ const SortableSubtaskRow = ({ subtask, themeMode, onEdit, onDelete, t, isGuest =
           >
             <Tooltip title={t('taskInfoTab.subTasks.delete', { defaultValue: 'Delete' })}>
               <Button
-                shape="default"
+                type="text"
                 icon={<DeleteOutlined />}
                 size="small"
                 onClick={e => e.stopPropagation()}
@@ -595,15 +592,15 @@ const SubTaskTable = ({
                     alignItems: 'center',
                     gap: 8,
                     padding: '4px 8px',
-                    borderRadius: 4,
+                    borderRadius: 6,
                     minHeight: 36,
-                    background: themeMode === 'dark' ? '#262932' : '#f7f7f8',
-                    border: `1px solid ${themeMode === 'dark' ? '#3c414c' : '#dfe1e6'}`,
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                    background: 'var(--wl-raised)',
+                    border: '1px solid var(--wl-border)',
+                    boxShadow: 'var(--wl-shadow-lg)',
                     opacity: 0.95,
                   }}
                 >
-                  <HolderOutlined style={{ color: themeMode === 'dark' ? '#808590' : '#b3b8c3', textAlign: 'center' }} />
+                  <HolderOutlined style={{ color: 'var(--wl-text-3)', textAlign: 'center' }} />
                   <span style={{ fontSize: 13 }}>{activeSubtask.name}</span>
                 </div>
               )}
@@ -616,7 +613,7 @@ const SubTaskTable = ({
             autoFocus
             value={newTaskName}
             onChange={e => setNewTaskName(e.target.value)}
-            style={{ border: 'none', boxShadow: 'none', height: 38 }}
+            style={{ height: 32 }}
             placeholder={
               typeof t === 'function'
                 ? t('taskInfoTab.subTasks.addSubTaskInputPlaceholder', {
@@ -639,10 +636,8 @@ const SubTaskTable = ({
         ) : !isGuest ? (
           <Button
             type="text"
+            className="wl-add-row"
             style={{
-              width: 'fit-content',
-              color: canCreateTask ? colors.skyBlue : undefined,
-              padding: 0,
               opacity: !canCreateTask ? 0.4 : 1,
               cursor: !canCreateTask ? 'not-allowed' : 'pointer',
             }}

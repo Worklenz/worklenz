@@ -43,15 +43,15 @@
 }
 
 .comments-column-preview pre code {
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--wl-hover);
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: 6px;
   color: #d8468f;
 }
 
 .dark .comments-column-preview pre code {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ee7c80;
+  background: var(--wl-hover);
+  color: var(--wl-danger);
 }
 
 .comments-column-preview blockquote {
@@ -97,7 +97,7 @@
 .latest-comment-tooltip-meta {
   margin-top: 8px;
   padding-top: 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  border-top: 1px solid var(--wl-line);
   font-size: 11px;
   opacity: 0.75;
 }

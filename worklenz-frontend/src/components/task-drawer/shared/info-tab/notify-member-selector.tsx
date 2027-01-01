@@ -11,7 +11,6 @@ import {
   List,
   Typography,
   Tooltip,
-  theme,
 } from '@/shared/antd-imports';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TFunction } from 'i18next';
@@ -44,7 +43,6 @@ interface NotifyMemberSelectorProps {
 }
 
 const NotifyMemberSelector = ({ task, t, disabled = false }: NotifyMemberSelectorProps) => {
-  const { token } = theme.useToken();
   const { socket, connected } = useSocket();
   const currentSession = useAuthService().getCurrentSession();
   const dispatch = useAppDispatch();
@@ -58,17 +56,6 @@ const NotifyMemberSelector = ({ task, t, disabled = false }: NotifyMemberSelecto
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const { subscribers } = useAppSelector(state => state.taskDrawerReducer);
   const { projectId } = useAppSelector(state => state.projectReducer);
-  const addNotifyButtonStyles = {
-    width: 28,
-    height: 28,
-    minWidth: 28,
-    marginBottom: 4,
-    borderRadius: token.borderRadiusSM,
-    borderColor: token.colorPrimary,
-    color: token.colorPrimary,
-    background: token.colorPrimaryBg,
-    boxShadow: `0 0 0 1px ${token.colorPrimaryBorder}`,
-  };
 
   const fetchTeamMembers = async () => {
     if (!projectId) return;
@@ -226,7 +213,7 @@ const NotifyMemberSelector = ({ task, t, disabled = false }: NotifyMemberSelecto
 
   if (isFree) {
     return (
-      <Flex gap={8}>
+      <Flex gap={4} align="center">
         {hasSubscribers ? <Avatars members={subscribers || []} /> : null}
         <Tooltip title={t('common:upgrade-plan')} placement="top">
           <div
@@ -240,13 +227,13 @@ const NotifyMemberSelector = ({ task, t, disabled = false }: NotifyMemberSelecto
                 defaultValue: 'Add notified member',
               })}
               disabled
-              style={addNotifyButtonStyles}
+              className="wl-add-circle"
               icon={
                 <PlusOutlined
                   style={{
                     fontSize: 13,
-                    width: 24,
-                    height: 24,
+                    width: 22,
+                    height: 22,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -254,7 +241,7 @@ const NotifyMemberSelector = ({ task, t, disabled = false }: NotifyMemberSelecto
                 />
               }
             />
-            <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
+            <CrownOutlined style={{ fontSize: '14px', color: 'var(--ant-color-warning)' }} />
           </div>
         </Tooltip>
       </Flex>
@@ -262,7 +249,7 @@ const NotifyMemberSelector = ({ task, t, disabled = false }: NotifyMemberSelecto
   }
 
   return (
-    <Flex gap={8}>
+    <Flex gap={4} align="center">
       {hasSubscribers ? <Avatars members={subscribers || []} /> : null}
       <Dropdown
         overlayClassName="custom-dropdown"
@@ -279,8 +266,8 @@ const NotifyMemberSelector = ({ task, t, disabled = false }: NotifyMemberSelecto
           title={t('taskInfoTab.notify.addSubscriber', {
             defaultValue: 'Add notified member',
           })}
+          className="wl-add-circle"
           style={{
-            ...addNotifyButtonStyles,
             opacity: disabled ? 0.4 : 1,
             cursor: disabled ? 'not-allowed' : 'pointer',
           }}
@@ -289,8 +276,8 @@ const NotifyMemberSelector = ({ task, t, disabled = false }: NotifyMemberSelecto
             <PlusOutlined
               style={{
                 fontSize: 13,
-                width: 24,
-                height: 24,
+                width: 22,
+                height: 22,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',

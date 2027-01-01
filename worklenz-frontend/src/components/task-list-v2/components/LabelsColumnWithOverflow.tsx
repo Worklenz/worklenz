@@ -121,8 +121,8 @@ export const LabelsColumnWithOverflow: React.FC<LabelsColumnWithOverflowProps> =
               <div
                 className="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-xs font-medium cursor-default transition-colors duration-200"
                 style={{
-                  backgroundColor: isDarkMode ? '#2f333d' : '#f3f4f6',
-                  color: isDarkMode ? '#d3d7de' : '#4b5160',
+                  backgroundColor: 'var(--wl-column-bg)',
+                  color: 'var(--wl-text-2)',
                   minWidth: '28px',
                   height: '20px',
                   flexShrink: 0,

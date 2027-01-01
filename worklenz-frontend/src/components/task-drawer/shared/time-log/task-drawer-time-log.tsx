@@ -256,7 +256,7 @@ const TaskDrawerTimeLog = ({
             )}
           </Flex>
         </Flex>
-        <Divider style={{ marginBlock: 8 }} />
+        <Divider style={{ marginBlock: 12 }} />
         {renderTimeLogContent()}
       </Flex>
     </Flex>

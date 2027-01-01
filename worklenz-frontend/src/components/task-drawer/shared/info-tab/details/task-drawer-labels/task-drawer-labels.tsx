@@ -11,7 +11,6 @@ import {
   List,
   Tag,
   Typography,
-  theme,
 } from '@/shared/antd-imports';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -39,18 +38,6 @@ interface TaskDrawerLabelsProps {
 }
 
 const TaskDrawerLabels = ({ task, t, isGuest = false }: TaskDrawerLabelsProps) => {
-  const { token } = theme.useToken();
-  const addLabelButtonStyles = {
-    width: 28,
-    height: 28,
-    minWidth: 28,
-    marginBottom: 4,
-    borderRadius: token.borderRadiusSM,
-    borderColor: token.colorPrimary,
-    color: token.colorPrimary,
-    background: token.colorPrimaryBg,
-    boxShadow: `0 0 0 1px ${token.colorPrimaryBorder}`,
-  };
 
   const getContrastColor = (hexColor: string): string => {
     const hex = (hexColor || '#000000').replace('#', '');
@@ -225,7 +212,7 @@ const TaskDrawerLabels = ({ task, t, isGuest = false }: TaskDrawerLabelsProps) =
 
   return (
     <Form.Item name="labels" label={t('taskInfoTab.details.labels', { defaultValue: 'Labels' })}>
-      <Flex gap={8} wrap="wrap" align="center">
+      <Flex gap={6} wrap="wrap" align="center">
         {task?.labels?.map((label, index) => (
           <Tag
             key={label.id}
@@ -234,9 +221,9 @@ const TaskDrawerLabels = ({ task, t, isGuest = false }: TaskDrawerLabelsProps) =
               display: 'flex',
               alignItems: 'center',
               justifyItems: 'center',
-              height: 18,
+              height: 22,
               fontSize: 11,
-              marginBottom: 4,
+              margin: 0,
               color: getContrastColor(label.color_code || '#000000'),
             }}
             closable={!isGuest}
@@ -274,15 +261,15 @@ const TaskDrawerLabels = ({ task, t, isGuest = false }: TaskDrawerLabelsProps) =
                 <PlusOutlined
                   style={{
                     fontSize: 13,
-                    width: 24,
-                    height: 24,
+                    width: 22,
+                    height: 22,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 />
               }
-              style={addLabelButtonStyles}
+              className="wl-add-circle"
               size="small"
             />
           </Dropdown>

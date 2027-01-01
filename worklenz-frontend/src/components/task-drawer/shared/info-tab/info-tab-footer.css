@@ -6,9 +6,8 @@
 
 /* Contenteditable div styling */
 .custom-mentions-editable {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 14px;
+  font-family: inherit;
+  font-size: 13px;
   line-height: 1.5715;
   transition: border-color 0.3s;
   position: relative;
@@ -18,43 +17,43 @@
 }
 
 .custom-mentions-editable:focus {
-  border-color: #5693f5 !important;
+  border-color: var(--wl-primary) !important;
   box-shadow: 0 0 0 2px rgba(31, 101, 224, 0.2);
   outline: none;
 }
 
 .custom-mentions-editable.theme-dark:focus {
-  border-color: #3f7fee !important;
+  border-color: var(--wl-primary) !important;
   box-shadow: 0 0 0 2px rgba(63, 127, 238, 0.2);
 }
 
 /* Placeholder styling */
 .custom-mentions-editable:empty:before {
   content: attr(data-placeholder);
-  color: #c1c4cc;
+  color: var(--wl-text-3);
   pointer-events: none;
   position: absolute;
 }
 
 .custom-mentions-editable:empty:focus:before {
-  color: #7c8392;
+  color: var(--wl-text-3);
 }
 
 .custom-mentions-editable.theme-dark:empty:before {
-  color: #5a5e69;
+  color: var(--wl-text-2);
 }
 
 .custom-mentions-editable.theme-dark:empty:focus:before {
-  color: #7c8392;
+  color: var(--wl-text-3);
 }
 
 /* ─── Mention highlight ──────────────────────────────────────────────────── */
 
 .mention-highlight-light {
-  background-color: #e1f3ff !important;
-  color: #1f65e0 !important;
-  border: 1px solid #c2e4f9 !important;
-  border-radius: 4px !important;
+  background-color: var(--wl-primary-bg) !important;
+  color: var(--wl-primary) !important;
+  border: 1px solid var(--wl-ring) !important;
+  border-radius: 6px !important;
   padding: 1px 4px !important;
   margin: 0 1px !important;
   font-weight: 500 !important;
@@ -71,10 +70,10 @@
 }
 
 .mention-highlight-dark {
-  background-color: #1c3562 !important;
-  color: #5693f5 !important;
-  border: 1px solid #24467e !important;
-  border-radius: 4px !important;
+  background-color: var(--wl-primary-bg) !important;
+  color: var(--wl-primary) !important;
+  border: 1px solid var(--wl-ring) !important;
+  border-radius: 6px !important;
   padding: 1px 4px !important;
   margin: 0 1px !important;
   font-weight: 500 !important;
@@ -101,7 +100,7 @@
  */
 
 .url-highlight-light {
-  color: #1f65e0 !important; /* Ant Design blue-6 */
+  color: var(--wl-primary) !important; /* Ant Design blue-6 */
   text-decoration: underline !important;
   text-underline-offset: 2px !important;
   text-decoration-thickness: 1px !important;
@@ -124,11 +123,11 @@
 }
 
 .url-highlight-dark {
-  color: #3a7eee !important; /* Ant Design blue-5 — readable on dark bg */
+  color: var(--wl-primary) !important; /* Ant Design blue-5, readable on dark bg */
   text-decoration: underline !important;
   text-underline-offset: 2px !important;
   text-decoration-thickness: 1px !important;
-  text-decoration-color: #24467e !important;
+  text-decoration-color: var(--wl-ring) !important;
   border-radius: 2px !important;
   padding: 0 1px !important;
   margin: 0 !important;
@@ -162,10 +161,9 @@
 /* ─── Dropdown ───────────────────────────────────────────────────────────── */
 
 .mentions-dropdown {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: inherit;
   border: 1px solid;
-  border-radius: 4px;
+  border-radius: 6px;
   max-height: 200px;
   overflow-y: auto;
   animation: slideIn 0.15s ease-out;
@@ -179,15 +177,15 @@
 }
 
 .mentions-dropdown.theme-light {
-  background-color: #fff;
-  border-color: #dfe1e6;
-  color: rgba(0, 0, 0, 0.85);
+  background-color: var(--wl-surface);
+  border-color: var(--wl-border);
+  color: var(--wl-text);
 }
 
 .mentions-dropdown.theme-dark {
-  background-color: #191b21;
-  border-color: #353943;
-  color: rgba(255, 255, 255, 0.85);
+  background-color: var(--wl-surface);
+  border-color: var(--wl-border);
+  color: var(--wl-text);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
@@ -199,20 +197,20 @@
 }
 
 .mentions-option:hover {
-  background-color: #f7f7f8;
+  background-color: var(--wl-subtle);
 }
 
 .mentions-dropdown.theme-dark .mentions-option:hover {
-  background-color: #262932;
+  background-color: var(--wl-hover);
 }
 
 .mentions-option.selected {
-  background-color: #f7f7f8;
+  background-color: var(--wl-subtle);
   font-weight: 500;
 }
 
 .mentions-dropdown.theme-dark .mentions-option.selected {
-  background-color: #262932;
+  background-color: var(--wl-hover);
 }
 
 /* ─── Scrollbar ──────────────────────────────────────────────────────────── */
@@ -224,35 +222,35 @@
 
 .custom-mentions-editable::-webkit-scrollbar-track,
 .mentions-dropdown::-webkit-scrollbar-track {
-  background: #eff0f2;
-  border-radius: 3px;
+  background: var(--wl-line);
+  border-radius: 6px;
 }
 
 .custom-mentions-editable::-webkit-scrollbar-thumb,
 .mentions-dropdown::-webkit-scrollbar-thumb {
-  background: #c1c4cc;
-  border-radius: 3px;
+  background: var(--wl-scroll);
+  border-radius: 6px;
   transition: background 0.2s;
 }
 
 .custom-mentions-editable.theme-dark::-webkit-scrollbar-track,
 .mentions-dropdown.theme-dark::-webkit-scrollbar-track {
-  background: #191b21;
+  background: var(--wl-surface);
 }
 
 .custom-mentions-editable.theme-dark::-webkit-scrollbar-thumb,
 .mentions-dropdown.theme-dark::-webkit-scrollbar-thumb {
-  background: #353943;
+  background: var(--wl-active);
 }
 
 .custom-mentions-editable::-webkit-scrollbar-thumb:hover,
 .mentions-dropdown::-webkit-scrollbar-thumb:hover {
-  background: #7c8392;
+  background: var(--wl-scroll-hover);
 }
 
 .custom-mentions-editable.theme-dark::-webkit-scrollbar-thumb:hover,
 .mentions-dropdown.theme-dark::-webkit-scrollbar-thumb:hover {
-  background: #5a5e69;
+  background: var(--wl-scroll-hover);
 }
 
 /* ─── Animations ─────────────────────────────────────────────────────────── */

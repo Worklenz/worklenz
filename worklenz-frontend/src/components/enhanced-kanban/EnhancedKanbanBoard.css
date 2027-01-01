@@ -3,21 +3,16 @@
   height: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 16px;
+  padding: 0 0 12px;
   background: transparent;
-  color: var(--ant-color-text);
+  color: var(--wl-text);
 }
 
 .kanban-groups-container {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   min-height: calc(100vh - 350px);
-  padding-bottom: 16px;
-}
-
-/* Ensure groups have proper spacing for drop indicators */
-.enhanced-kanban-group {
-  flex-shrink: 0;
+  padding-bottom: 12px;
 }
 
 /* Smooth transitions for all drag and drop interactions */
@@ -26,19 +21,29 @@
   transition-duration: 0.15s;
 }
 
-/* Loading state */
-.enhanced-kanban-board .ant-spin {
+/* ── Loading ──────────────────────────────────────────────────────────── */
+.wl-board-skeleton {
   display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 200px;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  width: 300px;
+  padding: 14px 8px 8px;
+  border-radius: 8px;
+  background: var(--wl-column-bg);
 }
 
-/* Empty state */
-.enhanced-kanban-board .ant-empty {
+.wl-board-skeleton > .wl-skeleton {
+  margin: 0 0 8px 8px;
+}
+
+.wl-board-skeleton-card {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  min-height: 200px;
+  justify-content: space-between;
+  height: 80px;
+  padding: 14px 12px;
+  border: 1px solid var(--wl-line);
+  border-radius: 8px;
+  background: var(--wl-surface);
 }

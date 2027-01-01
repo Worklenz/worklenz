@@ -112,7 +112,7 @@ const InlineSearchFilter = ({
         )
       }
       className={`w-full sm:w-[240px] ${className}`}
-      style={{ height: 30 }}
+      style={{ height: 28 }}
     />
   );
 };
@@ -173,7 +173,7 @@ const CollapsibleSearchFilter = ({
           onClick={handleToggle}
           title={t('search', { defaultValue: 'Search' })}
           aria-label={t('search', { defaultValue: 'Search' })}
-          className={`inline-flex h-7 box-border items-center gap-1.5 px-2.5 py-0 text-xs font-medium rounded-md border transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0 ${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`}
+          className="wl-tool"
         >
           <SearchOutlined className="w-3.5 h-3.5" />
           <span>{t('search', { defaultValue: 'Search' })}</span>
@@ -190,10 +190,7 @@ const CollapsibleSearchFilter = ({
               placeholder={
                 placeholder || t('searchTasks', { defaultValue: 'Search tasks by name or key...' })
               }
-              className={`w-full pr-4 pl-8 py-1 rounded border focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset transition-colors duration-150 ${isDarkMode
-                ? 'bg-gray-700 text-gray-100 placeholder-gray-400 border-gray-600'
-                : 'bg-white text-gray-900 placeholder-gray-400 border-gray-300'
-                }`}
+              className="wl-tool-input sm:!w-[260px]"
             />
             {localValue && (
               <button
@@ -210,10 +207,7 @@ const CollapsibleSearchFilter = ({
           </div>
           <button
             type="submit"
-            className={`inline-flex h-7 box-border items-center justify-center px-3 py-0 text-xs font-medium rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0 transition-colors duration-200 ${isDarkMode
-              ? 'text-white bg-gray-600 hover:bg-gray-700'
-              : 'text-gray-800 bg-gray-200 hover:bg-gray-300'
-              }`}
+            className="wl-tool is-active"
           >
             {t('search', { defaultValue: 'Search' })}
           </button>
@@ -224,7 +218,7 @@ const CollapsibleSearchFilter = ({
               onChange('');
               setIsExpanded(false);
             }}
-            className={`inline-flex h-7 box-border items-center px-3 py-0 text-xs font-medium rounded-md border transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset ${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`}
+            className="wl-tool"
           >
             {t('cancel', { defaultValue: 'Cancel' })}
           </button>

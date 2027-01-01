@@ -13,8 +13,8 @@
 .task-drawer-attachments-upload .ant-upload-select-picture-card .ant-upload {
   width: 100%;
   min-width: 100%;
-  height: 140px;
-  border: 1px dashed #dfe1e6;
+  height: 112px;
+  border: 1px dashed var(--wl-border);
   border-radius: 8px;
   cursor: pointer;
   transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
@@ -26,7 +26,7 @@
 }
 
 .task-drawer-attachments-upload .ant-upload-select-picture-card .ant-upload:hover {
-  border-color: #1f65e0;
+  border-color: var(--wl-primary);
   background-color: rgba(31, 101, 224, 0.08);
   box-shadow: 0 0 0 3px rgba(31, 101, 224, 0.12) inset;
 }

@@ -1,6 +1,8 @@
 import React from 'react';
 import { DndContext, closestCenter } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
+import { UnorderedListOutlined } from '@/shared/antd-imports';
+import { EmptyState } from '@/components/EmptyState';
 import { Task } from '@/types/task-management.types';
 import { ColumnConfig } from '../constants/columns';
 import { TaskListColumnHeaders } from './TaskListColumnHeaders';
@@ -180,18 +182,11 @@ export const TaskListEmptyState: React.FC<TaskListEmptyStateProps> = React.memo(
 
   // For other groupings, show the empty state message
   return (
-    <div className="flex flex-col bg-[var(--tl-surface-bg)] h-full">
-      <div className="flex-1 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-            {t('emptyStates.noTaskGroups')}
-          </div>
-          <div className="text-sm text-gray-500 dark:text-gray-400">
-            {t('emptyStates.noTaskGroupsDescription')}
-          </div>
-        </div>
-      </div>
-    </div>
+    <EmptyState
+      icon={<UnorderedListOutlined />}
+      title={t('emptyStates.noTaskGroups')}
+      text={t('emptyStates.noTaskGroupsDescription')}
+    />
   );
 });
 

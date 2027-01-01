@@ -151,7 +151,7 @@ const TaskDrawerTitleSection = ({ inputRef, t, canCreateTask = true }: Props) =>
               padding: 0,
               boxShadow: 'none',
               fontSize: '20px',
-              fontWeight: 700,
+              fontWeight: 600,
             }}
             showCount={true}
             maxLength={250}
@@ -166,7 +166,7 @@ const TaskDrawerTitleSection = ({ inputRef, t, canCreateTask = true }: Props) =>
               margin: 0,
               cursor: canCreateTask ? 'text' : 'default',
               lineHeight: 1.3,
-              fontWeight: 700,
+              fontWeight: 600,
               fontSize: '20px',
             }}
           >

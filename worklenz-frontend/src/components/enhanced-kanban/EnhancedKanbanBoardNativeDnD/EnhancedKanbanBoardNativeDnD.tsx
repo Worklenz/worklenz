@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { Card, Empty } from '@/shared/antd-imports';
+import { ExclamationCircleOutlined, ProjectOutlined } from '@/shared/antd-imports';
+import { EmptyState } from '@/components/EmptyState';
 import { useSelector, useDispatch } from 'react-redux';
-import { themeWiseColor } from '@/utils/themeWiseColor';
 import { RootState } from '@/app/store';
 import '../EnhancedKanbanBoard.css';
 import '../EnhancedKanbanGroup.css';
@@ -78,7 +78,6 @@ const EnhancedKanbanBoardNativeDnD: React.FC<{ projectId: string; isGuest?: bool
   const categoryOrderKey = statusCategoryOrder.join(',');
   const previousCategoryOrderKey = useRef(categoryOrderKey);
   const { phaseList } = useAppSelector(state => state.phaseReducer);
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
   const { statusCategories } = useAppSelector(state => state.taskStatusReducer);
 
   // Use ref for drag state to minimize re-renders
@@ -563,65 +562,33 @@ const EnhancedKanbanBoardNativeDnD: React.FC<{ projectId: string; isGuest?: bool
 
   if (error) {
     return (
-      <Card>
-        <Empty
-          description={`${t('errorLoadingTasks')}: ${error}`}
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-        />
-      </Card>
+      <EmptyState
+        icon={<ExclamationCircleOutlined />}
+        title={t('errorLoadingTasks')}
+        text={String(error)}
+      />
     );
   }
 
   return (
     <>
-      <div className="mb-4">
+      <div className="mb-3">
         <React.Suspense fallback={<div>{t('loadingFilters')}</div>}>
           <ImprovedTaskFilters position="board" />
         </React.Suspense>
       </div>
       <div className="enhanced-kanban-board">
         {loadingGroups ? (
-          <div className="flex flex-row gap-2 h-[600px]">
-            <div
-              className="rounded animate-pulse w-1/6"
-              style={{
-                height: '60%',
-                backgroundColor: themeWiseColor('#ebecef', '#181a20', themeMode),
-              }}
-            />
-            <div
-              className="rounded animate-pulse w-1/6"
-              style={{
-                height: '100%',
-                backgroundColor: themeWiseColor('#ebecef', '#181a20', themeMode),
-              }}
-            />
-            <div
-              className="rounded animate-pulse w-1/6"
-              style={{
-                height: '80%',
-                backgroundColor: themeWiseColor('#ebecef', '#181a20', themeMode),
-              }}
-            />
-            <div
-              className="rounded animate-pulse w-1/6"
-              style={{
-                height: '40%',
-                backgroundColor: themeWiseColor('#ebecef', '#181a20', themeMode),
-              }}
-            />
-          </div>
+          <BoardSkeleton />
         ) : taskGroups.length === 0 ? (
-          <Card>
-            <Empty
-              description={
-                isSoftwareProjectType(project?.project_type)
-                  ? t('noIssuesFound', { defaultValue: 'No issues found' })
-                  : t('noTasksFound', { defaultValue: 'No tasks found' })
-              }
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-            />
-          </Card>
+          <EmptyState
+            icon={<ProjectOutlined />}
+            title={
+              isSoftwareProjectType(project?.project_type)
+                ? t('noIssuesFound', { defaultValue: 'No issues found' })
+                : t('noTasksFound', { defaultValue: 'No tasks found' })
+            }
+          />
         ) : (
           <div className="kanban-groups-container">
             {taskGroups.map(group => (
@@ -646,5 +613,23 @@ const EnhancedKanbanBoardNativeDnD: React.FC<{ projectId: string; isGuest?: bool
     </>
   );
 };
+
+const SKELETON_CARDS = [3, 2, 4, 1];
+
+const BoardSkeleton = () => (
+  <div className="kanban-groups-container" aria-busy="true">
+    {SKELETON_CARDS.map((count, column) => (
+      <div key={column} className="wl-board-skeleton">
+        <span className="wl-skeleton" style={{ width: 96, height: 12 }} />
+        {Array.from({ length: count }, (_, card) => (
+          <div key={card} className="wl-board-skeleton-card">
+            <span className="wl-skeleton" style={{ width: '82%', height: 11 }} />
+            <span className="wl-skeleton" style={{ width: '44%', height: 9 }} />
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+);
 
 export default EnhancedKanbanBoardNativeDnD;

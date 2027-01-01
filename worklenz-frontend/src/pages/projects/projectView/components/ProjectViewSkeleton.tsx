@@ -1,168 +1,86 @@
 import React, { memo } from 'react';
-import { Flex, Skeleton } from '@/shared/antd-imports';
+import { Skeleton } from '@/shared/antd-imports';
 
-const TAB_LABELS = [
-  'Task List',
-  'Board',
-  'Insights',
-  'Files',
-  'Members',
-  'Updates',
-  'Roadmap',
-  'Workload',
-];
+/** Widths of the grey bars, close to the real header, tabs, filters and columns. */
+const TAB_WIDTHS = [58, 44, 52, 60, 36];
+const FILTER_WIDTHS = [52, 40, 48, 96, 110];
+const COLUMN_WIDTHS = [40, 220, 32, 72, 48, 64, 56];
+const GROUP_ROWS = [3, 4, 2];
 
-const SKELETON_GROUPS = [{ rows: 3 }, { rows: 4 }, { rows: 2 }];
-
-const SkeletonRow: React.FC = () => (
-  <div
-    style={{
-      display: 'flex',
-      alignItems: 'center',
-      height: 42,
-      borderBottom: '1px solid var(--ant-color-border)',
-      gap: 24,
-      paddingInline: 24,
-    }}
-  >
-    <Skeleton.Button size="small" shape="square" active style={{ width: 28, minWidth: 28 }} />
-    <Skeleton.Input active size="small" style={{ width: 280 }} />
-    <Skeleton.Button active size="small" style={{ width: 80 }} />
-    <Skeleton.Button active size="small" style={{ width: 70 }} />
-
-    <Skeleton.Button size="small" shape="circle" active style={{ width: 28, minWidth: 28 }} />
-    <Skeleton.Avatar size="small" active />
-    <Skeleton.Avatar size="small" active />
-    <Skeleton.Button active size="small" style={{ width: 200 }} />
-    <Skeleton.Button active size="small" style={{ width: 150 }} />
-    <Skeleton.Button active size="small" style={{ width: 150 }} />
-    <Skeleton.Button active size="small" style={{ width: 80 }} />
-    <Skeleton.Button active size="small" style={{ width: 110 }} />
-  </div>
+const Bar: React.FC<{ width: number; height?: number; radius?: number }> = ({
+  width,
+  height,
+  radius,
+}) => (
+  <span
+    className="wl-skeleton"
+    style={{ width, height, borderRadius: radius, flexShrink: 0, maxWidth: '100%' }}
+  />
 );
 
-const SkeletonGroup: React.FC<{ rows: number }> = ({ rows }) => (
-  <div style={{ marginTop: 20 }}>
-    {/* Group header */}
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        padding: '8px 12px',
-        borderRadius: 4,
-        marginBottom: 6,
-        background: 'var(--ant-color-fill-quaternary)',
-      }}
-    >
-      <Skeleton.Button size="small" shape="circle" active style={{ width: 20, minWidth: 20 }} />
-      <Skeleton.Input active size="small" style={{ width: 170 }} />
-      <Skeleton.Button active size="small" style={{ width: 42 }} />
-    </div>
-    {/* Task rows */}
-    {Array.from({ length: rows }, (_, i) => (
-      <SkeletonRow key={i} />
+const SkeletonLine: React.FC<{ widths: number[]; gap?: number }> = ({ widths, gap = 24 }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap, overflow: 'hidden' }}>
+    {widths.map((width, index) => (
+      <Bar key={index} width={width} />
     ))}
   </div>
 );
 
-const ProjectViewSkeleton: React.FC = memo(() => {
-  return (
-    <div style={{ marginBlockEnd: 12, minHeight: '80vh', paddingTop: 24 }}>
-      {/* Header skeleton */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'flex-start',
-          padding: '8px 0',
-          marginBottom: 4,
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
-        <Flex align="center" gap={12}>
-          <Skeleton.Button active size="small" shape="circle" style={{ width: 28, minWidth: 28 }} />
-          <Skeleton.Input active size="small" style={{ width: 110 }} />
-          <span style={{ color: 'var(--ant-color-text-quaternary)' }}>/</span>
-          <Skeleton.Input active size="small" style={{ width: 240 }} />
-          <Skeleton.Button active size="small" style={{ width: 90 }} />
-        </Flex>
-        <Flex gap={12}>
-          <Skeleton.Button active size="small" style={{ width: 120 }} />
-          <Skeleton.Button active size="small" style={{ width: 110 }} />
-          <Skeleton.Button active size="small" style={{ width: 44 }} />
-          <Skeleton.Button active size="small" style={{ width: 44 }} />
-        </Flex>
-      </div>
+const rowStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  height: 40,
+  paddingInline: 16,
+  borderBottom: '1px solid var(--wl-line)',
+  overflow: 'hidden',
+};
 
-      {/* Tab bar skeleton */}
-      <div
-        style={{
-          display: 'flex',
-          gap: 4,
-          borderBottom: '1px solid var(--ant-color-border)',
-          paddingBottom: 0,
-          marginBottom: 16,
-        }}
-      >
-        {TAB_LABELS.map(label => (
-          <div
-            key={label}
-            style={{
-              padding: '8px 12px',
-              fontSize: 13,
-              color: 'var(--ant-color-text-quaternary)',
-              borderBottom:
-                label === 'Task List'
-                  ? '2px solid var(--ant-color-primary)'
-                  : '2px solid transparent',
-              marginBottom: -1,
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {label}
+const ProjectViewSkeleton: React.FC = memo(() => (
+  <div aria-busy="true" style={{ marginBlockEnd: 12, minHeight: '80vh', paddingTop: 24 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 40 }}>
+      <Bar width={20} height={20} radius={6} />
+      <Skeleton.Input
+        active
+        size="small"
+        style={{ width: 180, minWidth: 180, height: 20, borderRadius: 6 }}
+      />
+      <Bar width={64} height={20} radius={6} />
+    </div>
+
+    <div style={{ padding: '14px 0', borderBottom: '1px solid var(--wl-line)' }}>
+      <SkeletonLine widths={TAB_WIDTHS} />
+    </div>
+
+    <div style={{ padding: '20px 8px' }}>
+      <SkeletonLine widths={FILTER_WIDTHS} />
+    </div>
+
+    <div
+      style={{
+        border: '1px solid var(--wl-line)',
+        borderRadius: 8,
+        background: 'var(--wl-surface)',
+        overflow: 'hidden',
+      }}
+    >
+      <div style={rowStyle}>
+        <SkeletonLine widths={COLUMN_WIDTHS} gap={40} />
+      </div>
+      {GROUP_ROWS.map((rows, groupIndex) => (
+        <React.Fragment key={groupIndex}>
+          <div style={{ ...rowStyle, borderBottom: 0, marginTop: 8 }}>
+            <Bar width={84} height={22} radius={6} />
           </div>
-        ))}
-      </div>
-
-      {/* Filters bar skeleton */}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 12, alignItems: 'center' }}>
-        <Skeleton.Button active size="small" style={{ width: 110 }} />
-        <Skeleton.Button active size="small" style={{ width: 110 }} />
-        <Skeleton.Button active size="small" style={{ width: 110 }} />
-        <Skeleton.Button active size="small" style={{ width: 90 }} />
-      </div>
-
-      {/* Column headers skeleton */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          height: 40,
-          background: 'var(--ant-color-fill-quaternary)',
-          borderRadius: '4px 4px 0 0',
-          padding: '0 8px',
-          gap: 8,
-          borderBottom: '1px solid var(--ant-color-border)',
-        }}
-      >
-        <Skeleton.Button size="small" shape="circle" active style={{ width: 20, minWidth: 20 }} />
-        <Skeleton.Input active size="small" style={{ width: 280 }} />
-        <Skeleton.Button active size="small" style={{ width: 110 }} />
-        <Skeleton.Button active size="small" style={{ width: 110 }} />
-        <Skeleton.Button active size="small" style={{ width: 120 }} />
-        <Skeleton.Button active size="small" style={{ width: 120 }} />
-        <Skeleton.Button active size="small" style={{ width: 110 }} />
-      </div>
-
-      {/* Task groups skeleton */}
-      {SKELETON_GROUPS.map((group, i) => (
-        <SkeletonGroup key={i} rows={group.rows} />
+          {Array.from({ length: rows }, (_, rowIndex) => (
+            <div key={rowIndex} style={rowStyle}>
+              <SkeletonLine widths={COLUMN_WIDTHS} gap={40} />
+            </div>
+          ))}
+        </React.Fragment>
       ))}
     </div>
-  );
-});
+  </div>
+));
 
 ProjectViewSkeleton.displayName = 'ProjectViewSkeleton';
 

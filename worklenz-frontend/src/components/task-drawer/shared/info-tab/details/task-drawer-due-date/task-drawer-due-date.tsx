@@ -13,7 +13,6 @@ import dayjs, { Dayjs } from 'dayjs';
 
 import { SocketEvents } from '@/shared/socket-events';
 import { useSocket } from '@/socket/socketContext';
-import { colors } from '@/styles/colors';
 import logger from '@/utils/errorLogger';
 
 import { getUserSession } from '@/utils/session-helper';
@@ -211,7 +210,7 @@ const handleDueTimeChange = useCallback(
           <Button
             type="text"
             onClick={() => setIsShowStartDate(prev => !prev)}
-            style={{ color: isShowStartDate ? 'red' : colors.skyBlue }}
+            style={{ color: 'var(--wl-text-3)' }}
             disabled={disabled}
           >
             {isShowStartDate

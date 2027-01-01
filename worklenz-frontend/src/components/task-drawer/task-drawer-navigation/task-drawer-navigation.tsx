@@ -21,7 +21,6 @@ const TaskDrawerNavigation = ({
   totalTasks,
 }: TaskDrawerNavigationProps) => {
   const { t } = useTranslation('task-drawer/task-drawer');
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
 
   return (
     <Flex gap={4} align="center">
@@ -33,7 +32,7 @@ const TaskDrawerNavigation = ({
           onClick={onPrevious}
           disabled={!hasPrevious}
           style={{
-            color: themeMode === 'dark' ? '#fff' : '#000',
+            color: 'var(--wl-text-2)',
             opacity: hasPrevious ? 1 : 0.3,
           }}
         />
@@ -47,19 +46,12 @@ const TaskDrawerNavigation = ({
           onClick={onNext}
           disabled={!hasNext}
           style={{
-            color: themeMode === 'dark' ? '#fff' : '#000',
+            color: 'var(--wl-text-2)',
             opacity: hasNext ? 1 : 0.3,
           }}
         />
       </Tooltip>
-      <span
-        style={{
-          fontSize: '12px',
-          color: themeMode === 'dark' ? '#9196a1' : '#5e636e',
-          minWidth: '40px',
-          textAlign: 'center',
-        }}
-      >
+      <span className="wl-drawer-position">
         {currentIndex + 1} / {totalTasks}
       </span>
     </Flex>

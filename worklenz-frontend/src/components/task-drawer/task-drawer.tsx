@@ -250,7 +250,7 @@ const TaskDrawer = () => {
             onClick={handlePremiumTabClick}
           >
             <span>{t('taskTimeLogTab.title', { defaultValue: 'Time Log' })}</span>
-            <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
+            <CrownOutlined style={{ fontSize: '14px', color: 'var(--ant-color-warning)' }} />
           </div>
         </Tooltip>
       ) : (
@@ -275,7 +275,7 @@ const TaskDrawer = () => {
             onClick={handlePremiumTabClick}
           >
             <span>{t('taskActivityLogTab.title', { defaultValue: 'Activity Log' })}</span>
-            <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
+            <CrownOutlined style={{ fontSize: '14px', color: 'var(--ant-color-warning)' }} />
           </div>
         </Tooltip>
       ) : (
@@ -309,7 +309,7 @@ const TaskDrawer = () => {
         );
       }
       return (
-        <Flex justify="center" style={{ width: '100%', padding: '16px 0 0' }}>
+        <Flex justify="center" style={{ width: '100%', padding: '12px 0 0' }}>
           <Button
             type="primary"
             icon={<PlusOutlined />}
@@ -329,6 +329,7 @@ const TaskDrawer = () => {
     taskFormViewModel?.task?.is_sub_task || !!taskFormViewModel?.task?.parent_task_id;
 
   const drawerProps = {
+    rootClassName: 'wl-task-drawer',
     open: showTaskDrawer,
     onClose: handleOnClose,
     maskClosable: false,
@@ -353,7 +354,7 @@ const TaskDrawer = () => {
             : 'calc(100% - 180px)',
       },
       footer: {
-        padding: '0 24px 16px',
+        padding: '0 20px 12px',
         width: '100%',
         height: 'auto',
         boxSizing: 'border-box' as const,
@@ -405,9 +406,8 @@ const TaskDrawer = () => {
               canCreateTask={canCreateTask && !isTaskReadOnly}
             />
 
-            <div style={{ padding: '0 24px' }}>
+            <div style={{ padding: '0 20px 24px' }}>
               <Tabs
-                type="card"
                 items={tabItems}
                 onChange={handleTabChange}
                 activeKey={activeTab}

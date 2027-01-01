@@ -21,6 +21,7 @@ html[data-theme="light"] {
   --wl-text: #1c1d21;
   --wl-text-2: #5a5e69;
   --wl-text-3: #6b6f7a;
+  --wl-danger: #d93a3f;
   --wl-hover: rgba(28, 29, 33, 0.04);
   --wl-active: rgba(28, 29, 33, 0.07);
   --wl-ring: rgba(31, 101, 224, 0.45);
@@ -51,6 +52,7 @@ html[data-theme="dark"] {
   --wl-text: #e8eaee;
   --wl-text-2: #a7adba;
   --wl-text-3: #7f8695;
+  --wl-danger: #f2878a;
   --wl-hover: rgba(226, 232, 255, 0.06);
   --wl-active: rgba(226, 232, 255, 0.1);
   --wl-ring: rgba(98, 156, 246, 0.6);

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 import {
   Avatar,
-  Button,
   CheckOutlined,
   SearchOutlined,
   SettingOutlined,
@@ -14,21 +13,12 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
 import { FilterSection, ThemeClasses } from './types';
 
-const MANAGE_BUTTON_BASE_CLASS =
-  'inline-flex items-center h-7 box-border gap-1.5 px-2.5 text-xs font-medium rounded-md border transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0';
-
-const getManageButtonThemeClass = (isDarkMode: boolean) =>
-  isDarkMode
-    ? 'bg-[#191b21] hover:bg-[#22252c] text-[#dfe1e6] border-[#353943] focus:ring-offset-gray-900'
-    : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-300 focus:ring-offset-white';
-
 interface ManagePhasesButtonProps {
-  isDarkMode: boolean;
   onClick: () => void;
 }
 
 /** "Manage Phases" action; reads "Manage Sprints" in software projects. */
-export const ManagePhasesButton: React.FC<ManagePhasesButtonProps> = ({ isDarkMode, onClick }) => {
+export const ManagePhasesButton: React.FC<ManagePhasesButtonProps> = ({ onClick }) => {
   const { t } = useTranslation('task-list-filters');
   const projectType = useAppSelector(state => state.projectReducer.project?.project_type);
   const label = isSoftwareProjectType(projectType)
@@ -40,7 +30,7 @@ export const ManagePhasesButton: React.FC<ManagePhasesButtonProps> = ({ isDarkMo
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={`${MANAGE_BUTTON_BASE_CLASS} ${getManageButtonThemeClass(isDarkMode)}`}
+      className="wl-tool"
     >
       <SettingOutlined className="w-3.5 h-3.5" />
       {label}
@@ -170,52 +160,39 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
         onClick={onToggle}
         title={buttonTitle}
         aria-label={buttonTitle}
-        className={`
-  inline-flex h-7 box-border items-center gap-1.5 px-2.5 py-0 text-xs font-medium rounded-md
-  border transition-colors duration-200 ease-in-out
-  ${selectedCount > 0
-            ? isDarkMode
-              ? 'bg-[var(--wl-active)] text-white border-[var(--wl-border)]'
-              : 'bg-[var(--wl-hover)] text-gray-800 border-gray-300'
-            : `${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`
-          }
- focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0
-`}
+        className={`wl-tool ${section.id !== 'groupBy' && selectedCount > 0 ? 'is-active' : ''}`}
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
         <IconComponent className="w-3.5 h-3.5" />
         <span>{section.label}</span>
         {section.id === 'groupBy' && selectedCount > 0 && (
-          <span className={`text-xs ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+          <span className="wl-tool-value">
             {section.options.find(opt => opt.value === section.selectedValues[0])?.label}
           </span>
         )}
         {section.id !== 'groupBy' && selectedCount === 1 && (
-          <span className={`text-xs ${isDarkMode ? 'text-gray-200' : 'text-gray-700'} font-normal`}>
+          <span className="wl-tool-value">
             {section.options.find(opt => opt.value === section.selectedValues[0])?.label}
           </span>
         )}
         {section.id !== 'groupBy' && selectedCount > 1 && (
-          <span className="inline-flex items-center justify-center w-4 h-4 text-xs font-bold text-white bg-gray-500 rounded-full">
+          <span className="wl-tool-count">
             {selectedCount}
           </span>
         )}
       </button>
 
       {section.id === 'groupBy' && canConfigure && (
-        <div className="inline-flex items-center gap-1 ml-2">
+        <div className="inline-flex items-center gap-1 ml-1">
           {section.selectedValues[0] === 'phase' && onManagePhase && (
-            <ManagePhasesButton isDarkMode={isDarkMode} onClick={onManagePhase} />
+            <ManagePhasesButton onClick={onManagePhase} />
           )}
           {section.selectedValues[0] === 'status' && (
-            <Button
-              className="!h-7 !min-h-7 !px-2.5 !text-xs !font-medium"
-              icon={<SettingOutlined />}
-              onClick={onManageStatus}
-            >
+            <button type="button" className="wl-tool" onClick={onManageStatus}>
+              <SettingOutlined className="w-3.5 h-3.5" />
               {t('manageStatuses', { defaultValue: 'Manage Statuses' })}
-            </Button>
+            </button>
           )}
         </div>
       )}
@@ -223,7 +200,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
       {isOpen && (
         <div
           className={`absolute top-full ${dropdownAlign === 'right' ? 'right-0' : 'left-0'
-            } z-50 mt-1 w-64 ${themeClasses.dropdownBg} rounded-lg [box-shadow:var(--wl-shadow-lg)] border ${themeClasses.dropdownBorder}`}
+            } z-50 mt-1 w-64 wl-pop`}
         >
           {section.searchable && (
             <div className={`p-2 border-b ${themeClasses.dividerBorder}`}>
@@ -233,22 +210,19 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
                   placeholder={t('search', { defaultValue: 'Search' })}
-                  className={`w-full pl-8 pr-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors duration-150 ${isDarkMode
-                    ? 'bg-gray-700 text-gray-100 placeholder-gray-400 border-gray-600'
-                    : 'bg-white text-gray-900 placeholder-gray-400 border-gray-300'
-                    }`}
+                  className="wl-tool-input"
                 />
               </div>
             </div>
           )}
 
-          <div className="max-h-48 overflow-y-auto">
+          <div className="max-h-72 overflow-y-auto">
             {filteredOptions.length === 0 ? (
-              <div className={`p-2 text-xs text-center ${themeClasses.secondaryText}`}>
+              <div className={`px-3 py-4 text-[13px] text-center ${themeClasses.secondaryText}`}>
                 {t('noOptionsFound', { defaultValue: 'No options found' })}
               </div>
             ) : (
-              <div className="p-0.5">
+              <div className="p-1">
                 {filteredOptions.map(option => {
                   const isSelected = section.selectedValues.includes(option.value);
 
@@ -256,26 +230,11 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
                     <button
                       key={option.id}
                       onClick={() => handleOptionToggle(option.value)}
-                      className={`
-                        w-full flex items-center gap-2 px-2 py-1.5 text-xs rounded
-                        transition-colors duration-150 text-left
-                        ${isSelected
-                          ? isDarkMode
-                            ? 'bg-gray-600 text-white'
-                            : 'bg-gray-200 text-gray-800 font-semibold'
-                          : `${themeClasses.optionText} ${themeClasses.optionHover}`
-                        }
-                      `}
+                      className={`wl-option ${isSelected ? 'is-selected' : ''}`}
                     >
                       {section.id !== 'groupBy' && (
                         <div
-                          className={`
-                            flex items-center justify-center w-3.5 h-3.5 border rounded
-                            ${isSelected
-                              ? 'bg-gray-600 border-gray-800 text-white'
-                              : 'border-gray-300 dark:border-gray-600'
-                            }
-                          `}
+                          className={`wl-check ${isSelected ? 'is-checked' : ''}`}
                         >
                           {isSelected && <CheckOutlined className="w-2.5 h-2.5" />}
                         </div>

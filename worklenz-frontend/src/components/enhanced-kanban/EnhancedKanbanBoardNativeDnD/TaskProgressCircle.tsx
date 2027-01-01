@@ -11,17 +11,27 @@ const TaskProgressCircle: React.FC<{ task: IProjectTask; size?: number }> = ({
       : typeof task.progress === 'number'
         ? task.progress
         : 0;
-  const strokeWidth = 1.5;
+  const strokeWidth = 2;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (progress / 100) * circumference;
   return (
     <svg width={size} height={size} style={{ display: 'block' }}>
+      {progress > 0 && (
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke="var(--wl-line)"
+          strokeWidth={strokeWidth}
+          fill="none"
+        />
+      )}
       <circle
         cx={size / 2}
         cy={size / 2}
         r={radius}
-        stroke={progress === 100 ? '#2b9a66' : '#3a7eee'}
+        stroke={progress === 100 ? 'var(--ant-color-success)' : 'var(--wl-primary)'}
         strokeWidth={strokeWidth}
         fill="none"
         strokeDasharray={circumference}
@@ -32,7 +42,7 @@ const TaskProgressCircle: React.FC<{ task: IProjectTask; size?: number }> = ({
       {progress === 100 ? (
         // Green checkmark icon
         <g>
-          <circle cx={size / 2} cy={size / 2} r={radius} fill="#2b9a66" opacity="0.15" />
+          <circle cx={size / 2} cy={size / 2} r={radius} fill="var(--ant-color-success)" opacity="0.15" />
           <svg
             x={size / 2 - size * 0.22}
             y={size / 2 - size * 0.22}
@@ -42,7 +52,7 @@ const TaskProgressCircle: React.FC<{ task: IProjectTask; size?: number }> = ({
           >
             <path
               d="M5 13l4 4L19 7"
-              stroke="#2b9a66"
+              stroke="var(--ant-color-success)"
               strokeWidth="2.2"
               fill="none"
               strokeLinecap="round"
@@ -58,8 +68,8 @@ const TaskProgressCircle: React.FC<{ task: IProjectTask; size?: number }> = ({
             textAnchor="middle"
             dominantBaseline="central"
             fontSize={size * 0.38}
-            fill="#3a7eee"
-            fontWeight="bold"
+            fill="var(--wl-text-2)"
+            fontWeight="600"
           >
             {Math.round(progress)}
           </text>

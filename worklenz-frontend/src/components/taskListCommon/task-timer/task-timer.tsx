@@ -1,6 +1,5 @@
 import { taskTimeLogsApiService } from '@/api/tasks/task-time-logs.api.service';
 import SingleAvatar from '@/components/common/single-avatar/single-avatar';
-import { colors } from '@/styles/colors';
 import { ITaskLogViewModel } from '@/types/tasks/task-log-view.types';
 import { calculateTimeGap } from '@/utils/calculate-time-gap';
 import logger from '@/utils/errorLogger';
@@ -59,7 +58,7 @@ const TaskTimer = ({
     return (
       <>
         via Timer about{' '}
-        <Typography.Text strong style={{ fontSize: 14 }}>
+        <Typography.Text strong style={{ fontSize: 13 }}>
           {log.logged_by_timer}
         </Typography.Text>
       </>
@@ -88,12 +87,12 @@ const TaskTimer = ({
             <Flex gap={12} align="center" wrap="wrap">
               <SingleAvatar avatarUrl={log.avatar_url} name={log.user_name} />
               <Flex vertical style={{ flex: 1, minWidth: 0 }}>
-                <Typography style={{ fontSize: 14, wordBreak: 'break-word' }}>
-                  <Typography.Text strong style={{ fontSize: 14 }}>
+                <Typography style={{ fontSize: 13, wordBreak: 'break-word' }}>
+                  <Typography.Text strong style={{ fontSize: 13 }}>
                     {log.user_name}&nbsp;
                   </Typography.Text>
                   logged&nbsp;
-                  <Typography.Text strong style={{ fontSize: 14 }}>
+                  <Typography.Text strong style={{ fontSize: 13 }}>
                     {formatTimeSpent(log.time_spent || 0)}
                   </Typography.Text>{' '}
                   {renderLoggedByTimer(log)}
@@ -172,7 +171,7 @@ const TaskTimer = ({
       ) : (
         <Button
           type="text"
-          icon={<PlayCircleFilled style={{ color: colors.skyBlue, fontSize: 16 }} />}
+          icon={<PlayCircleFilled style={{ color: 'var(--wl-primary)', fontSize: 16 }} />}
           onClick={() => {
             if (disabled || !handleStartTimer) return;
             const props: TimerEventProps = { task_id: taskId, project_id: '' };

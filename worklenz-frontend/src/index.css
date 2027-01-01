@@ -2,6 +2,7 @@
 @import url("./styles/design-system.css");
 @import url("./styles/app-shell.css");
 @import url("./styles/views.css");
+@import url("./styles/tasks.css");
 @import url("./styles/customOverrides.css");
 @import url("./styles/task-management.css");
 
@@ -137,6 +138,12 @@ pre *,
 kbd,
 samp {
   font-family: var(--wl-mono) !important;
+}
+
+/* The description editor keeps its text in a pre tag, but it is not code */
+.description-editor-shell pre.ql-container,
+.description-editor-shell pre.ql-container *:not(code, .ql-code-block, .ql-code-block *) {
+  font-family: var(--wl-font) !important;
 }
 
 /* helper classes  */

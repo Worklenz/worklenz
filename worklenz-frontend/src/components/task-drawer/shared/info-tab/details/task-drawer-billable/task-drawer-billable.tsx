@@ -80,7 +80,7 @@ const TaskDrawerBillable = ({ task = null, disabled = false }: TaskDrawerBillabl
             onClick={() => dispatch(toggleUpgradeModal('task_drawer_billable'))}
           >
             <Switch defaultChecked={false} disabled />
-            <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
+            <CrownOutlined style={{ fontSize: '14px', color: 'var(--ant-color-warning)' }} />
           </div>
         </Tooltip>
         <Popover

@@ -246,11 +246,7 @@ const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
             className={`
             fixed min-w-[160px] max-w-[220px] 
             rounded-lg z-9999
-            ${
-              isDarkMode
-                ? 'bg-[var(--wl-raised)] [box-shadow:var(--wl-shadow-lg)]'
-                : 'bg-[var(--wl-raised)] [box-shadow:var(--wl-shadow-lg)]'
-            }
+            wl-pop
           `}
             style={{
               top: dropdownPosition.top,
@@ -271,20 +267,7 @@ const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
                     key={status.id}
                     onClick={() => handleStatusChange(status.id!, status.name!)}
                     className={`
-                    w-full px-2 h-8 rounded-md text-left text-[13px] flex items-center gap-2
-                    transition-colors duration-150
-                    ${
-                      isDarkMode
-                        ? 'hover:bg-gray-700/80 text-gray-100'
-                        : 'hover:bg-gray-50/70 text-gray-900'
-                    }
-                    ${
-                      isSelected
-                        ? isDarkMode
-                          ? 'bg-gray-700/60'
-                          : 'bg-[var(--wl-hover)]'
-                        : ''
-                    }
+                    wl-option ${isSelected ? 'is-selected' : ''}
                   `}
                     style={{}}
                   >

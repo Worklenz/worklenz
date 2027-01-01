@@ -21,24 +21,10 @@ export interface FilterSection {
 }
 
 export interface ThemeClasses {
-  containerBg: string;
-  containerBorder: string;
-  buttonBg: string;
-  buttonBorder: string;
-  buttonText: string;
-  dropdownBg: string;
-  dropdownBorder: string;
   optionText: string;
   optionHover: string;
   secondaryText: string;
   dividerBorder: string;
-  pillBg: string;
-  pillText: string;
-  pillActiveBg: string;
-  pillActiveText: string;
-  searchBg: string;
-  searchBorder: string;
-  searchText: string;
 }
 
 export interface ImprovedTaskFiltersProps {

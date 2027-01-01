@@ -230,7 +230,7 @@ const ProjectViewSoftwareList = () => {
         style={{
           background: token.colorBgContainer,
           border: `1px solid ${token.colorBorderSecondary}`,
-          borderRadius: 10,
+          borderRadius: 8,
         }}
       >
         <Table<ISoftwareWorkItem>

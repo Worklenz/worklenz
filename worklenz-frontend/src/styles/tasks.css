@@ -1,0 +1,397 @@
+/* Worklenz task views: toolbar, menus, bulk bar, board and task drawer.
+   Colors come from the --wl-* variables in design-system.css, so every rule
+   here works in both themes. */
+
+/* ── Toolbar ──────────────────────────────────────────────────────────── */
+.wl-tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wl-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms var(--wl-ease),
+    color 120ms var(--wl-ease);
+}
+
+.wl-tool:hover,
+.wl-tool[aria-expanded="true"] {
+  background: var(--wl-active);
+  color: var(--wl-text);
+}
+
+.wl-tool.is-active {
+  background: var(--wl-primary-bg);
+  color: var(--wl-primary-text);
+}
+
+.wl-tool:focus-visible,
+.wl-option:focus-visible,
+.wl-board-action:focus-visible,
+.wl-board-add:focus-visible {
+  outline: 2px solid var(--wl-ring);
+  outline-offset: 1px;
+}
+
+.wl-tool-value {
+  overflow: hidden;
+  max-width: 120px;
+  color: var(--wl-text);
+  text-overflow: ellipsis;
+}
+
+.wl-tool.is-active .wl-tool-value {
+  color: inherit;
+}
+
+.wl-tool-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--wl-active);
+  color: var(--wl-text-2);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+
+.wl-tool.is-active .wl-tool-count,
+.wl-tool-count.is-active {
+  background: var(--wl-solid);
+  color: #fff;
+}
+
+.wl-tool-input {
+  width: 100%;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 28px 0 30px;
+  border: 1px solid var(--wl-border);
+  border-radius: 6px;
+  outline: none;
+  background: var(--wl-surface);
+  color: var(--wl-text);
+  font-size: 13px;
+  transition:
+    border-color 120ms var(--wl-ease),
+    box-shadow 120ms var(--wl-ease);
+}
+
+.wl-tool-input::placeholder {
+  color: var(--wl-text-3);
+}
+
+.wl-tool-input:focus {
+  border-color: var(--wl-primary);
+  box-shadow: 0 0 0 3px var(--wl-primary-bg);
+}
+
+/* ── Menus opened from the toolbar ────────────────────────────────────── */
+.wl-pop {
+  border: 1px solid var(--wl-line);
+  border-radius: 8px;
+  background: var(--wl-raised);
+  box-shadow: var(--wl-shadow-lg);
+}
+
+.wl-pop-label {
+  padding: 6px 8px 4px;
+  color: var(--wl-text-3);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.wl-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wl-text);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms var(--wl-ease);
+}
+
+.wl-option:hover {
+  background: var(--wl-hover);
+}
+
+.wl-option.is-selected {
+  background: var(--wl-active);
+  font-weight: 500;
+}
+
+.wl-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--wl-border-strong);
+  border-radius: 4px;
+  background: var(--wl-surface);
+  color: #fff;
+}
+
+.wl-check.is-checked {
+  border-color: var(--wl-solid);
+  background: var(--wl-solid);
+}
+
+.wl-check-input {
+  flex: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--wl-border-strong);
+  border-radius: 4px;
+  background: var(--wl-surface) center / 12px no-repeat;
+  cursor: pointer;
+}
+
+.wl-check-input:checked {
+  border-color: var(--wl-solid);
+  background-color: var(--wl-solid);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+
+.wl-check-input:focus-visible {
+  outline: 2px solid var(--wl-ring);
+  outline-offset: 1px;
+}
+
+/* ── Bulk action bar ──────────────────────────────────────────────────── */
+.wl-bulk-bar {
+  border: 1px solid var(--wl-border);
+  border-radius: 12px;
+  background: var(--wl-raised);
+  box-shadow: var(--wl-shadow-lg);
+}
+
+html .wl-bulk-bar .ant-btn.ant-btn-text:not(:disabled):hover {
+  background: var(--wl-active) !important;
+}
+
+html .wl-bulk-bar .ant-btn.ant-btn-text.ant-btn-dangerous:not(:disabled):hover {
+  background: color-mix(in srgb, var(--wl-danger) 12%, transparent) !important;
+}
+
+.wl-bulk-divider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  background: var(--wl-line);
+}
+
+@media (max-width: 767px) {
+  .wl-bulk-bar {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+/* ── Task drawer: frame ───────────────────────────────────────────────── */
+html .wl-task-drawer .ant-drawer-header {
+  padding: 10px 20px;
+  border-bottom: 0;
+}
+
+html .wl-task-drawer .ant-drawer-footer {
+  border-top: 1px solid var(--wl-line);
+}
+
+html .wl-task-drawer .ant-tabs-top > .ant-tabs-nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin-bottom: 8px;
+  background: var(--wl-surface);
+}
+
+html .wl-task-drawer .ant-tabs > .ant-tabs-nav .ant-tabs-nav-more {
+  box-shadow: none;
+}
+
+.wl-drawer-position {
+  min-width: 40px;
+  color: var(--wl-text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* ── Task drawer: sections ────────────────────────────────────────────── */
+html .wl-task-sections.ant-collapse {
+  background: transparent;
+}
+
+html .wl-task-sections.ant-collapse > .ant-collapse-item > .ant-collapse-header {
+  align-items: center;
+  padding: 8px 0;
+  color: var(--wl-text);
+}
+
+html .wl-task-sections.ant-collapse > .ant-collapse-item > .ant-collapse-header .ant-collapse-expand-icon {
+  color: var(--wl-text-3);
+}
+
+html .wl-task-sections.ant-collapse > .ant-collapse-item > .ant-collapse-content > .ant-collapse-content-box {
+  padding: 4px 0 20px 24px;
+  background: transparent;
+}
+
+@media (max-width: 575px) {
+  html .wl-task-sections.ant-collapse > .ant-collapse-item > .ant-collapse-content > .ant-collapse-content-box {
+    padding-left: 0;
+  }
+}
+
+/* Fields read like text and turn into inputs when you point at them. */
+html .wl-task-fields .ant-form-item-label > label {
+  color: var(--wl-text-2);
+  font-weight: 400;
+}
+
+html .wl-task-fields .ant-select:not(.task-drawer-status-select, .priority-selector-tinted) .ant-select-selector,
+html .wl-task-fields .ant-picker {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+html .wl-task-fields .ant-select:not(.task-drawer-status-select, .priority-selector-tinted, .ant-select-disabled):hover .ant-select-selector,
+html .wl-task-fields .ant-picker:not(.ant-picker-disabled):hover {
+  border-color: transparent;
+  background: var(--wl-active);
+}
+
+html .wl-task-fields .ant-select.ant-select-focused:not(.task-drawer-status-select, .priority-selector-tinted) .ant-select-selector,
+html .wl-task-fields .ant-picker.ant-picker-focused {
+  border-color: var(--wl-primary);
+  background: var(--wl-surface);
+}
+
+html .wl-task-fields .ant-form-item-control-input-content > .ant-select:not(.priority-selector-tinted, .task-drawer-status-select),
+html .wl-task-fields .ant-form-item-control-input-content > .ant-picker,
+html .wl-task-fields .ant-form-item-control-input-content > .ant-flex > .ant-picker:first-child {
+  margin-left: -11px;
+}
+
+html .wl-task-fields .ant-input-number {
+  width: 88px;
+}
+
+html .wl-task-fields .ant-form-item-control {
+  min-width: 0;
+}
+
+html .wl-task-fields .ant-form-item-control-input-content > .ant-flex {
+  flex-wrap: wrap;
+}
+
+html .wl-add-circle.ant-btn {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  border: 1px dashed var(--wl-border-strong);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--wl-text-3);
+}
+
+html .wl-add-circle.ant-btn:not(:disabled):hover {
+  border-color: var(--wl-primary);
+  background: var(--wl-primary-bg);
+  color: var(--wl-primary);
+}
+
+/* "Add ..." buttons at the end of a list. */
+html .wl-add-row.ant-btn {
+  width: fit-content;
+  height: 32px;
+  margin-left: -8px;
+  padding: 0 8px;
+  color: var(--wl-text-3);
+  font-weight: 500;
+}
+
+html .wl-add-row.ant-btn:not(:disabled):hover {
+  color: var(--wl-text);
+}
+
+/* ── Task drawer: time log and activity ───────────────────────────────── */
+.wl-log {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: 8px;
+}
+
+.wl-log:hover {
+  background: var(--wl-hover);
+}
+
+html .wl-activity.ant-timeline .ant-timeline-item {
+  padding-bottom: 20px;
+}
+
+html .wl-activity.ant-timeline .ant-timeline-item-head {
+  inset-block-start: 10px;
+  inset-inline-start: 12px;
+  padding: 0;
+  background: transparent;
+}
+
+html .wl-activity.ant-timeline .ant-timeline-item-tail {
+  inset-block-start: 28px;
+  inset-inline-start: 11px;
+  height: calc(100% - 32px);
+  border-inline-start: 1px solid var(--wl-line);
+}
+
+html .wl-activity.ant-timeline .ant-timeline-item-content {
+  margin-inline-start: 36px;
+}
+
+/* Row menu */
+.wl-option-icon {
+  flex: none;
+  color: var(--wl-text-3);
+}
+
+.wl-option.is-danger {
+  color: var(--wl-danger);
+}
+
+.wl-option:disabled {
+  cursor: not-allowed;
+}

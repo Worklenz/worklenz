@@ -214,6 +214,7 @@ const TaskDrawerAssigneeSelector = ({ task }: TaskDrawerAssigneeSelectorProps) =
       <Button
         type="dashed"
         size="small"
+        className="wl-add-circle"
         style={{ display: canCreateTask ? undefined : 'none' }}
         icon={
           <PlusOutlined

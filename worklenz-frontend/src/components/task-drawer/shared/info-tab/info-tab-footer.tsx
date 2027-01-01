@@ -5,7 +5,6 @@ import { PaperClipOutlined, DeleteOutlined, PlusOutlined } from '@/shared/antd-i
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { colors } from '@/styles/colors';
-import { themeWiseColor } from '@/utils/themeWiseColor';
 import { IMentionMemberSelectOption } from '@/types/project/projectComments.types';
 import { ITaskCommentsCreateRequest } from '@/types/tasks/task-comments.types';
 import { ITaskAttachment } from '@/types/tasks/task-attachment-view-model';
@@ -384,17 +383,6 @@ const InfoTabFooter = () => {
         minHeight: 80,
       }}
     >
-      <div
-        style={{
-          marginBlockEnd: 0,
-          height: 1,
-          position: 'absolute',
-          top: 0,
-          width: '100%',
-          backgroundColor: themeWiseColor('#e9eaed', '#353944', themeMode),
-        }}
-      />
-
       {!isCommentBoxExpand ? (
         <Flex
           vertical
@@ -440,10 +428,10 @@ const InfoTabFooter = () => {
               <Flex
                 vertical
                 style={{
-                  border: `1px solid ${themeWiseColor('#dfe1e6', '#353943', themeMode)}`,
-                  borderRadius: 4,
+                  border: '1px solid var(--wl-border)',
+                  borderRadius: 6,
                   padding: '8px 16px',
-                  backgroundColor: themeWiseColor('#fff', '#111318', themeMode),
+                  backgroundColor: 'var(--wl-surface)',
                 }}
               >
                 {selectedFiles.map((file, index) => (
@@ -455,13 +443,13 @@ const InfoTabFooter = () => {
                       padding: '8px 0',
                       borderBottom:
                         index < selectedFiles.length - 1
-                          ? `1px solid ${themeWiseColor('#eff0f2', '#272a32', themeMode)}`
+                          ? '1px solid var(--wl-line)'
                           : 'none',
                     }}
                   >
                     <Typography.Text
                       style={{
-                        color: themeWiseColor('#000000d9', '#ffffffd9', themeMode),
+                        color: 'var(--wl-text)',
                       }}
                     >
                       {file.file_name} ({formatFileSize(file.size)})
@@ -470,7 +458,7 @@ const InfoTabFooter = () => {
                       type="text"
                       icon={<DeleteOutlined />}
                       onClick={() => removeFile(index)}
-                      style={{ color: '#dc3e42' }}
+                      style={{ color: 'var(--wl-danger)' }}
                     />
                   </Flex>
                 ))}

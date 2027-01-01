@@ -403,7 +403,7 @@ const TaskDrawerHeader = ({ t, canCreateTask, isGuest = false }: TaskDrawerHeade
           <Button
             type="text"
             icon={
-              <EllipsisOutlined style={{ fontSize: '24px' }} />
+              <EllipsisOutlined style={{ fontSize: '18px' }} />
             }
           />
         </Dropdown>

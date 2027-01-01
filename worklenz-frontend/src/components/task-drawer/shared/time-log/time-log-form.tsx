@@ -7,7 +7,6 @@ import dayjs, { Dayjs } from 'dayjs';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { fetchOrgConfig } from '@/features/org-config/org-config.slice';
-import { themeWiseColor } from '@/utils/themeWiseColor';
 import { computeTimeRangeSplits, getTimeRangeBounds, TimeRangeSplitResult } from '@/utils/timeUtils';
 import { useAuthService } from '@/hooks/useAuth';
 import { useSocket } from '@/socket/socketContext';
@@ -109,7 +108,6 @@ const TimeLogForm = ({
     minutes: 30,
   });
 
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
   const { token } = theme.useToken();
   const { taskFormViewModel } = useAppSelector(state => state.taskDrawerReducer);
 
@@ -789,7 +787,7 @@ const TimeLogForm = ({
             position: 'absolute',
             top: 0,
             width: '100%',
-            backgroundColor: themeWiseColor('#e9eaed', '#353944', themeMode),
+            backgroundColor: 'var(--wl-line)',
           }}
         />
       )}
@@ -998,7 +996,7 @@ const TimeLogForm = ({
                 <span>
                   {t('taskTimeLogTab.timeLogForm.moveToProject', { defaultValue: 'Move to Project' })}
                   <Tooltip title={t('taskTimeLogTab.timeLogForm.moveToProjectTooltip', { defaultValue: 'Reassign this time log to a different project' })}>
-                    <InfoCircleOutlined style={{ marginLeft: 6, color: '#7c8392', fontSize: 13 }} />
+                    <InfoCircleOutlined style={{ marginLeft: 6, color: 'var(--wl-text-3)', fontSize: 13 }} />
                   </Tooltip>
 
                 </span>
@@ -1050,7 +1048,7 @@ const TimeLogForm = ({
                   <span>
                     {t('taskTimeLogTab.timeLogForm.moveToTask', { defaultValue: 'Move to Task' })}
                     <Tooltip title={t('taskTimeLogTab.timeLogForm.moveToTaskTooltip', { defaultValue: 'Reassign this time log to a different task' })}>
-                      <InfoCircleOutlined style={{ marginLeft: 6, color: '#7c8392', fontSize: 13 }} />
+                      <InfoCircleOutlined style={{ marginLeft: 6, color: 'var(--wl-text-3)', fontSize: 13 }} />
                     </Tooltip>
 
                   </span>

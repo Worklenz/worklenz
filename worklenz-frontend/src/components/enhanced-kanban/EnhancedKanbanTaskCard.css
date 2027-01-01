@@ -1,138 +1,122 @@
+/* ── Card ─────────────────────────────────────────────────────────────── */
 .enhanced-kanban-task-card {
-  background: var(--ant-color-bg-container);
-  border: 1px solid var(--ant-color-border);
-  border-radius: 6px;
-  padding: 12px;
-  margin-bottom: 8px;
-  box-shadow: 0 1px 3px var(--ant-color-shadow);
-  cursor: grab;
-  /* Use transform for GPU acceleration, avoid transitioning during drag */
-  transition:
-    box-shadow 0.15s ease,
-    transform 0.1s ease;
-  will-change: transform;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
   position: relative;
-  /* Prevent layout thrashing */
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--wl-line);
+  border-radius: 8px;
+  background: var(--wl-surface);
+  box-shadow: var(--wl-shadow-sm);
+  cursor: pointer;
+  /* Keeps long columns cheap to lay out while dragging. */
   contain: layout style;
 }
 
-html .enhanced-kanban-task-card {
-  background: var(--wl-surface) !important;
-  border: 1px solid var(--wl-line) !important;
-  border-radius: 8px;
-  box-shadow: var(--wl-shadow-sm);
-}
-
-html .enhanced-kanban-task-card:hover {
-  border-color: var(--wl-border) !important;
+.enhanced-kanban-task-card:hover {
+  border-color: var(--wl-border-strong);
   box-shadow: var(--wl-shadow-md);
 }
 
 .enhanced-kanban-task-card:active {
   cursor: grabbing;
-  /* Disable transitions during drag for smoother performance */
   transition: none;
 }
 
-.enhanced-kanban-task-card.dragging {
-  opacity: 0.5;
-  box-shadow: 0 4px 12px var(--ant-color-shadow);
-  /* Disable transitions during drag */
-  transition: none;
-}
-
-.enhanced-kanban-task-card.active {
-  border-color: var(--ant-color-primary);
-  box-shadow: 0 0 0 2px var(--ant-color-primary-border);
-}
-
-.enhanced-kanban-task-card.drag-overlay {
-  cursor: grabbing;
-  box-shadow: 0 8px 24px var(--ant-color-shadow);
-  z-index: 1000;
-}
-
-/* Drop target visual feedback */
-.enhanced-kanban-task-card.drop-target {
-  border-color: var(--ant-color-primary);
-  background: var(--ant-color-primary-bg);
-  box-shadow: 0 0 0 2px var(--ant-color-primary-border);
-  transform: scale(1.02);
-}
-
-.enhanced-kanban-task-card.drop-target::before {
-  content: "";
-  position: absolute;
-  top: -2px;
-  left: -2px;
-  right: -2px;
-  bottom: -2px;
-  border: 2px solid var(--ant-color-primary);
-  border-radius: 8px;
-  animation: dropTargetPulse 1s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes dropTargetPulse {
-  0%,
-  100% {
-    opacity: 0.3;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.6;
-    transform: scale(1.02);
-  }
-}
-
-.task-drag-handle {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: grab;
-  opacity: 0.6;
-  transition: opacity 0.2s ease;
-}
-
-.enhanced-kanban-task-card:hover .task-drag-handle {
-  opacity: 1;
-}
-
-.drag-indicator {
-  font-size: 12px;
-  color: var(--ant-color-text-secondary);
-  line-height: 1;
-  user-select: none;
-}
-
-.task-content {
-  flex: 1;
+.enhanced-kanban-task-card .task-content {
   min-width: 0;
 }
 
-.task-title {
+.enhanced-kanban-task-card .task_labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-right: 24px;
+}
+
+.enhanced-kanban-task-card .task_labels:not(:empty) {
+  margin-bottom: 6px;
+}
+
+.enhanced-kanban-task-card .task-title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-bottom: 8px;
+  color: var(--wl-text);
+  font-size: 13px;
   font-weight: 500;
-  color: var(--ant-color-text);
-  margin-bottom: 4px;
-  line-height: 1.4;
-  word-break: break-word;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.task-key {
-  font-size: 12px;
-  color: var(--ant-color-text-secondary);
-  font-family: monospace;
-  margin-bottom: 4px;
+/* Without labels the title shares its first line with the progress ring. */
+.enhanced-kanban-task-card .task_labels:empty + .task-content .task-title {
+  padding-right: 24px;
 }
 
-.task-assignees {
-  font-size: 12px;
-  color: var(--ant-color-text-tertiary);
-  margin-top: 4px;
+.wl-card-progress {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+}
+
+.wl-card-people {
+  flex: none;
+}
+
+.wl-card-subtasks {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  margin-left: 6px;
+  padding: 0 4px 0 6px;
+  border-radius: 6px;
+  color: var(--wl-text-3);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.wl-card-subtasks:hover,
+.wl-card-subtasks.is-open {
+  background: var(--wl-active);
+  color: var(--wl-text);
+}
+
+/* ── Sample cards in an empty column ──────────────────────────────────── */
+.wl-board-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+html .wl-board-examples .enhanced-kanban-task-card {
+  border-style: dashed;
+  background: transparent !important;
+  box-shadow: none;
+}
+
+html .wl-board-examples .enhanced-kanban-task-card:hover {
+  border-color: var(--wl-border-strong);
+  background: var(--wl-hover) !important;
+}
+
+/* ── Right click menu ─────────────────────────────────────────────────── */
+.wl-board-menu {
+  min-width: 168px;
+  padding: 4px;
+}
+
+html .wl-board-menu .ant-btn {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  font-weight: 400;
 }

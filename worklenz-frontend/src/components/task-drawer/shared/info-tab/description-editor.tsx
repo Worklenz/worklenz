@@ -988,7 +988,7 @@ const DescriptionEditor = ({
                   cursor: 'pointer',
                   fontSize: '13px',
                   fontWeight: 500,
-                  color: isDarkMode ? '#808590' : '#9196a1',
+                  color: 'var(--wl-text-3)',
                   display: 'block',
                 }}
               >

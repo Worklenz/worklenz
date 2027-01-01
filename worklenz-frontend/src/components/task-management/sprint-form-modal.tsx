@@ -289,7 +289,7 @@ export const SprintStatusChip = ({ status }: { status: 'planned' | 'active' }) =
     <Tag
       bordered={false}
       color={isActive ? 'processing' : 'purple'}
-      className="m-0 rounded-full px-2 text-[10.5px] font-bold leading-[18px]"
+      className="m-0"
     >
       {isActive
         ? t('sprintStatusActive', { defaultValue: 'Active' })
@@ -308,7 +308,7 @@ const SprintStatCard = ({ label, value }: { label: string; value: number }) => {
       <div className="text-xs mb-1" style={{ color: token.colorTextSecondary }}>
         {label}
       </div>
-      <div className="text-2xl font-bold" style={{ color: token.colorText }}>
+      <div className="text-xl font-semibold tabular-nums" style={{ color: token.colorText }}>
         {value}
       </div>
     </div>

@@ -166,7 +166,7 @@ const DependenciesTable = ({
             disabled={isGuest || !canCreateTask}
           >
             <Button
-              shape="default"
+              type="text"
               icon={<DeleteOutlined />}
               size="small"
               danger
@@ -245,10 +245,8 @@ const DependenciesTable = ({
       ) : !isGuest ? (
         <Button
           type="text"
+          className="wl-add-row"
           style={{
-            width: 'fit-content',
-            color: canCreateTask ? colors.skyBlue : undefined,
-            padding: 0,
             opacity: !canCreateTask ? 0.4 : 1,
             cursor: !canCreateTask ? 'not-allowed' : 'pointer',
           }}

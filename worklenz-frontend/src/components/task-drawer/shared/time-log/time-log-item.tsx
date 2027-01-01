@@ -2,7 +2,6 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
-  Divider,
   Flex,
   Modal,
   Typography,
@@ -54,7 +53,7 @@ const TimeLogItem = ({ log, onDelete, isGuest = false }: TimeLogItemProps) => {
     return (
       <>
         via Timer about{' '}
-        <Typography.Text strong style={{ fontSize: 14 }}>
+        <Typography.Text strong style={{ fontSize: 13 }}>
           {logged_by_timer}
         </Typography.Text>
       </>
@@ -161,12 +160,10 @@ const TimeLogItem = ({ log, onDelete, isGuest = false }: TimeLogItemProps) => {
   };
 
   return (
-    <div className="time-log-item">
+    <div className="time-log-item wl-log">
       {contextHolder}
-      <Flex vertical gap={8}>
-        <Flex align="start" gap={12}>
-          <SingleAvatar avatarUrl={avatar_url} name={user_name} />
-          <Flex vertical style={{ flex: 1 }}>
+      <SingleAvatar avatarUrl={avatar_url} name={user_name} fontSize={13} marginRight={0} />
+          <Flex vertical style={{ flex: 1, minWidth: 0 }}>
             <Flex justify="space-between" align="start">
               <Flex vertical>
                 <Typography.Text>
@@ -182,14 +179,11 @@ const TimeLogItem = ({ log, onDelete, isGuest = false }: TimeLogItemProps) => {
             </Flex>
 
             {description && (
-              <Typography.Text style={{ marginTop: 8, display: 'block' }}>
+              <Typography.Text style={{ marginTop: 6, display: 'block' }}>
                 {description}
               </Typography.Text>
             )}
           </Flex>
-        </Flex>
-        <Divider style={{ margin: '8px 0' }} />
-      </Flex>
     </div>
   );
 };

@@ -163,13 +163,12 @@ export const Filters: React.FC<FilterOptionsProps> = ({
       >
         <div className="flex items-center gap-1.5">
           <FilterOutlined className={`text-xs ${themeClasses.secondaryText}`} />
-          <span className={`text-xs font-semibold ${themeClasses.optionText}`}>
+          <span className={`text-[13px] font-semibold ${themeClasses.optionText}`}>
             {t('filters', { defaultValue: 'Filters' })}
           </span>
           {appliedFilterCount > 0 && (
             <span
-              className={`inline-flex items-center justify-center min-w-4 h-4 px-1 text-[11px] font-bold rounded-full ${isDarkMode ? 'bg-gray-600 text-white' : 'bg-gray-200 text-gray-800'
-                }`}
+              className="wl-tool-count is-active"
             >
               {appliedFilterCount}
             </span>
@@ -183,7 +182,7 @@ export const Filters: React.FC<FilterOptionsProps> = ({
               onClearAttributeFilters();
               onDropdownClose();
             }}
-            className="text-xs text-blue-500 hover:text-blue-600 dark:text-blue-400 font-medium cursor-pointer transition-colors"
+            className="wl-text-link"
           >
             {t('clearAll', { defaultValue: 'Clear all' })}
           </button>
@@ -209,7 +208,7 @@ export const Filters: React.FC<FilterOptionsProps> = ({
                   type="button"
                   onClick={() => onDropdownToggle(section.id)}
                   aria-expanded={isExpanded}
-                  className={`w-full min-h-9 flex items-center gap-2 px-1.5 py-2 text-xs rounded-md text-left transition-colors duration-150 ${themeClasses.optionText} ${themeClasses.optionHover}`}
+                  className={`w-full min-h-9 flex items-center gap-2 px-2 py-2 text-[13px] rounded-md text-left transition-colors duration-150 ${themeClasses.optionText} ${themeClasses.optionHover}`}
                 >
                   <SectionIcon className="w-3.5 h-3.5 shrink-0" />
                   <span className="font-medium shrink-0">{section.label}</span>
@@ -242,10 +241,7 @@ export const Filters: React.FC<FilterOptionsProps> = ({
                           placeholder={t('search', { defaultValue: 'Search' })}
                           aria-label={`${t('search', { defaultValue: 'Search' })} - ${section.label
                             }`}
-                          className={`w-full pl-8 pr-2 py-1 text-xs rounded border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors duration-150 ${isDarkMode
-                            ? 'bg-gray-700 text-gray-100 placeholder-gray-400 border-gray-600'
-                            : 'bg-white text-gray-900 placeholder-gray-400 border-gray-300'
-                            }`}
+                          className="wl-tool-input"
                         />
                       </div>
                     )}
@@ -259,7 +255,7 @@ export const Filters: React.FC<FilterOptionsProps> = ({
                           <button
                             type="button"
                             onClick={manageAction.onClick}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-blue-500 hover:text-blue-600 dark:text-blue-400"
+                            className="wl-text-link inline-flex items-center gap-1"
                           >
                             <SettingOutlined className="w-3 h-3" />
                             {manageAction.label}
@@ -296,7 +292,7 @@ export const Filters: React.FC<FilterOptionsProps> = ({
                                   section.options.map(option => option.value)
                                 )
                               }
-                              className="text-[11px] font-medium text-blue-500 hover:text-blue-600 dark:text-blue-400"
+                              className="wl-text-link"
                             >
                               {t('selectAll', { defaultValue: 'Select all' })}
                             </button>
@@ -305,7 +301,7 @@ export const Filters: React.FC<FilterOptionsProps> = ({
                             <button
                               type="button"
                               onClick={() => onSelectionChange(section.id, [])}
-                              className={`text-[11px] font-medium ${themeClasses.secondaryText} hover:underline`}
+                              className={`text-xs font-medium ${themeClasses.secondaryText} hover:underline`}
                             >
                               {t('clear', { defaultValue: 'Clear' })}
                             </button>
@@ -321,18 +317,15 @@ export const Filters: React.FC<FilterOptionsProps> = ({
         )}
       </div>
       {onToggleArchived && showArchived !== undefined && (
-        <div className={`py-2 mb-1 border-b ${themeClasses.dividerBorder}`}>
+        <div className={`pt-2 mt-1 border-t ${themeClasses.dividerBorder}`}>
           <label
-            className={`flex items-center gap-2 cursor-pointer px-2 py-1.5 rounded text-xs ${themeClasses.optionText}`}
+            className={`flex items-center gap-2 cursor-pointer px-2 py-1.5 rounded-md text-[13px] ${themeClasses.optionText}`}
           >
             <input
               type="checkbox"
               checked={showArchived}
               onChange={onToggleArchived}
-              className={`w-3.5 h-3.5 rounded focus:ring-2 focus:ring-blue-500 ${isDarkMode
-                ? 'border-[#272a32] bg-[#111318] focus:ring-offset-gray-800'
-                : 'border-gray-300 bg-white focus:ring-offset-white'
-                }`}
+              className="wl-check-input"
             />
             <span>
               {t('showArchivedText', { defaultValue: 'Show Archived' })}
@@ -345,13 +338,7 @@ export const Filters: React.FC<FilterOptionsProps> = ({
 
   return (
     <div
-      className={`
-        inline-flex items-stretch rounded-md border overflow-hidden
-        transition-all duration-200 ease-in-out
-        ${themeClasses.buttonBg} ${themeClasses.buttonBorder}
-       
-        ${className}
-      `}
+      className={`inline-flex items-center gap-0.5 ${className}`}
     >
       <Popover
         content={panelContent}
@@ -365,13 +352,11 @@ export const Filters: React.FC<FilterOptionsProps> = ({
         styles={{
           root: { padding: 0 },
           body: {
-            padding: '12px 14px',
+            padding: 12,
             borderRadius: 8,
-            backgroundColor: isDarkMode ? '#191b21' : '#ffffff',
-            border: `1px solid ${isDarkMode ? '#272a32' : '#ebecef'}`,
-            boxShadow: isDarkMode
-              ? '0 6px 16px 0 rgba(0, 0, 0, 0.48)'
-              : '0 6px 16px 0 rgba(0, 0, 0, 0.08)',
+            backgroundColor: 'var(--wl-raised)',
+            border: '1px solid var(--wl-line)',
+            boxShadow: 'var(--wl-shadow-lg)',
           },
         }}
       >
@@ -383,19 +368,14 @@ export const Filters: React.FC<FilterOptionsProps> = ({
               : t('filters', { defaultValue: 'Filters' })
           }
           aria-expanded={isOpen}
-          className={`
-            inline-flex h-7 box-border items-center gap-1.5 px-2.5 py-0 text-xs font-semibold
-${themeClasses.buttonText}
-focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0
-          `}
+          className={`wl-tool ${appliedFilterCount > 0 ? 'is-active' : ''}`}
         >
           <FilterOutlined className="w-3.5 h-3.5" />
           <span>{t('filters', { defaultValue: 'Filters' })}</span>
           {appliedFilterCount > 0 && (
             <span
               aria-hidden="true"
-              className={`inline-flex items-center justify-center min-w-4 h-4 px-1 text-[11px] font-bold rounded-full ${isDarkMode ? 'bg-gray-600 text-white' : 'bg-gray-200 text-gray-800'
-                }`}
+              className="wl-tool-count is-active"
             >
               {appliedFilterCount}
             </span>
@@ -412,7 +392,7 @@ focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visibl
             onClearAttributeFilters();
             onDropdownClose();
           }}
-          className="inline-flex items-center justify-center w-6 text-red-500 hover:text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-inset"
+          className="wl-tool !w-7 !px-0"
         >
           <CloseOutlined className="w-3 h-3" />
         </button>
@@ -446,26 +426,11 @@ const OptionRow: React.FC<OptionRowProps> = ({
       role="checkbox"
       aria-checked={isSelected}
       onClick={() => onToggle(option.value)}
-      className={`
-        w-full min-h-8 flex items-center gap-2 px-2 py-1.5 text-xs rounded
-        transition-colors duration-150 text-left
-        ${isSelected
-          ? isDarkMode
-            ? 'bg-gray-700 text-white'
-            : 'bg-gray-100 text-gray-900 font-semibold'
-          : `${themeClasses.optionText} ${themeClasses.optionHover}`
-        }
-      `}
+      className={`wl-option ${isSelected ? 'is-selected' : ''}`}
     >
       <span
         aria-hidden="true"
-        className={`
-          flex items-center justify-center w-3.5 h-3.5 border rounded shrink-0
-          ${isSelected
-            ? 'bg-gray-600 border-gray-700 text-white'
-            : 'border-gray-300 dark:border-gray-600'
-          }
-        `}
+        className={`wl-check ${isSelected ? 'is-checked' : ''}`}
       >
         {isSelected && <CheckOutlined className="w-2.5 h-2.5" />}
       </span>

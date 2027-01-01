@@ -10,31 +10,31 @@
 
 /* ── Light mode (default) ── */
 .dependency-search-select-dropdown {
-  background-color: #f7f7f8 !important;
+  background-color: var(--wl-raised) !important;
 }
 
 .dependency-search-select-dropdown .ant-select-item-empty {
-  background-color: #f7f7f8;
-  color: #696e79;
+  background-color: var(--wl-raised);
+  color: var(--wl-text-2);
 }
 
 .dependency-search-select-dropdown .ant-empty-description {
-  color: #696e79;
+  color: var(--wl-text-2);
 }
 
 /* ── Dark mode ── */
 [data-theme="dark"] .dependency-search-select-dropdown,
 .ant-dark .dependency-search-select-dropdown {
-  background-color: #262932 !important;
+  background-color: var(--wl-raised) !important;
 }
 
 [data-theme="dark"] .dependency-search-select-dropdown .ant-select-item-empty,
 .ant-dark .dependency-search-select-dropdown .ant-select-item-empty {
-  background-color: #262932;
-  color: #cdcbcb;
+  background-color: var(--wl-raised);
+  color: var(--wl-text-2);
 }
 
 [data-theme="dark"] .dependency-search-select-dropdown .ant-empty-description,
 .ant-dark .dependency-search-select-dropdown .ant-empty-description {
-  color: #cdcbcb;
+  color: var(--wl-text-2);
 }

@@ -169,11 +169,7 @@ export const FilteredTaskExportButton = ({
             ? t('exportFiltered', { defaultValue: 'Export' })
             : tCommon('upgrade-plan', { defaultValue: 'Upgrade plan' })
         }
-        className={
-          isDarkMode
-            ? '!h-[30px] !min-h-[30px] !px-2.5 !py-1.5 !text-xs !font-semibold !rounded-md !border !border-gray-500 !bg-gray-600 !text-white hover:!bg-gray-500'
-            : '!h-[30px] !min-h-[30px] !px-2.5 !py-1.5 !text-xs !font-semibold !rounded-md !border !border-gray-300 !bg-gray-200 !text-gray-800 hover:!bg-gray-300'
-        }
+        className="!h-7 !min-h-7 !px-2.5 !text-[13px] !font-medium"
       >
         {t('exportFiltered', { defaultValue: 'Export' })}
       </Button>

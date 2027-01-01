@@ -95,7 +95,7 @@ export const StickyTaskName: React.FC<StickyTaskNameProps> = ({
           <Tooltip title={decodedName} placement="bottomLeft">
             <Typography.Text
               ellipsis
-              style={{ fontSize: 14, fontWeight: 600, maxWidth: '100%', display: 'block' }}
+              style={{ fontSize: 13, fontWeight: 600, maxWidth: '100%', display: 'block' }}
             >
               {decodedName}
             </Typography.Text>

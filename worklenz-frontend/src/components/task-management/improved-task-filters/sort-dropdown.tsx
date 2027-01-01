@@ -108,17 +108,7 @@ export const SortDropdown: React.FC<SortDropdownProps> = ({
             ? t('currentSort', { field: currentFieldLabel, order: orderText })
             : t('sortText', { defaultValue: 'Sort' })
         }
-        className={`
-          inline-flex h-7 box-border items-center gap-1.5 px-2.5 py-0 text-xs font-medium rounded-md
-          border transition-colors duration-200 ease-in-out
-          ${isActive
-            ? isDarkMode
-              ? 'bg-gray-600 text-white border-gray-500'
-              : 'bg-gray-200 text-gray-800 border-gray-300 font-semibold'
-            : `${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`
-          }
-         focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0
-        `}
+        className={`wl-tool ${isActive ? 'is-active' : ''}`}
         aria-expanded={open}
         aria-haspopup="true"
       >
@@ -130,7 +120,7 @@ export const SortDropdown: React.FC<SortDropdownProps> = ({
         <span className="hidden sm:inline">{t('sortText', { defaultValue: 'Sort' })}</span>
         {isActive && currentFieldLabel && (
           <span
-            className={`text-xs ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} max-w-16 truncate hidden md:inline`}
+            className="wl-tool-value hidden md:inline"
           >
             {currentFieldLabel}
           </span>
@@ -139,21 +129,21 @@ export const SortDropdown: React.FC<SortDropdownProps> = ({
 
       {open && (
         <div
-          className={`absolute top-full left-0 z-50 mt-1 w-64 ${themeClasses.dropdownBg} rounded-lg [box-shadow:var(--wl-shadow-lg)] border ${themeClasses.dropdownBorder}`}
+          className={`absolute top-full left-0 z-50 mt-1 w-64 wl-pop`}
         >
           {isActive && (
-            <div className={`p-2 border-b ${themeClasses.dividerBorder}`}>
+            <div className={`p-1 border-b ${themeClasses.dividerBorder}`}>
               <button
                 onClick={clearSort}
-                className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors duration-150 ${themeClasses.optionText} ${themeClasses.optionHover}`}
+                className="wl-option"
               >
                 {t('clearSort', { defaultValue: 'Clear Sort' })}
               </button>
             </div>
           )}
 
-          <div className="max-h-48 overflow-y-auto">
-            <div className="p-0.5">
+          <div className="max-h-72 overflow-y-auto">
+            <div className="p-1">
               {sortFieldsList.map((sortField: { label: string; key: string }) => {
                 const isSelected = currentSortField === sortField.key;
 
@@ -161,16 +151,7 @@ export const SortDropdown: React.FC<SortDropdownProps> = ({
                   <button
                     key={sortField.key}
                     onClick={() => handleSortFieldChange(sortField.key)}
-                    className={`
-                      w-full flex items-center justify-between gap-2 px-2 py-1.5 text-xs rounded
-                      transition-colors duration-150 text-left
-                      ${isSelected
-                        ? isDarkMode
-                          ? 'bg-gray-600 text-white'
-                          : 'bg-gray-200 text-gray-800 font-semibold'
-                        : `${themeClasses.optionText} ${themeClasses.optionHover}`
-                      }
-                    `}
+                    className={`wl-option justify-between ${isSelected ? 'is-selected' : ''}`}
                     title={
                       isSelected
                         ? t('currentSort', {
@@ -185,7 +166,7 @@ export const SortDropdown: React.FC<SortDropdownProps> = ({
                       <span className="truncate">{sortField.label}</span>
                       {isSelected && (
                         <span
-                          className={`text-xs ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}
+                          className="text-xs font-normal text-[var(--wl-text-3)]"
                         >
                           ({orderText})
                         </span>

@@ -309,7 +309,7 @@ export const DescriptionColumn: React.FC<DescriptionColumnProps> = memo(
             padding: '0 4px',
             // Border lives on the wrapper so the native input focus ring never shows.
             border: '1px solid #1f65e0',
-            borderRadius: '3px',
+            borderRadius: 6,
             boxShadow: '0 0 0 2px rgba(31, 101, 224, 0.1)',
             boxSizing: 'border-box',
           }}
@@ -570,7 +570,7 @@ export const ProgressColumn: React.FC<ProgressColumnProps> = memo(({ width, task
               className="text-green-500"
               style={{
                 fontSize: '20px',
-                color: '#2b9a66',
+                color: 'var(--ant-color-success)',
               }}
             />
           </div>
@@ -717,7 +717,7 @@ export const EstimationColumn: React.FC<EstimationColumnProps> = memo(({ width, 
       
       <Flex gap={8} style={{ marginBottom: 16 }}>
         <div style={{ flex: 1 }}>
-          <Typography.Text style={{ color: '#7c8392', fontSize: 12, display: 'block', marginBottom: 4 }}>
+          <Typography.Text style={{ color: 'var(--wl-text-3)', fontSize: 12, display: 'block', marginBottom: 4 }}>
             {t('taskInfoTab.details.hours', { defaultValue: 'Hours' })}
           </Typography.Text>
           <InputNumber
@@ -730,7 +730,7 @@ export const EstimationColumn: React.FC<EstimationColumnProps> = memo(({ width, 
           />
         </div>
         <div style={{ flex: 1 }}>
-          <Typography.Text style={{ color: '#7c8392', fontSize: 12, display: 'block', marginBottom: 4 }}>
+          <Typography.Text style={{ color: 'var(--wl-text-3)', fontSize: 12, display: 'block', marginBottom: 4 }}>
             {t('taskInfoTab.details.minutes', { defaultValue: 'Minutes' })}
           </Typography.Text>
           <InputNumber

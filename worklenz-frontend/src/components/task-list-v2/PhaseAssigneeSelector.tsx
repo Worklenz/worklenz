@@ -165,51 +165,31 @@ const PhaseAssigneeSelector: React.FC<PhaseAssigneeSelectorProps> = ({
     <div
       ref={dropdownRef}
       onClick={e => e.stopPropagation()}
-      className={`
-        fixed z-[9999999] w-72 rounded-md shadow-lg border
-        ${isDarkMode ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-200'}
-      `}
+      className="wl-pop fixed z-[9999999] w-72"
       style={{
         top: `${dropdownPosition.top}px`,
         left: `${dropdownPosition.left}px`,
       }}
     >
       {/* Search Header */}
-      <div className={`p-3 border-b ${isDarkMode ? 'border-gray-600' : 'border-gray-200'}`}>
+      <div className="p-2 border-b border-[color:var(--wl-line)]">
         <input
           ref={searchInputRef}
           type="text"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
           placeholder={t('searchMembers', { defaultValue: 'Search members...' })}
-          className={`
-            w-full px-3 py-2 text-xs rounded border
-            ${
-              isDarkMode
-                ? 'bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400 focus:border-blue-500'
-                : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500'
-            }
-            focus:outline-none focus:ring-1 focus:ring-blue-500
-          `}
+          className="wl-tool-input" style={{ paddingInline: 10 }}
         />
       </div>
 
       {/* Members List */}
-      <div className="max-h-48 overflow-y-auto">
+      <div className="max-h-60 overflow-y-auto p-1">
         {filteredMembers && filteredMembers.length > 0 ? (
           filteredMembers.map(member => (
             <div
               key={member.id}
-              className={`
-                flex items-center gap-3 px-3 py-2 cursor-pointer transition-colors
-                ${
-                  member.pending_invitation
-                    ? 'opacity-50 cursor-not-allowed'
-                    : isDarkMode
-                      ? 'hover:bg-gray-700/50'
-                      : 'hover:bg-gray-50'
-              }
-            `}
+              className={`wl-option ${member.pending_invitation ? 'opacity-50 cursor-not-allowed' : ''}`}
               onClick={() => {
                 if (!member.pending_invitation) {
                   handleMemberToggle(member.id || '');
@@ -234,12 +214,12 @@ const PhaseAssigneeSelector: React.FC<PhaseAssigneeSelectorProps> = ({
 
               <div className="flex-1 min-w-0">
                 <div
-                  className={`text-xs font-medium truncate ${isDarkMode ? 'text-gray-100' : 'text-gray-900'}`}
+                  className="truncate"
                 >
                   {member.name}
                 </div>
                 <div
-                  className={`text-xs truncate ${isDarkMode ? 'text-gray-500' : 'text-gray-600'}`}
+                  className="text-xs truncate text-[color:var(--wl-text-3)]"
                 >
                   {member.email}
                   {member.pending_invitation && (
@@ -253,7 +233,7 @@ const PhaseAssigneeSelector: React.FC<PhaseAssigneeSelectorProps> = ({
           ))
         ) : (
           <div
-            className={`p-4 text-center ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}
+            className="p-4 text-center text-[color:var(--wl-text-3)]"
           >
             <div className="text-xs">{t('noMembersFound', { defaultValue: 'No members found' })}</div>
           </div>
@@ -262,17 +242,9 @@ const PhaseAssigneeSelector: React.FC<PhaseAssigneeSelectorProps> = ({
 
       {/* Footer - Invite Member */}
       {(isAdmin || isProjectManager) && (
-        <div className={`p-3 border-t ${isDarkMode ? 'border-gray-600' : 'border-gray-200'}`}>
+        <div className="p-1 border-t border-[color:var(--wl-line)]">
           <button
-            className={`
-              w-full flex items-center justify-center gap-2 px-3 py-2 text-xs rounded font-medium
-              transition-colors
-              ${
-                isDarkMode
-                  ? 'text-blue-400 hover:bg-gray-700'
-                  : 'text-blue-600 hover:bg-blue-50'
-              }
-            `}
+            className="wl-option"
             onClick={handleInviteProjectMemberDrawer}
           >
             <UserAddOutlined />

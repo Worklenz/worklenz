@@ -235,7 +235,7 @@ export const SprintSectionHeader = ({
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         className={`sprint-section-bar sticky left-0 z-[25] flex items-center gap-2.5 px-3 py-2 min-h-[44px] cursor-pointer transition-colors duration-150 focus:outline-none focus-visible:ring-2 ${
-          isCollapsed ? 'rounded-[10px]' : 'rounded-t-[10px]'
+          isCollapsed ? 'rounded-lg' : 'rounded-t-lg'
         }`}
         style={{
           top: 'auto',
@@ -304,14 +304,14 @@ export const SprintSectionHeader = ({
                     startEditName();
                   }
                 }}
-                className="text-[13px] font-bold whitespace-nowrap cursor-text hover:underline"
+                className="text-[13px] font-semibold whitespace-nowrap cursor-text hover:underline"
               >
                 {title}
               </span>
             </Tooltip>
           )
         ) : (
-          <span className="text-[13px] font-bold whitespace-nowrap">{title}</span>
+          <span className="text-[13px] font-semibold whitespace-nowrap">{title}</span>
         )}
         {sprint?.sprint_status && sprint.sprint_status !== 'completed' && (
           <SprintStatusChip status={sprint.sprint_status} />

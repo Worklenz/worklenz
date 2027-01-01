@@ -211,29 +211,25 @@ const ConvertToSubtaskDrawer = () => {
             <div key={`group-${item.id}`}>
               <Button
                 key={`group-button-${item.id}`}
-                className="w-full"
+                type="text"
+                size="small"
                 disabled={converting}
-                style={{
-                  backgroundColor: item.color_code,
-                  border: 'none',
-                  borderBottomLeftRadius: expandedGroups[index] ? 0 : 4,
-                  borderBottomRightRadius: expandedGroups[index] ? 0 : 4,
-                  color: '#000',
-                  marginTop: 8,
-                  justifyContent: 'flex-start',
-                  width: 'auto',
-                }}
+                style={{ marginTop: 12, marginBottom: 4, paddingInline: 4 }}
                 onClick={() => toggleGroup(index)}
               >
                 <Flex key={`group-flex-${item.id}`} align="center" gap={8}>
-                  <RightOutlined rotate={expandedGroups[index] ? 90 : 0} />
-                  <Typography.Text strong>{item.name}</Typography.Text>
+                  <RightOutlined
+                    rotate={expandedGroups[index] ? 90 : 0}
+                    style={{ fontSize: 12, color: 'var(--wl-text-3)' }}
+                  />
+                  <Tag color={item.color_code} style={{ margin: 0 }}>
+                    {item.name}
+                  </Tag>
                 </Flex>
               </Button>
               <div
                 key={`group-content-${item.id}`}
                 style={{
-                  borderLeft: `3px solid ${item.color_code}`,
                   transition: 'all 0.3s ease-in-out',
                   maxHeight: expandedGroups[index] ? '2000px' : '0',
                   opacity: expandedGroups[index] ? 1 : 0,
@@ -280,7 +276,7 @@ const ConvertToSubtaskDrawer = () => {
                         if (!converting) convertToSubTask(item.id, record.id);
                       },
                       style: { height: 38, cursor: converting ? 'not-allowed' : 'pointer' },
-                      className: 'group even:bg-[#464b5610]',
+                      className: 'group',
                       key: `task-row-${record.id}`,
                     };
                   }}

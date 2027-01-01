@@ -11,7 +11,7 @@ type TimeLogListProps = {
 
 const TimeLogList = ({ timeLoggedList, onRefresh, isGuest = false }: TimeLogListProps) => {
   return (
-    <Flex vertical gap={6}>
+    <Flex vertical gap={2} style={{ marginInline: -8 }}>
       {timeLoggedList.map(log => (
         <TimeLogItem key={log.id} log={log} onDelete={onRefresh} isGuest={isGuest} />
       ))}

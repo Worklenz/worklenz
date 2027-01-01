@@ -460,21 +460,27 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
     <ConfigProvider
       theme={{
         components: {
-          Timeline: { itemPaddingBottom: 32, dotBorderWidth: '1.5px' },
+          Timeline: { itemPaddingBottom: 20 },
         },
       }}
     >
       <Skeleton active loading={loading}>
-        <Timeline style={{ marginBlockStart: 24 }}>
+        <Timeline className="wl-activity" style={{ marginBlockStart: 16 }}>
           {visibleLogs.map((activity, index) => (
-            <Timeline.Item key={index}>
-              <Flex gap={8} align="center">
+            <Timeline.Item
+              key={index}
+              dot={
                 <SingleAvatar
                   avatarUrl={activity.done_by?.avatar_url}
                   name={activity.done_by?.name}
+                  size={24}
+                  fontSize={11}
+                  marginRight={0}
                 />
-                <Flex vertical gap={4}>
-                  <Flex gap={4} align="center">
+              }
+            >
+                <Flex vertical gap={6}>
+                  <Flex gap={4} align="center" wrap="wrap">
                     <Typography.Text strong>{activity.done_by?.name}</Typography.Text>
                     {renderActivityAction(activity)}
                     <Tooltip
@@ -484,7 +490,7 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
                           : ''
                       }
                     >
-                      <Typography.Text strong type="secondary">
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                         {activity.created_at
                           ? calculateTimeGap(activity.created_at, i18n.language)
                           : ''}
@@ -493,14 +499,20 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
                   </Flex>
                   {renderAttributeType(activity)}
                 </Flex>
-              </Flex>
             </Timeline.Item>
           ))}
-          <Timeline.Item>
-            <Flex gap={8} align="center">
-              <SingleAvatar avatarUrl={activityLogs.avatar_url} name={activityLogs.name} />
-              <Flex vertical gap={4}>
-                <Flex gap={4} align="center">
+          <Timeline.Item
+            dot={
+              <SingleAvatar
+                avatarUrl={activityLogs.avatar_url}
+                name={activityLogs.name}
+                size={24}
+                fontSize={11}
+                marginRight={0}
+              />
+            }
+          >
+                <Flex gap={4} align="center" wrap="wrap">
                   <Typography.Text strong>{activityLogs.name}</Typography.Text>
                   <Typography.Text>
                     {t('taskActivityLogTab.createdTask', { defaultValue: 'created the task.' })}
@@ -512,15 +524,13 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
                         : ''
                     }
                   >
-                    <Typography.Text strong type="secondary">
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       {activityLogs.created_at
                         ? calculateTimeGap(activityLogs.created_at, i18n.language)
                         : ''}
                     </Typography.Text>
                   </Tooltip>
                 </Flex>
-              </Flex>
-            </Flex>
           </Timeline.Item>
         </Timeline>
         {lockedCount > 0 && (
