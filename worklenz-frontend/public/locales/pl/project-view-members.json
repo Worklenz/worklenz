@@ -85,7 +85,8 @@
       "hiddenNotice": "Ten projekt jest ukryty przed klientem. Wybrane ustawienia zaczną działać, gdy zmienisz go na „Podgląd”.",
       "phasesHint": "To są fazy projektu. Klient widzi je wszystkie, dopóki projekt jest widoczny.",
       "noMilestones": "Ten projekt nie ma jeszcze kamieni milowych dla klienta.",
-      "loadFailed": "Nie udało się wczytać dostępu klienta do tego projektu."
+      "loadFailed": "Nie udało się wczytać dostępu klienta do tego projektu.",
+      "sectionOff": "Ta część jest wyłączona dla tego klienta. Wybrane ustawienia zaczną działać, gdy właściciel lub administrator ją włączy."
     }
   },
   "assigneeReadOnly": "Członkom z dostępem tylko do odczytu nie można przypisywać nowych zadań."

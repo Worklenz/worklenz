@@ -120,7 +120,20 @@
         "description": "Aggiunge una pagina Fatture per i clienti. Nascosto per impostazione predefinita.",
         "label": "Mostra fatture nel portale clienti"
       },
-      "title": "Sezioni e valori predefiniti"
+      "title": "Sezioni e valori predefiniti",
+      "description": "Ciò che riceve ogni cliente. Puoi impostarlo diversamente per un cliente nella scheda Panoramica di quel cliente.",
+      "showProgress": {
+        "label": "Mostra avanzamento e traguardi",
+        "description": "L’avanzamento e la fase attuale di un progetto e i suoi traguardi contrassegnati come Client Visibile."
+      },
+      "showTasks": {
+        "label": "Mostra attività",
+        "description": "Le attività contrassegnate come Client Visibile. Se disattivato, i clienti non vedono alcuna attività."
+      },
+      "showFiles": {
+        "label": "Mostra file",
+        "description": "I file contrassegnati come Client Visibile. Se disattivato, i clienti possono comunque aprire un file che hai inviato loro in un messaggio o in un’approvazione."
+      }
     },
     "rules": {
       "defaultInternal": "Attività, file, attività cardine e commenti sono Solo interni per impostazione predefinita, per elementi esistenti e nuovi.",

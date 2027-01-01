@@ -3,7 +3,7 @@ import type { DashboardLayoutV2 } from '@/types/v2';
 import { GRID_COLS, applyGeometry, defaultLayout, moveWidget, reconcileLayout } from '../layoutModel';
 import { selectProjects } from '../widgets';
 
-const ctx = { invoicesVisible: false };
+const ctx = { invoicesVisible: false, progressVisible: true };
 
 describe('defaultLayout', () => {
   it('reproduces the original dashboard with the charts hidden', () => {
@@ -23,13 +23,24 @@ describe('defaultLayout', () => {
 
   it('adds the unpaid tile only when invoices are visible and shares the row evenly', () => {
     expect(defaultLayout(ctx).widgets.some(item => item.type === 'tile-unpaid')).toBe(false);
-    const tiles = defaultLayout({ invoicesVisible: true }).widgets.filter(item => item.type.startsWith('tile-'));
+    const tiles = defaultLayout({ invoicesVisible: true, progressVisible: true }).widgets.filter(item => item.type.startsWith('tile-'));
     expect(tiles).toHaveLength(4);
     expect(tiles.every(item => item.w === GRID_COLS / 4)).toBe(true);
   });
 });
 
 describe('reconcileLayout', () => {
+  it('leaves out the milestone and progress widgets when the client does not get them, saved or not', () => {
+    const without = { invoicesVisible: false, progressVisible: false };
+    const types = (layout: DashboardLayoutV2) => layout.widgets.map(item => item.type);
+    for (const layout of [defaultLayout(without), reconcileLayout(defaultLayout(ctx), without)]) {
+      expect(types(layout)).toEqual(expect.arrayContaining(['tile-active-projects', 'needs-action', 'projects', 'chart-open-items']));
+      expect(types(layout).filter(type => /milestones|progress/.test(type))).toEqual([]);
+    }
+    // The row they shared is filled.
+    expect(defaultLayout(without).widgets.find(item => item.type === 'needs-action')?.w).toBe(GRID_COLS);
+  });
+
   it('falls back to the default for nothing or an unknown version', () => {
     expect(reconcileLayout(null, ctx)).toEqual(defaultLayout(ctx));
     expect(reconcileLayout({ version: 2 } as unknown as DashboardLayoutV2, ctx)).toEqual(defaultLayout(ctx));

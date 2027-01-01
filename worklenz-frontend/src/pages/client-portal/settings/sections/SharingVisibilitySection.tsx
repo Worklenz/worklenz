@@ -156,7 +156,38 @@ export const SharingVisibilitySection: React.FC<SharingVisibilitySectionProps> =
         )}
       </SectionCard>
 
-      <SectionCard title={t('sharing.defaults.title', { defaultValue: 'Sections and defaults' })}>
+      <SectionCard
+        title={t('sharing.defaults.title', { defaultValue: 'Sections and defaults' })}
+        description={t('sharing.defaults.description', {
+          defaultValue:
+            'What every client gets. You can set it differently for one client on the Overview tab of that client.',
+        })}
+      >
+        <SettingsToggleRow
+          label={t('sharing.defaults.showProgress.label', { defaultValue: 'Show progress and milestones' })}
+          description={t('sharing.defaults.showProgress.description', {
+            defaultValue: 'The progress and current phase of a project, and its Client Visible milestones.',
+          })}
+          checked={settings.show_progress}
+          onChange={checked => onChange({ show_progress: checked })}
+        />
+        <SettingsToggleRow
+          label={t('sharing.defaults.showTasks.label', { defaultValue: 'Show tasks' })}
+          description={t('sharing.defaults.showTasks.description', {
+            defaultValue: 'The tasks marked Client Visible. Turned off, clients see no tasks at all.',
+          })}
+          checked={settings.show_tasks}
+          onChange={checked => onChange({ show_tasks: checked })}
+        />
+        <SettingsToggleRow
+          label={t('sharing.defaults.showFiles.label', { defaultValue: 'Show files' })}
+          description={t('sharing.defaults.showFiles.description', {
+            defaultValue:
+              'The files marked Client Visible. Turned off, clients can still open a file you sent them in a message or an approval.',
+          })}
+          checked={settings.show_files}
+          onChange={checked => onChange({ show_files: checked })}
+        />
         <SettingsToggleRow
           label={t('sharing.defaults.showInvoices.label', {
             defaultValue: 'Show Invoices in the client portal',

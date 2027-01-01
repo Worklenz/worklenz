@@ -120,7 +120,20 @@
         "description": "Shton një faqe Faturash për klientët. Fshehur si parazgjedhje.",
         "label": "Shfaq faturat në portalin e klientit"
       },
-      "title": "Seksionet dhe parazgjedhjet"
+      "title": "Seksionet dhe parazgjedhjet",
+      "description": "Çfarë merr çdo klient. Mund ta vendosni ndryshe për një klient në skedën Përmbledhje të atij klienti.",
+      "showProgress": {
+        "label": "Shfaq përparimin dhe pikat kyçe",
+        "description": "Përparimi dhe faza aktuale e një projekti, si dhe pikat kyçe të shënuara si Client Visible."
+      },
+      "showTasks": {
+        "label": "Shfaq detyrat",
+        "description": "Detyrat e shënuara si Client Visible. Kur është e fikur, klientët nuk shohin asnjë detyrë."
+      },
+      "showFiles": {
+        "label": "Shfaq skedarët",
+        "description": "Skedarët e shënuar si Client Visible. Kur është e fikur, klientët mund të hapin ende një skedar që u keni dërguar në një mesazh ose miratim."
+      }
     },
     "rules": {
       "defaultInternal": "Detyrat, skedarët, momentet historike dhe komentet janë vetëm të brendshme si parazgjedhje, për artikujt ekzistues dhe të rinj.",

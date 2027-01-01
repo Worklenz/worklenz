@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-vi.mock('@/store/api-v2', () => ({ useGetThreadsQuery: () => ({ data: [] }) }));
+vi.mock('@/store/api-v2', () => ({ useGetThreadsQuery: () => ({ data: [] }), useGetMeQuery: () => ({ data: undefined }) }));
 vi.mock('@/hooks/useFormatters', () => ({ useFormatters: () => ({ date: () => '—' }) }));
 vi.mock('@/hooks/useResponsive', () => ({ useResponsive: () => ({ isMobile: false }) }));
 

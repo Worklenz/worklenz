@@ -357,7 +357,8 @@
       "milestones": "Ullesat",
       "overview": "Overview",
       "tasks": "Detyrat"
-    }
+    },
+    "sectionOffBanner": "{{section}}: kjo pjesë është e fikur për këtë klient, ndaj ai nuk sheh asgjë prej saj, madje as artikujt e shënuar si Client Visible. Një pronar ose administrator mund ta aktivizojë për klientin ose te Cilësimet e portalit."
   },
   "close": "Mbyll",
   "retry": "Provo përsëri"

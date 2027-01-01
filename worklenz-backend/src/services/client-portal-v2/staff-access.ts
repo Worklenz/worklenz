@@ -88,6 +88,8 @@ export const ACCOUNT_OWNER_RULES: readonly AccountOwnerRule[] = [
   // The client. Changing its owner, deactivating, deleting and restoring it stay with Owners and Admins.
   rule("GET", "/board/:id", "client"),
   rule("GET", "/organizations/:id/overview", "client"),
+  // Reading only: changing what a client sees includes invoices.
+  rule("GET", "/organizations/:id/sections", "client"),
 
   // The people at the client.
   rule("POST", "/add-client", "client", {

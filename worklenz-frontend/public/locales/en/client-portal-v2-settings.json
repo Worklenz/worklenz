@@ -120,7 +120,20 @@
         "description": "Adds an Invoices page for clients. Hidden by default.",
         "label": "Show Invoices in the client portal"
       },
-      "title": "Sections and defaults"
+      "title": "Sections and defaults",
+      "description": "What every client gets. You can set it differently for one client on the Overview tab of that client.",
+      "showProgress": {
+        "label": "Show progress and milestones",
+        "description": "The progress and current phase of a project, and its Client Visible milestones."
+      },
+      "showTasks": {
+        "label": "Show tasks",
+        "description": "The tasks marked Client Visible. Turned off, clients see no tasks at all."
+      },
+      "showFiles": {
+        "label": "Show files",
+        "description": "The files marked Client Visible. Turned off, clients can still open a file you sent them in a message or an approval."
+      }
     },
     "rules": {
       "defaultInternal": "Tasks, files, milestones and comments are Internal Only by default, for existing and new items.",

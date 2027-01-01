@@ -456,4 +456,30 @@ describe('Preview phone mode', () => {
     expect(await screen.findByText('brand-guide.pdf')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
+
+  it('leaves out the parts this client does not get', () => {
+    const hidden = { ...project, phase: null, progress: null };
+    const { unmount } = render(
+      <PreviewProjects
+        projects={[hidden]}
+        sections={{ progress: false, tasks: false, files: true }}
+        contactId="user-1"
+        openProjectId="proj-1"
+        onOpenProject={vi.fn()}
+      />
+    );
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Overview', 'Files']);
+    expect(screen.queryByText('Progress')).not.toBeInTheDocument();
+    expect(screen.queryByText('Phase')).not.toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <PreviewDashboard dashboard={{ ...dashboard, projects: [hidden] }} showsProgress={false} layout={null} canApprove firstName="Sam" />
+    );
+    expect(screen.getByText('Website Redesign')).toBeInTheDocument();
+    expect(screen.queryByText('Upcoming milestones')).not.toBeInTheDocument();
+    expect(screen.queryByText('Next milestone')).not.toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
 });

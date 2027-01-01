@@ -357,7 +357,8 @@
       "milestones": "Kamienie milowe",
       "overview": "Overview",
       "tasks": "Zadania"
-    }
+    },
+    "sectionOffBanner": "{{section}}: ta część jest wyłączona dla tego klienta, więc nic z niej nie widzi, nawet elementów oznaczonych jako Widoczne dla Klienta. Właściciel lub administrator może ją włączyć dla klienta albo w ustawieniach portalu."
   },
   "close": "Zamknij",
   "retry": "Spróbuj ponownie"

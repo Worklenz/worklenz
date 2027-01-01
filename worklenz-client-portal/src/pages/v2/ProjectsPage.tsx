@@ -58,7 +58,7 @@ export const ProjectsPage: React.FC = () => {
   const { t } = useTranslation();
   const { token } = theme.useToken();
   const { date } = useFormatters();
-  const { can } = useClientAccess();
+  const { can, sections } = useClientAccess();
   const { isMobile } = useResponsive();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -126,7 +126,7 @@ export const ProjectsPage: React.FC = () => {
     {
       key: 'attachment',
       icon: <PaperClipOutlined />,
-      disabled: !(can.upload && project.allow_uploads),
+      disabled: !(can.upload && project.allow_uploads && sections.files),
       label: t('projects.actionMenu.attachment', { defaultValue: 'Add attachment' }),
     },
     {
@@ -144,7 +144,7 @@ export const ProjectsPage: React.FC = () => {
     if (key === 'discussion') openProject(project.id, 'discussions', 'discussion');
   };
 
-  const columns: TableColumnsType<ClientProjectV2> = [
+  const allColumns: TableColumnsType<ClientProjectV2> = [
     {
       title: t('projects.project', { defaultValue: 'Project' }),
       key: 'name',
@@ -174,8 +174,8 @@ export const ProjectsPage: React.FC = () => {
       responsive: ['md'],
       width: 170,
       ...sorting.columnProps('progress'),
-      render: (progress: number, project) => (
-        <Progress percent={progress} size="small" strokeColor={project.color ?? undefined} />
+      render: (progress: number | null, project) => (
+        <Progress percent={progress ?? 0} size="small" strokeColor={project.color ?? undefined} />
       ),
     },
     {
@@ -213,7 +213,10 @@ export const ProjectsPage: React.FC = () => {
     },
   ];
 
-  const fields: ColumnField[] = [
+  /** The phase and progress belong to a section the client may not get. */
+  const isKeyShown = ({ key }: { key?: React.Key }) => sections.progress || (key !== 'phase' && key !== 'progress');
+  const columns = allColumns.filter(isKeyShown);
+  const allFields: ColumnField[] = [
     { key: 'status', label: t('projects.status', { defaultValue: 'Status' }) },
     { key: 'phase', label: t('projects.phase', { defaultValue: 'Phase' }) },
     { key: 'progress', label: t('projects.progress', { defaultValue: 'Progress' }) },
@@ -221,6 +224,8 @@ export const ProjectsPage: React.FC = () => {
     { key: 'contact', label: t('projects.contact', { defaultValue: 'Project contact' }) },
     { key: 'open_items', label: t('projects.openItems', { defaultValue: 'Open items' }) },
   ];
+
+  const fields = allFields.filter(isKeyShown);
 
   const filterGroups: FilterGroup[] = useMemo(
     () => [
@@ -237,7 +242,7 @@ export const ProjectsPage: React.FC = () => {
           setPage(1);
         },
       },
-      {
+      ...(sections.progress ? [{
         key: 'phase',
         label: t('projects.phase', { defaultValue: 'Phase' }),
         options: (query.data?.phases ?? []).map(phase => ({ value: phase, label: decodeHtmlEntities(phase) })),
@@ -246,9 +251,9 @@ export const ProjectsPage: React.FC = () => {
           setPhaseFilter(value);
           setPage(1);
         },
-      },
+      }] : []),
     ],
-    [t, statusFilter, phaseFilter, query.data?.phases]
+    [t, statusFilter, phaseFilter, query.data?.phases, sections.progress]
   );
 
   const clearFilters = () => {
@@ -263,8 +268,12 @@ export const ProjectsPage: React.FC = () => {
     { value: 'name:desc', label: t('projects.sort.nameDesc', { defaultValue: 'Name (Z–A)' }) },
     { value: 'status:asc', label: t('projects.sort.statusAsc', { defaultValue: 'Status (A–Z)' }) },
     { value: 'status:desc', label: t('projects.sort.statusDesc', { defaultValue: 'Status (Z–A)' }) },
-    ...sortPair(t, 'phase', t('projects.phase', { defaultValue: 'Phase' })),
-    ...sortPair(t, 'progress', t('projects.progress', { defaultValue: 'Progress' }), 'num'),
+    ...(sections.progress
+      ? [
+          ...sortPair(t, 'phase', t('projects.phase', { defaultValue: 'Phase' })),
+          ...sortPair(t, 'progress', t('projects.progress', { defaultValue: 'Progress' }), 'num'),
+        ]
+      : []),
     ...sortPair(t, 'expected_completion', t('projects.expectedCompletion', { defaultValue: 'Expected completion' }), 'date'),
   ];
 
@@ -342,7 +351,7 @@ export const ProjectsPage: React.FC = () => {
                             </Typography.Text>
                             {showStatus && <StatusTag kind="project" status={project.status} />}
                           </Flex>
-                          {showProgress && (
+                          {showProgress && project.progress !== null && (
                             <Progress percent={project.progress} size="small" strokeColor={project.color ?? undefined} style={{ margin: 0 }} />
                           )}
                           {(footerMeta || showOpen) && (

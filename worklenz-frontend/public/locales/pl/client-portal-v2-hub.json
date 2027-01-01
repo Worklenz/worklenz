@@ -191,5 +191,24 @@
       "declined": "Odrzucona",
       "expired": "Wygasła"
     }
+  },
+  "sections": {
+    "title": "Co widzi ten klient",
+    "progress": "Postęp i kamienie milowe",
+    "tasks": "Zadania",
+    "files": "Pliki",
+    "invoices": "Faktury",
+    "shown": "Widoczne",
+    "hidden": "Ukryte",
+    "saved": "{{section}}: zapisano dla tego klienta.",
+    "saveFailed": "Nie udało się zmienić tego, co widzi ten klient.",
+    "loadFailed": "Nie udało się wczytać tego, co widzi ten klient.",
+    "help": "W widocznej części klient nadal widzi tylko elementy oznaczone jako Widoczne dla Klienta. Pliki wysłane w wiadomości lub akceptacji zawsze można otworzyć.",
+    "defaultShown": "Domyślne dla przestrzeni roboczej (widoczne)",
+    "defaultHidden": "Domyślne dla przestrzeni roboczej (ukryte)",
+    "show": "Pokaż",
+    "hide": "Ukryj",
+    "editDefaults": "Zmień wartości domyślne przestrzeni roboczej",
+    "readOnly": "Może to zmienić tylko właściciel lub administrator."
   }
 }

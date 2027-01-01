@@ -357,7 +357,8 @@
       "milestones": "Jalons",
       "overview": "Overview",
       "tasks": "Tâches"
-    }
+    },
+    "sectionOffBanner": "{{section}} : cette partie est désactivée pour ce client, il n’en voit donc rien, même les éléments marqués Client Visible. Un propriétaire ou un administrateur peut l’activer pour le client ou dans les paramètres du portail."
   },
   "close": "Fermer",
   "retry": "Réessayer"

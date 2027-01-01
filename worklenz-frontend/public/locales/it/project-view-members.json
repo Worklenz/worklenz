@@ -85,7 +85,8 @@
       "hiddenNotice": "Questo progetto è nascosto al cliente. Le tue scelte si applicheranno quando lo imposterai su «Visualizza».",
       "phasesHint": "Queste sono le fasi del progetto. Il cliente le vede tutte finché il progetto è visibile.",
       "noMilestones": "Questo progetto non ha ancora traguardi per il cliente.",
-      "loadFailed": "Impossibile caricare l’accesso del cliente a questo progetto."
+      "loadFailed": "Impossibile caricare l’accesso del cliente a questo progetto.",
+      "sectionOff": "Questa parte è disattivata per questo cliente. Le tue scelte si applicheranno quando un proprietario o un amministratore la attiverà."
     }
   },
   "assigneeReadOnly": "I membri in sola lettura non possono ricevere nuove assegnazioni."

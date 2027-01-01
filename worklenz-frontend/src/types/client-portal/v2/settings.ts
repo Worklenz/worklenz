@@ -29,7 +29,10 @@ export interface MessageTemplates {
  * configuration: clients always sign in with a one-time code emailed to an address that was added.
  */
 export interface PortalSettingsV2 {
-  /** Sharing & Visibility: the only section toggle left. */
+  /** Sharing & Visibility: which parts clients get, unless a client has its own setting. */
+  show_progress: boolean;
+  show_tasks: boolean;
+  show_files: boolean;
   show_invoices: boolean;
   allow_client_uploads_default: boolean;
   /** Client Roles. */
@@ -40,6 +43,18 @@ export interface PortalSettingsV2 {
   team_email_events: Record<TeamNotificationEvent, boolean>;
   message_templates: MessageTemplates;
 }
+
+/** The parts of the portal a client may get or not. */
+export type ClientSection = 'progress' | 'tasks' | 'files' | 'invoices';
+
+/** What one client sees: the workspace's setting, and its own where it has one (null follows the workspace). */
+export interface ClientSectionSettings {
+  workspace: Record<ClientSection, boolean>;
+  overrides: Record<ClientSection, boolean | null>;
+}
+
+/** The parts of a project, as a client gets them. */
+export type ProjectSections = Record<Exclude<ClientSection, 'invoices'>, boolean>;
 
 /** "Currently shared across portal projects", counted over portal-enabled projects only. */
 export interface SharedCounts {

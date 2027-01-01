@@ -79,6 +79,15 @@ describe('ClientVisibilityBar', () => {
     expect(state.dispatch).toHaveBeenCalledWith({ projectId: 'p1', portalEnabled: true });
   });
 
+  it('says on its tab when the client does not get that part at all', async () => {
+    state.project = { ...project(true), client_sections: { progress: true, tasks: true, files: false } };
+    await openList('Files');
+    expect(await screen.findByText(/This part is turned off for this client/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Tasks' }));
+    expect(await screen.findByText('Launch & test')).toBeInTheDocument();
+    expect(screen.queryByText(/This part is turned off for this client/)).not.toBeInTheDocument();
+  });
+
   it('asks before hiding a visible project', async () => {
     state.project = project(true);
     render(<ClientVisibilityBar projectId="p1" />);

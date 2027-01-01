@@ -357,7 +357,8 @@
       "milestones": "Marcos",
       "overview": "Overview",
       "tasks": "Tarefas"
-    }
+    },
+    "sectionOffBanner": "{{section}}: esta parte está desativada para este cliente, então ele não vê nada dela, nem mesmo os itens marcados como Cliente Visível. Um proprietário ou administrador pode ativá-la para o cliente ou nas configurações do portal."
   },
   "close": "Fechar",
   "retry": "Tentar novamente"

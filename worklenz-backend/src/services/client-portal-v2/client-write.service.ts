@@ -11,6 +11,7 @@ import { PresignInput, confirmPortalFile, presignPortalFile, resolveVersionObjec
 import { notifyClientUsers, notifyStaff, notifyStaffDiscussion } from "./notify.service";
 import { cleanPortalRichText } from "./rich-text";
 import { nextChangeRequestNo } from "./sequences";
+import { getClientSections } from "./client-sections";
 import { assertSubjectProject, changeRequestVisibleSql, fileClientVisibleSql, getSubjectProjectIds } from "./scope";
 import { Queryable } from "./types";
 import { ClientSubject } from "./subject";
@@ -883,6 +884,9 @@ export async function deleteClientMessage(subject: ClientSubject, messageId: str
  * assignment, role and file visibility), never per link, and the URL it hands back lives only
  * CLIENT_DOWNLOAD_TTL_SECONDS. A reused URL after access removal is therefore denied. The action is
  * logged with the user, file and version; it does not notify staff, to avoid noise.
+ *
+ * When this client does not get the Files section, only files they were sent in a message or approval open, and
+ * the ones they uploaded.
  */
 export async function accessClientFile(
   subject: ClientSubject,
@@ -890,11 +894,21 @@ export async function accessClientFile(
 ): Promise<{ url: string; expires_in: number; name: string; version: number }> {
   requireCapability(subject, "view");
 
+  const { files: seesFiles } = await getClientSections(db, subject.teamId, subject.clientId);
   const file = await db.query(
     `SELECT pf.id, pf.project_id, pf.current_version, COALESCE(pf.first_shared_version, 1) AS first_shared_version
        FROM project_files pf
-      WHERE pf.id = $1 AND pf.team_id = $2 AND ${fileClientVisibleSql("pf")}`,
-    [input.fileId, subject.teamId]
+      WHERE pf.id = $1 AND pf.team_id = $2 AND ${fileClientVisibleSql("pf")}
+        AND ($3::boolean
+             OR pf.uploaded_by_contact_id = $5::uuid
+             OR EXISTS (SELECT 1 FROM client_portal_approvals ap
+                         WHERE ap.linked_file_id = pf.id AND ap.client_id = $4::uuid AND ap.status <> 'draft')
+             OR EXISTS (SELECT 1 FROM client_portal_thread_message_attachments att
+                          JOIN client_portal_thread_messages m ON m.id = att.message_id
+                          JOIN client_portal_threads th ON th.id = m.thread_id
+                         WHERE att.file_id = pf.id AND th.client_id = $4::uuid
+                           AND m.visibility IN ('client', 'client_only') AND m.deleted_at IS NULL))`,
+    [input.fileId, subject.teamId, seesFiles, subject.clientId, subject.contactId]
   );
   const row = file.rows[0];
   // Hidden, missing and not-yours are indistinguishable on purpose.

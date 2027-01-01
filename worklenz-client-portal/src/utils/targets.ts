@@ -1,4 +1,4 @@
-import type { ClientTarget } from '@/types/v2';
+import type { ClientSections, ClientTarget } from '@/types/v2';
 import type { LinkTargetType } from '@/types';
 
 /**
@@ -68,6 +68,14 @@ export type ProjectModalTab = (typeof MODAL_TABS)[number];
 /** Unknown tab names open Overview, the same rule the project page follows. */
 export const toModalTab = (value: string | null | undefined): ProjectModalTab =>
   (MODAL_TABS as readonly string[]).includes(value ?? '') ? (value as ProjectModalTab) : 'overview';
+
+const TAB_SECTION: Partial<Record<ProjectModalTab, keyof ClientSections>> = { milestones: 'progress', tasks: 'tasks', files: 'files' };
+
+/** Whether this client gets a tab. A link to one they do not get opens Overview. */
+export const isTabShown = (tab: ProjectModalTab, sections: ClientSections): boolean => {
+  const section = TAB_SECTION[tab];
+  return section === undefined || sections[section];
+};
 
 /** What a row action wants the opened tab to do straight away. */
 export type ProjectModalIntent = 'upload' | 'discussion';

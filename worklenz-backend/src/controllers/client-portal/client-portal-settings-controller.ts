@@ -7,6 +7,7 @@ import db from "../../config/db";
 import { uploadBase64, getClientPortalLogoKey, deleteObject } from "../../shared/storage";
 import { log_error, isValidPhoneNumber } from "../../shared/utils";
 import { getClientPortalBaseUrl } from "../../cron_jobs/helpers";
+import { areInvoicesVisible } from "../../middlewares/client-invoices-visible-middleware";
 import { teamCanUseFeature } from "../../shared/entitlements/gates";
 
 /** `portal_theme` / `invoice_template_style` are stored as free TEXT with a DB CHECK constraint — validate here too so a bad value fails fast with a clear message instead of a raw constraint-violation error. */
@@ -489,6 +490,9 @@ export default class ClientPortalSettingsController extends ClientPortalControll
         visible_chat: true,
         show_powered_by: true,
       };
+
+      // The client's own setting wins over the workspace's.
+      settings.visible_invoices = await areInvoicesVisible(organizationId, req.clientId);
 
       // Stored branding is kept for a future upgrade, but only Business workspaces show it to clients.
       if (!(await teamCanUseFeature(organizationId, "client_portal_branding"))) {

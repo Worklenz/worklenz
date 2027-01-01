@@ -14,7 +14,10 @@ import { MilestonesTab } from './tabs/MilestonesTab';
 import { OverviewTab } from './tabs/OverviewTab';
 import { TasksTab } from './tabs/TasksTab';
 import { PortalLoader } from '@/components/client-portal/v2';
+import type { ProjectSections } from '@/types/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+
+const TAB_SECTION: Partial<Record<ProjectTab, keyof ProjectSections>> = { milestones: 'progress', tasks: 'tasks', files: 'files' };
 
 /**
  * One project's client-facing side (Overview, Milestones, Tasks, Files, Discussions, Client Access), opened as a modal over the Portal Projects list (the same
@@ -30,6 +33,9 @@ const ProjectWorkspacePage = () => {
 
   const projectQuery = useGetPortalProjectQuery(projectId, { skip: !projectId });
   const project = projectQuery.data?.body;
+
+  const tabSection = TAB_SECTION[activeTab];
+  const isSectionOff = tabSection !== undefined && project?.client_sections?.[tabSection] === false;
 
   const goToTab = (tab: ProjectTab) => navigate(portalPaths.project(projectId, tab), { replace: true });
 
@@ -172,6 +178,19 @@ const ProjectWorkspacePage = () => {
           message={t('workspace.portalOffBanner', {
             defaultValue:
               'The Client Portal is off for this project. Clients cannot see anything here, even items marked Client Visible. Turn it on to share.',
+          })}
+        />
+      )}
+
+      {project.organization_id && project.portal_enabled && isSectionOff && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={t('workspace.sectionOffBanner', {
+            section: tabLabels[activeTab],
+            defaultValue:
+              '{{section}}: this part is turned off for this client, so they see nothing from it, even items marked Client Visible. An Owner or Admin can turn it on for the client or in Portal Settings.',
           })}
         />
       )}

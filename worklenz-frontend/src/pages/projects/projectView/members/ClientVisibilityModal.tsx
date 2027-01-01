@@ -23,7 +23,7 @@ import {
   type PortalPaging,
   type SharedItemKind,
 } from '@/components/client-portal/v2';
-import type { Milestone, PortalFile, PortalTask, PortalVisibility } from '@/types/client-portal/v2';
+import type { Milestone, PortalFile, PortalTask, PortalVisibility, ProjectSections } from '@/types/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
 const PORTAL_NS = 'client-portal-v2-projects';
@@ -291,6 +291,8 @@ const FileList = ({ projectId, onShared }: ListProps) => {
 interface ClientVisibilityModalProps extends ListProps {
   /** The project itself is visible to the client. */
   isProjectVisible: boolean;
+  /** The parts of the project this client gets. */
+  sections?: ProjectSections;
   open: boolean;
   onClose: () => void;
 }
@@ -300,12 +302,25 @@ export const ClientVisibilityModal = ({
   projectId,
   onShared,
   isProjectVisible,
+  sections,
   open,
   onClose,
 }: ClientVisibilityModalProps) => {
   const { t } = useTranslation(PORTAL_NS);
   const { t: tMembers } = useTranslation('project-view-members');
   const list = { projectId, onShared };
+  const offNotice = (section: keyof ProjectSections) =>
+    sections?.[section] === false && (
+      <Alert
+        type="warning"
+        showIcon
+        style={{ marginBottom: 12 }}
+        message={tMembers('clientPortal.visibility.sectionOff', {
+          defaultValue:
+            'This part is turned off for this client. What you choose here applies once an Owner or Admin turns it on.',
+        })}
+      />
+    );
 
   return (
     <Modal
@@ -333,17 +348,17 @@ export const ClientVisibilityModal = ({
           {
             key: 'tasks',
             label: t('workspace.tabs.tasks', { defaultValue: 'Tasks' }),
-            children: <TaskList {...list} />,
+            children: <>{offNotice('tasks')}<TaskList {...list} /></>,
           },
           {
             key: 'milestones',
             label: t('workspace.tabs.milestones', { defaultValue: 'Milestones' }),
-            children: <MilestoneList {...list} />,
+            children: <>{offNotice('progress')}<MilestoneList {...list} /></>,
           },
           {
             key: 'files',
             label: t('workspace.tabs.files', { defaultValue: 'Files' }),
-            children: <FileList {...list} />,
+            children: <>{offNotice('files')}<FileList {...list} /></>,
           },
         ]}
       />

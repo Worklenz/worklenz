@@ -357,7 +357,8 @@
       "milestones": "里程碑",
       "overview": "Overview",
       "tasks": "任务"
-    }
+    },
+    "sectionOffBanner": "{{section}}：此部分已对该客户关闭，因此即使是标记为“客户可见”的内容，客户也看不到。所有者或管理员可以为该客户开启，或在门户设置中开启。"
   },
   "close": "关闭",
   "retry": "重试"

@@ -1,5 +1,5 @@
 import { useGetMeQuery } from '@/store/api-v2';
-import type { ClientAuthMethod, ClientCapabilities, ClientMe, ClientRole } from '@/types/v2';
+import type { ClientAuthMethod, ClientCapabilities, ClientMe, ClientRole, ClientSections } from '@/types/v2';
 
 const NO_CAPABILITIES: ClientCapabilities = {
   comment: false,
@@ -10,6 +10,8 @@ const NO_CAPABILITIES: ClientCapabilities = {
   viewBilling: false,
 };
 
+const ALL_SECTIONS: ClientSections = { progress: true, tasks: true, files: true };
+
 export interface ClientAccess {
   me: ClientMe | undefined;
   isLoading: boolean;
@@ -17,6 +19,8 @@ export interface ClientAccess {
   authMethod: ClientAuthMethod | undefined;
   can: ClientCapabilities;
   invoicesVisible: boolean;
+  /** The parts of a project to show: tabs, columns and widgets. */
+  sections: ClientSections;
   adminsCanInvite: boolean;
   adminsCanRemove: boolean;
 }
@@ -43,6 +47,7 @@ export const useClientAccess = (): ClientAccess => {
     authMethod: data?.authMethod,
     can,
     invoicesVisible,
+    sections: data?.sections ?? ALL_SECTIONS,
     adminsCanInvite: data?.adminsCanInvite ?? false,
     adminsCanRemove: data?.adminsCanRemove ?? false,
   };

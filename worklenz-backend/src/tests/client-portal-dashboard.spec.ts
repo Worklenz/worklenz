@@ -11,7 +11,7 @@ const mockedQuery = db.query as jest.Mock;
 const dashboard = async (invoicesVisible: boolean, seesBilling = true) => {
   mockedQuery.mockReset();
   mockedQuery.mockImplementation(async (sql: string) => {
-    if (/visible_invoices/.test(sql)) return createQueryResult([{ visible_invoices: invoicesVisible }]);
+    if (/client_portal_client_settings/.test(sql)) return createQueryResult([{ show_invoices: invoicesVisible }]);
     if (/client_portal_invoices/.test(sql)) {
       return createQueryResult([
         { currency: "USD", total_invoices: 3, unpaid_invoices: 2, unpaid_amount: "1800.00" },

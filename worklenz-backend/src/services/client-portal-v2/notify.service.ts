@@ -20,6 +20,7 @@ import {
   discussionLinkForStaff,
   getDiscussionStaffRecipients,
 } from "./discussion-access";
+import { ClientSection, getClientSections } from "./client-sections";
 import { contactSeesBillingSql } from "../../shared/client-portal-permissions";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "./scope";
 import { Queryable } from "./types";
@@ -537,12 +538,26 @@ export interface ClientNotificationInput {
   portalPath?: string;
 }
 
+/** Notifications about an item of a section a client may not get. */
+const SECTION_OF_NOTIFICATION: Record<string, ClientSection | undefined> = { file: "files", milestone: "progress" };
+
 /**
  * Creates the in-app notification for a client organization and emails the active client users on
  * the project when the event is switched on. Never throws.
  */
 export async function notifyClientUsers(input: ClientNotificationInput): Promise<void> {
   try {
+    const section = SECTION_OF_NOTIFICATION[input.type];
+    if (section && !(await getClientSections(db, input.teamId, input.clientId))[section]) {
+      // The client does not get this section, so they are not told. Staff screens still refresh.
+      const team = await getStaffRecipients(db, input.teamId, input.clientId);
+      await emitPortalDataUpdated(
+        { teamId: input.teamId, clientId: null, projectId: input.projectId ?? null, type: input.type, referenceId: input.referenceId ?? null, source: "staff" },
+        { staffSocketIds: team.map(recipient => recipient.socket_id) }
+      );
+      return;
+    }
+
     const plainMessage = htmlToPlainText(input.message);
     await db.query(
       `INSERT INTO client_portal_notifications

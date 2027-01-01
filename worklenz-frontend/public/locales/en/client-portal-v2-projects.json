@@ -352,7 +352,8 @@
       "milestones": "Milestones",
       "overview": "Overview",
       "tasks": "Tasks"
-    }
+    },
+    "sectionOffBanner": "{{section}}: this part is turned off for this client, so they see nothing from it, even items marked Client Visible. An Owner or Admin can turn it on for the client or in Portal Settings."
   },
   "close": "Close",
   "retry": "Retry"

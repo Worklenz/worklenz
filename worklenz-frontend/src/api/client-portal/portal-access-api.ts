@@ -8,6 +8,8 @@ import type {
   ClientOrganization,
   ClientOrganizationsList,
   ClientOrganizationsParams,
+  ClientSection,
+  ClientSectionSettings,
   ClientUser,
   ClientUsersList,
   ClientUsersParams,
@@ -37,6 +39,9 @@ const USER_CHANGED_TAGS = [
  */
 const ORGANIZATION_CHANGED_TAGS = [...USER_CHANGED_TAGS, 'Clients', 'ClientProjects'] as const;
 
+/** What clients see changes the settings, each project's list of parts, the preview and the audit log. */
+const SECTIONS_CHANGED_TAGS = ['PortalSettingsV2', 'PortalProjects', 'PortalPreview', 'AuditLog'] as const;
+
 type SettingsPatch = {
   [K in keyof PortalSettingsV2]?: PortalSettingsV2[K] extends object
     ? Partial<PortalSettingsV2[K]>
@@ -53,7 +58,26 @@ export const portalAccessApi = clientPortalApi.injectEndpoints({
     // One Save for all four rebuilt sections; a partial body is fine.
     savePortalSettings: builder.mutation<ServerEnvelope<PortalSettingsV2Response>, SettingsPatch>({
       query: body => ({ url: `${PORTAL_V2}/settings`, method: 'PUT', body }),
-      invalidatesTags: ['PortalSettingsV2', 'AuditLog'],
+      invalidatesTags: [...SECTIONS_CHANGED_TAGS],
+    }),
+
+    // What one client sees where it differs from the workspace.
+    getClientSections: builder.query<ServerEnvelope<ClientSectionSettings>, string>({
+      query: organizationId => `${PORTAL_V2}/organizations/${organizationId}/sections`,
+      providesTags: ['PortalSettingsV2'],
+    }),
+
+    // Only the sections to change; null goes back to the workspace's setting.
+    saveClientSections: builder.mutation<
+      ServerEnvelope<ClientSectionSettings>,
+      { organizationId: string; body: Partial<Record<ClientSection, boolean | null>> }
+    >({
+      query: ({ organizationId, body }) => ({
+        url: `${PORTAL_V2}/organizations/${organizationId}/sections`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: [...SECTIONS_CHANGED_TAGS],
     }),
 
     // The workspace id is only the cache key; the server reads the workspace from the session.
@@ -222,6 +246,8 @@ export const portalAccessApi = clientPortalApi.injectEndpoints({
 export const {
   useGetPortalSettingsQuery,
   useSavePortalSettingsMutation,
+  useGetClientSectionsQuery,
+  useSaveClientSectionsMutation,
   useGetPortalStaffAccessQuery,
   useGetPortalStaffQuery,
   useGetPortalOrganizationsQuery,

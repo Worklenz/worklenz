@@ -39,6 +39,8 @@ router.put("/organizations/:organizationId/account-owner", safeControllerFunctio
 // ── Organizations and client users ──
 router.get("/organizations", safeControllerFunction(PortalAccessController.organizations));
 router.get("/organizations/:organizationId/overview", safeControllerFunction(PortalAccessController.organizationOverview));
+router.get("/organizations/:organizationId/sections", safeControllerFunction(PortalAccessController.sections));
+router.put("/organizations/:organizationId/sections", safeControllerFunction(PortalAccessController.saveSections));
 router.get("/organizations/:organizationId/delete-preview", safeControllerFunction(PortalAccessController.deletePreview));
 router.delete("/organizations/:organizationId", safeControllerFunction(PortalAccessController.deleteOrganization));
 router.post("/organizations/:organizationId/restore", safeControllerFunction(PortalAccessController.restoreOrganization));

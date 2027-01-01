@@ -72,6 +72,8 @@ const subject = (role: ClientSubject["role"] = "admin", overrides: Partial<Clien
   ...overrides,
 });
 
+/** What the client gets: the workspace's switches (show_*) and its own (own_*). */
+const SECTIONS = /LEFT JOIN client_portal_client_settings/;
 const PROJECT_ROW: Handler = [/FROM projects p\s+JOIN project_client_settings/, createQueryResult([{ id: "project-1" }])];
 
 beforeEach(() => {
@@ -92,6 +94,7 @@ describe("the signed-in person (GET /me)", () => {
   const handlers: Handler[] = [
     [/FROM client_contacts cc\s+JOIN clients c/, createQueryResult([meRow])],
     [/FROM client_portal_settings/, createQueryResult([settingsRow])],
+    [SECTIONS, createQueryResult([{ show_invoices: true }])],
   ];
 
   it("reports the role's capabilities, the operator switches and the emailed event types", async () => {
@@ -244,7 +247,7 @@ describe("client notifications", () => {
     await expect(setClientNotificationRead(db as any, subject(), "n-hidden", true)).rejects.toMatchObject({ status: 404 });
     expect(dbSql().some(sql => /INSERT INTO client_portal_notification_reads/.test(sql))).toBe(false);
 
-    stubDb([PROJECT_ROW, [/AND n\.id = \$6::uuid/, createQueryResult([{ id: "n1" }])]]);
+    stubDb([PROJECT_ROW, [/AND n\.id = \$8::uuid/, createQueryResult([{ id: "n1" }])]]);
     await setClientNotificationRead(db as any, subject(), "n1", true);
     const insert = mockedQuery.mock.calls.find(([sql]) => /INSERT INTO client_portal_notification_reads/.test(String(sql)))!;
     expect(insert[1]).toEqual(["n1", "alex"]);
@@ -436,12 +439,13 @@ describe("dashboard", () => {
     id: "ap1", ref_no: "AP-1", project_id: "project-1", project_name: "P", title: "Approve", status: "awaiting", revision: 1, linked_type: "file", item_name: "F", linked_file_version: 3,
     instructions: "", due_date: null, created_by_name: "Kasun F.", approver_names: "Alex Chen", is_approver: true, is_overdue: false, item_available: true, ...overrides,
   });
-  const base = (settings: Record<string, unknown>, approval = approvalRow()): Handler[] => [
+  const base = (settings: Record<string, unknown>, approval = approvalRow(), sections: Record<string, unknown> = {}): Handler[] => [
     // The project list query is listed first: it has the same shape as the single-project gate, and the first match wins.
     [/FROM projects p\s+JOIN project_client_settings/, createQueryResult([projectRow])],
     PROJECT_ROW,
     [/FROM client_portal_approvals a\s+JOIN projects p/, createQueryResult([approval])],
     [/FROM client_portal_settings/, createQueryResult([settings])],
+    [SECTIONS, createQueryResult([{ show_invoices: settings.visible_invoices, ...sections }])],
     [/SUM\(GREATEST/, createQueryResult([{ currency: "USD", amount: 1250 }, { currency: "LKR", amount: 400 }])],
   ];
 
@@ -698,12 +702,12 @@ describe("invoices gate", () => {
     const json = jest.fn();
     const res = { status: jest.fn(() => ({ json })) } as any;
     const next = jest.fn();
-    await requireInvoicesVisible({ organizationId: "team-1", clientSubject: person } as any, res, next);
+    await requireInvoicesVisible({ organizationId: "team-1", clientId: "client-1", clientSubject: person } as any, res, next);
     return { res, json, next };
   };
 
-  it("answers 404 when invoices are off, or no settings row exists", async () => {
-    for (const rows of [[{ visible_invoices: false }], []]) {
+  it("answers 404 when invoices are off, for everyone or this client, or no settings row exists", async () => {
+    for (const rows of [[{ show_invoices: false }], [], [{ show_invoices: true, own_invoices: false }]]) {
       const { res, json, next } = await run(rows);
       expect(res.status).toHaveBeenCalledWith(404);
       expect(json).toHaveBeenCalledWith(expect.objectContaining({ done: false }));
@@ -712,12 +716,12 @@ describe("invoices gate", () => {
   });
 
   it("lets the request through when invoices are on", async () => {
-    const { next } = await run([{ visible_invoices: true }]);
+    const { next } = await run([{ show_invoices: true }]);
     expect(next).toHaveBeenCalled();
   });
 
   it("answers 403 BILLING_FORBIDDEN to someone without billing access", async () => {
-    const { res, json, next } = await run([{ visible_invoices: true }], subject("member"));
+    const { res, json, next } = await run([{ show_invoices: true }], subject("member"));
     expect(res.status).toHaveBeenCalledWith(403);
     expect(json).toHaveBeenCalledWith(expect.objectContaining({ body: { code: "BILLING_FORBIDDEN" } }));
     expect(next).not.toHaveBeenCalled();

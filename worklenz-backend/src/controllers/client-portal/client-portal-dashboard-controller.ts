@@ -77,7 +77,7 @@ export default class ClientPortalDashboardController extends ClientPortalControl
 
       const subject = (req as ClientSubjectRequest).clientSubject;
       const seesInvoices =
-        subject !== undefined && clientCan(subject, "view_billing") && (await areInvoicesVisible(organizationId));
+        subject !== undefined && clientCan(subject, "view_billing") && (await areInvoicesVisible(organizationId, clientId));
       const invoiceStats = seesInvoices
         ? await ClientPortalDashboardController.getInvoiceStats(clientId, organizationId)
         : {};

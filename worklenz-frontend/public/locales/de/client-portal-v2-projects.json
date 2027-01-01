@@ -357,7 +357,8 @@
       "milestones": "Meilensteine",
       "overview": "Overview",
       "tasks": "Aufgaben"
-    }
+    },
+    "sectionOffBanner": "{{section}}: Dieser Bereich ist für diesen Kunden ausgeschaltet. Er sieht nichts daraus, auch keine als „Client Visible“ markierten Elemente. Ein Inhaber oder Administrator kann ihn für den Kunden oder in den Portaleinstellungen einschalten."
   },
   "close": "Schließen",
   "retry": "Erneut versuchen"

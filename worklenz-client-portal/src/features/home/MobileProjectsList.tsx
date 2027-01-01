@@ -60,20 +60,24 @@ export const MobileProjectsList = ({ projects }: MobileProjectsListProps) => {
                     <RightOutlined aria-hidden style={{ fontSize: 11, color: token.colorTextTertiary }} />
                   </Flex>
                 </Flex>
-                <Progress
-                  percent={project.progress}
-                  size="small"
-                  strokeColor={project.color ?? undefined}
-                  showInfo={false}
-                  style={{ margin: 0 }}
-                />
+                {project.progress !== null && (
+                  <Progress
+                    percent={project.progress}
+                    size="small"
+                    strokeColor={project.color ?? undefined}
+                    showInfo={false}
+                    style={{ margin: 0 }}
+                  />
+                )}
                 <Flex justify="space-between" align="center" gap={8} wrap="wrap">
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    {t('home.percentDone', {
-                      percent: project.progress,
-                      defaultValue: '{{percent}}% done',
-                    })}
-                  </Typography.Text>
+                  {project.progress !== null && (
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {t('home.percentDone', {
+                        percent: project.progress,
+                        defaultValue: '{{percent}}% done',
+                      })}
+                    </Typography.Text>
+                  )}
                   {openItems > 0 && (
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       {t('home.openItemsCount', {

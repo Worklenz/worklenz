@@ -9,6 +9,7 @@ import { ActionRow, DueTag, StatTile, StatusTag } from '@/components/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { formatMoneyByCurrency } from '@/utils/money';
 import { targetPath } from '@/utils/targets';
+import { PROGRESS_CARD_FIELDS } from './layoutModel';
 import type { ClientActivityV2, ClientDashboardV2, ClientProjectV2, DashboardWidgetType, ProjectCardField, ProjectsWidgetSettings } from '@/types/v2';
 
 export interface WidgetProps {
@@ -260,7 +261,8 @@ export const ProjectCard = ({ project, fields, compact = false, nextMilestone, o
   const { t } = useTranslation();
   const { date } = useFormatters();
   const { token } = theme.useToken();
-  const has = (field: ProjectCardField) => fields.includes(field);
+  // Without a progress the client does not get the phase and milestones either.
+  const has = (field: ProjectCardField) => fields.includes(field) && (project.progress !== null || !PROGRESS_CARD_FIELDS.includes(field));
   const projectName = decodeHtmlEntities(project.name);
   const decodedMilestone = nextMilestone ? decodeHtmlEntities(nextMilestone) : undefined;
   const decodedPhase = project.phase ? decodeHtmlEntities(project.phase) : undefined;
@@ -297,7 +299,7 @@ export const ProjectCard = ({ project, fields, compact = false, nextMilestone, o
         <Typography.Text strong>{projectName}</Typography.Text>
         {has('status') && <StatusTag kind="project" status={project.status} />}
       </Flex>
-      {has('progress') && <Progress percent={project.progress} strokeColor={project.color ?? undefined} style={{ margin: compact ? '4px 0' : '12px 0' }} />}
+      {has('progress') && <Progress percent={project.progress ?? 0} strokeColor={project.color ?? undefined} style={{ margin: compact ? '4px 0' : '12px 0' }} />}
       {rows.map(([label, value]) => (
         <Flex key={label} justify="space-between" gap={12} style={{ padding: '3px 0', fontSize: token.fontSizeSM }}>
           <Typography.Text type="secondary">{label}</Typography.Text>
@@ -357,7 +359,7 @@ const ProjectProgressChart = ({ projects }: { projects: ClientProjectV2[] }) => 
   const { token } = theme.useToken();
   const rows = projects.map(project => ({
     name: decodeHtmlEntities(project.name),
-    progress: project.progress,
+    progress: project.progress ?? 0,
     color: project.color ?? token.colorPrimary,
   }));
   return (

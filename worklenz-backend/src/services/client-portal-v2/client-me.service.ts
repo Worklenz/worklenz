@@ -1,4 +1,5 @@
 import { clientCan } from "../../shared/client-portal-permissions";
+import { getClientSections } from "./client-sections";
 import { ClientNotificationEvent, getPortalSettingsV2 } from "./settings.service";
 import { badRequest } from "./errors";
 import { ClientSubject } from "./subject";
@@ -52,6 +53,8 @@ export interface ClientMeDto {
   /** How this device signed in. A shared-link session must confirm with an email code for some actions. */
   authMethod: ClientAuthMethod;
   invoicesVisible: boolean;
+  /** Which parts of a project this client gets, for choosing what to render. */
+  sections: { progress: boolean; tasks: boolean; files: boolean };
   adminsCanInvite: boolean;
   adminsCanRemove: boolean;
   /** Event types the operator turned email on for; only those offer an email checkbox. */
@@ -63,7 +66,7 @@ export async function getClientMe(
   subject: ClientSubject,
   authMethod: ClientAuthMethod = "otp"
 ): Promise<ClientMeDto> {
-  const [person, settings] = await Promise.all([
+  const [person, settings, sections] = await Promise.all([
     q.query(
       `SELECT cc.id, cc.name, cc.email, cc.job_title, cc.role, cc.language, cc.timezone,
               COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) AS organization_name,
@@ -81,6 +84,7 @@ export async function getClientMe(
       [subject.contactId, subject.teamId]
     ),
     getPortalSettingsV2(q, subject.teamId),
+    getClientSections(q, subject.teamId, subject.clientId),
   ]);
   const row = person.rows[0];
   const emailed = NOTIFICATION_TYPES.filter(type => settings.client_email_events[NOTIFICATION_EVENT_BY_TYPE[type]]);
@@ -104,7 +108,8 @@ export async function getClientMe(
       viewBilling: clientCan(subject, "view_billing"),
     },
     authMethod,
-    invoicesVisible: settings.show_invoices && clientCan(subject, "view_billing"),
+    invoicesVisible: sections.invoices && clientCan(subject, "view_billing"),
+    sections: { progress: sections.progress, tasks: sections.tasks, files: sections.files },
     adminsCanInvite: settings.admins_can_invite_users,
     adminsCanRemove: settings.admins_can_remove_users,
     emailedEventTypes: emailed,

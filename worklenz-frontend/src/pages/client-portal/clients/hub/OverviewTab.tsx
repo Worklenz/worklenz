@@ -2,6 +2,7 @@ import { Col, Flex, Row } from '@/shared/antd-imports';
 import type { ClientWorkspaceOverview } from '@/types/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import type { HubTab } from '../workspace/workspace-helpers';
+import { ClientSectionsPanel } from './ClientSectionsPanel';
 import { KeyFigures } from './KeyFigures';
 import { PortalStatusPanel } from './PortalStatusPanel';
 import { ProjectsSummary } from './ProjectsSummary';
@@ -47,13 +48,16 @@ export const OverviewTab = ({
           </Flex>
         </Col>
         <Col xs={24} xl={8}>
-          <PortalStatusPanel
-            overview={overview}
-            preview={preview}
-            onShare={onShare}
-            onInvite={onInvite}
-            onOpenTab={onOpenTab}
-          />
+          <Flex vertical gap={16}>
+            <PortalStatusPanel
+              overview={overview}
+              preview={preview}
+              onShare={onShare}
+              onInvite={onInvite}
+              onOpenTab={onOpenTab}
+            />
+            <ClientSectionsPanel organizationId={organization.id} />
+          </Flex>
         </Col>
       </Row>
     </Flex>

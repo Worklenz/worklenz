@@ -152,7 +152,7 @@ describe("items that are Internal Only are indistinguishable from missing ones",
     // The query itself filters on portal_visibility = 'client'; an internal file simply returns no row.
     mockedQuery.mockImplementation(async () => createQueryResult([]));
     await expect(accessClientFile(subject, { fileId: FILE, action: "preview" })).rejects.toMatchObject({ status: 404 });
-    const lookup = mockedQuery.mock.calls[0][0] as string;
+    const lookup = mockedQuery.mock.calls.map(([sql]) => String(sql)).find(sql => /FROM project_files/.test(sql))!;
     expect(lookup).toMatch(/portal_visibility = 'client'/);
     const { createPresignedUrlWithClient } = jest.requireMock("../shared/storage");
     expect(createPresignedUrlWithClient).not.toHaveBeenCalled();

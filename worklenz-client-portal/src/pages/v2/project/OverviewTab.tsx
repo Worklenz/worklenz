@@ -20,6 +20,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGetThreadsQuery } from '@/store/api-v2';
+import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
 import { useResponsive } from '@/hooks/useResponsive';
 import { ActionRow, KeyValueList, RichTextView, StatusTag } from '@/components/v2';
@@ -36,17 +37,19 @@ export const OverviewTab: React.FC<{ project: ClientProjectV2 }> = ({ project })
   const navigate = useNavigate();
   const { date } = useFormatters();
   const { isMobile } = useResponsive();
+  const { sections } = useClientAccess();
   const { data: threads } = useGetThreadsQuery({ projectId: project.id });
 
   const phases = project.phases ?? [];
   const phaseIndex = project.phase === null ? -1 : phases.indexOf(project.phase);
   const base = `/projects/${project.id}`;
-  const links = [
-    { label: t('projects.tabs.milestones', { defaultValue: 'Milestones' }), count: project.shared_counts.milestones, path: `${base}/milestones`, icon: <FlagOutlined /> },
-    { label: t('projects.tabs.tasks', { defaultValue: 'Tasks' }), count: project.shared_counts.tasks, path: `${base}/tasks`, icon: <CheckSquareOutlined /> },
-    { label: t('projects.tabs.files', { defaultValue: 'Files' }), count: project.shared_counts.files, path: `${base}/files`, icon: <FileTextOutlined /> },
-    { label: t('projects.tabs.discussions', { defaultValue: 'Discussions' }), count: threads?.length ?? 0, path: `${base}/discussions`, icon: <MessageOutlined /> },
+  const allLinks = [
+    { label: t('projects.tabs.milestones', { defaultValue: 'Milestones' }), show: sections.progress, count: project.shared_counts.milestones, path: `${base}/milestones`, icon: <FlagOutlined /> },
+    { label: t('projects.tabs.tasks', { defaultValue: 'Tasks' }), show: sections.tasks, count: project.shared_counts.tasks, path: `${base}/tasks`, icon: <CheckSquareOutlined /> },
+    { label: t('projects.tabs.files', { defaultValue: 'Files' }), show: sections.files, count: project.shared_counts.files, path: `${base}/files`, icon: <FileTextOutlined /> },
+    { label: t('projects.tabs.discussions', { defaultValue: 'Discussions' }), show: true, count: threads?.length ?? 0, path: `${base}/discussions`, icon: <MessageOutlined /> },
   ];
+  const links = allLinks.filter(link => link.show);
   const openApprovals = project.open_approvals ?? 0;
   const openRequests = project.open_change_requests ?? 0;
 
@@ -57,10 +60,12 @@ export const OverviewTab: React.FC<{ project: ClientProjectV2 }> = ({ project })
           <div style={{ lineHeight: 1.6 }}>
             <RichTextView value={project.summary} />
           </div>
-          <Flex align="center" gap={12} style={{ marginBottom: 16 }}>
-            <Typography.Text type="secondary">{t('projects.progress', { defaultValue: 'Progress' })}</Typography.Text>
-            <Progress percent={project.progress} strokeColor={project.color ?? undefined} style={{ flex: 1, margin: 0 }} />
-          </Flex>
+          {project.progress !== null && (
+            <Flex align="center" gap={12} style={{ marginBottom: 16 }}>
+              <Typography.Text type="secondary">{t('projects.progress', { defaultValue: 'Progress' })}</Typography.Text>
+              <Progress percent={project.progress} strokeColor={project.color ?? undefined} style={{ flex: 1, margin: 0 }} />
+            </Flex>
+          )}
           {phaseIndex >= 0 && (
             <Steps
               size="small"
@@ -94,7 +99,9 @@ export const OverviewTab: React.FC<{ project: ClientProjectV2 }> = ({ project })
               [t('projects.start', { defaultValue: 'Start' }), date(project.start_date)],
               [t('projects.expectedCompletion', { defaultValue: 'Expected completion' }), date(project.expected_completion)],
               [t('projects.status', { defaultValue: 'Status' }), <StatusTag key="s" kind="project" status={project.status} />],
-              [t('projects.currentPhase', { defaultValue: 'Current phase' }), decodeHtmlEntities(project.phase ?? undefined) || '—'],
+              ...(sections.progress
+                ? [[t('projects.currentPhase', { defaultValue: 'Current phase' }), decodeHtmlEntities(project.phase ?? undefined) || '—'] as [string, string]]
+                : []),
             ]}
           />
         </Card>

@@ -352,7 +352,8 @@
       "milestones": "Pietre miliari",
       "overview": "Panoramica",
       "tasks": "Compiti"
-    }
+    },
+    "sectionOffBanner": "{{section}}: questa parte è disattivata per questo cliente, che quindi non ne vede nulla, nemmeno gli elementi contrassegnati come Client Visibile. Un proprietario o un amministratore può attivarla per il cliente o nelle impostazioni del portale."
   },
   "close": "Chiudi",
   "retry": "Riprova"

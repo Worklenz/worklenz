@@ -15,9 +15,10 @@ import {
   Typography,
   theme,
 } from '@/shared/antd-imports';
+import { useClientAccess } from '@/hooks/useClientAccess';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import type { ClientProjectV2, DashboardWidgetInstance, ProjectCardField, ProjectsWidgetSettings } from '@/types/v2';
-import { ALL_CARD_FIELDS, WIDGET_META, WIDTH_OPTIONS } from './layoutModel';
+import { ALL_CARD_FIELDS, PROGRESS_CARD_FIELDS, WIDGET_META, WIDTH_OPTIONS } from './layoutModel';
 import type { DashboardLayoutApi } from './useDashboardLayout';
 
 interface WidgetFrameProps {
@@ -152,6 +153,7 @@ const ProjectsSettings = ({
   onChange: (patch: Partial<ProjectsWidgetSettings>) => void;
 }) => {
   const { t } = useTranslation();
+  const { sections } = useClientAccess();
   const allSelected = settings.projectIds === 'all';
   return (
     <>
@@ -190,7 +192,7 @@ const ProjectsSettings = ({
       </Flex>
       <Flex vertical gap={4}>
         <Typography.Text strong>{t('dashboard.customize.cardFields', { defaultValue: 'Show on each card' })}</Typography.Text>
-        {ALL_CARD_FIELDS.map(field => (
+        {ALL_CARD_FIELDS.filter(field => sections.progress || !PROGRESS_CARD_FIELDS.includes(field)).map(field => (
           <Checkbox
             key={field}
             checked={settings.cardFields.includes(field)}

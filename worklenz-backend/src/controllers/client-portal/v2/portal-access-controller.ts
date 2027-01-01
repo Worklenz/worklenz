@@ -4,6 +4,7 @@ import { isSessionOwnerOrAdmin } from "../../../middlewares/client-portal-staff-
 import { withTransaction } from "../../../services/client-contacts-service";
 import { getPortalCounts } from "../../../services/client-portal-v2/counts.service";
 import { resolveDiscussionScope } from "../../../services/client-portal-v2/discussion-access";
+import { readClientSections, saveClientSections } from "../../../services/client-portal-v2/client-sections";
 import { badRequest } from "../../../services/client-portal-v2/errors";
 import { addClient } from "../../../services/client-portal-v2/onboard.service";
 import {
@@ -181,6 +182,19 @@ export default class PortalAccessController {
   static organizationOverview = portalHandler("Failed to load the client", async (req, res) => {
     const { teamId, userId } = staffContext(req);
     ok(res, await getOrganizationOverview(db, teamId, userId, uuidParam(req, "organizationId"), visibleClientIds(req)));
+  });
+
+  /** GET /portal/v2/organizations/:organizationId/sections - what this client sees, and the workspace's defaults. */
+  static sections = portalHandler("Failed to load what the client sees", async (req, res) => {
+    const { teamId } = staffContext(req);
+    ok(res, await readClientSections(db, teamId, uuidParam(req, "organizationId")));
+  });
+
+  /** PUT /portal/v2/organizations/:organizationId/sections  body: { progress?, tasks?, files?, invoices? }, null = default */
+  static saveSections = portalHandler("Failed to change what the client sees", async (req, res) => {
+    const { teamId, actor } = staffContext(req);
+    const clientId = uuidParam(req, "organizationId");
+    ok(res, await withTransaction(tx => saveClientSections(tx, { teamId, clientId, actor, body: bodyOf(req) })), "Saved");
   });
 
   /** GET /portal/v2/client-users */

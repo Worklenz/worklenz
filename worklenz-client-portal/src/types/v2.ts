@@ -52,6 +52,13 @@ export interface ClientCapabilities {
 }
 
 /** GET /v2/me */
+/** The parts of a project this client gets. One that is off comes back empty from the server. */
+export interface ClientSections {
+  progress: boolean;
+  tasks: boolean;
+  files: boolean;
+}
+
 export interface ClientMe {
   id: string;
   name: string;
@@ -67,6 +74,7 @@ export interface ClientMe {
   capabilities: ClientCapabilities;
   /** Operator switches (Portal Settings). */
   invoicesVisible: boolean;
+  sections?: ClientSections;
   adminsCanInvite: boolean;
   adminsCanRemove: boolean;
   /** Event types the operator turned email on for. */
@@ -80,7 +88,8 @@ export interface ClientProjectV2 {
   phase: string | null;
   /** The project's phases in order. Empty when staff do not share them. */
   phases?: string[];
-  progress: number;
+  /** Null when this client does not get progress and milestones. */
+  progress: number | null;
   start_date: string | null;
   expected_completion: string | null;
   primary_contact: string | null;

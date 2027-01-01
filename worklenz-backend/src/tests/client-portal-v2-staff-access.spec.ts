@@ -39,6 +39,7 @@ const ADMIN_ONLY = [
   "PUT /overview/layout",
   "DELETE /overview/layout",
   "PUT /organizations/:organizationId/account-owner",
+  "PUT /organizations/:organizationId/sections",
   "GET /organizations/:organizationId/delete-preview",
   "DELETE /organizations/:organizationId",
   "POST /organizations/:organizationId/restore",

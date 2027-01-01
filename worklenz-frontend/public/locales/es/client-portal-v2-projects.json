@@ -357,7 +357,8 @@
       "milestones": "Hitos",
       "overview": "Overview",
       "tasks": "Tareas"
-    }
+    },
+    "sectionOffBanner": "{{section}}: esta parte está desactivada para este cliente, así que no ve nada de ella, ni siquiera los elementos marcados como visibles para el cliente. Un propietario o administrador puede activarla para el cliente o en los ajustes del portal."
   },
   "close": "Cerrar",
   "retry": "Reintentar"

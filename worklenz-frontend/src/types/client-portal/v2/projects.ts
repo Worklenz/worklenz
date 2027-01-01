@@ -1,3 +1,4 @@
+import type { ProjectSections } from './settings';
 import type { ClientRole, ClientUserStatus } from './access';
 import type { PagedList, PagedParams, PortalVisibility, StaffRef } from './common';
 
@@ -28,6 +29,11 @@ export interface PortalProject {
   progress: number;
   next_milestone: { name: string; target_date: string } | null;
   active_client_users: number;
+}
+
+export interface PortalProjectDetail extends PortalProject {
+  /** The parts of the project its client gets. An item in one that is off stays hidden, whatever its own switch says. */
+  client_sections?: ProjectSections;
 }
 
 export interface PortalProjectStats {

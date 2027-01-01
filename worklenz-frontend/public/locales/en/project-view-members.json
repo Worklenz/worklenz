@@ -86,7 +86,8 @@
       "hiddenNotice": "This project is hidden from the client. What you choose here applies once you set it to View.",
       "phasesHint": "These are the phases of the project. The client sees all of them while the project is visible.",
       "noMilestones": "This project has no milestones for the client yet.",
-      "loadFailed": "The client access of this project could not be loaded."
+      "loadFailed": "The client access of this project could not be loaded.",
+      "sectionOff": "This part is turned off for this client. What you choose here applies once an Owner or Admin turns it on."
     }
   }
 }
