@@ -1,5 +1,8 @@
 import db from "../../../config/db";
+import { IWorkLenzRequest } from "../../../interfaces/worklenz-request";
+import { getLastNudges } from "../../../services/client-portal-v2/share-links.service";
 import {
+  ApprovalView,
   cancelApproval,
   createApproval,
   deleteApproval,
@@ -20,6 +23,7 @@ import {
 } from "../../../services/client-portal-v2/legacy-export.service";
 import {
   ChangeRequestAction,
+  ChangeRequestView,
   applyChangeRequestAction,
   convertChangeRequestToWork,
   getChangeRequest,
@@ -29,19 +33,35 @@ import {
   updateChangeRequest,
 } from "../../../services/client-portal-v2/change-requests.service";
 import {
+  assertDiscussionMember,
+  canAccessProjectForDiscussions,
+  resolveDiscussionScope,
+} from "../../../services/client-portal-v2/discussion-access";
+import {
   getContextOptions,
+  getDiscussionTargets,
+  getGeneralThreadOptions,
   getMentionOptions,
   getMemberMentionOptions,
-  getThread,
   listThreads,
-  markThreadRead,
+  openThread,
   postStaffMessage,
   startThread,
   toggleStaffMessageReaction,
 } from "../../../services/client-portal-v2/discussions.service";
-import { badRequest } from "../../../services/client-portal-v2/errors";
+import { badRequest, notFound } from "../../../services/client-portal-v2/errors";
 import { getPreview, getPreviewProject, listPreviewUsers } from "../../../services/client-portal-v2/preview.service";
-import { asNumber, asString, bodyOf, ok, portalHandler, staffContext, uuidParam } from "./portal-http";
+import { asNumber, asString, bodyOf, isUuid, ok, portalHandler, staffContext, uuidParam, visibleClientIds } from "./portal-http";
+
+/**
+ * A changed item as this caller may see it. The services return it in full, so an account owner gets it
+ * read again without what the project's later client has made of it.
+ */
+const approvalFor = async (req: IWorkLenzRequest, approval: ApprovalView): Promise<ApprovalView> =>
+  visibleClientIds(req) === null ? approval : getApproval(db, staffContext(req).teamId, approval.id, true);
+
+const changeRequestFor = async (req: IWorkLenzRequest, request: ChangeRequestView): Promise<ChangeRequestView> =>
+  visibleClientIds(req) === null ? request : getChangeRequest(db, staffContext(req).teamId, request.id, true);
 
 /**
  * Client Portal v2 admin: Approvals, Change Requests, Discussions, the Audit Log and Preview.
@@ -61,13 +81,18 @@ export default class PortalWorkflowController {
         order: asString(req.query.order),
         page: asNumber(req.query.page),
         limit: asNumber(req.query.limit),
-      })
+      }, visibleClientIds(req))
     );
   });
 
   static approval =portalHandler("Failed to load the approval", async (req, res) => {
     const { teamId } = staffContext(req);
-    ok(res, await getApproval(db, teamId, uuidParam(req, "approvalId")));
+    const approvalId = uuidParam(req, "approvalId");
+    const [approval, nudges] = await Promise.all([
+      getApproval(db, teamId, approvalId, visibleClientIds(req) !== null),
+      getLastNudges(db, teamId, [approvalId]),
+    ]);
+    ok(res, { ...approval, last_nudge: nudges.get(approvalId) ?? null });
   });
 
   /** GET /portal/v2/projects/:projectId/approval-options - Client Visible items and eligible approvers. */
@@ -78,22 +103,36 @@ export default class PortalWorkflowController {
 
   static createApproval = portalHandler("Failed to create the approval", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
-    const approval = await createApproval({ teamId, userId, actor, body: bodyOf(req) as any });
-    ok(res, approval, approval.status === "draft" ? "Draft saved" : "Approval sent", 201);
+    const approval = await createApproval({
+      teamId,
+      userId,
+      actor,
+      body: bodyOf(req) as any,
+      clientIds: visibleClientIds(req),
+    });
+    ok(res, await approvalFor(req, approval), approval.status === "draft" ? "Draft saved" : "Approval sent", 201);
   });
 
   static sendApproval = portalHandler("Failed to send the approval", async (req, res) => {
     const { teamId, actor } = staffContext(req);
-    ok(res, await sendApproval({ teamId, approvalId: uuidParam(req, "approvalId"), actor }), "Sent to the client");
+    const approval = await sendApproval({
+      teamId,
+      approvalId: uuidParam(req, "approvalId"),
+      actor,
+      clientIds: visibleClientIds(req),
+    });
+    ok(res, await approvalFor(req, approval), "Sent to the client");
   });
 
   static updateApproval = portalHandler("Failed to update the approval", async (req, res) => {
     const { teamId, actor } = staffContext(req);
-    ok(
-      res,
-      await updateApproval({ teamId, approvalId: uuidParam(req, "approvalId"), actor, body: bodyOf(req) as any }),
-      "Request updated"
-    );
+    const approval = await updateApproval({
+      teamId,
+      approvalId: uuidParam(req, "approvalId"),
+      actor,
+      body: bodyOf(req) as any,
+    });
+    ok(res, await approvalFor(req, approval), "Request updated");
   });
 
   static deleteApproval = portalHandler("Failed to delete the approval", async (req, res) => {
@@ -104,19 +143,22 @@ export default class PortalWorkflowController {
 
   static cancelApproval = portalHandler("Failed to cancel the approval", async (req, res) => {
     const { teamId, actor } = staffContext(req);
-    ok(res, await cancelApproval({ teamId, approvalId: uuidParam(req, "approvalId"), actor }), "Request cancelled");
+    const approval = await cancelApproval({ teamId, approvalId: uuidParam(req, "approvalId"), actor });
+    ok(res, await approvalFor(req, approval), "Request cancelled");
   });
 
   static resubmitApproval = portalHandler("Failed to resubmit the approval", async (req, res) => {
     const { teamId, actor } = staffContext(req);
+    const approval = await resubmitApproval({
+      teamId,
+      approvalId: uuidParam(req, "approvalId"),
+      actor,
+      description: asString(bodyOf(req).description),
+      clientIds: visibleClientIds(req),
+    });
     ok(
       res,
-      await resubmitApproval({
-        teamId,
-        approvalId: uuidParam(req, "approvalId"),
-        actor,
-        description: asString(bodyOf(req).description),
-      }),
+      await approvalFor(req, approval),
       "Resubmitted as a new revision. The approver was notified by email and in the portal."
     );
   });
@@ -136,7 +178,7 @@ export default class PortalWorkflowController {
         order: asString(req.query.order),
         page: asNumber(req.query.page),
         limit: asNumber(req.query.limit),
-      })
+      }, visibleClientIds(req))
     );
   });
 
@@ -154,7 +196,12 @@ export default class PortalWorkflowController {
 
   static changeRequest = portalHandler("Failed to load the change request", async (req, res) => {
     const { teamId } = staffContext(req);
-    ok(res, await getChangeRequest(db, teamId, uuidParam(req, "changeRequestId")));
+    const changeRequestId = uuidParam(req, "changeRequestId");
+    const [changeRequest, nudges] = await Promise.all([
+      getChangeRequest(db, teamId, changeRequestId, visibleClientIds(req) !== null),
+      getLastNudges(db, teamId, [changeRequestId]),
+    ]);
+    ok(res, { ...changeRequest, last_nudge: nudges.get(changeRequestId) ?? null });
   });
 
   /** POST /portal/v2/change-requests/:changeRequestId/actions - one explicit status action. */
@@ -162,47 +209,45 @@ export default class PortalWorkflowController {
     const { teamId, userId, memberId, actor } = staffContext(req);
     const body = bodyOf(req);
     if (typeof body.action !== "string") throw badRequest("action is required", "MISSING_FIELDS");
-    ok(
-      res,
-      await applyChangeRequestAction({
-        teamId,
-        id: uuidParam(req, "changeRequestId"),
-        userId,
-        actorMemberId: memberId,
-        actor,
-        body: body as ChangeRequestAction,
-      }),
-      "Updated"
-    );
+    const changeRequest = await applyChangeRequestAction({
+      teamId,
+      id: uuidParam(req, "changeRequestId"),
+      userId,
+      actorMemberId: memberId,
+      actor,
+      body: body as ChangeRequestAction,
+    });
+    ok(res, await changeRequestFor(req, changeRequest), "Updated");
   });
 
   static updateChangeRequest = portalHandler("Failed to save the change request", async (req, res) => {
     const { teamId } = staffContext(req);
     const body = bodyOf(req);
-    ok(
-      res,
-      await updateChangeRequest({
-        teamId,
-        id: uuidParam(req, "changeRequestId"),
-        patch: {
-          assignee_id: body.assignee_id === null ? null : asString(body.assignee_id),
-          estimate: body.estimate === undefined ? undefined : body.estimate,
-          internal_assessment: asString(body.internal_assessment),
-        },
-      }),
-      "Saved"
-    );
+    const changeRequest = await updateChangeRequest({
+      teamId,
+      id: uuidParam(req, "changeRequestId"),
+      patch: {
+        assignee_id: body.assignee_id === null ? null : asString(body.assignee_id),
+        estimate: body.estimate === undefined ? undefined : body.estimate,
+        internal_assessment: asString(body.internal_assessment),
+      },
+    });
+    ok(res, await changeRequestFor(req, changeRequest), "Saved");
   });
 
   static convert = portalHandler("Failed to convert the change request to work", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
     const body = bodyOf(req);
     if (body.mode !== "create" && body.mode !== "link") throw badRequest("mode must be create or link", "MISSING_FIELDS");
-    ok(
-      res,
-      await convertChangeRequestToWork({ teamId, id: uuidParam(req, "changeRequestId"), userId, actor, body: body as any }),
-      "Converted to work. The request is now in progress."
-    );
+    const changeRequest = await convertChangeRequestToWork({
+      teamId,
+      id: uuidParam(req, "changeRequestId"),
+      userId,
+      actor,
+      body: body as any,
+      clientIds: visibleClientIds(req),
+    });
+    ok(res, await changeRequestFor(req, changeRequest), "Converted to work. The request is now in progress.");
   });
 
   static linkableTasks = portalHandler("Failed to load the tasks", async (req, res) => {
@@ -214,10 +259,13 @@ export default class PortalWorkflowController {
 
   static threads = portalHandler("Failed to load the discussions", async (req, res) => {
     const { teamId, userId } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
     ok(
       res,
-      await listThreads(teamId, userId, {
+      await listThreads(scope, {
         project_id: asString(req.query.project_id),
+        client_id: asString(req.query.client_id),
         unread: asString(req.query.unread),
         context_type: asString(req.query.context_type),
         search: asString(req.query.search),
@@ -230,42 +278,72 @@ export default class PortalWorkflowController {
   /** GET /portal/v2/threads/:threadId - the full thread; opening it clears this user's unread flag. */
   static thread = portalHandler("Failed to load the discussion", async (req, res) => {
     const { teamId, userId } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
     const threadId = uuidParam(req, "threadId");
-    await markThreadRead(db, teamId, userId, threadId);
-    ok(res, await getThread(db, teamId, userId, threadId));
+    ok(res, await openThread(db, scope, threadId));
   });
 
   static startThread = portalHandler("Failed to start the discussion", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
-    ok(res, await startThread({ teamId, userId, actor, body: bodyOf(req) as any }), "Discussion started", 201);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
+    ok(res, await startThread({ scope, actor, body: bodyOf(req) as any }), "Discussion started", 201);
   });
 
   static postMessage = portalHandler("Failed to send the message", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
     ok(
       res,
-      await postStaffMessage({ teamId, userId, actor, threadId: uuidParam(req, "threadId"), body: bodyOf(req) as any }),
+      await postStaffMessage({ scope, actor, threadId: uuidParam(req, "threadId"), body: bodyOf(req) as any }),
       null,
       201
     );
   });
 
-  /** GET /portal/v2/projects/:projectId/thread-options - what a thread can be about, and who can be mentioned. */
   static toggleReaction = portalHandler("Failed to update reaction", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
     const body = bodyOf(req);
-    ok(res, await toggleStaffMessageReaction(teamId, userId, actor.name, uuidParam(req, "messageId"), body.emoji));
+    ok(res, await toggleStaffMessageReaction(scope, actor.name, uuidParam(req, "messageId"), body.emoji));
   });
 
+  /** GET /portal/v2/projects/:projectId/thread-options?thread_id= - what a thread can be about, and who can be mentioned (in that thread). */
   static threadOptions = portalHandler("Failed to load the discussion options", async (req, res) => {
-    const { teamId } = staffContext(req);
+    const { teamId, userId } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
     const projectId = uuidParam(req, "projectId");
+    const threadId = asString(req.query.thread_id);
+    if (threadId && !isUuid(threadId)) throw badRequest("Invalid thread_id", "INVALID_ID");
     const [context, mentions, members] = await Promise.all([
-      getContextOptions(db, teamId, projectId),
-      getMentionOptions(db, teamId, projectId),
-      getMemberMentionOptions(db, teamId, projectId),
+      getContextOptions(db, scope, projectId),
+      getMentionOptions(db, scope, projectId),
+      getMemberMentionOptions(db, scope, projectId, threadId),
     ]);
+    // Checked again now that everything is read: an account owner's project may have moved to another client.
+    if (!(await canAccessProjectForDiscussions(db, scope, projectId))) throw notFound("Project");
     ok(res, { context, mentions, members });
+  });
+
+  /** GET /portal/v2/discussion-clients/:clientId/thread-options - mentions and staff for General. */
+  static generalThreadOptions = portalHandler("Failed to load the discussion options", async (req, res) => {
+    const { teamId, userId } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
+    const clientId = uuidParam(req, "clientId");
+    ok(res, await getGeneralThreadOptions(db, scope, clientId));
+  });
+
+  /** GET /portal/v2/discussion-targets?search=&client_id= - clients and projects the caller may start a discussion with. */
+  static discussionTargets = portalHandler("Failed to load the discussion targets", async (req, res) => {
+    const { teamId, userId } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
+    ok(res, await getDiscussionTargets(db, scope, { search: asString(req.query.search), clientId: asString(req.query.client_id) }));
   });
 
   // ─── Audit log ────────────────────────────────────────────────────────────
@@ -283,7 +361,7 @@ export default class PortalWorkflowController {
         date_to: asString(req.query.date_to),
         page: asNumber(req.query.page),
         limit: asNumber(req.query.limit),
-      })
+      }, visibleClientIds(req))
     );
   });
 
@@ -297,7 +375,7 @@ export default class PortalWorkflowController {
       organization_id: asString(req.query.organization_id),
       date_from: asString(req.query.date_from),
       date_to: asString(req.query.date_to),
-    });
+    }, visibleClientIds(req));
     res
       .status(200)
       .set({
@@ -350,7 +428,7 @@ export default class PortalWorkflowController {
 
   static previewUsers = portalHandler("Failed to load the preview users", async (req, res) => {
     const { teamId } = staffContext(req);
-    ok(res, await listPreviewUsers(db, teamId));
+    ok(res, await listPreviewUsers(db, teamId, visibleClientIds(req)));
   });
 
   static preview = portalHandler("Failed to load the preview", async (req, res) => {

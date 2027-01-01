@@ -61,12 +61,12 @@ export const recordSecurityEvent = async (code: string, teamId?: string): Promis
   }
 };
 
-export const handleSecurityPolicyError = async (
-  error: unknown, teamId?: string, userId?: string,
+/** Localized rejection for an error whose event is already recorded, e.g. by reserveInvitationEmail. */
+export const describeSecurityRejection = async (
+  error: unknown, userId?: string,
 ): Promise<SecurityRejection | null> => {
   const rejection = getSecurityRejection(error);
   if (!rejection) return null;
-  await recordSecurityEvent(rejection.code, teamId);
   const language = await I18nHelper.getUserLanguage(userId);
   return {
     ...rejection,
@@ -75,6 +75,15 @@ export const handleSecurityPolicyError = async (
       defaultValue: messages[rejection.code],
     }),
   };
+};
+
+export const handleSecurityPolicyError = async (
+  error: unknown, teamId?: string, userId?: string,
+): Promise<SecurityRejection | null> => {
+  const rejection = getSecurityRejection(error);
+  if (!rejection) return null;
+  await recordSecurityEvent(rejection.code, teamId);
+  return describeSecurityRejection(error, userId);
 };
 
 /** Sender-side quota also covers project invitations to existing team members. */

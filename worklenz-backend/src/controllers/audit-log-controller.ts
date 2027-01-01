@@ -7,7 +7,11 @@ import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { DEFAULT_PAGE_SIZE } from "../shared/constants";
 import { buildAuditEventsWhereClause, parseAuditLogFilters } from "../shared/audit-log-query";
-import { AUDIT_EVENT_CATEGORY, AUDIT_EVENT_TYPE } from "../shared/audit-log-constants";
+import {
+  AUDIT_EVENT_CATEGORY,
+  AUDIT_EVENT_TYPE,
+  normalizeAuditEventCategory,
+} from "../shared/audit-log-constants";
 
 const parsePositiveInteger = (value: unknown, fallback: number, maximum: number): number => {
   const parsed = typeof value === "string" || typeof value === "number" ? Number(value) : NaN;
@@ -96,7 +100,7 @@ export default class AuditLogController extends WorklenzControllerBase {
       created_at: row.created_at,
       actor_user_id: row.actor_user_id,
       actor_name: row.actor_name,
-      category: row.category,
+      category: normalizeAuditEventCategory(row.category),
       event_type: row.event_type,
       description: row.description,
       old_value: row.old_value,
@@ -145,7 +149,8 @@ export default class AuditLogController extends WorklenzControllerBase {
     );
     let failedLogins = 0;
     for (const row of result.rows) {
-      byCategory[row.category] = +row.total;
+      const category = normalizeAuditEventCategory(row.category);
+      byCategory[category] = (byCategory[category] ?? 0) + +row.total;
       failedLogins += +row.failed_logins;
     }
     const total = Object.values(byCategory).reduce((sum, count) => sum + count, 0);

@@ -5,7 +5,9 @@
   "nav": {
     "notifications": "Notifications",
     "roles": "Client Roles",
-    "sharing": "Sharing & Visibility"
+    "sharing": "Sharing & Visibility",
+    "signIn": "Sign-in",
+    "templates": "Message templates"
   },
   "notifications": {
     "banner": "Notifications sent to clients never contain internal-only content in the title or body. In-app alerts are always on. Email is optional per event.",
@@ -40,8 +42,16 @@
       "clientCommentDescription": "A client comments in a discussion.",
       "clientFileUpload": "Client file upload",
       "clientFileUploadDescription": "A client uploads a file to a project.",
-      "title": "Notifications to your team"
-    }
+      "title": "Notifications to your team",
+      "paymentSubmitted": "A client sends payment details",
+      "paymentSubmittedDescription": "A client submits payment details for an invoice."
+    },
+    "inAppHint": "always on",
+    "emailHint": "sent automatically",
+    "whatsappColumn": "WhatsApp",
+    "whatsappHint": "prepared for you to send",
+    "whatsappLabel": "WhatsApp: {{event}}",
+    "whatsappHelper": "WhatsApp messages are never sent on their own. A ticked box means we offer \"Send on WhatsApp\" with the message filled in."
   },
   "retry": "Retry",
   "roles": {
@@ -54,7 +64,7 @@
       "title": "Always true"
     },
     "capability": {
-      "approve": "Approve items or request changes",
+      "approve": "Approve items or request changes (with Can approve)",
       "comment": "Comment and reply in client-visible discussions",
       "manageUsers": "Manage users in their own organization (if enabled below)",
       "submitChangeRequest": "Submit and follow change requests",
@@ -62,7 +72,7 @@
       "view": "View assigned projects, milestones, client-visible tasks and files"
     },
     "capabilityColumn": "Capability",
-    "matrixDescription": "Three roles, no permission builder. A role applies to every project the user is assigned to.",
+    "matrixDescription": "Three roles, plus two per-person extras below. Client Admins always have both extras; Client Viewers can never approve.",
     "matrixError": "The role permissions could not be loaded.",
     "matrixTitle": "What each role can do",
     "notAllowed": "Not allowed",
@@ -85,6 +95,18 @@
       "direct": "Clients can also open the portal, type their address and receive a code, without the link.",
       "link": "An invitation email carries a sign-in link with the address built in. Opening it sends the code straight away. Links expire after 7 days and can be resent from Users.",
       "title": "How clients sign in"
+    },
+    "extras": {
+      "title": "Per-person extras",
+      "description": "New people start without either extra unless you turn them on. Client Admins always have both.",
+      "canApprove": {
+        "title": "Can approve",
+        "description": "Lets a person approve items and request changes. Available for Client Members when turned on. Client Admins always have it. Client Viewers never can."
+      },
+      "seesBilling": {
+        "title": "Sees billing",
+        "description": "Lets a person see invoices, quotes, and money amounts. Available for Client Members and Client Viewers when turned on. Client Admins always have it."
+      }
     }
   },
   "saveFailed": "The portal settings could not be saved.",
@@ -118,5 +140,74 @@
       "title": "Currently shared across portal projects"
     }
   },
-  "subtitle": "Branding, what is shared by default, roles and notifications for your client portal."
+  "subtitle": "Branding, what is shared by default, roles and notifications for your client portal.",
+  "signIn": {
+    "title": "How clients sign in",
+    "description": "Information only. Every client signs in the same way.",
+    "facts": {
+      "noPasswords": {
+        "title": "No passwords",
+        "description": "There are no passwords to set, store, or reset."
+      },
+      "emailCode": {
+        "title": "Email code sign-in",
+        "description": "Clients sign in with a 6-digit code sent to their email address. It works once and expires after 10 minutes. Only people you, or a Client Admin you allow, have added can receive a code."
+      },
+      "sharedLinks": {
+        "title": "Shared links",
+        "description": "Shared links last 24 hours, work once, and belong to one person. First-time contacts sign in once with an email code before a shared link opens."
+      },
+      "deviceSessions": {
+        "title": "Device sessions",
+        "description": "Devices stay signed in for 30 days from last use and can be signed out at any time."
+      },
+      "stepUp": {
+        "title": "Extra check for sensitive actions",
+        "description": "Payments and account changes from a shared link need an email code. Approving an item from a shared link stays allowed."
+      }
+    }
+  },
+  "templates": {
+    "helper": "Placeholders fill in automatically: {first_name}, {item}, {link}, {workspace}, {your_name}. If {link} is missing, the link is added at the end.",
+    "customBadge": "Custom",
+    "defaultBadge": "Default",
+    "edit": "Edit",
+    "editFor": "Edit {{template}}",
+    "useDefault": "Use default",
+    "useDefaultFor": "Use default for {{template}}",
+    "editorTitle": "Edit {{template}}",
+    "apply": "Save template",
+    "cancel": "Cancel",
+    "messageLabel": "Message",
+    "tooLong": "Message must be {{max}} characters or fewer.",
+    "linkAppendedNote": "The link is added at the end if {link} is missing.",
+    "emptyClearsNote": "Leave blank to use the default message.",
+    "charCounter": "{{count}} / {{max}}",
+    "insertPlaceholder": "Insert placeholder at cursor",
+    "previewLabel": "Preview",
+    "channels": {
+      "whatsappOnly": "WhatsApp"
+    },
+    "samples": {
+      "firstName": "Sam",
+      "item": "Homepage redesign",
+      "workspace": "Acme Studio",
+      "yourName": "Alex"
+    },
+    "invite": {
+      "title": "Portal invite",
+      "description": "Used when inviting a person or sharing their portal link.",
+      "defaultBody": "Hi {first_name}, here is your link to the {workspace} client portal: {link}"
+    },
+    "approval": {
+      "title": "Approval reminder",
+      "description": "Used when nudging someone to review an approval.",
+      "defaultBody": "Hi {first_name}, {item} is ready for your approval. Review it here: {link}"
+    },
+    "general": {
+      "title": "General message",
+      "description": "Used for general updates sent from the portal.",
+      "defaultBody": "Hi {first_name}, you have an update in the {workspace} client portal: {link}"
+    }
+  }
 }

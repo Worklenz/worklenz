@@ -24,6 +24,8 @@ interface AddClientWizardProps {
   onClose: () => void;
   /** False when the plan does not include the client portal: saving then asks to upgrade instead. */
   canCreate: boolean;
+  /** False leaves only "add a user to an existing organization". */
+  canAddOrganization?: boolean;
   onUpgradeRequired: () => void;
 }
 
@@ -32,7 +34,14 @@ interface AddClientWizardProps {
  * details, access and review) and one transaction on the server. "Send the invitation now" can be
  * unchecked to save the user without inviting anyone, so nothing is ever an irreversible single submit.
  */
-export const AddClientWizard = ({ open, preset = null, onClose, canCreate, onUpgradeRequired }: AddClientWizardProps) => {
+export const AddClientWizard = ({
+  open,
+  preset = null,
+  onClose,
+  canCreate,
+  canAddOrganization = true,
+  onUpgradeRequired,
+}: AddClientWizardProps) => {
   const { t } = useTranslation('client-portal-v2-add-client');
   const { t: tShared } = useTranslation('client-portal-v2');
   const [state, dispatch] = useReducer(wizardReducer, INITIAL_WIZARD_STATE);
@@ -133,7 +142,11 @@ export const AddClientWizard = ({ open, preset = null, onClose, canCreate, onUpg
 
   const stepContent =
     state.step === 1 ? (
-      <MethodStep method={state.method} onSelect={method => dispatch({ type: 'selectMethod', method })} />
+      <MethodStep
+        method={state.method}
+        canAddOrganization={canAddOrganization}
+        onSelect={method => dispatch({ type: 'selectMethod', method })}
+      />
     ) : state.step === 2 ? (
       <DetailsStep
         state={state}

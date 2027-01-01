@@ -10,6 +10,7 @@ jest.mock("../cron_jobs/helpers", () => ({ __esModule: true, getClientPortalBase
 jest.mock("../services/client-portal-v2/notify.service", () => ({
   __esModule: true,
   notifyStaff: jest.fn(),
+  notifyStaffDiscussion: jest.fn(),
   notifyClientUsers: jest.fn(async () => undefined),
   getStaffRecipients: jest.fn(async () => []),
 }));
@@ -19,9 +20,11 @@ jest.mock("../services/client-portal-v2/project-core", () => ({
 }));
 
 import db from "../config/db";
-import { sendApproval } from "../services/client-portal-v2/approvals.service";
+import { resubmitApproval, sendApproval } from "../services/client-portal-v2/approvals.service";
 import { notifyClientUsers } from "../services/client-portal-v2/notify.service";
-import { removeClientUser, deactivateClientUser } from "../services/client-portal-v2/users.service";
+import { removeClientUser, deactivateClientUser, updateClientUser } from "../services/client-portal-v2/users.service";
+import { IO } from "../shared/io";
+import { clientPortalSessionRoomName } from "../socket.io/client-portal-room";
 import { createQueryResult } from "./utils/db-mock";
 
 const mockedConnect = (db.pool as any).connect as jest.Mock;
@@ -83,7 +86,9 @@ describe("approval notifications wait for the commit", () => {
     await sendApproval({ teamId: TEAM, approvalId: "ap1", actor: staff }).catch(() => undefined);
     const grant = mockTxQuery.mock.calls.find(([sql]) => /INSERT INTO client_contact_project_access/.test(String(sql)))!;
     // Only people who cannot already open the project are inserted (the gating chain's own predicate).
-    expect(String(grant[0])).toMatch(/WHERE NOT \(/);
+    expect(String(grant[0])).toMatch(/AND NOT \(/);
+    // Only while the project still belongs to the approval's client.
+    expect(String(grant[0])).toMatch(/p\.client_id = \$3/);
     const audits = mockTxQuery.mock.calls.filter(([sql]) => /INSERT INTO client_portal_audit_events/.test(String(sql)));
     expect(audits.some(([, params]) => (params as unknown[]).includes("Project access assigned"))).toBe(true);
   });
@@ -139,6 +144,177 @@ describe("removing or deactivating the only approver of a waiting approval", () 
     const link = mockTxQuery.mock.calls.find(([sql]) => /DELETE FROM client_user_organizations/.test(String(sql)))!;
     expect(String(link[0])).toMatch(/NOT EXISTS/);
     expect(link[1]).toEqual(["login-1", TEAM, "client-1"]);
+  });
+
+  it("disconnects only revoked link session sockets after COMMIT on deactivation", async () => {
+    const disconnectSockets = jest.fn();
+    const fakeIo = { in: jest.fn(() => ({ disconnectSockets })) } as any;
+    jest.spyOn(IO, "getInstance").mockReturnValue(fakeIo);
+    try {
+      stub([
+        ...base([]),
+        [/UPDATE client_user_sessions SET revoked_at[\s\S]*RETURNING id/, createQueryResult([{ id: "link-s1" }])],
+      ]);
+      mockedQuery.mockResolvedValue(createQueryResult([user]));
+      await deactivateClientUser({ teamId: TEAM, userId: "alex", actor: staff });
+      const commitIdx = mockTxQuery.mock.calls.findIndex(([sql]) => /^COMMIT$/.test(String(sql)));
+      expect(commitIdx).toBeGreaterThan(-1);
+      expect(mockTxQuery.mock.invocationCallOrder[commitIdx]).toBeLessThan(fakeIo.in.mock.invocationCallOrder[0]);
+      expect(fakeIo.in).toHaveBeenCalledWith(clientPortalSessionRoomName("link-s1"));
+      expect(disconnectSockets).toHaveBeenCalledWith(true);
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+});
+
+describe("demoting an admin approver to a member without project access", () => {
+  const adminUser = {
+    id: "alex", name: "Alex", email: "a@b.co", client_id: "client-1", organization_name: "Brandbase",
+    role: "admin", can_approve: true, sees_billing: true, status_key: "active", has_login: true, login_id: "login-1",
+  };
+  const waiting = { id: "ap1", ref_no: "AP-000009", revision: 1 };
+  const handlers = (orphans: unknown[]): Handler[] => [
+    [
+      /FROM clients\s+WHERE id = \$1 AND team_id = \$2\s+FOR UPDATE/,
+      createQueryResult([{ id: "client-1", name: "Brandbase", display_name: "Brandbase", status: "active", deleted_at: null }]),
+    ],
+    [/JOIN client_contacts cc ON cc\.id = u\.id/, createQueryResult([adminUser])],
+    [/COUNT\(\*\)::int AS n/, createQueryResult([{ n: 1 }])],
+    [/FROM client_portal_approvals a\s+JOIN client_portal_approval_approvers ap/, createQueryResult(orphans as any[])],
+  ];
+
+  it("asks for PENDING_APPROVALS confirmation when keeping can_approve but losing automatic project access", async () => {
+    stub(handlers([waiting]));
+    await expect(
+      updateClientUser({
+        teamId: TEAM,
+        userId: "alex",
+        actor: staff,
+        patch: { role: "member", can_approve: true },
+      })
+    ).rejects.toMatchObject({ status: 409, code: "PENDING_APPROVALS" });
+
+    const orphanQuery = mockTxQuery.mock.calls.find(([sql]) => /FROM client_portal_approvals a/.test(String(sql)))!;
+    expect(String(orphanQuery[0])).toContain("client_contact_project_access");
+    expect(ran(/UPDATE client_contacts SET/)).toBe(false);
+  });
+
+  it("allows demotion when confirmed and records the approval history note", async () => {
+    stub(handlers([waiting]));
+    mockedQuery.mockResolvedValue(createQueryResult([adminUser]));
+    await updateClientUser({
+      teamId: TEAM,
+      userId: "alex",
+      actor: staff,
+      patch: { role: "member", can_approve: true, confirm_pending_approvals: true },
+    });
+    const event = mockTxQuery.mock.calls.find(([sql]) => /INSERT INTO client_portal_approval_events/.test(String(sql)))!;
+    expect(String((event[1] as unknown[])[4])).toContain("Name a new approver");
+    expect(ran(/UPDATE client_contacts SET/)).toBe(true);
+  });
+});
+
+describe("an account owner edits a client user", () => {
+  const person = {
+    id: "alex", name: "Alex", email: "a@b.co", client_id: "client-1", organization_name: "Brandbase",
+    role: "member", can_approve: false, sees_billing: false, status_key: "invited", has_login: false, login_id: null,
+  };
+  const edit = (over: Partial<typeof person>, patch: Parameters<typeof updateClientUser>[0]["patch"], asAccountOwner = true) => {
+    const user = { ...person, ...over };
+    stub([
+      [
+        /FROM clients\s+WHERE id = \$1 AND team_id = \$2\s+FOR UPDATE/,
+        createQueryResult([{ id: "client-1", name: "Brandbase", display_name: "Brandbase", status: "active", deleted_at: null }]),
+      ],
+      [/JOIN client_contacts cc ON cc\.id = u\.id/, createQueryResult([user])],
+    ]);
+    mockedQuery.mockResolvedValue(createQueryResult([user]));
+    return updateClientUser({ teamId: TEAM, userId: "alex", actor: staff, asAccountOwner, patch });
+  };
+  const admin = { role: "admin", can_approve: true, sees_billing: true };
+
+  it.each([
+    ["make a Client Admin", {}, { role: "admin" }],
+    ["change a role", {}, { role: "viewer" }],
+    ["demote a Client Admin", admin, { role: "member", confirm_last_admin: true }],
+    ["turn billing on", {}, { sees_billing: true }],
+    ["turn billing off", { sees_billing: true }, { sees_billing: false }],
+    ["let somebody approve", {}, { can_approve: true }],
+    ["stop somebody approving", { can_approve: true }, { can_approve: false }],
+    ["take over the email of an approver", { can_approve: true }, { email: "me@b.co" }],
+    ["take over the email of an invited Client Admin", admin, { email: "me@b.co" }],
+    ["take over the email of somebody who sees billing", { sees_billing: true }, { email: "me@b.co" }],
+  ])("cannot %s", async (_what, over, patch) => {
+    await expect(edit(over, patch)).rejects.toMatchObject({ status: 403, code: "ADMIN_ONLY" });
+    expect(ran(/UPDATE client_contacts SET/)).toBe(false);
+  });
+
+  it("can save the other details when the form sends the role and billing as they are", async () => {
+    await edit(admin, { name: "Alexa", email: "A@b.co", role: "admin", can_approve: true, sees_billing: true });
+    expect(ran(/UPDATE client_contacts SET/)).toBe(true);
+  });
+
+  it("can correct the email of somebody who neither approves nor sees billing", async () => {
+    await edit({}, { email: "alex@b.co", role: "member", can_approve: false, sees_billing: false });
+    expect(ran(/UPDATE client_contacts SET/)).toBe(true);
+  });
+
+  it("does not limit Owners and Admins", async () => {
+    await edit({}, { role: "admin" }, false);
+    expect(ran(/UPDATE client_contacts SET/)).toBe(true);
+  });
+});
+
+describe("resubmitApproval checks approver eligibility read-only", () => {
+  const decided = {
+    id: "ap1", ref_no: "AP-000010", client_id: "client-1", project_id: "project-1", title: "Approve",
+    status: "changes_requested", revision: 1, linked_type: "freeform", item_name: "Thing",
+    freeform_description: "v1", approver_name: "Alex", approver_ids: ["alex"], due_date: null, client_name: "Brandbase",
+  };
+
+  it("refuses with 409 APPROVER_NOT_ELIGIBLE when no named approver can decide and writes nothing", async () => {
+    stub([
+      [/FOR UPDATE OF a/, createQueryResult([decided])],
+      [/SELECT 1\s+FROM \(/, createQueryResult([])],
+    ]);
+    await expect(
+      resubmitApproval({ teamId: TEAM, approvalId: "ap1", actor: staff, description: "v2" })
+    ).rejects.toMatchObject({ status: 409, code: "APPROVER_NOT_ELIGIBLE" });
+    expect(ran(/INSERT INTO client_contact_project_access/)).toBe(false);
+    expect(ran(/UPDATE client_portal_approvals/)).toBe(false);
+    expect(mockedNotify).not.toHaveBeenCalled();
+  });
+
+  it("resubmits without granting project access when an eligible approver exists", async () => {
+    stub([
+      [/FOR UPDATE OF a/, createQueryResult([decided])],
+      [/SELECT 1\s+FROM \(/, createQueryResult([{ "?column?": 1 }])],
+    ]);
+    const resubmitted = { ...decided, status: "awaiting", revision: 2 };
+    mockedQuery.mockResolvedValue(createQueryResult([resubmitted]));
+    await expect(
+      resubmitApproval({ teamId: TEAM, approvalId: "ap1", actor: staff, description: "v2" })
+    ).resolves.toMatchObject({ id: "ap1", status: "awaiting" });
+    expect(ran(/^COMMIT$/)).toBe(true);
+    expect(ran(/^ROLLBACK$/)).toBe(false);
+    expect(ran(/INSERT INTO client_contact_project_access/)).toBe(false);
+    expect(ran(/UPDATE client_portal_approvals/)).toBe(true);
+  });
+});
+
+describe("changes to an approval and to who may approve take turns", () => {
+  it("holds the client's access before locking the approval and checking its approvers", async () => {
+    stub([
+      [/SELECT client_id FROM client_portal_approvals/, createQueryResult([{ client_id: "client-1" }])],
+      [/FOR UPDATE OF a/, createQueryResult([{ id: "ap1", client_id: "client-1", status: "changes_requested", approver_ids: ["alex"] }])],
+    ]);
+    await resubmitApproval({ teamId: TEAM, approvalId: "ap1", actor: staff }).catch(() => undefined);
+    const at = (pattern: RegExp) => mockTxQuery.mock.calls.findIndex(([sql]) => pattern.test(String(sql)));
+    const held = at(/FROM clients WHERE id = \$1 AND team_id = \$2 FOR KEY SHARE/);
+    expect(held).toBeGreaterThan(-1);
+    expect(at(/FOR UPDATE OF a/)).toBeGreaterThan(held);
+    expect(at(/SELECT 1\s+FROM \(/)).toBeGreaterThan(at(/FOR UPDATE OF a/));
   });
 });
 
@@ -257,6 +433,6 @@ describe("change requests belong to their requester (and Client Admins)", () => 
     await write().listClientThreads(member);
     const threads = mockedQuery.mock.calls.find(([sql]) => /FROM client_portal_threads th/.test(String(sql)))!;
     expect(String(threads[0])).toMatch(/WHEN 'change_request' THEN COALESCE\(\(cr\.requester_contact_id = \$3::uuid OR \$4::text = 'admin'\)/);
-    expect(threads[1].slice(2)).toEqual(["taylor", "member"]);
+    expect(threads[1].slice(2)).toEqual(["taylor", "member", "team-1"]);
   });
 });

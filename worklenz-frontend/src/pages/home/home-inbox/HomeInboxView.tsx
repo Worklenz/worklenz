@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { Button, Drawer, Flex, Tooltip, Typography } from '@/shared/antd-imports';
 import { LockOutlined } from '@ant-design/icons';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -7,23 +8,39 @@ import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { themeWiseColor } from '@utils/themeWiseColor';
 import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
+import { useClientPortalRealtimeSync } from '@/hooks/useClientPortalRealtimeSync';
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useAppSumoTracking } from '@/hooks/useAppSumoTracking';
 import { AppSumoUpsellEvents } from '@/types/mixpanel-events.types';
 import { useResponsive } from '@/hooks/useResponsive';
-import { useInboxConversations, InboxConversation } from './hooks/useInboxConversations';
+import { useGetDiscussionTargetsQuery } from '@/api/client-portal/portal-workflow-api';
+import type { Thread } from '@/types/client-portal/v2';
+import {
+  useInboxConversations,
+  InboxConversation,
+  toThreadConversationId,
+} from './hooks/useInboxConversations';
 import ConversationList from './components/ConversationList';
 import InboxThreadPanel from './components/InboxThreadPanel';
 import PinnedMessagesPanel from './components/PinnedMessagesPanel';
-import NewChatModal, { NewChatMode } from './components/NewChatModal';
-import ClientPortalNewChatModal from '@/components/client-portal/NewChatModal';
+import NewChatModal from './components/NewChatModal';
+import { NewDiscussionModal } from '@/pages/client-portal/discussions/NewDiscussionModal';
 
 export type { InboxCategory, InboxConversation } from './hooks/useInboxConversations';
 
 type InboxTab = 'all' | 'projects' | 'clients';
 
+const THREAD_PREFIX = 'thread:';
+
+/** Subscribes to Client Portal realtime socket updates using the shared portal pattern. */
+const ClientDiscussionsRealtimeSync: React.FC = () => {
+  useClientPortalRealtimeSync();
+  return null;
+};
+
 const HomeInboxView: React.FC = () => {
   const { t } = useTranslation('home-inbox');
+  const [searchParams, setSearchParams] = useSearchParams();
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const dispatch = useAppDispatch();
   const { isDesktop } = useResponsive();
@@ -35,10 +52,16 @@ const HomeInboxView: React.FC = () => {
   const hasBusinessAccess = canUseFeature(currentSession, 'client_portal_chats');
   const { trackAppSumoEvent } = useAppSumoTracking();
   const isAppSumoUser = String(currentSession?.subscription_type || '').toLowerCase().includes('appsumo');
-  const [activeTab, setActiveTab] = useState<InboxTab>('all');
+  const threadParam = searchParams.get('thread');
+  const [activeTab, setActiveTab] = useState<InboxTab>(threadParam ? 'clients' : 'all');
   const [newChatOpen, setNewChatOpen] = useState(false);
+  const [newDiscussionOpen, setNewDiscussionOpen] = useState(false);
   const [pinnedPanelOpen, setPinnedPanelOpen] = useState(false);
-  const [startChatClient, setStartChatClient] = useState<{ id: string; name: string } | null>(null);
+
+  const targetsQuery = useGetDiscussionTargetsQuery(undefined, { skip: !hasBusinessAccess });
+  const hasDiscussionTargets = (targetsQuery.data?.body?.clients?.length ?? 0) > 0;
+  // Server scopes discussion targets to what Owners, Admins, account owners and project members may message.
+  const canMessageClients = hasBusinessAccess && hasDiscussionTargets;
 
   const border = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
 
@@ -53,11 +76,15 @@ const HomeInboxView: React.FC = () => {
   const {
     projectConversations,
     clientConversations,
-    allClientConversations,
+    legacyClientConversations,
     allConversations,
     projectBadge,
     clientBadge,
     loading,
+    projectsLoading,
+    clientsLoading,
+    threadsError,
+    refetchThreads,
     search,
     setSearch,
     pinnedIds,
@@ -66,12 +93,44 @@ const HomeInboxView: React.FC = () => {
     setSelectedId,
     selectConversation,
     openProjectConversation,
-    refetchClients,
-  } = useInboxConversations();
+  } = useInboxConversations({ hasClientAccess: hasBusinessAccess });
+
+  // Deep link: ?thread=<id> switches to Clients and opens that thread (even if not in the loaded page).
+  const lastHandledThreadParamRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!threadParam) {
+      lastHandledThreadParamRef.current = null;
+      return;
+    }
+    if (lastHandledThreadParamRef.current === threadParam) return;
+    lastHandledThreadParamRef.current = threadParam;
+    setActiveTab('clients');
+    if (hasBusinessAccess) {
+      setSelectedId(toThreadConversationId(threadParam));
+      if (!isDesktop) setMobileShowDetail(true);
+    }
+  }, [threadParam, hasBusinessAccess, isDesktop, setSelectedId]);
+
+  const updateThreadParam = useCallback(
+    (threadId: string | null) => {
+      lastHandledThreadParamRef.current = threadId;
+      const next = new URLSearchParams(searchParams);
+      if (threadId) {
+        if (next.get('thread') === threadId) return;
+        next.set('thread', threadId);
+      } else {
+        if (!next.has('thread')) return;
+        next.delete('thread');
+      }
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams]
+  );
 
   // Client chat is a Business-plan feature — keep it out of every list (not
   // just the "Clients" tab) so a gated user can't reach it via "All" either.
   const effectiveClientConversations = hasBusinessAccess ? clientConversations : [];
+  const effectiveLegacyClientChats = hasBusinessAccess ? legacyClientConversations : [];
   const effectiveAllConversations = hasBusinessAccess ? allConversations : projectConversations;
   const effectiveClientBadge = hasBusinessAccess ? clientBadge : 0;
   const isClientsTabLocked = activeTab === 'clients' && !hasBusinessAccess;
@@ -82,15 +141,29 @@ const HomeInboxView: React.FC = () => {
     return effectiveAllConversations;
   }, [activeTab, effectiveAllConversations, projectConversations, effectiveClientConversations]);
 
+  const selectedThreadId = selectedId?.startsWith(THREAD_PREFIX)
+    ? selectedId.slice(THREAD_PREFIX.length)
+    : null;
+
   const selected: InboxConversation | null =
     effectiveAllConversations.find(c => c.id === selectedId) ||
-    (visibleConversations.length > 0 ? visibleConversations[0] : null);
+    effectiveLegacyClientChats.find(c => c.id === selectedId) ||
+    (hasBusinessAccess && selectedThreadId
+      ? {
+          id: toThreadConversationId(selectedThreadId),
+          category: 'client',
+          clientKind: 'discussion',
+          threadId: selectedThreadId,
+          name: '',
+          chats_data: [],
+          status: 'read',
+        }
+      : null) ||
+    // Opening a discussion marks it read, so only a click or a link opens one.
+    visibleConversations.find(c => c.clientKind !== 'discussion') ||
+    null;
 
   const showPinnedPanel = pinnedPanelOpen && selected?.category === 'project';
-
-  // "New chat" browses whichever list matches the active tab; "All" defaults
-  // to projects (its prior behavior) since it isn't a client-specific view.
-  const newChatMode: NewChatMode = activeTab === 'clients' && hasBusinessAccess ? 'client' : 'project';
 
   useEffect(() => {
     if (isClientsTabLocked && isAppSumoUser) {
@@ -108,32 +181,35 @@ const HomeInboxView: React.FC = () => {
   const handleNewChatSelectProject = (project: { id: string; name?: string; colorCode?: string }) => {
     setNewChatOpen(false);
     setActiveTab('projects');
+    updateThreadParam(null);
     openProjectConversation(project);
     if (!isDesktop) setMobileShowDetail(true);
   };
 
-  const handleSelectClientConversation = (conversation: InboxConversation) => {
-    setNewChatOpen(false);
-    setActiveTab('clients');
+  const handleDiscussionCreated = useCallback(
+    (thread: Thread) => {
+      setNewDiscussionOpen(false);
+      setActiveTab('clients');
+      setSelectedId(toThreadConversationId(thread.id));
+      updateThreadParam(thread.id);
+      if (!isDesktop) setMobileShowDetail(true);
+    },
+    [isDesktop, setSelectedId, updateThreadParam]
+  );
+
+  const handleSelectConversation = (conversation: InboxConversation) => {
     selectConversation(conversation);
+    if (conversation.category === 'client' && conversation.clientKind === 'discussion' && conversation.threadId) {
+      updateThreadParam(conversation.threadId);
+    } else {
+      updateThreadParam(null);
+    }
     if (!isDesktop) setMobileShowDetail(true);
   };
 
-  const handleStartClientChat = (client: { id: string; name: string }) => {
-    setNewChatOpen(false);
-    setStartChatClient(client);
-  };
-
-  const handleClientChatCreated = async (chatId: string) => {
-    setStartChatClient(null);
-    setActiveTab('clients');
-    // Wait for the new chat to actually land in the list before selecting it
-    // — invalidateTags alone only schedules a refetch, so selecting/showing
-    // the detail pane immediately after it can briefly show the wrong (or no)
-    // conversation while the fetch is still in flight.
-    await refetchClients();
-    setSelectedId(chatId);
-    if (!isDesktop) setMobileShowDetail(true);
+  const handleMobileBack = () => {
+    setMobileShowDetail(false);
+    if (threadParam) updateThreadParam(null);
   };
 
   const tabs: { key: InboxTab; label: string; badge: number }[] = [
@@ -152,8 +228,10 @@ const HomeInboxView: React.FC = () => {
     const button = (
       <button
         key={tab.key}
+        type="button"
         onClick={() => {
           setActiveTab(tab.key);
+          if (tab.key !== 'clients' && threadParam) updateThreadParam(null);
           if (!isDesktop) setMobileShowDetail(false);
         }}
         style={{
@@ -216,6 +294,8 @@ const HomeInboxView: React.FC = () => {
         flexDirection: 'column',
       }}
     >
+      {hasBusinessAccess && <ClientDiscussionsRealtimeSync />}
+
       <div style={{ marginBottom: 20, flexShrink: 0 }}>
         <Typography.Title level={3} style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>
           {t('title', { defaultValue: 'Inbox' })}
@@ -284,18 +364,48 @@ const HomeInboxView: React.FC = () => {
             ) : (
               <ConversationList
                 conversations={visibleConversations}
+                secondaryGroup={
+                  activeTab === 'clients' && effectiveLegacyClientChats.length > 0
+                    ? {
+                        label: t('olderChats', { defaultValue: 'Older chats' }),
+                        conversations: effectiveLegacyClientChats,
+                      }
+                    : undefined
+                }
                 selectedId={selected?.id || null}
                 pinnedIds={pinnedIds}
-                loading={loading}
+                loading={
+                  activeTab === 'clients'
+                    ? clientsLoading
+                    : activeTab === 'projects'
+                      ? projectsLoading
+                      : loading
+                }
+                errorMessage={
+                  activeTab !== 'clients'
+                    ? undefined
+                    : threadsError
+                      ? t('discussionsLoadFailed', { defaultValue: 'Could not load client discussions.' })
+                      : targetsQuery.isError
+                        ? t('targetsLoadFailed', { defaultValue: 'Could not load available clients and projects.' })
+                        : undefined
+                }
+                onRetry={() => {
+                  if (threadsError) void refetchThreads();
+                  if (targetsQuery.isError) void targetsQuery.refetch();
+                }}
                 search={search}
                 showCategoryTag={activeTab === 'all'}
                 onSearchChange={setSearch}
-                onSelect={conversation => {
-                  selectConversation(conversation);
-                  if (!isDesktop) setMobileShowDetail(true);
-                }}
+                onSelect={handleSelectConversation}
                 onTogglePin={togglePin}
-                onNewChat={() => setNewChatOpen(true)}
+                onNewChat={
+                  activeTab === 'clients'
+                    ? canMessageClients
+                      ? () => setNewDiscussionOpen(true)
+                      : undefined
+                    : () => setNewChatOpen(true)
+                }
               />
             )}
           </div>
@@ -331,7 +441,8 @@ const HomeInboxView: React.FC = () => {
                 selected={selected}
                 pinnedPanelOpen={showPinnedPanel}
                 onTogglePinnedPanel={() => setPinnedPanelOpen(open => !open)}
-                onBack={!isDesktop ? () => setMobileShowDetail(false) : undefined}
+                onBack={!isDesktop ? handleMobileBack : undefined}
+                onDiscussionCreated={handleDiscussionCreated}
               />
             )}
           </div>
@@ -361,21 +472,20 @@ const HomeInboxView: React.FC = () => {
 
       <NewChatModal
         open={newChatOpen}
-        mode={newChatMode}
+        mode="project"
         existingConversationIds={projectConversations.map(c => c.id)}
-        clientConversations={allClientConversations}
         onSelectProject={handleNewChatSelectProject}
-        onSelectClientConversation={handleSelectClientConversation}
-        onStartClientChat={handleStartClientChat}
+        onStartClientDiscussion={() => {
+          setNewChatOpen(false);
+          setNewDiscussionOpen(true);
+        }}
         onClose={() => setNewChatOpen(false)}
       />
 
-      {startChatClient && (
-        <ClientPortalNewChatModal
-          open={!!startChatClient}
-          clientId={startChatClient.id}
-          onClose={() => setStartChatClient(null)}
-          onSuccess={handleClientChatCreated}
+      {newDiscussionOpen && (
+        <NewDiscussionModal
+          onClose={() => setNewDiscussionOpen(false)}
+          onCreated={handleDiscussionCreated}
         />
       )}
     </div>

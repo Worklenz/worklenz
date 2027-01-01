@@ -5,7 +5,7 @@ import { badRequest, notFound } from "./errors";
 import { cleanPortalRichText } from "./rich-text";
 import { notifyClientUsers } from "./notify.service";
 import { getMilestoneSource, listPhaseMilestones } from "./milestone-source";
-import { getProjectRef } from "./project-core";
+import { getProjectRef, holdOwnProject, holdProjectClient } from "./project-core";
 import { fileClientVisibleSql, taskClientVisibleSql } from "./scope";
 import { PortalVisibility, Queryable, isPortalVisibility } from "./types";
 
@@ -188,6 +188,8 @@ export async function createMilestone(input: {
   userId: string;
   actor: AuditActor;
   body: MilestoneInput;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<MilestoneView> {
   const { teamId, projectId, body } = input;
   if ((await getMilestoneSource(db, projectId)) === "worklenz") {
@@ -205,6 +207,8 @@ export async function createMilestone(input: {
 
   const id = await withTransaction(async tx => {
     await getProjectRef(tx, teamId, projectId);
+    await holdProjectClient(tx, projectId);
+    await holdOwnProject(tx, teamId, projectId, input.clientIds);
 
     const inserted = await tx.query(
       `INSERT INTO client_portal_milestones
@@ -247,11 +251,15 @@ export async function updateMilestone(input: {
   milestoneId: string;
   actor: AuditActor;
   body: MilestoneInput;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<MilestoneView> {
   const { teamId, milestoneId, body } = input;
 
   await withTransaction(async tx => {
+    await holdProjectClient(tx, (await getMilestone(tx, teamId, milestoneId)).project_id);
     const current = await getMilestone(tx, teamId, milestoneId);
+    await holdOwnProject(tx, teamId, current.project_id, input.clientIds);
     const sets: string[] = [];
     const values: unknown[] = [milestoneId, teamId];
     const set = (column: string, value: unknown) => {
@@ -318,20 +326,29 @@ export async function completeMilestone(input: {
   teamId: string;
   milestoneId: string;
   completionNote?: string;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<MilestoneView> {
   const { teamId, milestoneId } = input;
-  const current = await getMilestone(db, teamId, milestoneId);
+  const note = cleanPortalRichText(input.completionNote, 2000, "The completion note");
 
-  await db.query(
-    `UPDATE client_portal_milestones
-        SET status = 'completed', completed_at = CURRENT_DATE,
-            completion_note = $3, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $1 AND team_id = $2`,
-    [milestoneId, teamId, cleanPortalRichText(input.completionNote, 2000, "The completion note")]
-  );
+  const { current, project } = await withTransaction(async tx => {
+    // Read once the client is held: a project that just moved shares nothing, so its new client is not notified.
+    const projectId = (await getMilestone(tx, teamId, milestoneId)).project_id;
+    await holdProjectClient(tx, projectId);
+    await holdOwnProject(tx, teamId, projectId, input.clientIds);
+    const current = await getMilestone(tx, teamId, milestoneId);
+    await tx.query(
+      `UPDATE client_portal_milestones
+          SET status = 'completed', completed_at = CURRENT_DATE,
+              completion_note = $3, updated_at = CURRENT_TIMESTAMP
+        WHERE id = $1 AND team_id = $2`,
+      [milestoneId, teamId, note]
+    );
+    return { current, project: await getProjectRef(tx, teamId, projectId) };
+  });
 
   if (current.visibility === "client") {
-    const project = await getProjectRef(db, teamId, current.project_id);
     if (project.clientId) {
       void notifyClientUsers({
         teamId,
@@ -355,9 +372,12 @@ export async function deleteMilestone(input: {
   teamId: string;
   milestoneId: string;
   actor: AuditActor;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<void> {
   await withTransaction(async tx => {
     const current = await getMilestone(tx, input.teamId, input.milestoneId);
+    await holdOwnProject(tx, input.teamId, current.project_id, input.clientIds);
     const project = await getProjectRef(tx, input.teamId, current.project_id);
     await tx.query(`DELETE FROM client_portal_milestones WHERE id = $1 AND team_id = $2`, [
       input.milestoneId,

@@ -6,6 +6,7 @@ import {
   UserOutlined,
   SettingOutlined,
   SafetyCertificateOutlined,
+  GlobalOutlined,
 } from '@/shared/antd-imports';
 import React, { ReactNode, lazy } from 'react';
 
@@ -16,6 +17,7 @@ const Billing = lazy(() => import('../pages/admin-center/billing/BillingSection'
 const Projects = lazy(() => import('../pages/admin-center/projects/projects'));
 const Settings = lazy(() => import('../pages/admin-center/settings/settings'));
 const AuditLog = lazy(() => import('../pages/admin-center/security/audit-log-page'));
+const Domains = lazy(() => import('../pages/admin-center/domains/DomainsPage'));
 
 // type of a menu item in admin center sidebar
 type AdminCenterMenuItems = {
@@ -87,6 +89,15 @@ export const adminCenterItems: AdminCenterMenuItems[] = [
     endpoint: 'security',
     icon: React.createElement(SafetyCertificateOutlined),
     element: React.createElement(AuditLog),
+    ownerOrAdminOnly: true,
+  },
+  {
+    key: 'domains',
+    name: 'domains',
+    defaultValue: 'Domains',
+    endpoint: 'domains',
+    icon: React.createElement(GlobalOutlined),
+    element: React.createElement(Domains),
     ownerOrAdminOnly: true,
   },
 ];

@@ -172,7 +172,7 @@
   },
   "retry": "Erneut versuchen",
   "roleAdminDescription": "Zeigt zugewiesene Projekte und Kommentare an, lädt zulässige Dateien hoch, übermittelt Änderungsanfragen, genehmigt Elemente und kann Kundenbenutzer verwalten, sofern aktiviert.",
-  "roleMemberDescription": "Sieht sich zugewiesene Projekte an, kommentiert, lädt zulässige Dateien hoch und reicht Änderungswünsche ein. Benutzer können nicht genehmigt oder verwaltet werden.",
+  "roleMemberDescription": "Sieht zugewiesene Projekte, kommentiert, lädt zulässige Dateien hoch und reicht Änderungswünsche ein. Kann freigeben, wenn aktiviert.",
   "roleViewerDescription": "Schreibgeschützt: Projektinformationen, Meilensteine, für den Kunden sichtbare Aufgaben und Dateien. Es ist nicht möglich, Änderungswünsche zu kommentieren, hochzuladen, zu genehmigen oder einzureichen.",
   "rowsPerPage": "Zeilen pro Seite:",
   "stats": {

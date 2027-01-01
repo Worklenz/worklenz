@@ -378,7 +378,7 @@ async function inheritCustomColumnsFromOriginalTask(
 }
 
 // Create a single recurring task from a template, inheriting the original task's properties
-async function createSingleRecurringTask(
+export async function createSingleRecurringTask(
   template: ITaskTemplate & IRecurringSchedule,
   nextEndDate: moment.Moment
 ): Promise<boolean> {

@@ -300,6 +300,7 @@ export const fetchAttachmentsForExport = async (
     FROM task_attachments ta
     INNER JOIN tasks t ON t.id = ta.task_id
     WHERE ta.project_id = $1::UUID
+      AND ta.status = 'active'
       AND t.archived IS FALSE
       ${taskFilterTask}
 

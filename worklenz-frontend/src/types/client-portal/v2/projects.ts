@@ -6,7 +6,6 @@ import type { PagedList, PagedParams, PortalVisibility, StaffRef } from './commo
 /** Client-facing project status, separate from the internal WorkLenz status. */
 export type ClientProjectStatus = 'on_track' | 'at_risk' | 'on_hold' | 'completed';
 
-export const PROJECT_PHASES = ['Discovery', 'Design', 'Development', 'UAT', 'Deployment'] as const;
 export type ProjectPhase = string;
 
 /** `worklenz` follows task completion (read-only); `manual` is a 0-100 value staff set. */
@@ -66,6 +65,8 @@ export interface ProjectUpdate {
 
 export interface ProjectOverview {
   project_id: string;
+  /** Sent back as `expected_client_id`, so text written for one client is never saved for the next one. */
+  client_id?: string | null;
   status: ClientProjectStatus;
   phase: ProjectPhase | null;
   phases?: string[];
@@ -102,7 +103,7 @@ export type UpdateProjectOverviewRequest = Partial<
     | 'allow_client_uploads'
     | 'internal_notes'
   >
->;
+> & { expected_client_id?: string | null; expected_internal_notes?: string };
 
 export interface SetPortalResult {
   portal_enabled: boolean;

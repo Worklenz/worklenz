@@ -26,6 +26,14 @@ projectSavedViewsApiRouter.put(
   safeControllerFunction(ProjectSavedViewsController.update),
 );
 
+// Roadmap tabs only; the controller applies the plan gate and the role / creator rules.
+projectSavedViewsApiRouter.post(
+  "/:viewId/undo",
+  verifyProjectAccess("params", "projectId"),
+  verifyNonGuestProjectAccess("params", "projectId"),
+  safeControllerFunction(ProjectSavedViewsController.undo),
+);
+
 projectSavedViewsApiRouter.delete(
   "/:viewId",
   verifyProjectAccess("params", "projectId"),

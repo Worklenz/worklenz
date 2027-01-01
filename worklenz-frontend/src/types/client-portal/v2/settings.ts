@@ -12,7 +12,16 @@ export type TeamNotificationEvent =
   | 'client_comment'
   | 'approval_decision'
   | 'change_request'
-  | 'client_file_upload';
+  | 'client_file_upload'
+  | 'payment_submitted';
+
+export type MessageTemplateKey = 'invite' | 'approval' | 'general';
+
+export interface MessageTemplates {
+  invite: string | null;
+  approval: string | null;
+  general: string | null;
+}
 
 /**
  * Portal Settings v2. Company Details and Branding are unchanged and still use the existing
@@ -27,7 +36,9 @@ export interface PortalSettingsV2 {
   admins_can_invite_users: boolean;
   admins_can_remove_users: boolean;
   client_email_events: Record<ClientNotificationEvent, boolean>;
+  client_whatsapp_events: Record<ClientNotificationEvent, boolean>;
   team_email_events: Record<TeamNotificationEvent, boolean>;
+  message_templates: MessageTemplates;
 }
 
 /** "Currently shared across portal projects", counted over portal-enabled projects only. */

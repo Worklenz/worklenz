@@ -1,10 +1,16 @@
 import axios from "axios";
 import { withTransaction } from "../client-contacts-service";
-import { clientRoleCan } from "../../shared/client-portal-permissions";
+import { clientCan, contactCanApproveSql } from "../../shared/client-portal-permissions";
 import { log_error } from "../../shared/utils";
 import { recordAuditEvent } from "./audit.service";
 import { PortalError, badRequest, conflict } from "./errors";
 import { notifyStaff } from "./notify.service";
+import { endAllSessions, revokeLinkAccess } from "./sessions.service";
+import { IO } from "../../shared/io";
+import {
+  disconnectClientLoginSockets,
+  disconnectClientSessionSockets,
+} from "../../socket.io/client-portal-room";
 import { ClientSubject } from "./subject";
 import { Queryable } from "./types";
 
@@ -81,6 +87,7 @@ async function findSoleApproverApprovals(q: Queryable, clientUserId: string): Pr
              AND c2.activated_at IS NOT NULL
              AND u2.status = 'active'
              AND u2.deleted_at IS NULL
+             AND ${contactCanApproveSql("c2")}
         )
       ORDER BY a.title`,
     [clientUserId]
@@ -94,7 +101,7 @@ export async function requestAccountDeletion(
   subject: ClientSubject,
   input: { confirmation?: unknown }
 ): Promise<AccountDeletionResult> {
-  if (!clientRoleCan(subject.role, "manage_users")) {
+  if (!clientCan(subject, "manage_users")) {
     throw new PortalError(
       403,
       "Only a Client Admin can delete an account here. Ask a Client Admin to remove you, or send a deletion request.",
@@ -140,6 +147,7 @@ export async function requestAccountDeletion(
     }
 
     await tx.query(`UPDATE client_users SET deleted_at = $2, updated_at = NOW() WHERE id = $1`, [clientUserId, requestedAt]);
+    const revokedSessionIds = await endAllSessions(tx, clientUserId);
     await tx.query(
       `INSERT INTO client_user_deletion_logs (client_user_id, email, name, requested_at, scheduled_deletion_date)
        VALUES ($1, $2, $3, $4, $5)`,
@@ -156,6 +164,7 @@ export async function requestAccountDeletion(
       [clientUserId]
     );
     for (const row of memberships.rows) {
+      revokedSessionIds.push(...(await revokeLinkAccess(tx, { contactId: row.id })));
       await recordAuditEvent(tx, {
         teamId: row.team_id,
         event: "Client account deleted",
@@ -173,6 +182,7 @@ export async function requestAccountDeletion(
       name: login.rows[0].name as string,
       email: login.rows[0].email as string,
       portals: memberships.rowCount ?? 0,
+      revokedSessionIds,
       memberships: memberships.rows as Array<{
         id: string;
         team_id: string;
@@ -183,6 +193,9 @@ export async function requestAccountDeletion(
     };
   });
 
+  disconnectClientLoginSockets(IO.getInstance(), clientUserId);
+  disconnectClientSessionSockets(IO.getInstance(), deleted.revokedSessionIds);
+
   // Every workspace the person belonged to hears about it in its activity bell. Their profile stays in
   // that workspace's admin console as "Account deleted" until the window ends.
   for (const row of deleted.memberships) {
@@ -192,6 +205,7 @@ export async function requestAccountDeletion(
       title: `${row.name} deleted their own account`,
       body: `${row.client_name} · they can no longer sign in. Their profile stays here for ${ACCOUNT_DELETION_RETENTION_DAYS} days.`,
       url: `/worklenz/client-portal/clients/${row.client_id}?tab=users`,
+      clientId: row.client_id,
     });
   }
 
@@ -274,7 +288,7 @@ export interface AccountDeletionRequestResult {
  * straight away or arrange the erasure with them. Asking again within 24 hours is a no-op.
  */
 export async function submitAccountDeletionRequest(subject: ClientSubject): Promise<AccountDeletionRequestResult> {
-  if (clientRoleCan(subject.role, "manage_users")) {
+  if (clientCan(subject, "manage_users")) {
     throw conflict("As a Client Admin you can delete your account yourself.", "USE_DELETE");
   }
 
@@ -316,6 +330,7 @@ export async function submitAccountDeletionRequest(subject: ClientSubject): Prom
       title: `${subject.name} asked to delete their account`,
       body: "Remove them from Client Users now, or arrange the deletion with them.",
       url: `/worklenz/client-portal/clients/${subject.clientId}?tab=users`,
+      clientId: subject.clientId,
     });
   }
   return { sent };

@@ -2,22 +2,23 @@ import { randomUUID } from "crypto";
 import path from "path";
 
 import db from "../config/db";
+import { IO } from "../shared/io";
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import { ServerResponse } from "../models/server-response";
 import HandleExceptions from "../decorators/handle-exceptions";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import {
-  createPresignedUploadUrl,
+  createPendingUploadUrl,
   createPresignedUrlWithClient,
   deleteObject,
   getKey,
-  getObjectSize,
+  finishDirectUpload,
   getProjectFileStorageKey,
   objectExists,
   uploadBuffer,
 } from "../shared/storage";
-import { getStorageUrl } from "../shared/constants";
+import { PORTAL_LINK_SECONDS, signPortalFile } from "../shared/private-portal-files";
 import {
   getAllReplacementObjectKeys,
   getReplacementObjectKey,
@@ -26,10 +27,12 @@ import { log_error } from "../shared/utils";
 import {
   BLOCKED_EXTENSIONS,
   MAX_PRESIGN_FILE_SIZE_BYTES,
+  ACTIVATE_WITHIN_MINUTES,
   PRESIGN_EXPIRY_MS,
   sanitizeDisplayName,
 } from "../shared/project-file-rules";
-import { IO } from "../shared/io";
+import { actorFromSessionUser, logAuditEvent } from "../services/audit-log.service";
+import { AUDIT_EVENT_TYPE } from "../shared/audit-log-constants";
 
 const ALLOWED_SORT_FIELDS: Record<string, string> = {
   name: "pf.name",
@@ -86,7 +89,11 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     }
 
     const projectResult = await db.query(
-      "SELECT team_id FROM projects WHERE id = $1",
+      `SELECT p.team_id, o.id AS organization_id
+       FROM projects p
+       INNER JOIN teams team ON team.id = p.team_id
+       LEFT JOIN organizations o ON o.user_id = team.user_id
+       WHERE p.id = $1`,
       [projectId],
     );
 
@@ -146,18 +153,35 @@ export default class ProjectFilesController extends WorklenzControllerBase {
 
       const [data] = insertResult.rows;
 
-      const uploader = await db.query("SELECT name FROM users WHERE id = $1", [
-        userId,
-      ]);
-      const uploadedBy = uploader.rows?.[0]?.name || "";
+      // Non-fatal: the file row is already committed, so a failure here must not reach the catch
+      // below, which deletes the stored object and would leave an active row without a file.
+      const uploader = await db
+        .query("SELECT name FROM users WHERE id = $1", [userId])
+        .catch((error) => {
+          log_error(error);
+          return null;
+        });
+      const uploadedBy = uploader?.rows?.[0]?.name || "";
 
       void ProjectFilesController.emitProjectFilesUpdated(projectId);
+
+      const project = projectResult.rows[0];
+      if (project.organization_id && req.user) {
+        logAuditEvent({
+          organizationId: project.organization_id,
+          teamId: project.team_id || null,
+          actor: actorFromSessionUser(req.user),
+          eventType: AUDIT_EVENT_TYPE.PROJECT_FILE_UPLOADED.id,
+          description: `Uploaded file "${data.name}" to project`,
+        });
+      }
 
       return res.status(200).send(
         new ServerResponse(true, {
           ...data,
           uploaded_by: uploadedBy,
-          url: uploadUrl || `${getStorageUrl()}/${storageKey}`,
+          // Expires. Later links come from the download route. Null, never an error, when none can be made.
+          url: await signPortalFile(storageKey, data.name, PORTAL_LINK_SECONDS.staff),
         }),
       );
     } catch (error) {
@@ -478,7 +502,7 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     const cleanFileName = sanitizeDisplayName(filename, extension);
     const storageKey = getProjectFileStorageKey(teamId, projectId, fileId, extension);
 
-    const uploadUrl = await createPresignedUploadUrl(storageKey);
+    const uploadUrl = await createPendingUploadUrl(storageKey);
 
     if (!uploadUrl) {
       return res
@@ -536,14 +560,20 @@ export default class ProjectFilesController extends WorklenzControllerBase {
         .send(new ServerResponse(false, null, "Authentication required"));
     }
 
-    // Fetch the pending record — must belong to this project and team
+    // Fetch the pending record — must belong to this project and team. Uploads of clients are confirmed in
+    // the Client Portal, which checks who uploaded them.
     const pendingResult = await db.query(
-      `SELECT id, name, size, type, project_id, team_id, uploaded_by, created_at
-       FROM project_files
-       WHERE id = $1
-         AND project_id = $2
-         AND team_id = $3
-         AND status = 'pending';`,
+      `SELECT pf.id, pf.name, pf.size, pf.type, pf.project_id, pf.team_id,
+              pf.uploaded_by, pf.created_at, o.id AS organization_id
+       FROM project_files pf
+       INNER JOIN projects p ON p.id = pf.project_id AND p.team_id = pf.team_id
+       INNER JOIN teams team ON team.id = p.team_id
+       LEFT JOIN organizations o ON o.user_id = team.user_id
+       WHERE pf.id = $1
+         AND pf.project_id = $2
+         AND pf.team_id = $3
+         AND pf.uploaded_by_side = 'team'
+         AND pf.status = 'pending';`,
       [file_id, projectId, teamId],
     );
 
@@ -558,8 +588,7 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     // Guard against stale presign records (e.g. browser never uploaded)
     const ageMs = Date.now() - new Date(record.created_at).getTime();
     if (ageMs > PRESIGN_EXPIRY_MS) {
-      // Clean up the stale record
-      await db.query("DELETE FROM project_files WHERE id = $1", [file_id]);
+      // The cleanup job removes the record together with what was uploaded.
       return res
         .status(410)
         .send(new ServerResponse(false, null, "Upload session expired. Please try again."));
@@ -576,7 +605,7 @@ export default class ProjectFilesController extends WorklenzControllerBase {
       record.type,
     );
 
-    const actualSize = await getObjectSize(storageKey);
+    const actualSize = await finishDirectUpload(storageKey, MAX_PRESIGN_FILE_SIZE_BYTES);
 
     if (actualSize === null) {
       return res
@@ -584,11 +613,10 @@ export default class ProjectFilesController extends WorklenzControllerBase {
         .send(new ServerResponse(false, null, "File not found in storage. The upload may have failed — please try again."));
     }
 
-    // Reject (and clean up) uploads that exceeded the size limit despite a
+    // Reject uploads (finishDirectUpload removed the file) that exceeded the size limit despite a
     // smaller client-reported size at presign time.
     if (actualSize > MAX_PRESIGN_FILE_SIZE_BYTES) {
-      void deleteObject(storageKey);
-      await db.query("DELETE FROM project_files WHERE id = $1", [file_id]);
+      await db.query("DELETE FROM project_files WHERE id = $1 AND status = 'pending'", [file_id]);
       return res
         .status(400)
         .send(new ServerResponse(false, null, "Max file size is 250 MB per file.").withTitle("Upload failed!"));
@@ -605,6 +633,7 @@ export default class ProjectFilesController extends WorklenzControllerBase {
          AND pf.team_id = $2
          AND pf.project_id = $3
          AND pf.status = 'pending'
+         AND pf.created_at > clock_timestamp() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'
        RETURNING pf.id, pf.name, pf.size, pf.type, pf.created_at,
                  COALESCE((SELECT name FROM users WHERE id = pf.uploaded_by), '') AS uploaded_by;`,
       [file_id, teamId, projectId, actualSize],
@@ -619,6 +648,16 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     const [data] = confirmResult.rows;
 
     void ProjectFilesController.emitProjectFilesUpdated(projectId);
+
+    if (record.organization_id && req.user) {
+      logAuditEvent({
+        organizationId: record.organization_id,
+        teamId: record.team_id || null,
+        actor: actorFromSessionUser(req.user),
+        eventType: AUDIT_EVENT_TYPE.PROJECT_FILE_UPLOADED.id,
+        description: `Uploaded file "${data.name}" to project`,
+      });
+    }
 
     return res.status(200).send(new ServerResponse(true, data));
   }

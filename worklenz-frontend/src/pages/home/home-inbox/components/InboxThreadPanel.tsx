@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Flex, Tooltip, Typography } from '@/shared/antd-imports';
 import { ArrowLeftOutlined, PushpinFilled, PushpinOutlined } from '@ant-design/icons';
 import ChatBox from '@/pages/client-portal/chats/chat-container/chat-box/chat-box';
+import { ThreadView } from '@/pages/client-portal/discussions/ThreadView';
 import ProjectViewUpdates from '@/pages/projects/project-view-1/updates/project-view-updates';
+import type { Thread } from '@/types/client-portal/v2';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { themeWiseColor } from '@utils/themeWiseColor';
 import { InboxConversation } from '../hooks/useInboxConversations';
@@ -14,6 +16,8 @@ interface InboxThreadPanelProps {
   onTogglePinnedPanel: () => void;
   /** Mobile only — when provided, a back button returns to the conversation list. */
   onBack?: () => void;
+  /** Keeps newly started client discussions inside Home > Inbox. */
+  onDiscussionCreated?: (thread: Thread) => void;
 }
 
 const InboxThreadPanel: React.FC<InboxThreadPanelProps> = ({
@@ -21,6 +25,7 @@ const InboxThreadPanel: React.FC<InboxThreadPanelProps> = ({
   pinnedPanelOpen,
   onTogglePinnedPanel,
   onBack,
+  onDiscussionCreated,
 }) => {
   const { t } = useTranslation('home-inbox');
   const themeMode = useAppSelector(state => state.themeReducer.mode);
@@ -64,10 +69,22 @@ const InboxThreadPanel: React.FC<InboxThreadPanelProps> = ({
     );
   }
 
+  if (selected.category === 'client' && selected.clientKind === 'discussion' && selected.threadId) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+        <ThreadView key={selected.threadId} threadId={selected.threadId} onBack={onBack} />
+      </div>
+    );
+  }
+
   if (selected.category === 'client') {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-        <ChatBox openedChat={selected} onBack={onBack} />
+        <ChatBox
+          openedChat={selected}
+          onBack={onBack}
+          onDiscussionCreated={onDiscussionCreated}
+        />
       </div>
     );
   }

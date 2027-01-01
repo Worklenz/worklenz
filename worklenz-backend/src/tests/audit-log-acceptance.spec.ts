@@ -290,6 +290,8 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
     // Idempotent (CREATE OR REPLACE) - brings a database that predates it up to date.
     await query(collectMigrationSql(FK_SET_NULL_MIGRATION));
     await query(collectMigrationSql("1792051800000_restrict_audit_retention_execution.js"));
+    // Idempotent (DROP + ADD CONSTRAINT) - adds the 'task' category (ticket 1121) if missing.
+    await query(collectMigrationSql("1797830000000_add-task-category-to-audit-events.js"));
 
     const orgs = await query(
       `SELECT o.id AS org_id, o.user_id AS owner_id, t.id AS team_id
@@ -612,7 +614,7 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
 
     it("logs member detail, activation and invitation-resend actions", async () => {
       const renameRes = await call(TeamMembersController.updateMemberName as Handler, {
-        user: owner,
+        user: member.session,
         params: { id: member.teamMemberId },
         body: { name: "QA Renamed Member" },
       });
@@ -620,7 +622,7 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
       const [renamed] = await newEvents("member_updated");
       expect(renamed).toMatchObject({
         category: "user",
-        actor_user_id: owner.id,
+        actor_user_id: member.userId,
         description: "QA Renamed Member: Name changed",
         old_value: member.name,
         new_value: "QA Renamed Member",
@@ -878,7 +880,7 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
     });
   });
 
-  describe("8.5 the per-task Activity Log is unchanged", () => {
+  describe("8.5 the per-task Activity Log, and its mirror into the Audit Log (ticket 1121)", () => {
     let taskId: string;
 
     const taskActivityLog = async () => {
@@ -914,7 +916,7 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
       expect(activityCountAfter).toBe(activityCountBefore);
     });
 
-    it("task edits still land in the task's Activity Log and never in the Audit Log", async () => {
+    it("task edits land in the task's Activity Log and are also mirrored into the Audit Log", async () => {
       const before = await taskActivityLog();
 
       await insertToActivityLogs({
@@ -930,7 +932,30 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
 
       const after = await taskActivityLog();
       expect(after.logs.length).toBe(before.logs.length + 1);
-      expect(await newEvents()).toEqual([]);
+
+      const [mirrored] = await newEvents("task_updated");
+      expect(mirrored).toMatchObject({
+        category: "task",
+        actor_user_id: owner.id,
+        old_value: "QA old task name",
+        new_value: "QA new task name",
+      });
+      expect(mirrored.description).toContain(": Name changed");
+    });
+
+    it("does not mirror a task_updated entry for the NAME/DELETE write TasksController.deleteById makes (it logs task_deleted itself)", async () => {
+      await insertToActivityLogs({
+        task_id: taskId,
+        team_id: fixture.teamId,
+        attribute_type: IActivityLogAttributeTypes.NAME,
+        user_id: owner.id as string,
+        log_type: IActivityLogChangeType.DELETE,
+        old_value: "QA deleted task name",
+        new_value: null,
+      } as Parameters<typeof insertToActivityLogs>[0]);
+      await settle();
+
+      expect(await newEvents("task_updated")).toEqual([]);
     });
   });
 

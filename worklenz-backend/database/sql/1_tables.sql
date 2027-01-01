@@ -1229,6 +1229,7 @@ CREATE TABLE IF NOT EXISTS task_attachments (
     name        TEXT                                                NOT NULL,
     size        BIGINT                   DEFAULT 0                  NOT NULL,
     type        TEXT                                                NOT NULL,
+    status      TEXT                     DEFAULT 'active'::TEXT     NOT NULL,
     task_id     UUID,
     team_id     UUID                                                NOT NULL,
     project_id  UUID                                                NOT NULL,
@@ -1248,6 +1249,10 @@ ALTER TABLE task_attachments
 ALTER TABLE task_attachments
     ADD CONSTRAINT task_attachments_name_check
         CHECK (CHAR_LENGTH(name) <= 110);
+
+ALTER TABLE task_attachments
+    ADD CONSTRAINT task_attachments_status_check
+        CHECK (status IN ('pending', 'active'));
 
 CREATE TABLE IF NOT EXISTS task_comment_contents (
     index          INTEGER NOT NULL,

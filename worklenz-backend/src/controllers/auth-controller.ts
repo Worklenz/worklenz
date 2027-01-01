@@ -1,3 +1,7 @@
+import { confirmEmailVerification, sendEmailVerification } from "../shared/email-verification";
+import { disconnectUserEverywhere, LINK_REFUSED_MESSAGE, linkGoogleAtSignIn } from "../shared/link-oauth-provider";
+import { isEmailVerificationEnabled, withRegistrationContext } from "../shared/registration-context";
+import { reevaluateDowngradeAfterInvitedSignup } from "../services/plan-downgrade-service";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import passport from "passport";
@@ -165,6 +169,32 @@ export default class AuthController extends WorklenzControllerBase {
     }
   }
 
+  /** Called by the page the verification email links to. */
+  public static async verifyEmail(req: IWorkLenzRequest, res: IWorkLenzResponse) {
+    const code = await confirmEmailVerification(req.body?.token, req.user?.id);
+    return res.status(200).send(new ServerResponse(code === "VERIFIED", { code }));
+  }
+
+  /** Sends a fresh verification email to the signed-in user. */
+  public static async resendVerificationEmail(req: IWorkLenzRequest, res: IWorkLenzResponse) {
+    if (!req.user?.id) return res.status(401).send(new ServerResponse(false, null, "Sign in to continue."));
+    if (!isEmailVerificationEnabled())
+      return res.status(200).send(new ServerResponse(false, null, "Email verification is not enabled."));
+
+    const result = await db.query(
+      "SELECT id, name, email, (email_verified_at IS NOT NULL) AS verified FROM users WHERE id = $1 AND is_deleted IS NOT TRUE;",
+      [req.user.id],
+    );
+    const [user] = result.rows;
+    if (!user) return res.status(404).send(new ServerResponse(false, null, "User not found."));
+    if (user.verified) return res.status(200).send(new ServerResponse(true, null, "Your email is already verified."));
+
+    const sent = await sendEmailVerification(user.id, user.email, user.name);
+    return sent
+      ? res.status(200).send(new ServerResponse(true, null, "Verification email sent."))
+      : res.status(200).send(new ServerResponse(false, null, "Could not send the verification email. Please try again later."));
+  }
+
   @HandleExceptions({ logWithError: "body" })
   public static async reset_password(req: IWorkLenzRequest, res: IWorkLenzResponse) {
     const { email } = req.body;
@@ -299,7 +329,10 @@ export default class AuthController extends WorklenzControllerBase {
     // Update password
     const salt = bcrypt.genSaltSync(10);
     const encryptedPassword = bcrypt.hashSync(password, salt);
-    await db.query(`UPDATE users SET password = $1 WHERE id = $2;`, [encryptedPassword, userId || null]);
+    // Completing a reset proves control of the inbox, so the address counts as verified too.
+    await db.query(
+      `UPDATE users SET password = $1, email_verified_at = COALESCE(email_verified_at, CURRENT_TIMESTAMP) WHERE id = $2;`,
+      [encryptedPassword, userId || null]);
 
     // Mark token as used
     await db.query(
@@ -326,6 +359,8 @@ export default class AuthController extends WorklenzControllerBase {
          OR sess::jsonb #>> '{passport,user}' = $1`,
         [userId]
       );
+      // Open sockets were authenticated when they connected and would outlive those sessions.
+      await disconnectUserEverywhere(userId);
     } catch (error) {
       // Non-fatal: log but don't block the successful reset response
       log_error("Failed to invalidate sessions after password reset", error);
@@ -560,7 +595,8 @@ export default class AuthController extends WorklenzControllerBase {
         return res.status(400).send(new ServerResponse(false, null, "Token expired"));
       }
 
-      if (!profile.email_verified) {
+      // tokeninfo answers with the string "true" or "false".
+      if (String(profile.email_verified) !== "true") {
         return res.status(400).send(new ServerResponse(false, null, "Email not verified"));
       }
 
@@ -579,12 +615,9 @@ export default class AuthController extends WorklenzControllerBase {
 
         // Link Google account if user signed up with email/password but google_id is not set
         if (!user.google_id && profile.sub) {
-          try {
-            await db.query("UPDATE users SET google_id = $1 WHERE id = $2;", [profile.sub, user.id]);
-            user.google_id = profile.sub;
-          } catch (error) {
-            log_error(error);
-          }
+          const link = await linkGoogleAtSignIn(user.id, profile.sub);
+          if (link === "refused") return res.status(500).send(new ServerResponse(false, null, LINK_REFUSED_MESSAGE));
+          if (link === "linked") user.google_id = profile.sub;
         }
       } else {
         if (await isSignupEmailDomainBlocked(normalizedProfileEmail))
@@ -598,8 +631,9 @@ export default class AuthController extends WorklenzControllerBase {
           picture: profile.picture
         };
 
-        const registerResult = await db.query("SELECT register_google_user($1) AS user;", [JSON.stringify(googleUserData)]);
+        const registerResult = await db.query("SELECT register_google_user($1) AS user;", [JSON.stringify(withRegistrationContext(googleUserData))]);
         user = registerResult.rows[0].user;
+        await reevaluateDowngradeAfterInvitedSignup(user.id);
       }
 
       // Create session

@@ -215,6 +215,15 @@
   "timeLogged": "Tempo Registrado",
   "timeOff": "Ausência",
   "timeOffCreated": "Ausência criada com sucesso",
+  "timeOffRequested": "Solicitação enviada. Um proprietário ou administrador irá revisá-lo.",
+  "timeOffWithdrawn": "Solicitação cancelada",
+  "statusPending": "Pendente",
+  "statusApproved": "Aprovado",
+  "cancelRequestConfirm": "Cancelar esta solicitação?",
+  "cancelRequest": "Cancelar solicitação",
+  "timeOffRequests": "Solicitações de folga",
+  "requestTimeOff": "Solicitar folga",
+  "submitRequest": "Enviar solicitação",
   "timeOffDeleteError": "Falha ao eliminar a ausência",
   "timeOffDeleted": "Ausência eliminada com sucesso",
   "timeOffError": "Falha ao guardar a ausência",
@@ -308,5 +317,9 @@
   "selectMemberToViewTasks": "Selecione um membro para visualizar as tarefas",
   "noTasksInGroup": "Nenhuma tarefa neste grupo",
   "noTasksInDateRange": "Nenhuma tarefa encontrada neste período",
-  "selectProjectToViewTasks": "Selecione um projeto para visualizar as tarefas"
+  "selectProjectToViewTasks": "Selecione um projeto para visualizar as tarefas",
+  "pendingTimeOff": "{{count}} pendente",
+  "pendingLeave": "Pendente",
+  "leaveConflict": "Conflito",
+  "timeOffConflicts": "{{count}} tarefas se sobrepõem a esse tempo livre."
 }

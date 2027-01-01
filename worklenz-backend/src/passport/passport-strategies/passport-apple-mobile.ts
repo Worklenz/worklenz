@@ -1,9 +1,13 @@
+import { linkOAuthProvider } from "../../shared/link-oauth-provider";
+import { withRegistrationContext } from "../../shared/registration-context";
 import { Strategy as CustomStrategy } from "passport-custom";
 import { Request } from "express";
 import jwt from "jsonwebtoken";
 import jwksClient from "jwks-rsa";
 import db from "../../config/db";
 import { log_error } from "../../shared/utils";
+import { containsLink, getLinkInNameMessage } from "../../shared/name-link-policy";
+import { reevaluateDowngradeAfterInvitedSignup } from "../../services/plan-downgrade-service";
 import { ERROR_KEY } from "./passport-constants";
 import { getBlockedSignupEmailMessage, isSignupEmailDomainBlocked } from "../../shared/signup-email-domain-policy";
 
@@ -123,10 +127,11 @@ async function handleAppleMobileAuth(req: Request, done: any) {
       return done(null, false, { message: "Apple ID (sub) not found in token" });
     }
 
-    // Check for existing local account (password-based)
+    // Check for existing local account (password-based). One that never proved its address goes on:
+    // Apple just proved who owns it, and linking clears the unproven password.
     if (email) {
       const localAccountResult = await db.query(
-        "SELECT 1 FROM users WHERE LOWER(email) = $1 AND password IS NOT NULL AND is_deleted IS FALSE AND NOT EXISTS (SELECT 1 FROM users WHERE apple_id = $2 AND is_deleted IS FALSE);",
+        "SELECT 1 FROM users WHERE LOWER(email) = $1 AND password IS NOT NULL AND is_deleted IS FALSE AND NOT (email_verification_required AND email_verified_at IS NULL) AND NOT EXISTS (SELECT 1 FROM users WHERE apple_id = $2 AND is_deleted IS FALSE);",
         [email, appleId]
       );
 
@@ -178,17 +183,15 @@ async function handleAppleMobileAuth(req: Request, done: any) {
 
       // Update apple_id if not set (email-first signup scenario)
       if (!user.apple_id) {
-        await db.query(
-          "UPDATE users SET apple_id = $1 WHERE id = $2;",
-          [appleId, user.id]
-        );
+        await linkOAuthProvider(user.id, "apple_id", appleId);
         user.apple_id = appleId;
       }
 
       // Update email if provided and different (first sign-in scenario)
       if (email && user.email !== email && emailVerified) {
         const updateResult = await db.query(
-          `UPDATE users SET email = $1 WHERE id = $2
+          // Apple verified the new address; without this the database treats it as unproven.
+          `UPDATE users SET email = $1, email_verified_at = CURRENT_TIMESTAMP WHERE id = $2
            AND NOT EXISTS (SELECT 1 FROM users WHERE LOWER(email) = $1 AND id <> $2 AND is_deleted IS FALSE)
            RETURNING id;`,
           [email, user.id]
@@ -222,6 +225,13 @@ async function handleAppleMobileAuth(req: Request, done: any) {
       });
     }
 
+    if (containsLink(team_name)) {
+      return done(null, false, {
+        message: getLinkInNameMessage(req.headers["accept-language"]),
+        [ERROR_KEY]: "TEAM_NAME_INVALID"
+      });
+    }
+
     if (!team_name || !team_name.trim()) {
       return done(null, false, {
         message: "Team name is required for registration",
@@ -249,10 +259,11 @@ async function handleAppleMobileAuth(req: Request, done: any) {
       // Register new user via database function
       const registerResult = await db.query(
         "SELECT register_apple_user($1) AS user;",
-        [JSON.stringify(appleUserData)]
+        [JSON.stringify(withRegistrationContext(appleUserData))]
       );
 
       const { user } = registerResult.rows[0];
+      await reevaluateDowngradeAfterInvitedSignup(user.id);
 
       return done(null, user, {
         message: "User successfully registered and logged in"

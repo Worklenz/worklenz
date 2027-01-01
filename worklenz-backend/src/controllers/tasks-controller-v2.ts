@@ -17,7 +17,7 @@ import {
   UNMAPPED,
 } from "../shared/constants";
 import { getColor, humanFileSize, log_error } from "../shared/utils";
-import { getStorageUrl } from "../shared/constants";
+import { addAttachmentLinks } from "../shared/attachment-links";
 import { getRootDir } from "../shared/storage";
 import { SqlHelper } from "../shared/sql-helpers";
 import { isValidUuid } from "../shared/validation-helpers";
@@ -374,7 +374,7 @@ export default class TasksControllerV2 extends TasksControllerBase {
       'completed_at': 't.completed_at',
       'created_at': "t.created_at",
       'updated_at': "t.updated_at",
-      'attachments_count': '(SELECT COUNT(*) FROM task_attachments WHERE task_id = t.id)',
+      'attachments_count': "(SELECT COUNT(*) FROM task_attachments WHERE task_id = t.id AND status = 'active')",
     };
 
     // Apply field mapping if needed
@@ -918,7 +918,7 @@ export default class TasksControllerV2 extends TasksControllerBase {
                    'id', ta.id,
                    'name', ta.name,
                    'size', ta.size,
-                   'url', CONCAT('${getStorageUrl()}/${getRootDir()}', '/', ta.team_id, '/', ta.project_id, '/', ta.id, '.', ta.type),
+                   'key', CONCAT('${getRootDir()}', '/', ta.team_id, '/', ta.project_id, '/', ta.id, '.', ta.type),
                    'type', ta.type,
                    'created_at', ta.created_at,
                    'uploader_name', u.name
@@ -927,6 +927,7 @@ export default class TasksControllerV2 extends TasksControllerBase {
         FROM task_attachments ta
         ${includeAttachmentDetails ? "LEFT JOIN users u ON u.id = ta.uploaded_by" : ""}
         WHERE ta.task_id IN (SELECT id FROM base)
+          AND ta.status = 'active'
         GROUP BY ta.task_id
       )`,
       `worklog_agg AS (
@@ -1233,6 +1234,7 @@ export default class TasksControllerV2 extends TasksControllerBase {
 
     const result = await db.query(q, params);
     const tasks = [...result.rows];
+    await this.addAttachmentLinks(tasks);
 
     const groups = await this.getGroups(groupBy, req.params.id);
     const map = groups.reduce((g: { [x: string]: ITaskGroup }, group) => {
@@ -1329,6 +1331,11 @@ export default class TasksControllerV2 extends TasksControllerBase {
     group.done_progress = +this.calculateTaskCompleteRatio(doneCount, total);
   }
 
+  /** Signs the attachment links of tasks read with `getQuery`. */
+  private static async addAttachmentLinks(tasks: any[]) {
+    await addAttachmentLinks(tasks.flatMap((task) => task.attachments || []));
+  }
+
   @HandleExceptions()
   public static async getTasksOnly(
     req: IWorkLenzRequest,
@@ -1366,9 +1373,11 @@ export default class TasksControllerV2 extends TasksControllerBase {
     // if true, we only return the record count
     if (this.isCountsOnly(req.query)) {
       [data] = result.rows;
+      await this.addAttachmentLinks(result.rows.slice(0, 1));
     } else {
       // else we return a flat list of tasks
       data = [...result.rows];
+      await this.addAttachmentLinks(data);
 
       // PERFORMANCE OPTIMIZATION: Remove expensive individual DB calls for each task
       // Progress values are already calculated and included in the main query via get_task_complete_ratio
@@ -2400,6 +2409,7 @@ export default class TasksControllerV2 extends TasksControllerBase {
       })(),
     ]);
     const tasks = [...result.rows];
+    await this.addAttachmentLinks(tasks);
 
     // Create priority value to name mapping
     const priorityMap: Record<string, string> = {

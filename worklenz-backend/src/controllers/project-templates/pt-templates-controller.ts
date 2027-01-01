@@ -517,6 +517,8 @@ export default class ProjectTemplatesController extends ProjectTemplatesControll
       if (phases) await this.insertCustomTemplatePhases(phases, template_id);
       if (status)
         await this.insertCustomTemplateStatus(status, template_id, team_id);
+      if (labels)
+        await this.insertCustomTemplateLabels(labels, template_id, team_id);
       if (tasks)
         await this.insertCustomTemplateTasks(tasks, template_id, team_id);
 

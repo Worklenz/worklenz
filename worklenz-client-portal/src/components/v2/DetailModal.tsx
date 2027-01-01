@@ -21,7 +21,13 @@ export const DetailModal = ({ open, title, onClose, children }: DetailModalProps
       title={title}
       width={isMobile ? '100%' : 1000}
       style={isMobile ? { top: 0, maxWidth: '100vw', margin: 0, paddingBottom: 0 } : { top: 40 }}
-      styles={{ body: { maxHeight: 'calc(100vh - 180px)', overflowY: 'auto' } }}
+      styles={{
+        // 72px is the title row and the dialog's own padding. dvh follows a phone's collapsing address bar.
+        // The grid's negative side margins would otherwise make a phone scroll sideways.
+        body: isMobile
+          ? { height: 'calc(100dvh - 72px)', overflowY: 'auto', overflowX: 'hidden' }
+          : { maxHeight: 'calc(100vh - 180px)', overflowY: 'auto' },
+      }}
     >
       {children}
     </Modal>

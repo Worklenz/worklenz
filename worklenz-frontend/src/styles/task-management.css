@@ -511,12 +511,6 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
   border-color: #1f65e0;
 }
 
-.dark .ant-tag {
-  background-color: #22252c;
-  border-color: #3b3f4b;
-  color: rgba(255, 255, 255, 0.85);
-}
-
 .dark .ant-avatar {
   background-color: #3b3f4b;
   color: rgba(255, 255, 255, 0.85);

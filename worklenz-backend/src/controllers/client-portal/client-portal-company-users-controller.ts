@@ -1,3 +1,6 @@
+import { revokeLinkAccess } from "../../services/client-portal-v2/sessions.service";
+import { IO } from "../../shared/io";
+import { disconnectClientSessionSockets } from "../../socket.io/client-portal-room";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
@@ -321,15 +324,21 @@ export default class ClientPortalCompanyUsersController {
       const { disabled } = req.body ?? {};
       if (typeof disabled !== "boolean") return badRequest(res, "'disabled' must be true or false");
 
-      const result = await db.query(
-        `UPDATE client_contacts
-         SET disabled_at = CASE WHEN $1::boolean THEN COALESCE(disabled_at, NOW()) ELSE NULL END,
-             updated_at = NOW()
-         WHERE id = $2 AND team_id = $3
-         RETURNING id`,
-        [disabled, req.params.userId, teamId]
-      );
-      if (result.rows.length === 0) return notFound(res);
+      // One transaction: a disabled person must never keep a link or link session that works again later.
+      const revokedSessionIds = await withTransaction(async tx => {
+        const result = await tx.query(
+          `UPDATE client_contacts
+           SET disabled_at = CASE WHEN $1::boolean THEN COALESCE(disabled_at, NOW()) ELSE NULL END,
+               updated_at = NOW()
+           WHERE id = $2 AND team_id = $3
+           RETURNING id`,
+          [disabled, req.params.userId, teamId]
+        );
+        if (result.rows.length === 0) return null;
+        return disabled ? revokeLinkAccess(tx, { contactId: req.params.userId }) : [];
+      });
+      if (!revokedSessionIds) return notFound(res);
+      if (revokedSessionIds.length > 0) disconnectClientSessionSockets(IO.getInstance(), revokedSessionIds);
 
       const user = await loadContactView(teamId, req.params.userId);
       return res.json(new ServerResponse(true, user, null));

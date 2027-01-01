@@ -6,23 +6,23 @@ import {
   CLIENT_BLOCKED_EXTENSIONS,
   CLIENT_BLOCKED_MIME_TYPES,
   MAX_PRESIGN_FILE_SIZE_BYTES,
+  ACTIVATE_WITHIN_MINUTES,
   PRESIGN_EXPIRY_MS,
   sanitizeDisplayName,
 } from "../../shared/project-file-rules";
 import {
-  createPresignedUploadUrl,
+  createPendingUploadUrl,
   createPresignedUrlWithClient,
-  deleteObject,
   getKey,
-  getObjectSize,
+  finishDirectUpload,
   getProjectFileStorageKey,
   objectExists,
 } from "../../shared/storage";
 import { withTransaction } from "../client-contacts-service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
-import { PortalError, badRequest, notFound } from "./errors";
+import { PortalError, badRequest, conflict, notFound } from "./errors";
 import { notifyClientUsers, notifyStaff } from "./notify.service";
-import { getProjectRef } from "./project-core";
+import { getProjectRef, holdOwnProject, holdProjectClient } from "./project-core";
 import { PortalVisibility, Queryable, isPortalVisibility } from "./types";
 
 export const FILE_CATEGORIES = [
@@ -138,6 +138,8 @@ export interface Uploader {
   side: "team" | "client";
   userId?: string | null;
   contactId?: string | null;
+  /** For a client upload: the client the person was allowed in for, which the project may no longer have. */
+  clientId?: string | null;
   name: string;
 }
 
@@ -188,6 +190,8 @@ export async function presignPortalFile(input: {
   projectId: string;
   uploader: Uploader;
   body: PresignInput;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<{ file_id: string; upload_url: string; expires_in: number }> {
   const { teamId, projectId, uploader, body } = input;
   const { extension, cleanName, size } = validateUploadRequest(body, uploader.side);
@@ -197,7 +201,7 @@ export async function presignPortalFile(input: {
   const visibility = body.visibility ?? (uploader.side === "client" ? "client" : "internal");
   if (!isPortalVisibility(visibility)) throw badRequest("Invalid visibility");
 
-  await getProjectRef(db, teamId, projectId);
+  const project = await getProjectRef(db, teamId, projectId);
 
   if (uploader.side === "client" && uploader.contactId) {
     // No unbounded pending rows or presigned URLs: expired ones are not counted (the cron removes them).
@@ -215,29 +219,37 @@ export async function presignPortalFile(input: {
 
   const fileId = randomUUID();
   const storageKey = getProjectFileStorageKey(teamId, projectId, fileId, extension);
-  const uploadUrl = await createPresignedUploadUrl(storageKey);
+  const uploadUrl = await createPendingUploadUrl(storageKey);
   if (!uploadUrl) throw new PortalError(500, "Failed to generate upload URL. Please try again.", "PRESIGN_FAILED");
 
-  await db.query(
-    `INSERT INTO project_files
-       (id, name, size, type, project_id, team_id, uploaded_by, status,
-        category, portal_visibility, uploaded_by_side, uploaded_by_contact_id, uploaded_by_name, first_shared_version)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8, $9, $10, $11, $12, CASE WHEN $9::text = 'client' THEN 1 END)`,
-    [
-      fileId,
-      cleanName,
-      size,
-      extension,
-      projectId,
-      teamId,
-      uploader.userId ?? null,
-      category,
-      visibility,
-      uploader.side,
-      uploader.contactId ?? null,
-      uploader.side === "client" ? uploader.name : null,
-    ]
-  );
+  await withTransaction(async tx => {
+    await holdProjectClient(tx, projectId);
+    await holdOwnProject(tx, teamId, projectId, input.clientIds);
+    const { clientId } = await getProjectRef(tx, teamId, projectId);
+    if (visibility === "client" && clientId !== (uploader.clientId ?? project.clientId)) {
+      throw conflict("The project's client changed. Reload and try again.", "PROJECT_CLIENT_CHANGED");
+    }
+    await tx.query(
+      `INSERT INTO project_files
+         (id, name, size, type, project_id, team_id, uploaded_by, status,
+          category, portal_visibility, uploaded_by_side, uploaded_by_contact_id, uploaded_by_name, first_shared_version)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8, $9, $10, $11, $12, CASE WHEN $9::text = 'client' THEN 1 END)`,
+      [
+        fileId,
+        cleanName,
+        size,
+        extension,
+        projectId,
+        teamId,
+        uploader.userId ?? null,
+        category,
+        visibility,
+        uploader.side,
+        uploader.contactId ?? null,
+        uploader.side === "client" ? uploader.name : null,
+      ]
+    );
+  });
 
   return { file_id: fileId, upload_url: uploadUrl, expires_in: 900 };
 }
@@ -257,49 +269,65 @@ export async function confirmPortalFile(input: {
   fileId: string;
   uploader: Uploader;
   actor: AuditActor;
+  /** When true for a team upload, only the member who started the upload can confirm it. */
+  enforceUploaderOnly?: boolean;
 }): Promise<PortalFileView> {
-  const { teamId, projectId, fileId, uploader, actor } = input;
+  const { teamId, projectId, fileId, uploader, actor, enforceUploaderOnly } = input;
 
   // The pending row must belong to whoever confirms it: a client user can only confirm their own
-  // upload, and neither side can confirm the other's. The audit and notification branch below follows the
-  // stored side, not the caller's claim.
+  // upload, non-admin team members can only confirm their own upload, and neither side can confirm
+  // the other's. The audit and notification branch below follows the stored side, not the caller's claim.
   const pending = await db.query(
     uploader.side === "client"
       ? `SELECT id, name, type, project_id, team_id, created_at, portal_visibility, uploaded_by_side
            FROM project_files
           WHERE id = $1 AND project_id = $2 AND team_id = $3 AND status = 'pending'
             AND uploaded_by_side = 'client' AND uploaded_by_contact_id = $4`
-      : `SELECT id, name, type, project_id, team_id, created_at, portal_visibility, uploaded_by_side
-           FROM project_files
-          WHERE id = $1 AND project_id = $2 AND team_id = $3 AND status = 'pending'
-            AND uploaded_by_side = 'team'`,
-    uploader.side === "client" ? [fileId, projectId, teamId, uploader.contactId ?? null] : [fileId, projectId, teamId]
+      : enforceUploaderOnly
+        ? `SELECT id, name, type, project_id, team_id, created_at, portal_visibility, uploaded_by_side
+             FROM project_files
+            WHERE id = $1 AND project_id = $2 AND team_id = $3 AND status = 'pending'
+              AND uploaded_by_side = 'team' AND uploaded_by = $4`
+        : `SELECT id, name, type, project_id, team_id, created_at, portal_visibility, uploaded_by_side
+             FROM project_files
+            WHERE id = $1 AND project_id = $2 AND team_id = $3 AND status = 'pending'
+              AND uploaded_by_side = 'team'`,
+    uploader.side === "client"
+      ? [fileId, projectId, teamId, uploader.contactId ?? null]
+      : enforceUploaderOnly
+        ? [fileId, projectId, teamId, uploader.userId ?? null]
+        : [fileId, projectId, teamId]
   );
   const record = pending.rows[0];
   if (!record) throw notFound("Pending upload");
 
   if (Date.now() - new Date(record.created_at).getTime() > PRESIGN_EXPIRY_MS) {
-    await db.query(`DELETE FROM project_files WHERE id = $1`, [fileId]);
+    // The cleanup job removes the record together with what was uploaded.
     throw new PortalError(410, "Upload session expired. Please try again.", "UPLOAD_EXPIRED");
   }
 
   const storageKey = getProjectFileStorageKey(record.team_id, record.project_id, record.id, record.type);
-  const actualSize = await getObjectSize(storageKey);
+  const actualSize = await finishDirectUpload(storageKey, MAX_PRESIGN_FILE_SIZE_BYTES);
   if (actualSize === null) {
     throw new PortalError(422, "File not found in storage. The upload may have failed. Please try again.", "UPLOAD_MISSING");
   }
   if (actualSize > MAX_PRESIGN_FILE_SIZE_BYTES) {
-    void deleteObject(storageKey);
-    await db.query(`DELETE FROM project_files WHERE id = $1`, [fileId]);
+    await db.query(`DELETE FROM project_files WHERE id = $1 AND status = 'pending'`, [fileId]);
     throw badRequest("Max file size is 250 MB per file.", "FILE_TOO_LARGE");
   }
 
-  await withTransaction(async tx => {
-    await tx.query(
+  const { project, isShared } = await withTransaction(async tx => {
+    // The project's client may have changed during the upload, which makes the file Internal Only again.
+    await holdProjectClient(tx, projectId);
+    const activated = await tx.query(
       `UPDATE project_files SET status = 'active', size = $4
-        WHERE id = $1 AND team_id = $2 AND project_id = $3 AND status = 'pending'`,
+        WHERE id = $1 AND team_id = $2 AND project_id = $3 AND status = 'pending'
+          AND created_at > clock_timestamp() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'
+        RETURNING portal_visibility`,
       [fileId, teamId, projectId, actualSize]
     );
+    if (activated.rows.length === 0) throw notFound("Pending upload");
+    const shared = activated.rows[0].portal_visibility === "client";
 
     const project = await getProjectRef(tx, teamId, projectId);
     const base = {
@@ -313,24 +341,38 @@ export async function confirmPortalFile(input: {
     };
 
     if (uploader.side === "client") {
-      await recordAuditEvent(tx, { ...base, event: "Client file uploaded", targetLabel: `${record.name} (v1)` });
-    } else if (record.portal_visibility === "client") {
+      // Listed under the client who uploaded it, also when the project moved to another one meanwhile.
+      const uploadedFor = uploader.clientId && uploader.clientId !== project.clientId
+        ? (await tx.query(`SELECT id, COALESCE(NULLIF(TRIM(company_name), ''), name) AS name FROM clients WHERE id = $1`, [uploader.clientId])).rows[0]
+        : null;
+      await recordAuditEvent(tx, {
+        ...base,
+        ...(uploadedFor ? { clientId: uploadedFor.id, clientName: uploadedFor.name } : {}),
+        event: "Client file uploaded",
+        targetLabel: `${record.name} (v1)`,
+      });
+    } else if (shared) {
       await recordAuditEvent(tx, { ...base, event: "Entity made Client Visible", targetLabel: `File: ${record.name} (v1)` });
     }
+    return { project, isShared: shared };
   });
 
-  const project = await getProjectRef(db, teamId, projectId);
   if (uploader.side === "client") {
+    // The account owner of the client who uploaded it cannot open the project once it moved to another client.
+    const hasMoved = Boolean(uploader.clientId) && uploader.clientId !== project.clientId;
     void notifyStaff({
       teamId,
       kind: "File",
       title: `${uploader.name} uploaded a file`,
-      body: `${record.name} in ${project.name}`,
-      url: `/worklenz/client-portal/projects/${project.id}/files`,
-      projectId: project.id,
+      body: hasMoved ? record.name : `${record.name} in ${project.name}`,
+      url: hasMoved
+        ? `/worklenz/client-portal/clients/${uploader.clientId}`
+        : `/worklenz/client-portal/projects/${project.id}/files`,
+      projectId: hasMoved ? null : project.id,
+      clientId: uploader.clientId ?? project.clientId,
       emailEvent: "client_file_upload",
     });
-  } else if (record.portal_visibility === "client" && project.clientId) {
+  } else if (isShared && project.clientId) {
     void notifyClientUsers({
       teamId,
       clientId: project.clientId,
@@ -362,11 +404,15 @@ export async function updatePortalFile(input: {
   fileId: string;
   actor: AuditActor;
   patch: UpdatePortalFileInput;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<PortalFileView> {
   const { teamId, fileId, patch } = input;
 
   await withTransaction(async tx => {
+    await holdProjectClient(tx, (await loadFile(tx, teamId, fileId)).project_id);
     const current = await loadFile(tx, teamId, fileId);
+    await holdOwnProject(tx, teamId, current.project_id, input.clientIds);
     const sets: string[] = [];
     const values: unknown[] = [fileId, teamId];
 
@@ -433,7 +479,7 @@ export async function presignFileVersion(input: {
 
   const versionId = randomUUID();
   const storageKey = getProjectFileStorageKey(teamId, row.project_id, versionId, extension);
-  const uploadUrl = await createPresignedUploadUrl(storageKey);
+  const uploadUrl = await createPendingUploadUrl(storageKey);
   if (!uploadUrl) throw new PortalError(500, "Failed to generate upload URL. Please try again.", "PRESIGN_FAILED");
 
   // The next version number. The unique (file_id, version_no) constraint guards against two uploads racing.
@@ -465,6 +511,8 @@ export async function confirmFileVersion(input: {
   fileId: string;
   versionId: string;
   actor: AuditActor;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<PortalFileView> {
   const { teamId, fileId, versionId } = input;
 
@@ -479,22 +527,29 @@ export async function confirmFileVersion(input: {
   if (!record) throw notFound("Pending upload");
 
   if (Date.now() - new Date(record.created_at).getTime() > PRESIGN_EXPIRY_MS) {
-    await db.query(`DELETE FROM project_file_versions WHERE id = $1`, [versionId]);
     throw new PortalError(410, "Upload session expired. Please try again.", "UPLOAD_EXPIRED");
   }
 
-  const actualSize = await getObjectSize(record.storage_key);
+  const actualSize = await finishDirectUpload(record.storage_key, MAX_PRESIGN_FILE_SIZE_BYTES);
   if (actualSize === null) {
     throw new PortalError(422, "File not found in storage. The upload may have failed. Please try again.", "UPLOAD_MISSING");
   }
   if (actualSize > MAX_PRESIGN_FILE_SIZE_BYTES) {
-    void deleteObject(record.storage_key);
-    await db.query(`DELETE FROM project_file_versions WHERE id = $1`, [versionId]);
+    await db.query(`DELETE FROM project_file_versions WHERE id = $1 AND status = 'pending'`, [versionId]);
     throw badRequest("Max file size is 250 MB per file.", "FILE_TOO_LARGE");
   }
 
   await withTransaction(async tx => {
-    await tx.query(`UPDATE project_file_versions SET status = 'active', size = $2 WHERE id = $1`, [versionId, actualSize]);
+    await holdOwnProject(tx, teamId, record.project_id, input.clientIds);
+    const activated = await tx.query(
+      `UPDATE project_file_versions SET status = 'active', size = $2
+        WHERE id = $1 AND status = 'pending'
+          AND created_at > clock_timestamp() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'
+        RETURNING id`,
+      [versionId, actualSize]
+    );
+    // Confirmed by another request, or removed by the cleanup job meanwhile.
+    if (activated.rows.length === 0) throw notFound("Pending upload");
     // Confirmations can land out of order; only advance the current pointer/size when this version is
     // actually newer, so a slower, older upload can never roll a file back to stale content.
     await tx.query(`UPDATE project_files SET current_version = $2, size = $3 WHERE id = $1 AND current_version < $2`, [

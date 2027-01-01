@@ -4,6 +4,9 @@ import { AuditActor, recordAuditEvent } from "./audit.service";
 import { PortalError, badRequest, conflict } from "./errors";
 import { CLIENT_DELETION_RETENTION_DAYS, lockOrganization } from "./organization-lock";
 import { OrganizationView, getOrganization } from "./organizations.service";
+import { revokeLinkAccess } from "./sessions.service";
+import { IO } from "../../shared/io";
+import { disconnectClientSessionSockets } from "../../socket.io/client-portal-room";
 import { Queryable } from "./types";
 
 export { CLIENT_DELETION_RETENTION_DAYS };
@@ -135,7 +138,8 @@ export async function deleteOrganization(input: {
 }): Promise<DeleteResult> {
   const { teamId, organizationId, actor } = input;
 
-  return withTransaction(async tx => {
+  let revokedSessionIds: string[] = [];
+  const result = await withTransaction(async tx => {
     const locked = await lockOrganization(tx, teamId, organizationId, { allowDeleted: true });
     if (locked.deletedAt) throw conflict("This client has already been deleted.", "ALREADY_DELETED");
 
@@ -173,6 +177,7 @@ export async function deleteOrganization(input: {
         RETURNING deleted_at, deleted_at + INTERVAL '${CLIENT_DELETION_RETENTION_DAYS} days' AS purge_on`,
       [organizationId, teamId]
     );
+    revokedSessionIds = await revokeLinkAccess(tx, { clientId: organizationId });
     const deletedAt: Date = updated.rows[0].deleted_at;
     // Computed by the database, with the same interval the restore window and the purge job use.
     const purgeOn: Date = updated.rows[0].purge_on;
@@ -200,6 +205,8 @@ export async function deleteOrganization(input: {
       purge_on: purgeOn.toISOString(),
     };
   });
+  disconnectClientSessionSockets(IO.getInstance(), revokedSessionIds);
+  return result;
 }
 
 /**
@@ -321,6 +328,7 @@ export async function deactivateOrganization(input: {
 }): Promise<OrganizationView> {
   const { teamId, organizationId, actor } = input;
 
+  let revokedSessionIds: string[] = [];
   await withTransaction(async tx => {
     const locked = await lockOrganization(tx, teamId, organizationId);
     if (locked.status === "inactive") return;
@@ -329,6 +337,7 @@ export async function deactivateOrganization(input: {
       organizationId,
       teamId,
     ]);
+    revokedSessionIds = await revokeLinkAccess(tx, { clientId: organizationId });
     await recordAuditEvent(tx, {
       teamId,
       event: "Client organization deactivated",
@@ -341,6 +350,7 @@ export async function deactivateOrganization(input: {
     });
   });
 
+  disconnectClientSessionSockets(IO.getInstance(), revokedSessionIds);
   return getOrganization(db, teamId, organizationId);
 }
 

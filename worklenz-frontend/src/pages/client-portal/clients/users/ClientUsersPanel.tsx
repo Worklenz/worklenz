@@ -38,6 +38,7 @@ import {
 import type { PortalField, PortalFilterGroup } from '@/components/client-portal/v2';
 import { CLIENT_ROLES, type ClientRole, type ClientUser, type ClientUserStatus } from '@/types/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { ClientAccessFlagTags } from '../../share/ClientAccessControl';
 import { useClientUserActions } from './useClientUserActions';
 
 type StatusFilter = ClientUserStatus | 'invite_expired';
@@ -354,7 +355,16 @@ export const ClientUsersPanel = ({ organizationId, onOpenOrganization, onTotalCh
           help={t('users.columnHelp.role', { defaultValue: 'What the user can do in the portal: Admin, Member or Viewer.' })}
         />
       ),
-      render: (_value, user) => <RoleTag role={user.role} />,
+      render: (_value, user) => (
+        <Flex vertical gap={4} align="flex-start">
+          <RoleTag role={user.role} />
+          <ClientAccessFlagTags
+            role={user.role}
+            canApprove={user.can_approve}
+            seesBilling={user.sees_billing}
+          />
+        </Flex>
+      ),
     },
     {
       key: 'status',

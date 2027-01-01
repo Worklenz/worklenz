@@ -1,6 +1,7 @@
 const STORAGE_KEY = 'worklenz_post_login_redirect';
 const MAX_AGE_MS = 15 * 60 * 1000;
-const ALLOWED_PATHS = ['/worklenz/mcp/authorize'];
+export const EMAIL_VERIFIED_PATH = '/auth/email-verified';
+const ALLOWED_PATHS = ['/worklenz/mcp/authorize', EMAIL_VERIFIED_PATH];
 
 interface IStoredRedirect {
   path: string;
@@ -18,7 +19,7 @@ const isAllowedPath = (path: string): boolean => {
   }
 };
 
-/** Remembers a page to return to after login (used by the MCP consent screen). */
+/** Remembers a page to return to after login (the MCP consent screen, confirming an email). */
 export const postLoginRedirectService = {
   store(path: string): void {
     if (!isAllowedPath(path)) return;
@@ -39,6 +40,17 @@ export const postLoginRedirectService = {
       const { path, storedAt } = JSON.parse(raw) as IStoredRedirect;
       if (typeof path !== 'string' || Date.now() - Number(storedAt) > MAX_AGE_MS) return null;
       return isAllowedPath(path) ? path : null;
+    } catch {
+      return null;
+    }
+  },
+
+  /** Same, but only for one page; anything else stays stored. */
+  consumeIf(pathname: string): string | null {
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEY);
+      const path = raw ? (JSON.parse(raw) as IStoredRedirect).path : '';
+      return String(path).split('?')[0] === pathname ? this.consume() : null;
     } catch {
       return null;
     }

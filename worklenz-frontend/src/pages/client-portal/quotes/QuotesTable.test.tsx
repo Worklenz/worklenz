@@ -106,7 +106,7 @@ describe('QuotesTable', () => {
 
   it('shows Total quoted, Accepted and Pending from the organization totals', () => {
     setQuotes([quote()], {
-      totals: { totalQuoted: 20000, totalAccepted: 600, totalPending: 12600 },
+      totalsByCurrency: [{ currency: 'USD', totalQuoted: 20000, totalAccepted: 600, totalPending: 12600 }],
     });
     renderTable();
 
@@ -175,9 +175,13 @@ describe('QuotesTable', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Actions for QUO-001' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: /Delete/ }));
-    await screen.findAllByText('Delete Quote');
-    const dialog = Array.from(document.querySelectorAll('.ant-modal-confirm')).pop() as HTMLElement;
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    // The dialog of an earlier test can still be closing, so wait for the one with a working Cancel button.
+    const cancel = await waitFor(() => {
+      const dialog = Array.from(document.querySelectorAll<HTMLElement>('.ant-modal-confirm')).pop();
+      expect(dialog).toBeDefined();
+      return within(dialog as HTMLElement).getByRole('button', { name: 'Cancel' });
+    });
+    fireEvent.click(cancel);
 
     expect(mocks.deleteQuote).not.toHaveBeenCalled();
   });
@@ -237,6 +241,6 @@ describe('QuotesTable', () => {
     renderTable();
 
     const summary = screen.getByText('Showing 1-10 of 42 quotes');
-    expect(within(summary.parentElement as HTMLElement).getByLabelText('Rows per page:')).toBeInTheDocument();
+    expect(within(summary.parentElement as HTMLElement).getByRole('button', { name: 'Rows per page: 10' })).toBeInTheDocument();
   });
 });

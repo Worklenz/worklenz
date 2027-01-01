@@ -3,6 +3,7 @@ import { OVERDUE_SQL } from "../../controllers/client-portal/client-portal-invoi
 import { htmlToPlainText } from "../../shared/utils";
 import { getApprovalStats, listApprovals } from "./approvals.service";
 import { getChangeRequestStats, listChangeRequests } from "./change-requests.service";
+import { systemDiscussionScope } from "./discussion-access";
 import { countUnreadThreads, listThreads } from "./discussions.service";
 import { badRequest } from "./errors";
 import { EFFECTIVE_MILESTONES_SQL } from "./milestone-source";
@@ -99,7 +100,7 @@ async function mentionsOfMe(q: Queryable, { teamId, userId }: Ctx) {
             (m.created_at > COALESCE(r.last_read_at, '-infinity'::timestamptz)) AS unread
        FROM client_portal_thread_messages m
        JOIN client_portal_threads th ON th.id = m.thread_id AND th.organization_team_id = $1
-       JOIN projects p ON p.id = th.project_id
+       LEFT JOIN projects p ON p.id = th.project_id
        LEFT JOIN client_portal_thread_reads r ON r.thread_id = th.id AND r.user_id = $2
       WHERE $2 = ANY(m.mentioned_user_ids)
       ORDER BY (m.created_at > COALESCE(r.last_read_at, '-infinity'::timestamptz)) DESC, m.created_at DESC
@@ -240,7 +241,9 @@ const WIDGETS: Record<OverviewWidgetKey, (ctx: Ctx) => Promise<unknown>> = {
     return { needs_review, waiting_on_client };
   },
   kpi_delayed_milestones: async ctx => ({ delayed: await delayedMilestoneCount(db, ctx) }),
-  kpi_unread_discussions: async ({ teamId, userId }) => ({ unread: await countUnreadThreads(db, teamId, userId) }),
+  kpi_unread_discussions: async ({ teamId, userId }) => ({
+    unread: await countUnreadThreads(db, systemDiscussionScope(teamId, userId)),
+  }),
   kpi_overdue_invoices: ctx => overdueInvoices(db, ctx),
   pending_approvals: async ({ teamId }) => {
     const list = await listApprovals(teamId, { status: "awaiting", sort: "due", order: "asc", limit: LIST_LIMIT });
@@ -257,7 +260,7 @@ const WIDGETS: Record<OverviewWidgetKey, (ctx: Ctx) => Promise<unknown>> = {
   },
   upcoming_milestones: ctx => upcomingMilestones(db, ctx),
   latest_discussions: async ({ teamId, userId }) => {
-    const list = await listThreads(teamId, userId, { limit: LIST_LIMIT });
+    const list = await listThreads(systemDiscussionScope(teamId, userId), { limit: LIST_LIMIT });
     return { items: list.items.map(slimThread), total: list.total };
   },
   mentions_me: ctx => mentionsOfMe(db, ctx),

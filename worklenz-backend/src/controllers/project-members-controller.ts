@@ -741,6 +741,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     }
 
     if (response?.project_id) {
+      // Their personal Roadmap tabs were deleted by remove_project_member in the same transaction.
       if (response.member_user_id) {
         emitProjectPermissionChanged({
           project_id: response.project_id,
@@ -1581,12 +1582,37 @@ export default class ProjectMembersController extends WorklenzControllerBase {
           AND project_access_level_id = (
             SELECT id FROM project_access_levels WHERE key = 'GUEST'
           )
-        RETURNING id
+        RETURNING id, project_id
       `;
 
       // Removing guest rows changes whether the member counts as a seat, so it takes the owner's
       // seat lock: a reactivation's seat check and its update cannot straddle the delete.
-      const result = await withTeamSeatLock(teamId, () => db.query(query, [resolvedTeamMemberId]));
+      const result = await withTeamSeatLock(teamId, async () => {
+        const client = await db.pool.connect();
+        try {
+          await client.query("BEGIN");
+          const deleted = await client.query(query, [resolvedTeamMemberId]);
+          // A separate statement, run after the delete: it also sees a personal Roadmap tab that
+          // was being created while the delete waited for that transaction's lock.
+          if (deleted.rows.length) {
+            await client.query(
+              `DELETE FROM project_saved_views
+               WHERE created_by = (SELECT user_id FROM team_members WHERE id = $1)
+                 AND project_id = ANY($2::UUID[])
+                 AND base_view = 'roadmap'
+                 AND visibility = 'personal'`,
+              [resolvedTeamMemberId, deleted.rows.map((row: { project_id: string }) => row.project_id)]
+            );
+          }
+          await client.query("COMMIT");
+          return deleted;
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        } finally {
+          client.release();
+        }
+      });
       if (result.rows.length === 0) {
         return res.status(200).send(
           new ServerResponse(false, null, "Guest member not found")

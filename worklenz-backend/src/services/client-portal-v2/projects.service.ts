@@ -1,6 +1,6 @@
 import db from "../../config/db";
 import { withTransaction } from "../client-contacts-service";
-import { badRequest, notFound } from "./errors";
+import { badRequest, conflict, notFound } from "./errors";
 import { htmlToPlainText } from "../../shared/utils";
 import { cleanPortalRichText } from "./rich-text";
 import { containsPattern, splitList } from "./list-params";
@@ -9,17 +9,20 @@ import { projectOpenForPortalSql } from "./scope";
 import { AuditActor } from "./audit.service";
 import { notifyClientUsers, notifyStaff } from "./notify.service";
 import {
+  assertOwnProject,
   disableProjectPortal,
   enableProjectPortal,
   ensureProjectSettings,
   getProjectRef,
+  holdOwnProject,
+  holdProjectClient,
+  ProjectRef,
 } from "./project-core";
 import { StaffRef, findStaff, toStaffRef } from "./staff";
 import { Queryable } from "./types";
 import { USER_VIEW_SQL } from "./users.service";
 
 export const CLIENT_PROJECT_STATUSES = ["on_track", "at_risk", "on_hold", "completed"] as const;
-export const PROJECT_PHASES = ["Discovery", "Design", "Development", "UAT", "Deployment"] as const;
 export type ClientProjectStatus = (typeof CLIENT_PROJECT_STATUSES)[number];
 export type ProjectPhase = string;
 export type ProgressSource = "worklenz" | "manual";
@@ -144,11 +147,17 @@ const PROJECT_SORTS: Record<string, string> = {
 
 const CLIENT_STATUSES = ["on_track", "at_risk", "on_hold", "completed"];
 
-export async function listPortalProjects(teamId: string, params: PortalProjectsParams) {
+/** `clientIds` limits the list, its figures and its phases to the projects of those clients; null for all projects. */
+export async function listPortalProjects(
+  teamId: string,
+  params: PortalProjectsParams,
+  clientIds: string[] | null = null
+) {
   const page = Math.max(Number(params.page) || 1, 1);
   const limit = Math.min(Math.max(Number(params.limit) || 10, 1), 100);
   const filters: string[] = [];
   const values: unknown[] = [teamId];
+  if (clientIds) filters.push(`p.client_id = ANY($${values.push(clientIds)}::uuid[])`);
 
   const search = (params.search ?? "").trim();
   if (search) {
@@ -159,13 +168,13 @@ export async function listPortalProjects(teamId: string, params: PortalProjectsP
     );
   }
   // Every filter accepts a comma-separated list; a project matches when any chosen value matches.
-  const clientIds = splitList(params.organization_id);
-  if (clientIds.length) {
-    const realIds = clientIds.filter(id => id !== NO_CLIENT_FILTER);
+  const chosenIds = splitList(params.organization_id);
+  if (chosenIds.length) {
+    const realIds = chosenIds.filter(id => id !== NO_CLIENT_FILTER);
     // `none` lists workspace projects that are not linked to any client yet (the Add Client wizard offers these).
     const clauses: string[] = [];
     if (realIds.length) clauses.push(`p.client_id = ANY($${values.push(realIds)}::uuid[])`);
-    if (realIds.length !== clientIds.length) clauses.push(`p.client_id IS NULL`);
+    if (realIds.length !== chosenIds.length) clauses.push(`p.client_id IS NULL`);
     filters.push(`(${clauses.join(" OR ")})`);
   }
   if (params.has_client === "true") filters.push(`p.client_id IS NOT NULL`);
@@ -198,23 +207,25 @@ export async function listPortalProjects(teamId: string, params: PortalProjectsP
   );
 
   const [stats, phasesResult] = await Promise.all([
-    getPortalProjectStats(db, teamId),
+    getPortalProjectStats(db, teamId, clientIds),
     db.query(
       `SELECT DISTINCT phase_name FROM (
          SELECT ph.name AS phase_name
            FROM project_phases ph
            JOIN projects p ON p.id = ph.project_id
           WHERE p.team_id = $1 AND ${projectOpenForPortalSql("p")}
+            AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))
          UNION
          SELECT pcs.current_phase AS phase_name
            FROM project_client_settings pcs
            JOIN projects p ON p.id = pcs.project_id
           WHERE p.team_id = $1 AND ${projectOpenForPortalSql("p")}
+            AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))
             AND pcs.current_phase IS NOT NULL
        ) all_phases
        WHERE phase_name IS NOT NULL AND TRIM(phase_name) <> ''
        ORDER BY phase_name ASC`,
-      [teamId]
+      [teamId, clientIds]
     ),
   ]);
 
@@ -236,27 +247,31 @@ export interface PortalProjectStats {
   delayed_milestones: number;
 }
 
-export async function getPortalProjectStats(q: Queryable, teamId: string): Promise<PortalProjectStats> {
+export async function getPortalProjectStats(
+  q: Queryable,
+  teamId: string,
+  clientIds: string[] | null = null
+): Promise<PortalProjectStats> {
   const result = await q.query(
     `SELECT
        (SELECT COUNT(*)::int FROM projects p
-         WHERE p.team_id = $1 AND ${projectOpenForPortalSql("p")}) AS total,
+         WHERE p.team_id = $1 AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS total,
        (SELECT COUNT(*)::int FROM project_client_settings s
           JOIN projects p ON p.id = s.project_id
-         WHERE s.team_id = $1 AND s.portal_enabled IS TRUE AND ${projectOpenForPortalSql("p")}) AS portal_enabled,
+         WHERE s.team_id = $1 AND s.portal_enabled IS TRUE AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS portal_enabled,
        (SELECT COUNT(*)::int FROM client_portal_approvals a
           JOIN projects p ON p.id = a.project_id
-         WHERE a.organization_team_id = $1 AND a.status = 'awaiting' AND ${projectOpenForPortalSql("p")}) AS awaiting_client_approval,
+         WHERE a.organization_team_id = $1 AND a.status = 'awaiting' AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR a.client_id = ANY($2::uuid[]))) AS awaiting_client_approval,
        (SELECT COUNT(*)::int FROM client_portal_change_requests r
           JOIN projects p ON p.id = r.project_id
          WHERE r.organization_team_id = $1 AND r.status NOT IN ('completed', 'rejected', 'cancelled')
-           AND ${projectOpenForPortalSql("p")}) AS open_change_requests,
+           AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR r.client_id = ANY($2::uuid[]))) AS open_change_requests,
        (SELECT COUNT(*)::int FROM client_portal_milestones m
           JOIN project_client_settings s ON s.project_id = m.project_id AND s.milestone_source = 'manual'
           JOIN projects p ON p.id = m.project_id
          WHERE s.team_id = $1 AND s.portal_enabled IS TRUE AND m.status = 'delayed'
-           AND ${projectOpenForPortalSql("p")}) AS delayed_milestones`,
-    [teamId]
+           AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS delayed_milestones`,
+    [teamId, clientIds]
   );
   const row = result.rows[0] ?? {};
   return {
@@ -284,6 +299,7 @@ export interface ProjectUpdateView {
 
 export interface ProjectOverviewView {
   project_id: string;
+  client_id: string | null;
   status: ClientProjectStatus;
   phase: ProjectPhase | null;
   phases: string[];
@@ -305,16 +321,24 @@ export interface ProjectOverviewView {
 
 const UPDATES_SHOWN = 4;
 
-async function loadUpdates(q: Queryable, projectId: string): Promise<ProjectUpdateView[]> {
+/**
+ * For Owners and Admins this includes what was published to an earlier client. `clientIds` keeps an account
+ * owner to their own clients' updates. Clients read their own only (client-read).
+ */
+async function loadUpdates(
+  q: Queryable,
+  projectId: string,
+  clientIds: string[] | null
+): Promise<ProjectUpdateView[]> {
   const result = await q.query(
     `SELECT u.id, u.project_id, u.author_name, u.author_user_id, u.body, u.published_at,
             (SELECT tm.id FROM team_members tm
               WHERE tm.user_id = u.author_user_id AND tm.team_id = u.team_id LIMIT 1) AS author_member_id
        FROM project_client_updates u
-      WHERE u.project_id = $1
+      WHERE u.project_id = $1 AND ($2::uuid[] IS NULL OR u.client_id = ANY($2::uuid[]))
       ORDER BY u.published_at DESC
       LIMIT ${UPDATES_SHOWN}`,
-    [projectId]
+    [projectId, clientIds]
   );
   return result.rows.map(row => ({
     id: row.id,
@@ -328,7 +352,8 @@ async function loadUpdates(q: Queryable, projectId: string): Promise<ProjectUpda
 export async function getProjectOverview(
   q: Queryable,
   teamId: string,
-  projectId: string
+  projectId: string,
+  clientIds: string[] | null = null
 ): Promise<ProjectOverviewView> {
   await getProjectRef(q, teamId, projectId);
   await ensureProjectSettings(q, teamId, projectId);
@@ -337,7 +362,7 @@ export async function getProjectOverview(
     `SELECT s.client_status, s.current_phase, s.progress_source, s.milestone_source, s.manual_progress,
             s.start_date::text AS start_date, s.expected_completion::text AS expected_completion,
             s.primary_contact_member_id, s.client_summary, s.allow_client_uploads, s.internal_notes,
-            p.start_date::date::text AS worklenz_start_date, p.end_date::date::text AS worklenz_end_date,
+            p.client_id, p.start_date::date::text AS worklenz_start_date, p.end_date::date::text AS worklenz_end_date,
             COALESCE(
               (SELECT array_agg(ph.name ORDER BY ph.sort_index, ph.created_at, ph.name)
                  FROM project_phases ph
@@ -347,14 +372,15 @@ export async function getProjectOverview(
             ${WORKLENZ_PROGRESS_SQL} AS worklenz_progress
        FROM project_client_settings s
        JOIN projects p ON p.id = s.project_id
-      WHERE s.project_id = $1`,
-    [projectId]
+      WHERE s.project_id = $1 AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))`,
+    [projectId, clientIds]
   );
   const row = result.rows[0];
   if (!row) throw notFound("Project");
 
   return {
     project_id: projectId,
+    client_id: row.client_id ?? null,
     status: row.client_status,
     phase: row.current_phase ?? null,
     phases: Array.isArray(row.phases) ? row.phases : [],
@@ -370,7 +396,7 @@ export async function getProjectOverview(
     client_summary: row.client_summary ?? "",
     allow_client_uploads: row.allow_client_uploads === true,
     internal_notes: row.internal_notes ?? "",
-    updates: await loadUpdates(q, projectId),
+    updates: await loadUpdates(q, projectId, clientIds),
   };
 }
 
@@ -386,7 +412,20 @@ export interface UpdateOverviewInput {
   client_summary?: string;
   allow_client_uploads?: boolean;
   internal_notes?: string;
+  /** The client the person saw while editing. The save is refused if the project has another one by now. */
+  expected_client_id?: string | null;
+  /** The notes as they were when editing started. The save is refused if they changed, so nothing is overwritten. */
+  expected_internal_notes?: string;
 }
+
+/** Text written for one client must not be saved for the next one. Callers that do not send the client are let through. */
+const assertExpectedClient = (project: ProjectRef, expected: string | null | undefined): void => {
+  if (expected === undefined || expected === project.clientId) return;
+  throw conflict(
+    "This project's client changed while you were editing. Reload the page before you save.",
+    "PROJECT_CLIENT_CHANGED"
+  );
+};
 
 const isIsoDate = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -400,12 +439,23 @@ export async function updateProjectOverview(input: {
   teamId: string;
   projectId: string;
   patch: UpdateOverviewInput;
+  clientIds?: string[] | null;
 }): Promise<ProjectOverviewView> {
-  const { teamId, projectId, patch } = input;
-  await getProjectRef(db, teamId, projectId);
-  await ensureProjectSettings(db, teamId, projectId);
+  await withTransaction(tx => saveProjectOverview(tx, input));
+  return getProjectOverview(db, input.teamId, input.projectId, input.clientIds);
+}
 
-  const current = await db.query(
+async function saveProjectOverview(
+  tx: Queryable,
+  { teamId, projectId, patch, clientIds }: Parameters<typeof updateProjectOverview>[0]
+): Promise<void> {
+  await holdProjectClient(tx, projectId);
+  const project = await getProjectRef(tx, teamId, projectId);
+  assertOwnProject(project, clientIds);
+  assertExpectedClient(project, patch.expected_client_id);
+  await ensureProjectSettings(tx, teamId, projectId);
+
+  const current = await tx.query(
     `SELECT current_phase, progress_source, manual_progress FROM project_client_settings WHERE project_id = $1`,
     [projectId]
   );
@@ -425,7 +475,7 @@ export async function updateProjectOverview(input: {
   if (patch.phase !== undefined) {
     const storedPhase = (current.rows[0]?.current_phase ?? null) as string | null;
     if (patch.phase !== null && patch.phase !== storedPhase) {
-      const validPhase = await db.query(
+      const validPhase = await tx.query(
         `SELECT 1 FROM project_phases WHERE project_id = $1 AND name = $2 LIMIT 1`,
         [projectId, patch.phase]
       );
@@ -470,26 +520,34 @@ export async function updateProjectOverview(input: {
 
   if (patch.primary_contact_id !== undefined) {
     if (patch.primary_contact_id !== null) {
-      const member = await findStaff(db, teamId, patch.primary_contact_id);
+      const member = await findStaff(tx, teamId, patch.primary_contact_id);
       if (!member) throw badRequest("The primary contact must be an active workspace member");
     }
     set("primary_contact_member_id", patch.primary_contact_id);
   }
   if (patch.client_summary !== undefined) set("client_summary", cleanPortalRichText(String(patch.client_summary), 2000, "The client summary"));
-  if (patch.internal_notes !== undefined) set("internal_notes", cleanPortalRichText(String(patch.internal_notes), 4000, "Internal notes"));
+  if (patch.internal_notes !== undefined) {
+    // Changing the client adds the old summary to the notes, which can take them past the limit. They stay
+    // editable at that length, but cannot grow.
+    const saved = await tx.query(`SELECT internal_notes FROM project_client_settings WHERE project_id = $1`, [projectId]);
+    const savedNotes: string = saved.rows[0]?.internal_notes ?? "";
+    if (patch.expected_internal_notes !== undefined && patch.expected_internal_notes !== savedNotes) {
+      throw conflict("The internal notes changed while you were editing. Copy your text and reload the page.", "NOTES_CHANGED");
+    }
+    const limit = Math.max(4000, htmlToPlainText(savedNotes).length);
+    set("internal_notes", cleanPortalRichText(String(patch.internal_notes), limit, "Internal notes"));
+  }
   if (patch.allow_client_uploads !== undefined) {
     if (typeof patch.allow_client_uploads !== "boolean") throw badRequest("allow_client_uploads must be true or false");
     set("allow_client_uploads", patch.allow_client_uploads);
   }
 
   if (sets.length > 0) {
-    await db.query(
+    await tx.query(
       `UPDATE project_client_settings SET ${sets.join(", ")}, updated_at = CURRENT_TIMESTAMP WHERE project_id = $1`,
       values
     );
   }
-
-  return getProjectOverview(db, teamId, projectId);
 }
 
 /**
@@ -503,11 +561,15 @@ export async function publishProjectUpdate(input: {
   authorUserId: string;
   authorName: string;
   body: string;
+  expectedClientId?: string | null;
+  clientIds?: string[] | null;
 }): Promise<ProjectUpdateView> {
   const body = cleanPortalRichText(input.body, 2000, "An update");
   if (!body) throw badRequest("Write an update to publish");
 
   const project = await getProjectRef(db, input.teamId, input.projectId);
+  assertOwnProject(project, input.clientIds);
+  assertExpectedClient(project, input.expectedClientId);
   const portal = await db.query(`SELECT portal_enabled FROM project_client_settings WHERE project_id = $1`, [
     input.projectId,
   ]);
@@ -515,13 +577,18 @@ export async function publishProjectUpdate(input: {
     throw badRequest("Turn the Client Portal on for this project before publishing an update", "PORTAL_OFF");
   }
 
+  // Checked again as it is written: the client may have changed since, and the update was meant for the first one.
   const inserted = await db.query(
-    `INSERT INTO project_client_updates (project_id, team_id, author_user_id, author_name, body)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO project_client_updates (project_id, team_id, author_user_id, author_name, body, client_id)
+     SELECT p.id, p.team_id, $3, $4, $5, p.client_id
+       FROM projects p
+       JOIN project_client_settings s ON s.project_id = p.id AND s.portal_enabled IS TRUE
+      WHERE p.id = $1 AND p.team_id = $2 AND p.client_id = $6
      RETURNING id, project_id, author_name, published_at`,
-    [input.projectId, input.teamId, input.authorUserId, input.authorName, body]
+    [input.projectId, input.teamId, input.authorUserId, input.authorName, body, project.clientId]
   );
   const row = inserted.rows[0];
+  if (!row) throw conflict("The project's client or portal changed. Reload and try again.", "PROJECT_CLIENT_CHANGED");
 
   const plain = htmlToPlainText(body);
   const preview = plain.length > 140 ? `${plain.slice(0, 137)}...` : plain;
@@ -543,6 +610,7 @@ export async function publishProjectUpdate(input: {
     body: preview,
     url: `/worklenz/client-portal/projects/${project.id}`,
     projectId: project.id,
+    clientId: project.clientId,
     alreadyRead: true,
   });
 
@@ -622,9 +690,12 @@ export async function setProjectPortal(input: {
   projectId: string;
   enabled: boolean;
   actor: AuditActor;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }) {
   const { teamId, projectId, actor } = input;
   return withTransaction(async tx => {
+    await holdOwnProject(tx, teamId, projectId, input.clientIds);
     if (input.enabled) {
       const result = await enableProjectPortal(tx, { teamId, projectId, actor });
       return { portal_enabled: true, affected_users: 0, changed: result.changed };

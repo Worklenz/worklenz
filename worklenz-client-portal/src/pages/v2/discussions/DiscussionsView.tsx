@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Avatar,
   Button,
   Dropdown,
   Empty,
@@ -17,6 +18,7 @@ import {
   PlusOutlined,
   SearchOutlined,
   SwapOutlined,
+  TeamOutlined,
   theme,
 } from '@/shared/antd-imports';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -46,16 +48,21 @@ import { ThreadAvatar } from './discussionUtils';
 type InboxFilter = 'all' | 'unread';
 type TypeFilter = ThreadContextType | 'all';
 
-const THREAD_TYPES: ThreadContextType[] = ['project', 'task', 'file', 'approval', 'change_request'];
+const PROJECT_THREAD_TYPES: ThreadContextType[] = ['project', 'task', 'file', 'approval', 'change_request'];
+const INBOX_THREAD_TYPES: ThreadContextType[] = ['client', ...PROJECT_THREAD_TYPES];
+const GENERAL_PLACEHOLDER_ID = 'general';
 const PAGE_SIZE = 20;
 
 const CONTEXT_ICONS: Record<ThreadContextType, React.ReactNode> = {
+  client: <TeamOutlined />,
   project: <FolderOutlined />,
   task: <CheckSquareOutlined />,
   file: <FileTextOutlined />,
   approval: <AuditOutlined />,
   change_request: <SwapOutlined />,
 };
+
+const isGeneralThread = (thread: ClientThreadV2): boolean => thread.context.type === 'client';
 
 interface DiscussionsViewProps {
   /** With a project this is that project's tab; without one it is the whole inbox. */
@@ -90,21 +97,46 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
   const query = useGetThreadsQuery(project ? { projectId: project.id } : undefined);
   const [markRead] = useMarkThreadReadMutation();
 
-  const all = useMemo(() => query.data ?? [], [query.data]);
+  const generalTitle = t('discussions.generalTitle', { defaultValue: 'General conversation' });
+  const generalDescription = t('discussions.generalDescription', {
+    defaultValue: 'For anything not about one project. Everyone from your company with portal access can read it.',
+  });
+  const availableTypes = project ? PROJECT_THREAD_TYPES : INBOX_THREAD_TYPES;
+
+  const all = useMemo(() => {
+    const raw = query.data ?? [];
+    if (project) {
+      return raw.filter(thread => !isGeneralThread(thread));
+    }
+    const existingGeneral = raw.find(isGeneralThread);
+    const others = raw.filter(thread => !isGeneralThread(thread));
+    const generalEntry: ClientThreadV2 = existingGeneral ?? {
+      id: GENERAL_PLACEHOLDER_ID,
+      project_id: null,
+      project_name: null,
+      context: { type: 'client', label: generalTitle, ref_id: null },
+      messages: [],
+      unread: false,
+    };
+    return [generalEntry, ...others];
+  }, [query.data, project, generalTitle]);
+
   const filtered = useMemo(() => {
     const needle = debouncedSearch.trim().toLowerCase();
     return all.filter(thread => {
       if (filter === 'unread' && !thread.unread) return false;
       if (typeFilter !== 'all' && thread.context.type !== typeFilter) return false;
       if (!needle) return true;
+      const isGeneral = isGeneralThread(thread);
       return (
         (thread.ref_no ?? '').toLowerCase().includes(needle) ||
-        decodeHtmlEntities(thread.project_name).toLowerCase().includes(needle) ||
+        decodeHtmlEntities(thread.project_name ?? '').toLowerCase().includes(needle) ||
         decodeHtmlEntities(thread.context.label).toLowerCase().includes(needle) ||
+        (isGeneral && (generalTitle.toLowerCase().includes(needle) || generalDescription.toLowerCase().includes(needle))) ||
         thread.messages.some(item => richTextToPlain(item.text).toLowerCase().includes(needle))
       );
     });
-  }, [all, filter, typeFilter, debouncedSearch]);
+  }, [all, filter, typeFilter, debouncedSearch, generalTitle, generalDescription]);
 
   useEffect(() => {
     setPage(1);
@@ -112,10 +144,48 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
 
   const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
-  // On a wide screen the first thread opens by default; on a phone the list is the landing view.
-  const selected: ClientThreadV2 | undefined =
-    all.find(thread => thread.id === wanted) ?? (!isMobile && !wanted ? filtered[0] : undefined);
-  const missing = Boolean(wanted) && query.isSuccess && !all.some(thread => thread.id === wanted);
+  const [autoSelectedId, setAutoSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAutoSelectedId(null);
+  }, [project?.id]);
+
+  const findThread = useCallback(
+    (id: string | null): ClientThreadV2 | undefined => {
+      if (!id) return undefined;
+      return (
+        all.find(thread => thread.id === id) ??
+        (!project && id === GENERAL_PLACEHOLDER_ID ? all.find(isGeneralThread) : undefined)
+      );
+    },
+    [all, project]
+  );
+
+  // On a wide screen the latest thread opens by default (General is listed first even when it is quiet);
+  // on a phone the list is the landing view. Keep the auto-opened conversation open until the user
+  // selects another or it disappears from the list.
+  const latest = (query.data ?? []).find(thread => filtered.some(item => item.id === thread.id)) ?? filtered[0];
+  const autoThread = !isMobile && !wanted ? (findThread(autoSelectedId) ?? latest) : undefined;
+  const selected: ClientThreadV2 | undefined = wanted ? findThread(wanted) : autoThread;
+  const missing =
+    Boolean(wanted) &&
+    query.isSuccess &&
+    (project || wanted !== GENERAL_PLACEHOLDER_ID) &&
+    !all.some(thread => thread.id === wanted);
+
+  useEffect(() => {
+    if (isMobile || wanted) {
+      if (autoSelectedId !== null) setAutoSelectedId(null);
+      return;
+    }
+    if (!query.isSuccess) return;
+    const current = findThread(autoSelectedId);
+    if (!current && latest) {
+      setAutoSelectedId(latest.id);
+    } else if (!current && autoSelectedId !== null) {
+      setAutoSelectedId(null);
+    }
+  }, [isMobile, wanted, query.isSuccess, autoSelectedId, latest, findThread]);
 
   // A reply or edit belongs to the thread it was started in.
   const [replyTo, setReplyTo] = useState<ClientThreadMessageV2 | null>(null);
@@ -132,11 +202,15 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
   // Read-on-open: once per thread, so a refetch can't loop.
   const marked = useRef<string | null>(null);
   useEffect(() => {
-    if (selected?.unread && marked.current !== selected.id) {
+    if (selected?.unread && selected.id !== GENERAL_PLACEHOLDER_ID && marked.current !== selected.id) {
       marked.current = selected.id;
       void markRead(selected.id);
     }
   }, [selected?.id, selected?.unread, markRead]);
+
+  // Read when a first General message has been sent: the person may have opened another discussion meanwhile.
+  const selectedIsGeneralNow = useRef(true);
+  selectedIsGeneralNow.current = Boolean(selected && isGeneralThread(selected));
 
   const select = (id: string | null) => {
     const next = new URLSearchParams(searchParams);
@@ -164,12 +238,22 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
 
   const renderItem = (thread: ClientThreadV2) => {
     const isActive = thread.id === selected?.id;
+    const isGeneral = isGeneralThread(thread);
     const last = thread.messages[thread.messages.length - 1];
     const preview =
       (last ? richTextToPlain(last.text) : '') ||
       (last && (last.attachments ?? []).length > 0
         ? t('discussions.attachmentsPreview', { count: last.attachments?.length ?? 0, defaultValue: '{{count}} attachment(s)' })
-        : t('discussions.noMessages', { defaultValue: 'No messages yet' }));
+        : isGeneral
+          ? generalDescription
+          : t('discussions.noMessages', { defaultValue: 'No messages yet' }));
+    const itemTitle = isGeneral ? generalTitle : decodeHtmlEntities(thread.context.label);
+    const projectLabel = decodeHtmlEntities(thread.project_name ?? '');
+    const metaLabel = isGeneral
+      ? thread.ref_no
+        ? `${thread.ref_no} · ${t('discussions.type.client', { defaultValue: 'General' })}`
+        : null
+      : `${thread.ref_no ? `${thread.ref_no} · ` : ''}${projectLabel}`;
     return (
       <button
         key={thread.id}
@@ -202,23 +286,33 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
             background: thread.unread ? token.colorError : 'transparent',
           }}
         />
-        <ThreadAvatar name={decodeHtmlEntities(thread.project_name)} />
+        {isGeneral ? (
+          <Avatar
+            size={28}
+            aria-hidden
+            icon={<TeamOutlined />}
+            style={{ backgroundColor: token.colorPrimaryBg, color: token.colorPrimary, flexShrink: 0 }}
+          />
+        ) : (
+          <ThreadAvatar name={projectLabel} />
+        )}
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontWeight: thread.unread ? 700 : 600, fontSize: 13, overflowWrap: 'anywhere' }}>
-            {decodeHtmlEntities(thread.context.label)}
+            {itemTitle}
           </span>
-          <span style={{ display: 'block', fontSize: 11.5, color: token.colorTextSecondary }}>
-            {thread.ref_no ? `${thread.ref_no} · ` : ''}
-            {decodeHtmlEntities(thread.project_name)}
-          </span>
+          {metaLabel && (
+            <span style={{ display: 'block', fontSize: 11.5, color: token.colorTextSecondary }}>
+              {metaLabel}
+            </span>
+          )}
           <span
             style={{
               display: 'block',
               fontSize: 12,
               color: token.colorTextTertiary,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
+              overflow: isGeneral && !last ? undefined : 'hidden',
+              textOverflow: isGeneral && !last ? undefined : 'ellipsis',
+              whiteSpace: isGeneral && !last ? 'normal' : 'nowrap',
             }}
           >
             {preview}
@@ -240,8 +334,8 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
       <div
         style={{
           display: 'flex',
-          height: project ? 560 : 'calc(100vh - 230px)',
-          minHeight: 360,
+          height: isMobile ? (project ? 'calc(100dvh - 280px)' : 'calc(100dvh - 220px)') : project ? 560 : 'calc(100vh - 230px)',
+          minHeight: isMobile ? 320 : 360,
           border: `1px solid ${token.colorBorderSecondary}`,
           borderRadius: 8,
           background: token.colorBgContainer,
@@ -297,10 +391,11 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
                   onClick: ({ key }) => setTypeFilter(key as TypeFilter),
                   items: [
                     { key: 'all', label: t('discussions.allTypes', { defaultValue: 'All types' }) },
-                    ...THREAD_TYPES.map(type => ({
+                    ...availableTypes.map(type => ({
                       key: type,
                       label: t(`discussions.type.${type}`, {
                         defaultValue: {
+                          client: 'General',
                           project: 'Project',
                           task: 'Task',
                           file: 'File',
@@ -323,6 +418,7 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
             </Flex>
             <div
               role="list"
+              aria-label={t('discussions.allDiscussions', { defaultValue: 'All discussions' })}
               style={{ flex: 1, minHeight: 0, overflowY: 'auto', borderTop: `1px solid ${token.colorBorderSecondary}` }}
             >
               {pageRows.length === 0 ? (
@@ -361,9 +457,13 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
         )}
 
         {showThread && (
-          <div style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-            {selected ? (
-              <Flex vertical style={{ height: '100%', minHeight: 0 }}>
+          <div style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: isMobile ? 'auto' : undefined }}>
+            {selected ? (() => {
+              const selectedIsGeneral = isGeneralThread(selected);
+              const selectedIsDraft = selected.id === GENERAL_PLACEHOLDER_ID;
+              const selectedProjectName = decodeHtmlEntities(selected.project_name ?? '');
+              return (
+              <Flex vertical style={{ height: isMobile ? 'auto' : '100%', minHeight: isMobile ? '100%' : 0 }}>
                 <Flex
                   align="center"
                   gap={10}
@@ -382,7 +482,9 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 600, fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span aria-hidden>{CONTEXT_ICONS[selected.context.type]}</span>
-                      <span style={{ overflowWrap: 'anywhere' }}>{decodeHtmlEntities(selected.context.label)}</span>
+                      <span style={{ overflowWrap: 'anywhere' }}>
+                        {selectedIsGeneral ? generalTitle : decodeHtmlEntities(selected.context.label)}
+                      </span>
                     </div>
                     <Flex align="center" gap={4} wrap="wrap" style={{ fontSize: 11, color: token.colorTextTertiary, marginTop: 2 }}>
                       {selected.ref_no && (
@@ -403,8 +505,10 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
                           <span aria-hidden>·</span>
                         </>
                       )}
-                      {project ? (
-                        <span>{decodeHtmlEntities(selected.project_name)}</span>
+                      {selectedIsGeneral ? (
+                        <span>{generalDescription}</span>
+                      ) : project || !selected.project_id ? (
+                        <span>{selectedProjectName}</span>
                       ) : (
                         <Tooltip title={t('discussions.openProject', { defaultValue: 'Open this project' })}>
                           <Button
@@ -413,7 +517,7 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
                             onClick={() => navigate(`/projects/${selected.project_id}/discussions?thread=${selected.id}`)}
                             style={{ padding: 0, height: 'auto', fontSize: 11 }}
                           >
-                            {decodeHtmlEntities(selected.project_name)}
+                            {selectedProjectName}
                           </Button>
                         </Tooltip>
                       )}
@@ -421,40 +525,65 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
                   </div>
                 </Flex>
 
-                <ThreadMessages
-                  messages={selected.messages}
-                  canComment={can.comment}
-                  canModify={can.comment && selected.context.type !== 'change_request'}
-                  onReply={message => {
-                    setEditing(null);
-                    setReplyTo(message);
-                  }}
-                  onEdit={message => {
-                    setReplyTo(null);
-                    setEditing(message);
-                  }}
-                  onDeleted={messageId => {
-                    if (replyTo?.id === messageId) setReplyTo(null);
-                    if (editing?.id === messageId) setEditing(null);
-                  }}
-                />
+                {selectedIsGeneral && selected.messages.length === 0 ? (
+                  <Flex align="center" justify="center" style={{ flex: 1, minHeight: 0, padding: 24 }}>
+                    <Empty
+                      image={<TeamOutlined style={{ fontSize: 36, color: token.colorPrimary }} />}
+                      description={
+                        <Flex vertical gap={4} align="center">
+                          <Typography.Text strong>{generalTitle}</Typography.Text>
+                          <Typography.Text type="secondary" style={{ maxWidth: 420 }}>
+                            {generalDescription}
+                          </Typography.Text>
+                        </Flex>
+                      }
+                    />
+                  </Flex>
+                ) : (
+                  <ThreadMessages
+                    messages={selected.messages}
+                    canComment={can.comment}
+                    canModify={can.comment && selected.context.type !== 'change_request'}
+                    onReply={message => {
+                      setEditing(null);
+                      setReplyTo(message);
+                    }}
+                    onEdit={message => {
+                      setReplyTo(null);
+                      setEditing(message);
+                    }}
+                    onDeleted={messageId => {
+                      if (replyTo?.id === messageId) setReplyTo(null);
+                      if (editing?.id === messageId) setEditing(null);
+                    }}
+                  />
+                )}
 
                 <ThreadComposer
                   key={selected.id}
-                  threadId={selected.id}
+                  threadId={selectedIsDraft ? null : selected.id}
                   projectId={selected.project_id}
+                  isGeneral={selectedIsGeneral}
                   canComment={can.comment}
                   replyTo={replyTo}
                   editing={editing}
                   onClearContext={clearContext}
+                  onThreadCreated={id => {
+                    if (selectedIsGeneralNow.current) select(id);
+                  }}
                   attachBlockedReason={
-                    selected.context.type === 'change_request'
-                      ? t('discussions.attachChangeRequest', { defaultValue: "Files can't be attached to a change request reply." })
-                      : uploadBlockedFor(selected.project_id)
+                    selectedIsGeneral
+                      ? null
+                      : selected.context.type === 'change_request'
+                        ? t('discussions.attachChangeRequest', { defaultValue: "Files can't be attached to a change request reply." })
+                        : selected.project_id
+                          ? uploadBlockedFor(selected.project_id)
+                          : null
                   }
                 />
               </Flex>
-            ) : (
+              );
+            })() : (
               <Flex align="center" justify="center" style={{ height: '100%' }}>
                 <Empty
                   image={<MessageOutlined style={{ fontSize: 40, color: token.colorTextQuaternary }} />}

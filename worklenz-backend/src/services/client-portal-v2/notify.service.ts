@@ -15,6 +15,12 @@ import {
   TeamNotificationEvent,
   getPortalSettingsV2,
 } from "./settings.service";
+import {
+  OWNER_OR_ADMIN_ROLE_SQL,
+  discussionLinkForStaff,
+  getDiscussionStaffRecipients,
+} from "./discussion-access";
+import { contactSeesBillingSql } from "../../shared/client-portal-permissions";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "./scope";
 import { Queryable } from "./types";
 import { CLIENT_PORTAL_ACCESS_ACTIVE_SQL } from "./subject";
@@ -23,7 +29,7 @@ import { CLIENT_PORTAL_ACCESS_ACTIVE_SQL } from "./subject";
  * Notifications for Client Portal v2.
  *
  * Staff side: one notification per meaningful event, fanned out to every workspace Owner and Admin
- * (the only people who can use the portal), each with their own read state, written to
+ * and to the client's account owner, each with their own read state, written to
  * user_notifications with a deep link to the exact item and pushed over the existing socket.
  * In-app is always on; email is per event in Portal Settings > Notifications.
  *
@@ -42,7 +48,8 @@ export type StaffNotificationKind =
   | "Change Request"
   | "File"
   | "Access"
-  | "Project";
+  | "Project"
+  | "Invoice";
 
 const STAFF_KIND_TO_TYPE: Record<StaffNotificationKind, string> = {
   Comment: "discussion",
@@ -51,6 +58,7 @@ const STAFF_KIND_TO_TYPE: Record<StaffNotificationKind, string> = {
   File: "file",
   Access: "access",
   Project: "project_update",
+  Invoice: "invoice",
 };
 
 export interface PortalDataUpdatedOptions {
@@ -63,6 +71,9 @@ export interface PortalDataUpdatedOptions {
    */
   onlyContactIds?: string[];
 }
+
+/** Even "an invoice changed" is billing information. */
+const isBillingUpdate = (payload: ClientPortalDataUpdatedPayload): boolean => payload.type === "invoice";
 
 /** Active contacts hear that something changed without learning which project or item. */
 const identifierFreePayload = (payload: ClientPortalDataUpdatedPayload): ClientPortalDataUpdatedPayload => ({
@@ -101,6 +112,8 @@ async function listIdentifierAudience(input: {
   projectId: string | null;
   onlyContactIds: string[] | null;
   changeRequestId?: string | null;
+  /** Only people who may see billing. */
+  billingOnly?: boolean;
 }): Promise<string[]> {
   const changeRequestOnly = Boolean(input.changeRequestId);
   const result = await db.query(
@@ -121,13 +134,15 @@ async function listIdentifierAudience(input: {
                AND r.organization_team_id = $2
              LIMIT 1
           )
-        )`,
+        )
+        AND ($6::boolean IS NOT TRUE OR ${contactSeesBillingSql("cc")})`,
     [
       input.clientId,
       input.teamId,
       input.projectId,
       input.onlyContactIds,
       changeRequestOnly ? input.changeRequestId : null,
+      input.billingOnly === true,
     ]
   );
   return result.rows.map(row => row.id as string).filter((id): id is string => Boolean(id));
@@ -150,6 +165,7 @@ async function deliverIdentifiersToContacts(
     projectId: payload.projectId ?? null,
     onlyContactIds: explicitAudience ? onlyContactIds : null,
     changeRequestId: privateChangeRequest ? payload.referenceId : null,
+    billingOnly: isBillingUpdate(payload),
   });
 
   for (const contactId of contactIds) {
@@ -161,6 +177,20 @@ async function deliverIdentifiersToContacts(
   }
 }
 
+/** The socket of the client's active account owner, who is not in the team room (it carries every client's changes). */
+async function getAccountOwnerSocketId(teamId: string, clientId: string): Promise<string | null> {
+  const result = await db.query(
+    `SELECT u.socket_id
+       FROM clients c
+       JOIN team_members tm ON tm.id = c.account_owner_id AND tm.team_id = c.team_id
+        AND tm.active IS TRUE AND COALESCE(tm.is_guest, FALSE) IS FALSE
+       JOIN users u ON u.id = tm.user_id
+      WHERE c.id = $1::uuid AND c.team_id = $2::uuid AND c.deleted_at IS NULL`,
+    [clientId, teamId]
+  );
+  return result.rows[0]?.socket_id ?? null;
+}
+
 /** Fan-out for open Admin / Client Portal UIs (no DB write). Safe to call after commit. */
 export async function emitPortalDataUpdated(
   payload: ClientPortalDataUpdatedPayload,
@@ -170,8 +200,18 @@ export async function emitPortalDataUpdated(
     IO.emitToRoom(clientPortalTeamRoomName(payload.teamId), CLIENT_PORTAL_SOCKET.DATA_UPDATED, payload);
     // Direct emit to staff sockets (same path as the notification toast). Room join is best-effort;
     // without this, an admin who never joined the portal room sees the bell but not the list refresh.
-    // Staff are workspace owners/admins, so they still receive item identifiers.
-    for (const socketId of options?.staffSocketIds ?? []) {
+    // Staff are workspace owners/admins or the client's account owner, so they still receive item identifiers.
+    const staffSocketIds = new Set(options?.staffSocketIds ?? []);
+    // Invoices are Owner/Admin only.
+    if (payload.clientId && !isBillingUpdate(payload)) {
+      staffSocketIds.add(
+        await getAccountOwnerSocketId(payload.teamId, payload.clientId).catch(error => {
+          log_error(error);
+          return null;
+        })
+      );
+    }
+    for (const socketId of staffSocketIds) {
       if (socketId) {
         IO.emit(CLIENT_PORTAL_SOCKET.DATA_UPDATED, socketId, payload);
       }
@@ -183,6 +223,7 @@ export async function emitPortalDataUpdated(
         teamId: payload.teamId,
         projectId: null,
         onlyContactIds: null,
+        billingOnly: isBillingUpdate(payload),
       });
       for (const contactId of activeContacts) {
         IO.emitToRoom(
@@ -230,10 +271,18 @@ const NOTIFICATION_TYPE_KEY: Record<StaffNotificationKind, string> = {
   File: "CLIENT_PORTAL_FILE",
   Access: "CLIENT_PORTAL_ACCESS",
   Project: "CLIENT_PORTAL_PROJECT",
+  Invoice: "CLIENT_PORTAL_INVOICE",
 };
 
-/** Owners and Admins of the workspace: the people the client activity bell is for. */
-export async function getStaffRecipients(q: Queryable, teamId: string): Promise<StaffRecipient[]> {
+/**
+ * The people the client activity bell is for: Owners and Admins of the workspace and, when `clientId` is
+ * given, that client's account owner.
+ */
+export async function getStaffRecipients(
+  q: Queryable,
+  teamId: string,
+  clientId: string | null = null
+): Promise<StaffRecipient[]> {
   const result = await q.query(
     `SELECT u.id AS user_id, u.name, u.email, u.socket_id, t.name AS team_name
        FROM team_members tm
@@ -242,8 +291,22 @@ export async function getStaffRecipients(q: Queryable, teamId: string): Promise<
        JOIN teams t ON t.id = tm.team_id
       WHERE tm.team_id = $1
         AND tm.active IS TRUE
-        AND (r.admin_role IS TRUE OR r.owner IS TRUE)`,
-    [teamId]
+        AND (
+          r.admin_role IS TRUE
+          OR r.owner IS TRUE
+          OR (
+            COALESCE(tm.is_guest, FALSE) IS FALSE
+            AND EXISTS (
+              SELECT 1
+                FROM clients c
+               WHERE c.id = $2::uuid
+                 AND c.team_id = tm.team_id
+                 AND c.deleted_at IS NULL
+                 AND c.account_owner_id = tm.id
+            )
+          )
+        )`,
+    [teamId, clientId]
   );
   return result.rows as StaffRecipient[];
 }
@@ -259,12 +322,14 @@ const buildEmailHtml = (title: string, body: string, link: string) =>
    </div>`;
 
 /**
- * Notifies the workspace's Owners and Admins. Never throws: a notification failure must not undo
+ * Notifies the workspace's Owners and Admins and the client's account owner. Never throws: a notification failure must not undo
  * the action that caused it.
  */
 export async function notifyStaff(input: StaffNotificationInput): Promise<void> {
   try {
-    const recipients = await getStaffRecipients(db, input.teamId);
+    // Invoices open in a page that is Owner/Admin only, so an account owner is not sent there.
+    const accountOwnerOf = input.kind === "Invoice" ? null : (input.clientId ?? null);
+    const recipients = await getStaffRecipients(db, input.teamId, accountOwnerOf);
     if (recipients.length === 0) return;
 
     // Bodies may be rich-text HTML from portal editors; notifications and emails are plain text.
@@ -330,21 +395,107 @@ export async function notifyStaff(input: StaffNotificationInput): Promise<void> 
 }
 
 /**
- * In-app notification to project members mentioned in an internal discussion comment, deep-linked to
- * the thread. Never throws: a notification failure must not undo the comment.
+ * Notifies staff about a client message in a discussion thread:
+ * Owners, Admins, the client's active account owner, and other staff who wrote in that thread and can
+ * still open it.
+ * Owners/Admins link to `/worklenz/client-portal/discussions/:threadId`; everyone else links to
+ * `/worklenz/home/inbox?thread=:threadId`. Live socket updates go to the exact same staff set.
+ * Never throws.
+ */
+export async function notifyStaffDiscussion(input: {
+  teamId: string;
+  threadId: string;
+  title: string;
+  body: string;
+  projectId: string | null;
+  clientId: string;
+  emailEvent?: TeamNotificationEvent;
+}): Promise<void> {
+  try {
+    const recipients = await getDiscussionStaffRecipients(db, input.teamId, input.threadId);
+    if (recipients.length === 0) return;
+
+    const plainBody = htmlToPlainText(input.body);
+    const message = sanitizePlainText(`${input.title}: ${plainBody}`.slice(0, 500));
+
+    for (const recipient of recipients) {
+      await NotificationsService.createNotification({
+        userId: recipient.user_id,
+        teamId: input.teamId,
+        socketId: recipient.socket_id ?? undefined,
+        message,
+        notificationTypeKey: NOTIFICATION_TYPE_KEY.Comment,
+        taskId: null,
+        projectId: input.projectId,
+        url: discussionLinkForStaff(input.threadId, recipient.is_admin),
+      });
+    }
+
+    await emitPortalDataUpdated(
+      {
+        teamId: input.teamId,
+        clientId: input.clientId,
+        projectId: input.projectId,
+        type: STAFF_KIND_TO_TYPE.Comment,
+        referenceId: input.threadId,
+        source: "client",
+      },
+      { staffSocketIds: recipients.map(recipient => recipient.socket_id) }
+    );
+
+    if (input.emailEvent) {
+      const settings = await getPortalSettingsV2(db, input.teamId);
+      if (settings.team_email_events[input.emailEvent]) {
+        const appUrl = process.env.FRONTEND_URL || "";
+        await Promise.all(
+          recipients
+            .filter(recipient => recipient.email)
+            .map(recipient => {
+              const link = `${appUrl}${discussionLinkForStaff(input.threadId, recipient.is_admin)}`;
+              return sendEmail({
+                to: [recipient.email],
+                subject: input.title,
+                html: buildEmailHtml(input.title, plainBody, link),
+              }).catch(log_error);
+            })
+        );
+      }
+    }
+  } catch (error) {
+    log_error(error);
+  }
+}
+
+/**
+ * In-app notification to staff mentioned in an internal discussion comment, deep-linked to the
+ * thread (Client Portal for Owners/Admins, Home > Inbox for other staff). Never throws: a
+ * notification failure must not undo the comment.
  */
 export async function notifyMentionedMembers(input: {
   teamId: string;
-  projectId: string;
+  projectId: string | null;
   threadId: string;
   authorName: string;
+  /** Project name, or "General" / client name when mentioning in a General conversation. */
   projectName: string;
   text: string;
   userIds: string[];
 }): Promise<void> {
   try {
     if (input.userIds.length === 0) return;
-    const users = await db.query(`SELECT id, socket_id FROM users WHERE id = ANY($1::uuid[])`, [input.userIds]);
+    const users = await db.query(
+      `SELECT u.id, u.socket_id,
+              COALESCE(
+                (${OWNER_OR_ADMIN_ROLE_SQL("r")} OR t.user_id = u.id),
+                FALSE
+              ) AS is_admin
+         FROM users u
+         LEFT JOIN teams t ON t.id = $2::uuid
+         LEFT JOIN team_members tm ON tm.team_id = $2::uuid AND tm.user_id = u.id AND tm.active IS TRUE
+         LEFT JOIN roles r ON r.id = tm.role_id
+        WHERE u.id = ANY($1::uuid[])`,
+      [input.userIds, input.teamId]
+    );
     const preview = input.text.length > 140 ? `${input.text.slice(0, 137)}...` : input.text;
     const message = sanitizePlainText(
       `${input.authorName} mentioned you in a discussion on ${input.projectName}: ${preview}`.slice(0, 500)
@@ -359,7 +510,7 @@ export async function notifyMentionedMembers(input: {
         notificationTypeKey: "CLIENT_PORTAL_COMMENT",
         taskId: null,
         projectId: input.projectId,
-        url: `/worklenz/client-portal/discussions/${input.threadId}`,
+        url: discussionLinkForStaff(input.threadId, user.is_admin === true),
       });
     }
   } catch (error) {
@@ -414,7 +565,7 @@ export async function notifyClientUsers(input: ClientNotificationInput): Promise
     );
 
     // A failed staff lookup must not suppress the room update or subsequent email work.
-    const staff = await getStaffRecipients(db, input.teamId).catch((error): StaffRecipient[] => {
+    const staff = await getStaffRecipients(db, input.teamId, input.clientId).catch((error): StaffRecipient[] => {
       log_error(error);
       return [];
     });

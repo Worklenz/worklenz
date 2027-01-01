@@ -105,7 +105,8 @@
     "mentions_me": {
       "title": "Wzmianki o mnie",
       "empty": "Nikt nie wspomniał o Tobie w dyskusji.",
-      "row": "{{name}} w {{project}}"
+      "row": "{{name}} w {{project}}",
+      "rowGeneral": "{{name}} w Rozmowa ogólna"
     },
     "approvals_by_status": {
       "title": "Zatwierdzenia według statusu",

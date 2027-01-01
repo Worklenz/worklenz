@@ -6,11 +6,12 @@ import { SocketEvents } from "../socket.io/events";
 
 import db from "../config/db";
 import { humanFileSize, log_error, smallId } from "../shared/utils";
-import { getStorageUrl } from "../shared/constants";
+import { addAttachmentLinks, signAttachment } from "../shared/attachment-links";
 import { ServerResponse } from "../models/server-response";
 import {
   createPresignedUrlWithClient,
   createPresignedUploadUrl,
+  copyObject,
   deleteObject,
   getAvatarKey,
   getKey,
@@ -75,7 +76,7 @@ export default class AttachmentController extends WorklenzControllerBase {
     const q = `
       INSERT INTO task_attachments (name, task_id, team_id, project_id, uploaded_by, size, type)
       VALUES ($1, $2, $3, $4, $5, $6, $7)
-      RETURNING id, name, size, type, created_at, CONCAT($8::TEXT, '/', team_id, '/', project_id, '/', id, '.', type) AS url;
+      RETURNING id, name, size, type, created_at;
     `;
 
     const result = await db.query(q, [
@@ -86,19 +87,36 @@ export default class AttachmentController extends WorklenzControllerBase {
       req.user?.id,
       size,
       type,
-      `${getStorageUrl()}/${getRootDir()}`,
     ]);
     const [data] = result.rows;
 
-    const s3Url = await uploadBase64(
-      file,
-      getKey(req.user?.team_id as string, project_id, data.id, data.type),
-    );
-
-    if (!data?.id || !s3Url)
+    if (!data?.id) {
       return res
         .status(200)
         .send(new ServerResponse(false, null, "Attachment upload failed"));
+    }
+
+    let s3Url: string | null = null;
+    try {
+      s3Url = await uploadBase64(
+        file,
+        getKey(req.user?.team_id as string, project_id, data.id, data.type),
+      );
+    } catch (error) {
+      await db
+        .query("DELETE FROM task_attachments WHERE id = $1;", [data.id])
+        .catch(log_error);
+      throw error;
+    }
+
+    if (!s3Url) {
+      await db
+        .query("DELETE FROM task_attachments WHERE id = $1;", [data.id])
+        .catch(log_error);
+      return res
+        .status(200)
+        .send(new ServerResponse(false, null, "Attachment upload failed"));
+    }
 
     // Bump task updated_at so "Updated X ago" reflects the new attachment
     await db.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1;`, [
@@ -106,6 +124,10 @@ export default class AttachmentController extends WorklenzControllerBase {
     ]);
 
     data.size = humanFileSize(data.size);
+    data.url = await signAttachment(
+      getKey(req.user?.team_id as string, project_id, data.id, data.type),
+      data.name,
+    );
 
     // Emit event after DB updates and S3 upload are both fully completed
     AttachmentController.emitTaskAttachmentsUpdated(project_id, task_id);
@@ -258,8 +280,8 @@ export default class AttachmentController extends WorklenzControllerBase {
 
     // --- Insert a pending record ---
     await db.query(
-      `INSERT INTO task_attachments (id, name, size, type, task_id, project_id, team_id, uploaded_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8);`,
+      `INSERT INTO task_attachments (id, name, size, type, task_id, project_id, team_id, uploaded_by, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending');`,
       [
         fileId,
         cleanFileName,
@@ -317,92 +339,183 @@ export default class AttachmentController extends WorklenzControllerBase {
         .send(new ServerResponse(false, null, "Authentication required"));
     }
 
-    // Get attachment details
-    const attachmentResult = await db.query(
-      `SELECT id, name, size, type, task_id, project_id, team_id
-       FROM task_attachments
-       WHERE id = $1 AND team_id = $2`,
-      [file_id, teamId],
-    );
+    // Scoped to the request's task_id and team_id because the route middleware
+    // only verifies access to body.task_id. Two attempts: the task can move, or a
+    // parallel confirm can win, between the read and the update below.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const attachmentResult = await db.query(
+        `SELECT ta.id, ta.name, ta.size, ta.type, ta.project_id, ta.team_id,
+                ta.status, ta.created_at, t.project_id AS current_project_id
+         FROM task_attachments ta
+         JOIN tasks t ON t.id = ta.task_id
+         WHERE ta.id = $1
+           AND ta.team_id = $2
+           AND ta.task_id = $3;`,
+        [file_id, teamId, task_id],
+      );
 
-    if (!attachmentResult.rowCount) {
-      return res
-        .status(404)
-        .send(new ServerResponse(false, null, "Attachment not found"));
-    }
+      if (!attachmentResult.rowCount) break;
 
-    const attachment = attachmentResult.rows[0];
+      const attachment = attachmentResult.rows[0];
 
-    // Verify the object actually exists in storage and read its real size —
-    // the size on the attachment record at this point is still the
-    // client-declared value from presign, which cannot be trusted since the
-    // browser PUTs directly to storage and could have sent more (or less)
-    // data than it claimed.
-    const storageKey = getKey(
-      attachment.team_id,
-      attachment.project_id,
-      attachment.id,
-      attachment.type,
-    );
-    const actualSize = await getObjectSize(storageKey);
-
-    if (actualSize === null) {
-      // Clean up the pending record if file doesn't exist in storage
-      await db.query("DELETE FROM task_attachments WHERE id = $1", [file_id]);
-      return res
-        .status(400)
-        .send(
-          new ServerResponse(
-            false,
-            null,
-            "Upload verification failed. File not found in storage.",
-          ),
+      // A retried confirm (lost response, double submit) must still succeed.
+      // The first confirm may have failed after activating the row, so repeat
+      // the follow-up work too. Both steps are safe to run twice.
+      if (attachment.status === "active") {
+        await AttachmentController.notifyTaskAttachmentAdded(
+          attachment.current_project_id,
+          task_id,
         );
-    }
+        return AttachmentController.sendConfirmedAttachment(res, attachment);
+      }
 
-    if (actualSize > MAX_PRESIGN_FILE_SIZE_BYTES) {
-      // Uploaded object exceeds the size ceiling regardless of what was
-      // declared at presign time — remove it from storage and reject.
-      await deleteObject(storageKey);
-      await db.query("DELETE FROM task_attachments WHERE id = $1", [file_id]);
-      return res
-        .status(400)
-        .send(
-          new ServerResponse(
-            false,
-            null,
-            "Max file size is 250 MB per file.",
-          ).withTitle("Upload failed!"),
+      // Verify the object actually exists in storage and read its real size —
+      // the size on the attachment record at this point is still the
+      // client-declared value from presign, which cannot be trusted since the
+      // browser PUTs directly to storage and could have sent more (or less)
+      // data than it claimed.
+      const storageKey = getKey(
+        attachment.team_id,
+        attachment.project_id,
+        attachment.id,
+        attachment.type,
+      );
+      const actualSize = await getObjectSize(storageKey);
+
+      if (actualSize === null) {
+        // Clean up the pending record if file doesn't exist in storage (never delete an active row)
+        await db.query(
+          `DELETE FROM task_attachments
+           WHERE id = $1 AND team_id = $2 AND task_id = $3 AND status = 'pending';`,
+          [file_id, teamId, task_id],
         );
+        return res
+          .status(400)
+          .send(
+            new ServerResponse(
+              false,
+              null,
+              "Upload verification failed. File not found in storage.",
+            ),
+          );
+      }
+
+      if (actualSize > MAX_PRESIGN_FILE_SIZE_BYTES) {
+        // Uploaded object exceeds the size ceiling regardless of what was
+        // declared at presign time — remove it from storage and reject.
+        const deleted = await db.query(
+          `DELETE FROM task_attachments
+           WHERE id = $1 AND team_id = $2 AND task_id = $3 AND status = 'pending'
+           RETURNING id;`,
+          [file_id, teamId, task_id],
+        );
+        if (deleted.rowCount) {
+          await deleteObject(storageKey);
+        }
+        return res
+          .status(400)
+          .send(
+            new ServerResponse(
+              false,
+              null,
+              "Max file size is 250 MB per file.",
+            ).withTitle("Upload failed!"),
+          );
+      }
+
+      // The task may have moved to another project while the file was
+      // uploading. The storage key contains the project id, so copy first.
+      const projectId = attachment.current_project_id;
+      if (projectId !== attachment.project_id) {
+        const destinationKey = getKey(
+          attachment.team_id,
+          projectId,
+          attachment.id,
+          attachment.type,
+        );
+        if (!(await copyObject(storageKey, destinationKey))) {
+          return res
+            .status(500)
+            .send(
+              new ServerResponse(
+                false,
+                null,
+                "Failed to finish the upload. Please try again.",
+              ),
+            );
+        }
+      }
+
+      // Flip to active with the storage-verified size. FOR SHARE waits for an
+      // in-flight task move, so a task that moved again matches no row.
+      const confirmResult = await db.query(
+        `UPDATE task_attachments
+         SET status = 'active', size = $1, project_id = $5
+         WHERE id = $2
+           AND team_id = $3
+           AND task_id = $4
+           AND status = 'pending'
+           AND EXISTS (SELECT 1 FROM tasks WHERE id = $4 AND project_id = $5 FOR SHARE)
+         RETURNING id;`,
+        [actualSize, file_id, teamId, task_id, projectId],
+      );
+
+      if (!confirmResult.rowCount) continue;
+
+      await AttachmentController.notifyTaskAttachmentAdded(projectId, task_id);
+
+      return AttachmentController.sendConfirmedAttachment(res, {
+        ...attachment,
+        project_id: projectId,
+        size: actualSize,
+      });
     }
 
-    // Persist the real, storage-verified size rather than the client-declared one.
-    await db.query("UPDATE task_attachments SET size = $1 WHERE id = $2", [
-      actualSize,
-      file_id,
-    ]);
+    return res
+      .status(404)
+      .send(new ServerResponse(false, null, "Attachment not found"));
+  }
 
-    // Bump task updated_at
+  private static async notifyTaskAttachmentAdded(
+    projectId: string,
+    taskId: string,
+  ): Promise<void> {
     await db.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1;`, [
-      task_id,
+      taskId,
     ]);
+    AttachmentController.emitTaskAttachmentsUpdated(projectId, taskId);
+  }
 
-    AttachmentController.emitTaskAttachmentsUpdated(
-      attachment.project_id,
-      task_id,
+  private static async sendConfirmedAttachment(
+    res: IWorkLenzResponse,
+    attachment: {
+      id: string;
+      name: string;
+      size: number | string;
+      type: string;
+      team_id: string;
+      project_id: string;
+      created_at: string | Date;
+    },
+  ): Promise<IWorkLenzResponse> {
+    const url = await signAttachment(
+      getKey(
+        attachment.team_id,
+        attachment.project_id,
+        attachment.id,
+        attachment.type,
+      ),
+      attachment.name,
     );
-
-    // Return attachment details
-    const url = `${getStorageUrl()}/${getRootDir()}/${attachment.team_id}/${attachment.project_id}/${attachment.id}.${attachment.type}`;
 
     return res.status(200).send(
       new ServerResponse(true, {
         id: attachment.id,
         name: attachment.name,
-        size: humanFileSize(actualSize),
+        size: humanFileSize(Number(attachment.size)),
         type: attachment.type,
         url,
-        created_at: new Date().toISOString(),
+        created_at: attachment.created_at,
       }),
     );
   }
@@ -501,18 +614,20 @@ export default class AttachmentController extends WorklenzControllerBase {
       SELECT id,
              name,
              size,
-             CONCAT($2::TEXT, '/', team_id, '/', project_id, '/', id, '.', type) AS url,
+             CONCAT($2::TEXT, '/', team_id, '/', project_id, '/', id, '.', type) AS key,
              type,
              created_at
       FROM task_attachments
-      WHERE task_id = $1;
+      WHERE task_id = $1
+        AND status = 'active';
     `;
     const result = await db.query(q, [
       req.params.id,
-      `${getStorageUrl()}/${getRootDir()}`,
+      getRootDir(),
     ]);
 
     for (const item of result.rows) item.size = humanFileSize(item.size);
+    await addAttachmentLinks(result.rows);
 
     return res.status(200).send(new ServerResponse(true, result.rows));
   }
@@ -538,23 +653,23 @@ export default class AttachmentController extends WorklenzControllerBase {
                                         CONCAT((SELECT key FROM projects WHERE id = task_attachments.project_id), '-',
                                                 (SELECT task_no FROM tasks WHERE id = task_attachments.task_id)) AS task_key,
                                         size,
-                                        CONCAT($2::TEXT, '/', task_attachments.team_id, '/', task_attachments.project_id, '/',task_attachments.id,'.',type)                                                            AS url,
+                                        CONCAT($2::TEXT, '/', task_attachments.team_id, '/', task_attachments.project_id, '/',task_attachments.id,'.',type)                                                            AS key,
                                         task_attachments.type,
                                         task_attachments.created_at,
                                         t.name                                                                  AS task_name,
                                         (SELECT name FROM users WHERE id = task_attachments.uploaded_by)        AS uploader_name
                                   FROM task_attachments
                                           LEFT JOIN tasks t ON task_attachments.task_id = t.id
-                                  WHERE task_attachments.project_id = $1 ${scopeClause}
+                                  WHERE task_attachments.project_id = $1 AND task_attachments.status = 'active' ${scopeClause}
                                   ORDER BY created_at DESC
                           LIMIT $3 OFFSET $4)t) AS data
                     FROM task_attachments
                             LEFT JOIN tasks t ON task_attachments.task_id = t.id
-                    WHERE task_attachments.project_id = $1 ${scopeClause}) rec;
+                    WHERE task_attachments.project_id = $1 AND task_attachments.status = 'active' ${scopeClause}) rec;
     `;
     const result = await db.query(q, [
       req.params.id,
-      `${getStorageUrl()}/${getRootDir()}`,
+      getRootDir(),
       size,
       offset,
       ...filter.params,
@@ -563,6 +678,7 @@ export default class AttachmentController extends WorklenzControllerBase {
 
     for (const item of data?.attachments.data || [])
       item.size = humanFileSize(item.size);
+    await addAttachmentLinks(data?.attachments.data);
 
     return res
       .status(200)
@@ -610,7 +726,8 @@ export default class AttachmentController extends WorklenzControllerBase {
   ): Promise<IWorkLenzResponse> {
     const q = `SELECT team_id, project_id, id, type
                FROM task_attachments
-               WHERE id = $1;`;
+               WHERE id = $1
+                 AND status = 'active';`;
     const result = await db.query(q, [req.query.id]);
     const [data] = result.rows;
 

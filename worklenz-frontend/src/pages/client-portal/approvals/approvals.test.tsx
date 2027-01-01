@@ -69,6 +69,10 @@ vi.mock('@/api/client-portal/portal-projects-api', () => ({
   }),
 }));
 
+vi.mock('../share/NudgeBar', () => ({
+  NudgeBar: () => null,
+}));
+
 vi.mock('@/shared/antd-imports', async importOriginal => {
   const actual = await importOriginal<typeof import('@/shared/antd-imports')>();
   return {
@@ -103,6 +107,7 @@ const makeApproval = (overrides: Partial<Approval> = {}): Approval => ({
   approvers: [{ id: 'u-1', name: 'Alex Rivera' }],
   instructions: 'Check the layout',
   due_date: null,
+  requires_email_code: false,
   requested_at: '2026-06-01T10:00:00Z',
   status: 'awaiting',
   revision: 1,
@@ -260,14 +265,16 @@ describe('CreateApprovalModal', () => {
     expect(screen.getByRole('button', { name: 'Send for approval' })).toBeDisabled();
   });
 
-  it('says the client has no active users when there is nobody to approve', async () => {
+  it('explains that nobody can approve yet and how to enable an approver', async () => {
     renderCreate();
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Project' }));
     await userEvent.click(await screen.findByText('Website redesign \u00b7 Brandbase'));
 
     expect(
-      await screen.findByText('This client has no active users yet. Invite one under Clients \u2192 Users.')
+      await screen.findByText(
+        'No one for this client can approve yet. Check that a person has activated their account and has "Can approve" turned on, or is a Client Admin.'
+      )
     ).toBeInTheDocument();
   });
 
@@ -324,7 +331,7 @@ describe('CreateApprovalModal', () => {
 
     await waitFor(() =>
       expect(state.create).toHaveBeenCalledWith(
-        expect.objectContaining({ due_date: '2026-11-15', send: false })
+        expect.objectContaining({ due_date: '2026-11-15', send: false, requires_email_code: false })
       )
     );
   });
@@ -367,5 +374,36 @@ describe('EditApprovalModal', () => {
         })
       )
     );
+  });
+
+  it('turns the email code on for a sent request, and locks it once it is on', async () => {
+    const { unmount } = render(<EditApprovalModal approval={makeApproval()} onClose={vi.fn()} />);
+    const checkbox = screen.getByRole('checkbox', { name: 'Require an email code to decide' });
+    expect(checkbox).not.toBeChecked();
+    await userEvent.click(checkbox);
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(state.update).toHaveBeenCalledWith(
+        expect.objectContaining({ body: expect.objectContaining({ requires_email_code: true }) })
+      )
+    );
+    unmount();
+
+    render(<EditApprovalModal approval={makeApproval({ requires_email_code: true })} onClose={vi.fn()} />);
+    expect(screen.getByRole('checkbox', { name: 'Require an email code to decide' })).toBeDisabled();
+    expect(screen.getByText(/cannot be turned off after the request was sent/)).toBeInTheDocument();
+  });
+
+  it('lets a draft drop the email code again', () => {
+    render(<EditApprovalModal approval={makeApproval({ requires_email_code: true, status: 'draft' })} onClose={vi.fn()} />);
+    expect(screen.getByRole('checkbox', { name: 'Require an email code to decide' })).toBeEnabled();
+  });
+
+  it('leaves the email code out of an edit that does not change it', async () => {
+    state.update.mockClear();
+    render(<EditApprovalModal approval={makeApproval({ status: 'draft' })} onClose={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(state.update).toHaveBeenCalled());
+    expect(state.update.mock.calls[0][0].body).not.toHaveProperty('requires_email_code');
   });
 });

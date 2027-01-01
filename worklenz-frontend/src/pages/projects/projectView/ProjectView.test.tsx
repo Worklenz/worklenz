@@ -858,7 +858,7 @@ describe('ProjectView characterization tests', () => {
     });
   });
 
-  it('persists header-pin checkbox toggles to localStorage and updates visible header tabs', async () => {
+  it('persists header pin toggles to localStorage and updates visible header tabs', async () => {
     localStorage.setItem('worklenz.headerPinnedTabs.proj-1', JSON.stringify(['updates']));
 
     renderProjectView('/worklenz/projects/proj-1?tab=tasks-list');
@@ -872,10 +872,9 @@ describe('ProjectView characterization tests', () => {
     fireEvent.click(moreButton);
 
     const filesMenuItem = await screen.findByRole('menuitem', { name: /Files/i });
-    const filesCheckbox = within(filesMenuItem).getByRole('checkbox');
-    expect(filesCheckbox).not.toBeChecked();
+    const filesPinButton = within(filesMenuItem).getByRole('button', { name: 'Show in header' });
 
-    fireEvent.click(filesCheckbox);
+    fireEvent.click(filesPinButton);
 
     await waitFor(() => {
       expect(screen.getByRole('tab', { name: /Files/i })).toBeInTheDocument();
@@ -886,7 +885,7 @@ describe('ProjectView characterization tests', () => {
     ]);
     expect(screen.getByTestId('tab-content-tasks-list')).toBeInTheDocument();
 
-    fireEvent.click(filesCheckbox);
+    fireEvent.click(filesPinButton);
 
     await waitFor(() => {
       expect(screen.queryByRole('tab', { name: /Files/i })).not.toBeInTheDocument();

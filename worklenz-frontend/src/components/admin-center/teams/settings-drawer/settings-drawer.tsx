@@ -14,6 +14,7 @@ import {
 } from '@/shared/antd-imports';
 import React, { useState, useRef } from 'react';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { useAuthService } from '@/hooks/useAuth';
 import './settings-drawer.css';
 import logger from '@/utils/errorLogger';
 import { adminCenterApiService } from '@/api/admin-center/admin-center.api.service';
@@ -39,6 +40,7 @@ const SettingTeamDrawer: React.FC<SettingTeamDrawerProps> = ({
 }) => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation('admin-center/teams');
+  const currentUserId = useAuthService().getCurrentSession()?.id;
   const [form] = Form.useForm();
   const [teamData, setTeamData] = useState<IOrganizationTeam | null>(null);
   const [loadingTeamMembers, setLoadingTeamMembers] = useState(false);
@@ -99,9 +101,12 @@ const SettingTeamDrawer: React.FC<SettingTeamDrawerProps> = ({
 
   // ── Inline name editing helpers ──────────────────────────────────────────
 
+  // An account name is shared across workspaces, so people can only change their own.
+  const canEditName = (member: IOrganizationTeamMember) =>
+    !member.pending_invitation && Boolean(currentUserId) && member.user_id === currentUserId;
+
   const startEditingName = (member: IOrganizationTeamMember) => {
-    // Pending invitations have no real name to edit yet
-    if (member.pending_invitation) return;
+    if (!canEditName(member)) return;
     setEditingNameId(member.id);
     setEditingNameValue(member.name || '');
   };
@@ -169,6 +174,7 @@ const SettingTeamDrawer: React.FC<SettingTeamDrawerProps> = ({
       key: 'user',
       render: (_, record: IOrganizationTeamMember) => {
         const isPending = record.pending_invitation;
+        const isNameEditable = canEditName(record);
         const isEditing = editingNameId === record.id;
 
         return (
@@ -191,16 +197,20 @@ const SettingTeamDrawer: React.FC<SettingTeamDrawerProps> = ({
                 title={
                   isPending
                     ? t('pendingInvitation')
-                    : t('clickToEditName', { defaultValue: 'Click to edit name' })
+                    : isNameEditable
+                      ? t('clickToEditName', { defaultValue: 'Click to edit name' })
+                      : t('nameLockedHint', {
+                          defaultValue: 'Only this person can change their name',
+                        })
                 }
               >
                 <Typography.Text
                   style={{
-                    cursor: isPending ? 'not-allowed' : 'pointer',
-                    borderBottom: isPending ? 'none' : '1px dashed #d9dce3',
+                    cursor: isNameEditable ? 'pointer' : 'default',
+                    borderBottom: isNameEditable ? '1px dashed #d9dce3' : 'none',
                     paddingBottom: 1,
                   }}
-                  onClick={() => !isPending && startEditingName(record)}
+                  onClick={() => startEditingName(record)}
                 >
                   {record.name || ''}
                 </Typography.Text>

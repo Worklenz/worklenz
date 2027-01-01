@@ -226,6 +226,14 @@
           "See what is hidden from that user",
           "Check what each role can do"
         ]
+      },
+      "inbox": {
+        "description": "Veja cada aprovação, pedido de alteração, mensagem e orçamento que aguarda por si ou pelo cliente.",
+        "features": [
+          "Tudo o que aguarda por si numa lista",
+          "Veja o que aguarda pelo cliente",
+          "Atue sem sair da página"
+        ]
       }
     },
     "docs": {

@@ -23,13 +23,17 @@ export const CLIENT_CAPABILITIES = [
   "manage_users",
 ] as const;
 
-export type ClientCapability = (typeof CLIENT_CAPABILITIES)[number];
+/** What the role alone decides. */
+export type ClientRoleCapability = (typeof CLIENT_CAPABILITIES)[number];
+
+/** `view_billing` is a per-person extra, so it is not part of the role matrix. */
+export type ClientCapability = ClientRoleCapability | "view_billing";
 
 export interface ClientRoleDefinition {
   role: ClientContactRole;
   label: string;
   description: string;
-  can: Record<ClientCapability, boolean>;
+  can: Record<ClientRoleCapability, boolean>;
 }
 
 export const CLIENT_ROLE_DEFINITIONS: ClientRoleDefinition[] = [
@@ -51,7 +55,7 @@ export const CLIENT_ROLE_DEFINITIONS: ClientRoleDefinition[] = [
     role: "member",
     label: "Client Member",
     description:
-      "Views assigned projects, comments, uploads permitted files and submits change requests. Cannot approve or manage users.",
+      "Views assigned projects, comments, uploads permitted files and submits change requests. Approves only with the 'Can approve' extra. Cannot manage users.",
     can: {
       view: true,
       comment: true,
@@ -78,10 +82,35 @@ export const CLIENT_ROLE_DEFINITIONS: ClientRoleDefinition[] = [
 ];
 
 /** Whether a role holds a capability. An unknown role holds nothing. */
-export function clientRoleCan(role: string | null | undefined, capability: ClientCapability): boolean {
+export function clientRoleCan(role: string | null | undefined, capability: ClientRoleCapability): boolean {
   const definition = CLIENT_ROLE_DEFINITIONS.find(item => item.role === role);
   return definition?.can[capability] === true;
 }
+
+/** A client user's role plus the two extras stored on their contact. */
+export interface ClientAccessGrants {
+  role: ClientContactRole;
+  canApprove: boolean;
+  seesBilling: boolean;
+}
+
+/**
+ * What a person may actually do. A Client Admin always approves and sees billing; a Member approves
+ * only with the "Can approve" extra; a Viewer never approves, whatever is stored. The SQL below is the
+ * same rule for queries.
+ */
+export function clientCan(person: ClientAccessGrants, capability: ClientCapability): boolean {
+  if (capability === "view_billing") return person.role === "admin" || person.seesBilling === true;
+  if (capability === "approve" && person.role === "member") return person.canApprove === true;
+  return clientRoleCan(person.role, capability);
+}
+
+/** `clientCan(person, "approve")` for a client_contacts row. */
+export const contactCanApproveSql = (alias: string) =>
+  `(${alias}.role = 'admin' OR (${alias}.role = 'member' AND ${alias}.can_approve))`;
+
+/** `clientCan(person, "view_billing")` for a client_contacts row. */
+export const contactSeesBillingSql = (alias: string) => `(${alias}.role = 'admin' OR ${alias}.sees_billing)`;
 
 /**
  * Permission levels from v1 (view / comment / contributor).

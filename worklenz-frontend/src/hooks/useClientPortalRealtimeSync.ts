@@ -6,6 +6,7 @@ import {
   CLIENT_PORTAL_SOCKET,
   type ClientPortalDataUpdatedPayload,
 } from '@/shared/client-portal-socket';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import { SocketEvents } from '@/shared/socket-events';
 import type { IWorklenzNotification } from '@/types/notifications/notifications.types';
 import { useAppDispatch } from './useAppDispatch';
@@ -44,7 +45,14 @@ const tagsForType = (type: string): PortalTag[] => {
     case 'approval':
       return ['Approvals', 'PortalCounts', 'PortalProjects', 'PortalOverview', 'AuditLog'];
     case 'change_request':
-      return ['ChangeRequests', 'PortalCounts', 'PortalProjects', 'PortalOverview', 'Threads', 'AuditLog'];
+      return [
+        'ChangeRequests',
+        'PortalCounts',
+        'PortalProjects',
+        'PortalOverview',
+        'Threads',
+        'AuditLog',
+      ];
     case 'discussion':
       return ['Threads', 'PortalCounts', 'ChangeRequests'];
     case 'file':
@@ -87,10 +95,13 @@ const tagsForNotificationKey = (key?: string): PortalTag[] | null => {
  *
  * Also listens to NOTIFICATIONS_UPDATE for CLIENT_PORTAL_* keys — that is the same
  * direct-socket path that shows the toast, so the list refreshes even if room join failed.
+ * The room carries every client's changes, so only Owners and Admins join it. An account owner gets
+ * DATA_UPDATED for their own clients directly.
  */
 export const useClientPortalRealtimeSync = () => {
   const { socket } = useSocket();
   const dispatch = useAppDispatch();
+  const isAdmin = useIsPortalAdmin();
   const pendingTags = useRef<Set<PortalTag>>(new Set());
   const flush = useRef<ReturnType<typeof debounce> | null>(null);
   const hasConnected = useRef(false);
@@ -113,6 +124,7 @@ export const useClientPortalRealtimeSync = () => {
     };
 
     const join = () => {
+      if (!isAdmin) return;
       socket.emit(CLIENT_PORTAL_SOCKET.JOIN_ROOM, { type: 'join' });
     };
 
@@ -141,11 +153,11 @@ export const useClientPortalRealtimeSync = () => {
       socket.off('connect', handleConnect);
       socket.off(CLIENT_PORTAL_SOCKET.DATA_UPDATED, handleDataUpdated);
       socket.off(SocketEvents.NOTIFICATIONS_UPDATE.toString(), handleNotification);
-      if (socket.connected) {
+      if (isAdmin && socket.connected) {
         socket.emit(CLIENT_PORTAL_SOCKET.JOIN_ROOM, { type: 'leave' });
       }
       flush.current?.cancel();
       pendingTags.current.clear();
     };
-  }, [socket, dispatch]);
+  }, [socket, dispatch, isAdmin]);
 };

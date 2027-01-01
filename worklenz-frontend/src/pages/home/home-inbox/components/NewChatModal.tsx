@@ -6,7 +6,6 @@ import { useGetProjectsByTeamQuery } from '@/api/home-page/home-page.api.service
 import { useGetClientsQuery } from '@/api/client-portal/client-portal-api';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { themeWiseColor } from '@utils/themeWiseColor';
-import { InboxConversation } from '../hooks/useInboxConversations';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
 export type NewChatMode = 'project' | 'client';
@@ -15,23 +14,19 @@ interface NewChatModalProps {
   open: boolean;
   mode: NewChatMode;
   existingConversationIds: string[];
-  clientConversations: InboxConversation[];
   onSelectProject: (project: { id: string; name?: string; colorCode?: string }) => void;
-  onSelectClientConversation: (conversation: InboxConversation) => void;
-  onStartClientChat: (client: { id: string; name: string }) => void;
+  onStartClientDiscussion: (client: { id: string; name: string }) => void;
   onClose: () => void;
 }
 
-// Pick a project or client from the current team to open (or start) its
-// conversation. Which list is shown follows the Inbox's active tab (mode).
+// Pick a project from the current team to open (or start) its conversation, or a
+// client to start a discussion with. Which list is shown follows the Inbox's active tab (mode).
 const NewChatModal: React.FC<NewChatModalProps> = ({
   open,
   mode,
   existingConversationIds,
-  clientConversations,
   onSelectProject,
-  onSelectClientConversation,
-  onStartClientChat,
+  onStartClientDiscussion,
   onClose,
 }) => {
   const { t } = useTranslation('home-inbox');
@@ -61,14 +56,6 @@ const NewChatModal: React.FC<NewChatModalProps> = ({
     const q = search.trim().toLowerCase();
     return q ? list.filter(p => (p.name || '').toLowerCase().includes(q)) : list;
   }, [projectsData, search]);
-
-  const conversationByClientId = useMemo(() => {
-    const map = new Map<string, InboxConversation>();
-    clientConversations.forEach(c => {
-      if (c.clientId) map.set(c.clientId, c);
-    });
-    return map;
-  }, [clientConversations]);
 
   const clients = useMemo(() => {
     const list = clientsData?.body?.clients || [];
@@ -179,33 +166,23 @@ const NewChatModal: React.FC<NewChatModalProps> = ({
             </Typography.Text>
           </Flex>
         ) : (
-          clients.map(client => {
-            const existing = conversationByClientId.get(client.id);
-            return (
-              <div
-                key={client.id}
-                onClick={() =>
-                  existing
-                    ? onSelectClientConversation(existing)
-                    : onStartClientChat({
-                        id: client.id,
-                        name: decodeHtmlEntities(client.name),
-                      })
-                }
-                style={rowStyle}
-                onMouseEnter={e => (e.currentTarget.style.background = hoverBg)}
-                onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-              >
-                <UserOutlined style={{ flexShrink: 0, color: iconColor }} />
-                <span style={nameStyle}>{decodeHtmlEntities(client.name)}</span>
-                {existing && (
-                  <Typography.Text type="secondary" style={{ fontSize: 11, flexShrink: 0 }}>
-                    {t('alreadyStarted', { defaultValue: 'Has messages' })}
-                  </Typography.Text>
-                )}
-              </div>
-            );
-          })
+          clients.map(client => (
+            <div
+              key={client.id}
+              onClick={() =>
+                onStartClientDiscussion({
+                  id: client.id,
+                  name: decodeHtmlEntities(client.name),
+                })
+              }
+              style={rowStyle}
+              onMouseEnter={e => (e.currentTarget.style.background = hoverBg)}
+              onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+            >
+              <UserOutlined style={{ flexShrink: 0, color: iconColor }} />
+              <span style={nameStyle}>{decodeHtmlEntities(client.name)}</span>
+            </div>
+          ))
         )}
       </div>
     </Modal>

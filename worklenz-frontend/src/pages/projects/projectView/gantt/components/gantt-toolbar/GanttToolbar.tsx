@@ -4,6 +4,7 @@ import { ZoomInOutlined, ZoomOutOutlined, ExpandOutlined, ExportOutlined } from 
 import { GanttViewMode, GanttGroupingMode, PhaseSortMode } from '../../types/gantt-types';
 import { RoadmapExportFormat } from '../../utils/roadmap-export';
 import { useTranslation } from 'react-i18next';
+import RoadmapLayoutControl from './RoadmapLayoutControl';
 import AssigneeScopeIndicator from '@/components/task-management/assignee-scope-indicator';
 
 interface GanttToolbarProps {
@@ -19,6 +20,7 @@ interface GanttToolbarProps {
   onExport?: (format: RoadmapExportFormat) => void;
   exporting?: boolean;
   exportDisabled?: boolean;
+  projectId?: string;
 }
 
 // Pill-style toggle button group — mirrors PillToggle.tsx (pages/home) and the
@@ -87,6 +89,7 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
     onExport,
     exporting = false,
     exportDisabled = false,
+    projectId,
   }) => {
     const { t } = useTranslation('gantt');
     const { token } = theme.useToken();
@@ -153,6 +156,7 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
         </div>
 
         <div className="flex items-center gap-2">
+          {projectId && <RoadmapLayoutControl projectId={projectId} />}
           <Dropdown
             disabled={exportDisabled || exporting || !onExport}
             menu={{

@@ -1,3 +1,4 @@
+import { deletePersonalRoadmapViewsInTeam } from "../../shared/roadmap-layouts";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 
@@ -294,8 +295,13 @@ export default class AdminCenterTeamsController extends WorklenzControllerBase {
             if (member.name?.trim()) {
               const trimmedName = member.name.trim();
  
+              if (user_id && user_id !== req.user?.id) {
+                // users.name is shared across workspaces: only the account holder may change it.
+                return;
+              }
+
               if (user_id) {
-                // Active member — users.name is the COALESCE first branch
+                // Own account — users.name is the COALESCE first branch
                 await db.query(
                   `UPDATE users SET name = $1 WHERE id = $2;`,
                   [trimmedName, user_id]
@@ -443,7 +449,20 @@ export default class AdminCenterTeamsController extends WorklenzControllerBase {
     }
 
     const q = `SELECT remove_team_member($1, $2, $3) AS member;`;
-    const result = await db.query(q, [id, req.user?.id, teamId]);
+    const client = await db.pool.connect();
+    let result;
+    try {
+      await client.query("BEGIN");
+      result = await client.query(q, [id, req.user?.id, teamId]);
+      // After the removal, in the same transaction: their personal Roadmap tabs go with them.
+      await deletePersonalRoadmapViewsInTeam(result.rows[0]?.member?.user_id, teamId, client);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
     const [data] = result.rows;
 
     if (data?.member?.user_id) {

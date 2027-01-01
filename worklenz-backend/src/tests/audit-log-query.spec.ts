@@ -5,6 +5,14 @@ import {
 } from "../shared/audit-log-query";
 
 describe("audit-log-query", () => {
+  it("also matches legacy 'tasks' rows when filtering by the task category", () => {
+    const where = (category: string) =>
+      buildAuditEventsWhereClause("org-1", parseAuditLogFilters({ category })).params[1];
+
+    expect(where("task")).toEqual(["task", "tasks"]);
+    expect(where("access")).toEqual(["access"]);
+  });
+
   describe("parseAuditLogFilters", () => {
     it("defaults everything to empty when no query params are given", () => {
       expect(parseAuditLogFilters({})).toEqual({

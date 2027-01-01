@@ -8,6 +8,7 @@ import { Button } from '@/shared/antd-imports';
 import { CalendarOutlined } from '@ant-design/icons';
 import { useAuthService } from '@/hooks/useAuth';
 import { useTranslation } from 'react-i18next';
+import { useTimeOffRole } from '@/hooks/useTimeOffRole';
 import TimeOffCalendar, { EditableTimeOffEntry } from '@/components/schedule/task-timeline/TimeOffCalendar';
 
 const CalendarView = () => {
@@ -15,6 +16,7 @@ const CalendarView = () => {
   const { homeTasksConfig } = useAppSelector(state => state.homePageReducer);
   const { t } = useTranslation('home');
   const currentSession = useAuthService().getCurrentSession();
+  const { isApprover } = useTimeOffRole();
   const [isTimeOffModalVisible, setIsTimeOffModalVisible] = useState(false);
   const [editingTimeOffEntry, setEditingTimeOffEntry] = useState<EditableTimeOffEntry | null>(null);
 
@@ -39,7 +41,9 @@ const CalendarView = () => {
         }}
         style={{ marginBottom: 12, alignSelf: 'flex-start' }}
       >
-        {t('tasks.markTimeOff', { defaultValue: 'Mark Time-Off / Leave' })}
+        {isApprover
+          ? t('tasks.markTimeOff', { defaultValue: 'Mark Time-Off / Leave' })
+          : t('tasks.requestTimeOff', { defaultValue: 'Request Time-Off / Leave' })}
       </Button>
 
       <HomeCalendar
@@ -64,10 +68,6 @@ const CalendarView = () => {
         }}
         preselectedMemberId={currentSession?.team_member_id || null}
         initialEditingEntry={editingTimeOffEntry}
-        dateRange={[
-          (homeTasksConfig.selected_date || dayjs()).startOf('month').format('YYYY-MM-DD'),
-          (homeTasksConfig.selected_date || dayjs()).endOf('month').format('YYYY-MM-DD'),
-        ]}
         showEntriesTable={true}
         source="home_calendar"
       />

@@ -4061,7 +4061,7 @@ BEGIN
                   WHERE (tt.parent_task_id = tasks.id OR tt.task_id = tasks.id)
                     AND tt.is_done IS TRUE)
                      AS completed_count,
-                 (SELECT COUNT(*) FROM task_attachments WHERE task_id = tasks.id) AS attachments_count,
+                 (SELECT COUNT(*) FROM task_attachments WHERE task_id = tasks.id AND status = 'active') AS attachments_count,
                  (SELECT COALESCE(ARRAY_TO_JSON(ARRAY_AGG(ROW_TO_JSON(r))), '[]'::JSON)
                   FROM (SELECT task_labels.label_id AS id,
                                (SELECT name FROM team_labels WHERE id = task_labels.label_id),
@@ -5893,6 +5893,12 @@ BEGIN
     SELECT user_id FROM team_members WHERE id = _team_member_id INTO _member_user_id;
     DELETE FROM project_members WHERE id = _id;
     DELETE FROM project_member_allocations WHERE project_id = _project_id AND team_member_id = _team_member_id;
+    -- A removed member's personal Roadmap tabs go with them (same transaction as the removal).
+    DELETE FROM project_saved_views
+    WHERE created_by = _member_user_id
+      AND project_id = _project_id
+      AND base_view = 'roadmap'
+      AND visibility = 'personal';
 
     IF (_member_user_id != _user_id)
     THEN
@@ -6222,6 +6228,7 @@ DECLARE
     _project_manager_team_member_id UUID;
     _client_name                    TEXT;
     _project_name                   TEXT;
+    _body_jsonb                     JSONB;
 BEGIN
     -- need a test, can be throw errors
     _client_name = TRIM((_body ->> 'client_name')::TEXT);
@@ -6231,9 +6238,20 @@ BEGIN
     _user_id = (_body ->> 'user_id')::UUID;
     _team_id = (_body ->> 'team_id')::UUID;
     _project_manager_team_member_id = (_body ->> 'team_member_id')::UUID;
+    _body_jsonb = _body::JSONB;
 
-    -- cache exists client if exists
-    SELECT id FROM clients WHERE LOWER(name) = LOWER(_client_name) AND team_id = _team_id INTO _client_id;
+    PERFORM set_config('worklenz.actor_user_id', COALESCE(_user_id::TEXT, ''), TRUE);
+    SELECT c.id
+      FROM clients c
+      LEFT JOIN projects cur ON cur.id = (_body ->> 'id')::UUID AND cur.team_id = _team_id AND cur.client_id = c.id
+     WHERE c.team_id = _team_id
+       AND (c.deleted_at IS NULL OR cur.id IS NOT NULL)
+       AND (LOWER(TRIM(c.name)) = LOWER(_client_name)
+            OR (LOWER(TRIM(c.company_name)) = LOWER(_client_name)
+                AND (cur.id IS NOT NULL OR c.id::TEXT = _body ->> 'client_id')))
+     ORDER BY (c.id::TEXT IS NOT DISTINCT FROM _body ->> 'client_id') DESC, (cur.id IS NOT NULL) DESC, c.created_at
+     LIMIT 1
+      INTO _client_id;
 
     -- insert client if not exists
     IF is_null_or_empty(_client_id) IS TRUE AND is_null_or_empty(_client_name) IS FALSE
@@ -6274,13 +6292,14 @@ BEGIN
         auto_assign_task_creator = COALESCE((_body ->> 'auto_assign_task_creator')::BOOLEAN, FALSE),
         restrict_task_creation   = COALESCE((_body ->> 'restrict_task_creation')::BOOLEAN, FALSE),
         phase_assignees_enabled  = COALESCE((_body ->> 'phase_assignees_enabled')::BOOLEAN, FALSE),
+        auto_assign_subtask_phase = COALESCE((_body ->> 'auto_assign_subtask_phase')::BOOLEAN, FALSE),
         restrict_tasks_to_assignee = CASE
-            WHEN (_body::JSONB) ? 'restrict_tasks_to_assignee'
+            WHEN _body_jsonb ? 'restrict_tasks_to_assignee'
             THEN COALESCE((_body ->> 'restrict_tasks_to_assignee')::BOOLEAN, FALSE)
             ELSE restrict_tasks_to_assignee
         END,
         members_can_view_client_team = CASE
-            WHEN (_body::JSONB) ? 'members_can_view_client_team'
+            WHEN _body_jsonb ? 'members_can_view_client_team'
             THEN COALESCE((_body ->> 'members_can_view_client_team')::BOOLEAN, FALSE)
             ELSE members_can_view_client_team
         END
@@ -6288,9 +6307,21 @@ BEGIN
       AND team_id = _team_id
     RETURNING id INTO _project_id;
 
-    UPDATE project_members SET project_access_level_id = (SELECT id FROM project_access_levels WHERE key = 'MEMBER') WHERE project_id = _project_id;
+    UPDATE project_members
+    SET project_access_level_id = (SELECT id FROM project_access_levels WHERE key = 'MEMBER'),
+        finance_access          = FALSE
+    WHERE project_id = _project_id
+      AND project_access_level_id = (SELECT id FROM project_access_levels WHERE key = 'PROJECT_MANAGER')
+      AND team_member_id IS DISTINCT FROM _project_manager_team_member_id;
 
-    IF NOT (_project_manager_team_member_id IS NULL)
+    IF _project_manager_team_member_id IS NOT NULL
+       AND NOT EXISTS (
+           SELECT 1
+           FROM project_members
+           WHERE project_id = _project_id
+             AND team_member_id = _project_manager_team_member_id
+             AND project_access_level_id = (SELECT id FROM project_access_levels WHERE key = 'PROJECT_MANAGER')
+       )
     THEN
         PERFORM update_project_manager(_project_manager_team_member_id, _project_id::UUID);
     END IF;
@@ -6323,6 +6354,19 @@ BEGIN
     SELECT team_id FROM team_members WHERE id = _team_member_id INTO _team_id;
     SELECT user_id FROM team_members WHERE id = _team_member_id INTO _user_id;
 
+    IF EXISTS (
+        SELECT 1
+        FROM project_members pm
+        JOIN project_access_levels pal ON pal.id = pm.project_access_level_id
+        JOIN projects p ON p.id = pm.project_id
+        WHERE pm.team_member_id = _team_member_id
+          AND p.team_id = _team_id
+          AND pal.key = 'GUEST'
+    )
+    THEN
+        RAISE 'MEMBER_DIFFERENT_ACCESS_LEVEL:GUEST';
+    END IF;
+
     IF is_null_or_empty(_project_member_id)
     THEN
         SELECT create_project_member(JSON_BUILD_OBJECT(
@@ -6333,9 +6377,19 @@ BEGIN
                 'access_level', 'PROJECT_MANAGER'::TEXT
             ))
         INTO _project_member;
+
+        SELECT id
+        FROM project_members
+        WHERE team_member_id = _team_member_id
+          AND project_id = _project_id
+        INTO _project_member_id;
     END IF;
 
-    UPDATE project_members SET project_access_level_id = (SELECT id FROM project_access_levels WHERE key = 'PROJECT_MANAGER') WHERE id = _project_member_id AND project_id = _project_id;
+    UPDATE project_members
+    SET project_access_level_id = (SELECT id FROM project_access_levels WHERE key = 'PROJECT_MANAGER'),
+        finance_access = TRUE
+    WHERE id = _project_member_id
+      AND project_id = _project_id;
 
     RETURN JSON_BUILD_OBJECT(
             'project_member_id', _project_member_id,

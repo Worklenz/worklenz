@@ -23,8 +23,30 @@ export interface ClientUser {
   permissions: string[];
   /** v2 client role. Absent on tokens issued before the v2 sign-in. */
   role?: 'admin' | 'member' | 'viewer';
+  authMethod?: 'otp' | 'link';
   organizations?: ClientOrganization[];
   currentOrganizationId?: string;
+}
+
+export type LinkTargetType = 'approval' | 'change_request' | 'invoice' | 'thread' | 'project';
+
+export interface LinkInspectResponse {
+  status: 'ready' | 'sign_in_required' | 'expired';
+  firstName?: string;
+  workspaceName?: string;
+  organizationId?: string;
+  targetType?: LinkTargetType | null;
+  targetId?: string | null;
+  targetProjectId?: string | null;
+}
+
+export interface LinkConsumeResponse {
+  token: string;
+  user: ClientUser;
+  expiresAt: string;
+  targetType?: LinkTargetType | null;
+  targetId?: string | null;
+  targetProjectId?: string | null;
 }
 
 export interface ClientToken {
@@ -172,6 +194,8 @@ export interface ClientInvoice {
   amount: number;
   currency: string;
   status: string;
+  paymentStatus?: string;
+  paidAmount?: number;
   dueDate: string;
   sentAt?: string;
   paidAt?: string;
@@ -319,6 +343,8 @@ export interface InvoiceDetails {
   amount: number;
   currency: string;
   status: string;
+  paymentStatus?: string;
+  paidAmount?: number;
   dueDate?: string;
   sentAt?: string;
   paidAt?: string;

@@ -68,7 +68,10 @@ export const MilestonesTab = ({ project }: MilestonesTabProps) => {
 
   const changeSource = async (next: MilestoneSource) => {
     try {
-      await saveOverview({ projectId: project.id, body: { milestone_source: next } }).unwrap();
+      await saveOverview({
+        projectId: project.id,
+        body: { milestone_source: next, expected_client_id: overviewQuery.data?.body?.client_id },
+      }).unwrap();
       await query.refetch();
     } catch (error) {
       message.error(

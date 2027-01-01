@@ -261,6 +261,8 @@ export async function getCurrentProjectsCount(owner_id: string) {
 }
 
 export async function getUsedStorage(owner_id: string) {
+  // Used to enforce limits, so pending uploads count: they reserve their size
+  // until confirmed or removed by the cleanup job.
   const storage_q = `SELECT (COALESCE(SUM(size), 0)) AS used_storage
     FROM task_attachments
     WHERE team_id IN (SELECT id FROM teams WHERE user_id = $1);`;

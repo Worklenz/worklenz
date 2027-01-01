@@ -2,5 +2,22 @@
   "googleOneTapFailed": "Hyrja me Google nuk u përfundua. Përdorni një mënyrë tjetër hyrjeje.",
   "loggingOut": "Po dilni...",
   "authenticating": "Po autentikoheni...",
-  "gettingThingsReady": "Po përgatiten gjërat për ju..."
+  "gettingThingsReady": "Po përgatiten gjërat për ju...",
+  "verifyEmailBanner": "Ju lutemi konfirmoni adresën tuaj të emailit. Kontrolloni kutinë hyrëse për lidhjen e verifikimit.",
+  "resendVerificationEmail": "Ridërgo emailin",
+  "verificationEmailSent": "Emaili i verifikimit u dërgua.",
+  "verificationEmailSentShort": "Dërguar",
+  "verificationEmailFailed": "Emaili i verifikimit nuk u dërgua dot.",
+  "emailVerifiedTitle": "Emaili u konfirmua",
+  "emailVerifiedSubtitle": "Faleminderit, adresa juaj e emailit tani është verifikuar.",
+  "emailVerifyInvalidTitle": "Kjo lidhje është e pavlefshme ose ka skaduar",
+  "emailVerifyInvalidSubtitle": "Hyni dhe kërkoni një email të ri verifikimi.",
+  "continue": "Vazhdo",
+  "emailVerifySignInTitle": "Hyni për të konfirmuar emailin tuaj",
+  "emailVerifySignInSubtitle": "Do ta konfirmojmë adresën tuaj sapo të hyni. Nëse nuk keni krijuar një llogari Worklenz, mund ta mbyllni këtë faqe.",
+  "emailVerifySignIn": "Hyni",
+  "emailVerifyWrongAccountTitle": "Keni hyrë në një llogari tjetër",
+  "emailVerifyWrongAccountSubtitle": "Hyni në llogarinë për të cilën u dërgua ky email, pastaj hapeni përsëri lidhjen.",
+  "emailVerifyFailedTitle": "Nuk mundëm ta konfirmonim emailin tuaj",
+  "emailVerifyFailedSubtitle": "Ju lutemi hapeni përsëri lidhjen pas disa minutash."
 }

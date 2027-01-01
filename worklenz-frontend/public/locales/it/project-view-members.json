@@ -75,7 +75,18 @@
     "searchPlaceholder": "Cerca utenti clienti",
     "searchEmpty": "Nessun utente cliente corrisponde alla ricerca.",
     "noClientLinked": "Questo progetto non è ancora collegato a un cliente. Assegna un cliente nel portale clienti per gestire l’accesso del suo team qui.",
-    "goToClientPortal": "Vai al portale clienti"
+    "goToClientPortal": "Vai al portale clienti",
+    "visibility": {
+      "label": "Accesso del cliente",
+      "viewHint": "Il cliente vede questo progetto, solo con gli elementi che rendi visibili.",
+      "hiddenHint": "Il cliente non vede questo progetto.",
+      "choose": "Scegli cosa vede il cliente",
+      "title": "Cosa vede il cliente",
+      "hiddenNotice": "Questo progetto è nascosto al cliente. Le tue scelte si applicheranno quando lo imposterai su «Visualizza».",
+      "phasesHint": "Queste sono le fasi del progetto. Il cliente le vede tutte finché il progetto è visibile.",
+      "noMilestones": "Questo progetto non ha ancora traguardi per il cliente.",
+      "loadFailed": "Impossibile caricare l’accesso del cliente a questo progetto."
+    }
   },
   "assigneeReadOnly": "I membri in sola lettura non possono ricevere nuove assegnazioni."
 }

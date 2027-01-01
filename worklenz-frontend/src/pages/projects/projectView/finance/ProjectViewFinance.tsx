@@ -48,7 +48,13 @@ import ProjectBudgetSettingsDrawer from '@/components/projects/project-budget-se
 import { canUseFeature } from '@/utils/subscription-utils';
 import { UpgradeOverlayCard, useUpgradeMaskBackground } from '@/components/upgrade/FeatureUpgradePreview';
 
-const ProjectViewFinance = () => {
+interface ProjectViewFinanceProps {
+  softwareProject?: boolean;
+}
+
+const ProjectViewFinance = ({
+  softwareProject = false,
+}: ProjectViewFinanceProps) => {
   const { projectId } = useParams<{ projectId: string }>();
   const dispatch = useAppDispatch();
   const { t } = useTranslation('project-view-finance');
@@ -520,9 +526,20 @@ const ProjectViewFinance = () => {
             <Flex gap={8} align="center" style={!hasBusinessAccess ? { filter: 'blur(2px)' } : undefined}>
               {hasEditPermission && (
                 <Tooltip
-                  title={t('tooltips.budgetCalculationSettings', {
-                    defaultValue: 'Budget & Calculation Settings',
-                  })}
+                  title={
+                    softwareProject
+                      ? 'Development Budget & Calculation Settings'
+                      : t('tooltips.budgetCalculationSettings', {
+                        defaultValue: 'Budget & Calculation Settings',
+                      })
+                  }
+                  aria-label={
+                    softwareProject
+                      ? 'Development Budget Settings'
+                      : t('budgetSettingsDrawer.title', {
+                        defaultValue: 'Project Budget Settings',
+                      })
+                  }
                 >
                   <Button
                     icon={<SettingOutlined />}
@@ -580,259 +597,259 @@ const ProjectViewFinance = () => {
               : undefined
           }
         >
-        {activeTab === 'finance' ? (
-          <div>
-            {!hasEditPermission && hasBusinessAccess && (
-              <Alert
-                message={t('alerts.limitedAccess.message', { defaultValue: 'Limited Access' })}
-                description={t('alerts.limitedAccess.financeDescription', {
-                  defaultValue:
-                    'You can view finance data but cannot edit fixed costs. Only project managers, team admins, and team owners can make changes.',
-                })}
-                type="info"
-                showIcon
-                style={{ marginBottom: 16 }}
-              />
-            )}
+          {activeTab === 'finance' ? (
+            <div>
+              {!hasEditPermission && hasBusinessAccess && (
+                <Alert
+                  message={t('alerts.limitedAccess.message', { defaultValue: 'Limited Access' })}
+                  description={t('alerts.limitedAccess.financeDescription', {
+                    defaultValue:
+                      'You can view finance data but cannot edit fixed costs. Only project managers, team admins, and team owners can make changes.',
+                  })}
+                  type="info"
+                  showIcon
+                  style={{ marginBottom: 16 }}
+                />
+              )}
 
-            {/* Budget Statistics */}
-            <Card
-              title={
-                <Flex align="center" justify="space-between">
-                  <Flex align="center" gap={8}>
-                    <CalculatorOutlined />
-                    <Typography.Text strong>
-                      {t('projectBudgetOverviewText', { defaultValue: 'Project Budget Overview' })}
-                    </Typography.Text>
-                    {!budgetStatistics.hasManualBudget && (
-                      <Typography.Text type="warning" style={{ fontSize: '12px' }}>
-                        {t('budgetStatistics.noManualBudgetSet', {
-                          defaultValue: '(No Manual Budget Set)',
-                        })}
+              {/* Budget Statistics */}
+              <Card
+                title={
+                  <Flex align="center" justify="space-between">
+                    <Flex align="center" gap={8}>
+                      <CalculatorOutlined />
+                      <Typography.Text strong>
+                        {t('projectBudgetOverviewText', { defaultValue: 'Project Budget Overview' })}
                       </Typography.Text>
-                    )}
+                      {!budgetStatistics.hasManualBudget && (
+                        <Typography.Text type="warning" style={{ fontSize: '12px' }}>
+                          {t('budgetStatistics.noManualBudgetSet', {
+                            defaultValue: '(No Manual Budget Set)',
+                          })}
+                        </Typography.Text>
+                      )}
+                    </Flex>
                   </Flex>
-                </Flex>
-              }
-              style={{ marginBottom: 16 }}
-              loading={loading}
-              size="small"
-            >
-              <Row gutter={[12, 8]}>
-                <Col xs={12} sm={8} md={6} lg={4} xl={3}>
-                  <Tooltip
-                    title={t('budgetOverviewTooltips.manualBudget', {
-                      defaultValue: 'Manual project budget amount set by project manager',
-                    })}
-                  >
-                    <div style={{ textAlign: 'center', position: 'relative' }}>
+                }
+                style={{ marginBottom: 16 }}
+                loading={loading}
+                size="small"
+              >
+                <Row gutter={[12, 8]}>
+                  <Col xs={12} sm={8} md={6} lg={4} xl={3}>
+                    <Tooltip
+                      title={t('budgetOverviewTooltips.manualBudget', {
+                        defaultValue: 'Manual project budget amount set by project manager',
+                      })}
+                    >
+                      <div style={{ textAlign: 'center', position: 'relative' }}>
+                        <Statistic
+                          title={
+                            <Flex align="center" justify="center" gap={4}>
+                              <span>
+                                {t('budgetStatistics.manualBudget', {
+                                  defaultValue: 'Manual Budget',
+                                })}
+                              </span>
+                              {hasEditPermission && (
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  icon={<EditOutlined />}
+                                  onClick={handleBudgetEdit}
+                                  style={{
+                                    padding: '0 4px',
+                                    height: '16px',
+                                    fontSize: '12px',
+                                    color: '#5e636e',
+                                  }}
+                                />
+                              )}
+                            </Flex>
+                          }
+                          value={budgetStatistics.totalBudget}
+                          precision={2}
+                          prefix={projectCurrency.toUpperCase()}
+                          valueStyle={{
+                            color: budgetStatistics.hasManualBudget ? '#1f65e0' : '#d9dce3',
+                            fontSize: '16px',
+                          }}
+                        />
+                      </div>
+                    </Tooltip>
+                  </Col>
+                  <Col xs={12} sm={8} md={6} lg={4} xl={3}>
+                    <Tooltip
+                      title={t('budgetOverviewTooltips.totalActualCost', {
+                        defaultValue: 'Total actual cost including fixed costs',
+                      })}
+                    >
                       <Statistic
-                        title={
-                          <Flex align="center" justify="center" gap={4}>
-                            <span>
-                              {t('budgetStatistics.manualBudget', {
-                                defaultValue: 'Manual Budget',
-                              })}
-                            </span>
-                            {hasEditPermission && (
-                              <Button
-                                type="text"
-                                size="small"
-                                icon={<EditOutlined />}
-                                onClick={handleBudgetEdit}
-                                style={{
-                                  padding: '0 4px',
-                                  height: '16px',
-                                  fontSize: '12px',
-                                  color: '#5e636e',
-                                }}
-                              />
-                            )}
-                          </Flex>
-                        }
-                        value={budgetStatistics.totalBudget}
+                        title={t('budgetStatistics.totalActualCost', {
+                          defaultValue: 'Total Actual Cost',
+                        })}
+                        value={budgetStatistics.totalActualCost}
                         precision={2}
                         prefix={projectCurrency.toUpperCase()}
+                        valueStyle={{ color: '#2b9a66', fontSize: '16px' }}
+                        style={{ textAlign: 'center' }}
+                      />
+                    </Tooltip>
+                  </Col>
+                  <Col xs={12} sm={8} md={6} lg={4} xl={3}>
+                    <Tooltip
+                      title={t('budgetOverviewTooltips.variance', {
+                        defaultValue: 'Difference between manual budget and actual cost',
+                      })}
+                    >
+                      <Statistic
+                        title={t('budgetStatistics.variance', { defaultValue: 'Variance' })}
+                        value={Math.abs(budgetStatistics.totalVariance)}
+                        precision={2}
+                        prefix={`${budgetStatistics.totalVariance >= 0 ? '+' : '-'} ${projectCurrency.toUpperCase()}`}
                         valueStyle={{
-                          color: budgetStatistics.hasManualBudget ? '#1f65e0' : '#d9dce3',
+                          color:
+                            budgetStatistics.totalVariance < 0
+                              ? '#e5484d'
+                              : budgetStatistics.totalVariance > 0
+                                ? '#2b9a66'
+                                : '#5e636e',
+                          fontSize: '16px',
+                          fontWeight: 'bold',
+                        }}
+                        style={{ textAlign: 'center' }}
+                      />
+                    </Tooltip>
+                  </Col>
+                  <Col xs={12} sm={8} md={6} lg={4} xl={3}>
+                    <Tooltip
+                      title={t('budgetOverviewTooltips.utilization', {
+                        defaultValue: 'Percentage of manual budget utilized',
+                      })}
+                    >
+                      <Statistic
+                        title={t('budgetStatistics.budgetUtilization', {
+                          defaultValue: 'Budget Utilization',
+                        })}
+                        value={budgetStatistics.budgetUtilization}
+                        precision={1}
+                        suffix="%"
+                        valueStyle={{
+                          color:
+                            budgetStatistics.budgetUtilization > 100
+                              ? '#e5484d'
+                              : budgetStatistics.budgetUtilization > 80
+                                ? '#e09a17'
+                                : '#2b9a66',
                           fontSize: '16px',
                         }}
+                        style={{ textAlign: 'center' }}
                       />
-                    </div>
-                  </Tooltip>
-                </Col>
-                <Col xs={12} sm={8} md={6} lg={4} xl={3}>
-                  <Tooltip
-                    title={t('budgetOverviewTooltips.totalActualCost', {
-                      defaultValue: 'Total actual cost including fixed costs',
-                    })}
-                  >
-                    <Statistic
-                      title={t('budgetStatistics.totalActualCost', {
-                        defaultValue: 'Total Actual Cost',
+                    </Tooltip>
+                  </Col>
+                  <Col xs={12} sm={8} md={6} lg={4} xl={3}>
+                    <Tooltip
+                      title={t('budgetOverviewTooltips.estimatedHours', {
+                        defaultValue: 'Total estimated hours from all tasks',
                       })}
-                      value={budgetStatistics.totalActualCost}
-                      precision={2}
-                      prefix={projectCurrency.toUpperCase()}
-                      valueStyle={{ color: '#2b9a66', fontSize: '16px' }}
-                      style={{ textAlign: 'center' }}
-                    />
-                  </Tooltip>
-                </Col>
-                <Col xs={12} sm={8} md={6} lg={4} xl={3}>
-                  <Tooltip
-                    title={t('budgetOverviewTooltips.variance', {
-                      defaultValue: 'Difference between manual budget and actual cost',
-                    })}
-                  >
-                    <Statistic
-                      title={t('budgetStatistics.variance', { defaultValue: 'Variance' })}
-                      value={Math.abs(budgetStatistics.totalVariance)}
-                      precision={2}
-                      prefix={`${budgetStatistics.totalVariance >= 0 ? '+' : '-'} ${projectCurrency.toUpperCase()}`}
-                      valueStyle={{
-                        color:
-                          budgetStatistics.totalVariance < 0
-                            ? '#e5484d'
-                            : budgetStatistics.totalVariance > 0
-                              ? '#2b9a66'
-                              : '#5e636e',
-                        fontSize: '16px',
-                        fontWeight: 'bold',
-                      }}
-                      style={{ textAlign: 'center' }}
-                    />
-                  </Tooltip>
-                </Col>
-                <Col xs={12} sm={8} md={6} lg={4} xl={3}>
-                  <Tooltip
-                    title={t('budgetOverviewTooltips.utilization', {
-                      defaultValue: 'Percentage of manual budget utilized',
-                    })}
-                  >
-                    <Statistic
-                      title={t('budgetStatistics.budgetUtilization', {
-                        defaultValue: 'Budget Utilization',
+                    >
+                      <Statistic
+                        title={t('budgetStatistics.estimatedHours', {
+                          defaultValue: 'Estimated Hours',
+                        })}
+                        value={budgetStatistics.totalEstimatedHours}
+                        precision={1}
+                        suffix="h"
+                        valueStyle={{ color: '#7a4fd6', fontSize: '16px' }}
+                        style={{ textAlign: 'center' }}
+                      />
+                    </Tooltip>
+                  </Col>
+                  <Col xs={12} sm={8} md={6} lg={4} xl={3}>
+                    <Tooltip
+                      title={t('budgetOverviewTooltips.fixedCosts', {
+                        defaultValue: 'Total fixed costs from all tasks',
                       })}
-                      value={budgetStatistics.budgetUtilization}
-                      precision={1}
-                      suffix="%"
-                      valueStyle={{
-                        color:
-                          budgetStatistics.budgetUtilization > 100
-                            ? '#e5484d'
-                            : budgetStatistics.budgetUtilization > 80
-                              ? '#e09a17'
-                              : '#2b9a66',
-                        fontSize: '16px',
-                      }}
-                      style={{ textAlign: 'center' }}
-                    />
-                  </Tooltip>
-                </Col>
-                <Col xs={12} sm={8} md={6} lg={4} xl={3}>
-                  <Tooltip
-                    title={t('budgetOverviewTooltips.estimatedHours', {
-                      defaultValue: 'Total estimated hours from all tasks',
-                    })}
-                  >
-                    <Statistic
-                      title={t('budgetStatistics.estimatedHours', {
-                        defaultValue: 'Estimated Hours',
+                    >
+                      <Statistic
+                        title={t('budgetStatistics.fixedCosts', { defaultValue: 'Fixed Costs' })}
+                        value={budgetStatistics.totalFixedCost}
+                        precision={2}
+                        prefix={projectCurrency.toUpperCase()}
+                        valueStyle={{ color: '#e97a1f', fontSize: '16px' }}
+                        style={{ textAlign: 'center' }}
+                      />
+                    </Tooltip>
+                  </Col>
+                  <Col xs={12} sm={8} md={6} lg={4} xl={3}>
+                    <Tooltip
+                      title={t('budgetOverviewTooltips.timeBasedCost', {
+                        defaultValue: 'Actual cost from time tracking (excluding fixed costs)',
                       })}
-                      value={budgetStatistics.totalEstimatedHours}
-                      precision={1}
-                      suffix="h"
-                      valueStyle={{ color: '#7a4fd6', fontSize: '16px' }}
-                      style={{ textAlign: 'center' }}
-                    />
-                  </Tooltip>
-                </Col>
-                <Col xs={12} sm={8} md={6} lg={4} xl={3}>
-                  <Tooltip
-                    title={t('budgetOverviewTooltips.fixedCosts', {
-                      defaultValue: 'Total fixed costs from all tasks',
-                    })}
-                  >
-                    <Statistic
-                      title={t('budgetStatistics.fixedCosts', { defaultValue: 'Fixed Costs' })}
-                      value={budgetStatistics.totalFixedCost}
-                      precision={2}
-                      prefix={projectCurrency.toUpperCase()}
-                      valueStyle={{ color: '#e97a1f', fontSize: '16px' }}
-                      style={{ textAlign: 'center' }}
-                    />
-                  </Tooltip>
-                </Col>
-                <Col xs={12} sm={8} md={6} lg={4} xl={3}>
-                  <Tooltip
-                    title={t('budgetOverviewTooltips.timeBasedCost', {
-                      defaultValue: 'Actual cost from time tracking (excluding fixed costs)',
-                    })}
-                  >
-                    <Statistic
-                      title={t('budgetStatistics.timeBasedCost', {
-                        defaultValue: 'Time-based Cost',
+                    >
+                      <Statistic
+                        title={t('budgetStatistics.timeBasedCost', {
+                          defaultValue: 'Time-based Cost',
+                        })}
+                        value={budgetStatistics.totalTimeBasedCost}
+                        precision={2}
+                        prefix={projectCurrency.toUpperCase()}
+                        valueStyle={{ color: '#12a0a8', fontSize: '16px' }}
+                        style={{ textAlign: 'center' }}
+                      />
+                    </Tooltip>
+                  </Col>
+                  <Col xs={12} sm={8} md={6} lg={4} xl={3}>
+                    <Tooltip
+                      title={t('budgetOverviewTooltips.remainingBudget', {
+                        defaultValue: 'Remaining budget amount',
                       })}
-                      value={budgetStatistics.totalTimeBasedCost}
-                      precision={2}
-                      prefix={projectCurrency.toUpperCase()}
-                      valueStyle={{ color: '#12a0a8', fontSize: '16px' }}
-                      style={{ textAlign: 'center' }}
-                    />
-                  </Tooltip>
-                </Col>
-                <Col xs={12} sm={8} md={6} lg={4} xl={3}>
-                  <Tooltip
-                    title={t('budgetOverviewTooltips.remainingBudget', {
-                      defaultValue: 'Remaining budget amount',
-                    })}
-                  >
-                    <Statistic
-                      title={t('budgetStatistics.remainingBudget', {
-                        defaultValue: 'Remaining Budget',
-                      })}
-                      value={Math.abs(budgetStatistics.totalVariance)}
-                      precision={2}
-                      prefix={`${budgetStatistics.totalVariance >= 0 ? '+' : '-'} ${projectCurrency.toUpperCase()}`}
-                      valueStyle={{
-                        color: budgetStatistics.totalVariance >= 0 ? '#2b9a66' : '#e5484d',
-                        fontSize: '16px',
-                        fontWeight: 'bold',
-                      }}
-                      style={{ textAlign: 'center' }}
-                    />
-                  </Tooltip>
-                </Col>
-              </Row>
-            </Card>
+                    >
+                      <Statistic
+                        title={t('budgetStatistics.remainingBudget', {
+                          defaultValue: 'Remaining Budget',
+                        })}
+                        value={Math.abs(budgetStatistics.totalVariance)}
+                        precision={2}
+                        prefix={`${budgetStatistics.totalVariance >= 0 ? '+' : '-'} ${projectCurrency.toUpperCase()}`}
+                        valueStyle={{
+                          color: budgetStatistics.totalVariance >= 0 ? '#2b9a66' : '#e5484d',
+                          fontSize: '16px',
+                          fontWeight: 'bold',
+                        }}
+                        style={{ textAlign: 'center' }}
+                      />
+                    </Tooltip>
+                  </Col>
+                </Row>
+              </Card>
 
-            <FinanceTableWrapper activeTablesList={taskGroups} loading={loading} />
-          </div>
-        ) : (
-          <Flex vertical gap={8}>
-            {!hasEditPermission && hasBusinessAccess && (
-              <Alert
-                message={t('alerts.limitedAccess.message', { defaultValue: 'Limited Access' })}
-                description={t('alerts.limitedAccess.ratecardDescription', {
+              <FinanceTableWrapper activeTablesList={taskGroups} loading={loading} />
+            </div>
+          ) : (
+            <Flex vertical gap={8}>
+              {!hasEditPermission && hasBusinessAccess && (
+                <Alert
+                  message={t('alerts.limitedAccess.message', { defaultValue: 'Limited Access' })}
+                  description={t('alerts.limitedAccess.ratecardDescription', {
+                    defaultValue:
+                      'You can view rate card data but cannot edit rates or manage member assignments. Only project managers, team admins, and team owners can make changes.',
+                  })}
+                  type="info"
+                  showIcon
+                  style={{ marginBottom: 16 }}
+                />
+              )}
+              <RateCardTable />
+              <Typography.Text type="danger" style={{ display: 'block', marginTop: '10px' }}>
+                {t('ratecardImportantNotice', {
                   defaultValue:
-                    'You can view rate card data but cannot edit rates or manage member assignments. Only project managers, team admins, and team owners can make changes.',
+                    "* This rate card is generated based on the company's standard job titles and rates. However, you have the flexibility to modify it according to the project. These changes will not impact the organization's standard job titles and rates.",
                 })}
-                type="info"
-                showIcon
-                style={{ marginBottom: 16 }}
-              />
-            )}
-            <RateCardTable />
-            <Typography.Text type="danger" style={{ display: 'block', marginTop: '10px' }}>
-              {t('ratecardImportantNotice', {
-                defaultValue:
-                  "* This rate card is generated based on the company's standard job titles and rates. However, you have the flexibility to modify it according to the project. These changes will not impact the organization's standard job titles and rates.",
-              })}
-            </Typography.Text>
-            <ImportRatecardsDrawer />
-          </Flex>
-        )}
+              </Typography.Text>
+              <ImportRatecardsDrawer />
+            </Flex>
+          )}
         </div>
 
         {!hasBusinessAccess && (

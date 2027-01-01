@@ -12,6 +12,7 @@ import {
 } from '@/shared/antd-imports';
 import { colors } from '@/styles/colors';
 import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
+import { useTimeOffRole } from '@/hooks/useTimeOffRole';
 
 interface MemberActionsMenuProps {
   member: ITeamMemberViewModel;
@@ -32,6 +33,8 @@ const MemberActionsMenu = ({
 }: MemberActionsMenuProps) => {
   const { t } = useTranslation('settings/team-members');
   const { canManage, canEdit, canDeactivateOrDelete } = permissions;
+  // Only Owner and Admin handle time off for other members; everyone else requests their own.
+  const { isApprover } = useTimeOffRole();
 
   const confirm = (title: string, icon: React.ReactNode, onConfirm: () => void, label: string) => (
     <Popconfirm
@@ -54,12 +57,16 @@ const MemberActionsMenu = ({
       disabled: !canEdit,
       onClick: onEdit,
     },
-    {
-      key: 'time-off',
-      label: t('manageTimeOff', { defaultValue: 'Manage Time Off' }),
-      icon: <CalendarOutlined />,
-      onClick: onManageTimeOff,
-    },
+    ...(isApprover
+      ? [
+          {
+            key: 'time-off',
+            label: t('manageTimeOff', { defaultValue: 'Manage Time Off' }),
+            icon: <CalendarOutlined />,
+            onClick: onManageTimeOff,
+          },
+        ]
+      : []),
     {
       key: 'status',
       icon: <UserSwitchOutlined />,

@@ -1,4 +1,5 @@
 import type { Server } from "socket.io";
+import { legacySessionId } from "../services/client-portal-v2/legacy-session-id";
 
 /** Team-scoped room: Owners/Admins viewing the Admin Client Portal. */
 export const clientPortalTeamRoomName = (teamId: string) => `client_portal_team:${teamId}`;
@@ -13,6 +14,45 @@ export const clientPortalClientRoomName = (teamId: string, clientId: string) =>
  */
 export const clientPortalContactRoomName = (teamId: string, clientId: string, contactId: string) =>
   `client_portal_contact:${teamId}:${clientId}:${contactId}`;
+
+/** One signed-in device session. Lets revocation disconnect only that device's sockets. */
+export const clientPortalSessionRoomName = (sessionId: string) => `client_portal_session:${sessionId}`;
+
+/**
+ * One client login's sockets whose token carries no session id (issued before sessions existed). Sockets with
+ * a session are ended through its room, so "sign out all devices" cannot hit one that signed in afterwards.
+ */
+export const clientPortalLoginRoomName = (clientUserId: string) => `client_portal_login:${clientUserId}`;
+
+/**
+ * Rooms a client socket sits in so it can be disconnected. A token from before sessions existed has two: the
+ * login's, for "sign out all devices", and that of the session it becomes, for ending just this device.
+ */
+export const clientPortalEndRoomNames = (claims: { clientUserId: string; sessionId?: string; iat?: number }): string[] =>
+  claims.sessionId
+    ? [clientPortalSessionRoomName(claims.sessionId)]
+    : [clientPortalLoginRoomName(claims.clientUserId), clientPortalSessionRoomName(legacySessionId(claims))];
+
+/** Disconnects live sockets bound to the given ended session ids. No-op when Socket.IO is unavailable. */
+export function disconnectClientSessionSockets(
+  io: Server | null | undefined,
+  sessionIds: string | string[]
+): void {
+  if (!io) return;
+  const ids = Array.isArray(sessionIds) ? sessionIds : [sessionIds];
+  for (const sessionId of ids) {
+    if (sessionId) io.in(clientPortalSessionRoomName(sessionId)).disconnectSockets(true);
+  }
+}
+
+/** Disconnects a client login's sockets that have no session. End the others by session id. */
+export function disconnectClientLoginSockets(
+  io: Server | null | undefined,
+  clientUserId: string | undefined
+): void {
+  if (!io || !clientUserId) return;
+  io.in(clientPortalLoginRoomName(clientUserId)).disconnectSockets(true);
+}
 
 /** String socket events (not numeric enum) so admin + client apps stay in sync without enum drift. */
 export const CLIENT_PORTAL_SOCKET = {

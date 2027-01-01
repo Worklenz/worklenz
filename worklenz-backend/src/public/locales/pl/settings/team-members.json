@@ -71,6 +71,7 @@
   "personalMessageLabel": "Wiadomość osobista",
   "personalMessagePlaceholder": "Dodaj osobistą wiadomość do zaproszenia (opcjonalnie)",
   "memberNamePlaceholder": "Wprowadź nazwę członka",
+  "memberNameLockedHint": "Tylko ta osoba może zmienić swoje imię i nazwisko w ustawieniach profilu.",
   "departmentLabel": "Dział",
   "departmentPlaceholder": "Wybierz dział",
   "practiceLabel": "Ćwicz",

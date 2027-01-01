@@ -72,8 +72,10 @@ const HomeMyTeam: React.FC = () => {
   const currentUser = auth.getCurrentSession();
   const effectiveRole = getSessionRoleName(currentUser);
   const isPrivilegedUser = effectiveRole === ROLE_NAMES.OWNER || effectiveRole === ROLE_NAMES.ADMIN;
-  const canViewTimeOff = isPrivilegedUser || effectiveRole === ROLE_NAMES.TEAM_LEAD;
-  const showTimeOff = canViewTimeOff && searchParams.get('tab') === TIME_OFF_TAB;
+  // Everyone can open the tab: Owner and Admin see and decide everyone's time off, everyone else
+  // requests and sees their own. The server decides what each person gets back.
+  const canViewTimeOff = true;
+  const showTimeOff = searchParams.get('tab') === TIME_OFF_TAB;
   const canManageUser = useCallback(
     (targetRole: string | undefined) => {
       if (effectiveRole === ROLE_NAMES.ADMIN) {

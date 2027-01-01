@@ -17,6 +17,7 @@
     "invitationLimit": "Kjo hapësirë pune ka arritur kufirin e sigurisë për ftesat. Ju lutemi provoni përsëri më vonë.",
     "invitationsPaused": "Ftesat janë pezulluar përkohësisht. Ju lutemi kontaktoni administratorin tuaj.",
     "blockedTaskHost": "Kjo detyrë përmban një lidhje të bllokuar. Ju lutemi hiqeni dhe provoni përsëri.",
-    "blockedSignupDomain": "Ky ofrues i emailit nuk mbështetet. Ju lutemi përdorni një adresë tjetër emaili."
+    "blockedSignupDomain": "Ky ofrues i emailit nuk mbështetet. Ju lutemi përdorni një adresë tjetër emaili.",
+    "linkInName": "Emrat nuk mund të përmbajnë lidhje uebi. Ju lutemi hiqeni lidhjen dhe provoni përsëri."
   }
 }

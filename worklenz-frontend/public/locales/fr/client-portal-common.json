@@ -40,5 +40,7 @@
   "offline": "Hors ligne",
   "away": "Absent",
   "busy": "Occupé",
-  "status": "Statut"
+  "status": "Statut",
+  "inbox": "Boîte de réception",
+  "portalSettingsNav": "Portail\nclient"
 }

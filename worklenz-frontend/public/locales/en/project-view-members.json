@@ -76,6 +76,17 @@
     "searchPlaceholder": "Search client users",
     "searchEmpty": "No client users match your search.",
     "noClientLinked": "This project is not linked to a client yet. Assign a client in the Client Portal to manage client team access here.",
-    "goToClientPortal": "Go to Client Portal"
+    "goToClientPortal": "Go to Client Portal",
+    "visibility": {
+      "label": "Client access",
+      "viewHint": "The client sees this project, with only the items you make visible.",
+      "hiddenHint": "The client does not see this project.",
+      "choose": "Choose what the client sees",
+      "title": "What the client sees",
+      "hiddenNotice": "This project is hidden from the client. What you choose here applies once you set it to View.",
+      "phasesHint": "These are the phases of the project. The client sees all of them while the project is visible.",
+      "noMilestones": "This project has no milestones for the client yet.",
+      "loadFailed": "The client access of this project could not be loaded."
+    }
   }
 }

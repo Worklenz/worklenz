@@ -11,12 +11,17 @@ import { stopAddonWorkers } from "../addons/load-addons";
 import {register} from "../socket.io";
 import {on_login} from "../socket.io/commands/on-connect";
 import {IO} from "../shared/io";
+import {isLoginRevoked} from "../shared/access-epoch";
+import {ISocketSession} from "../interfaces/socket-session";
 import sessionMiddleware from "../middlewares/session-middleware";
 import {getLoggedInUserIdFromSocket} from "../socket.io/util";
+import {isStaffAdmitted, joinStaffRoom} from "../socket.io/staff-room";
 import {startCronJobs} from "../cron_jobs";
+import {startDomainRecheckJob} from "../cron_jobs/domain-recheck-job";
 import { startAddonJobs } from "../addons/load-addons";
 import {startRecurringTasksJob} from "../cron_jobs/recurring-tasks";
 import {startProjectFilesCleanupJob} from "../cron_jobs/project-files-cleanup-job";
+import {startTaskAttachmentsCleanupJob} from "../cron_jobs/task-attachments-cleanup-job";
 import {startSprintAutoScheduleJob} from "../cron_jobs/sprint-auto-schedule-job";
 import {startTaskExportCleanupJob} from "../cron_jobs/task-export-cleanup-job";
 import {startAuditLogExportCleanupJob} from "../cron_jobs/audit-log-export-cleanup-job";
@@ -26,12 +31,17 @@ import {startCfdDailySnapshotJob} from "../cron_jobs/cfd-daily-snapshot-job";
 import FileConstants from "../shared/file-constants";
 import {initRedis} from "../redis/client";
 import DbTaskStatusChangeListener from "../pg_notify_listeners/db-task-status-changed";
+import DbUserSessionsRevokedListener from "../pg_notify_listeners/db-user-sessions-revoked";
 import { getEmailConfigurationErrors } from "../shared/email";
 import { getDeploymentMode } from "../shared/deployment-mode";
 import { isPaddleServiceConfigured } from "../shared/paddle-requests";
 import { initializeI18n } from "../config/i18n";
 import { startTelemetryHeartbeat } from "../services/telemetry-heartbeat";
-import { isValidClientHandshakeToken } from "../socket.io/client-handshake-auth";
+import {
+  ClientHandshakeIdentity,
+  bindClientSocketRooms,
+  verifyClientHandshakeToken,
+} from "../socket.io/client-handshake-auth";
 
 function normalizePort(val?: string) {
   const p = parseInt(val || "0", 10);
@@ -42,6 +52,11 @@ function normalizePort(val?: string) {
 
 const port = normalizePort(process.env.PORT);
 console.info(`Worklenz deployment mode: ${getDeploymentMode()}`);
+// Signup licenses new organizations from this at runtime, so a cloud server that loses it would
+// silently hand out self-hosted licenses.
+if (!process.env.WORKLENZ_DEPLOYMENT_MODE?.trim()) {
+  console.warn("[config] WORKLENZ_DEPLOYMENT_MODE is not set; running as self_hosted, so new signups get a self-hosted license and no trial. Set it to cloud on cloud deployments.");
+}
 const emailConfigurationErrors = getEmailConfigurationErrors();
 if (emailConfigurationErrors.length) {
   console.warn(`Email delivery is not configured: ${emailConfigurationErrors.join("; ")}`);
@@ -67,14 +82,25 @@ io.use(async (socket, next) => {
   // Check for regular user authentication
   const userId = getLoggedInUserIdFromSocket(socket);
   if (userId) {
-    return next();
+    try {
+      const sessionUser = (socket.request as ISocketSession).session?.passport?.user;
+      const revoked = await isLoginRevoked({ id: userId, access_epoch: sessionUser?.access_epoch });
+      return revoked ? next(new Error("401 unauthorized")) : next();
+    } catch (error) {
+      console.error("[SOCKET.IO] session check failed", error);
+      return next(new Error("503 service unavailable"));
+    }
   }
   
   // Check for client portal authentication via handshake auth
   const auth = socket.handshake.auth;
   if (auth && auth.type === 'client') {
     try {
-      if (await isValidClientHandshakeToken(auth.token)) return next();
+      const clientAuth = await verifyClientHandshakeToken(auth.token);
+      if (clientAuth) {
+        (socket.data as { clientAuth?: ClientHandshakeIdentity }).clientAuth = clientAuth;
+        return next();
+      }
     } catch (error) {
       console.error("[SOCKET.IO] client handshake check failed", error);
       return next(new Error("503 service unavailable"));
@@ -92,13 +118,28 @@ io.engine.on("initial_headers", (headers: IncomingHttpHeaders) => {
 });
 
 io.on("connection", (socket: Socket) => {
-  // Bind users.socket_id from the authenticated session immediately so
+  // Bind users.socket_id from the authenticated session on connect so
   // real-time broadcasts (and REST→room fan-out) work even if the client
   // misses re-emitting LOGIN after a silent reconnect.
   const userId = getLoggedInUserIdFromSocket(socket);
   if (userId) {
-    void socket.join(`user:${userId}`);
-    void on_login(io, socket, userId);
+    void joinStaffRoom(socket, userId).then(() => {
+      // Only after the check: a refused socket must not replace the address of the user's live one.
+      if (isStaffAdmitted(socket)) return on_login(io, socket, userId);
+    }).catch(error => {
+      console.error("[SOCKET.IO] session check failed", error);
+      // Close the connection itself, so the app reconnects by itself and is checked again.
+      socket.conn.close();
+    });
+  }
+  const clientAuth = (socket.data as { clientAuth?: ClientHandshakeIdentity }).clientAuth;
+  if (clientAuth) {
+    void bindClientSocketRooms(socket, clientAuth).catch(error => {
+      console.error("[SOCKET.IO] client session room bind failed", error);
+      // Close the connection itself: the app reconnects by itself after a lost connection and is checked
+      // again, but never after `socket.disconnect()`, which would leave live updates off.
+      socket.conn.close();
+    });
   }
   register(io, socket);
 });
@@ -107,6 +148,7 @@ IO.setInstance(io);
 
 function onError(error: any) {
   DbTaskStatusChangeListener.disconnect();
+  DbUserSessionsRevokedListener.disconnect();
 
   if (error.syscall !== "listen") {
     throw error;
@@ -143,10 +185,13 @@ function onListening() {
     startCronJobs();
     startAddonJobs();
   }
+  // Sends no email, so it does not depend on the switch above: a stale domain must always lapse.
+  startDomainRecheckJob();
   startBackgroundWorkers();
   startTelemetryHeartbeat();
   process.env.ENABLE_RECURRING_JOBS === "true" && startRecurringTasksJob();
   startProjectFilesCleanupJob();
+  startTaskAttachmentsCleanupJob();
   startSprintAutoScheduleJob();
   startTaskExportCleanupJob();
   startAuditLogExportCleanupJob();
@@ -159,6 +204,7 @@ function onListening() {
   // void initRedis();
   FileConstants.init();
   void DbTaskStatusChangeListener.connect();
+  void DbUserSessionsRevokedListener.connect();
 
   console.info(`Listening on ${bind}`);
 }
@@ -177,6 +223,7 @@ async function shutdown() {
   const cleanup = stopAddonWorkers().catch(error => console.error("[Addon] Worker shutdown failed:", error));
   await Promise.race([Promise.all([httpClosed, cleanup]), deadline]);
   DbTaskStatusChangeListener.disconnect();
+  DbUserSessionsRevokedListener.disconnect();
   process.exit(0);
 }
 

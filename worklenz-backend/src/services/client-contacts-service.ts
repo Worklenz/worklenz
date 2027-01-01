@@ -1,5 +1,6 @@
 import db from "../config/db";
 import { sendEmail } from "../shared/email";
+import { buildClientInvitationEmail } from "../shared/email-text";
 import FileConstants from "../shared/file-constants";
 import { IEmailTemplateType } from "../interfaces/email-template-type";
 import { getClientPortalBaseUrl } from "../cron_jobs/helpers";
@@ -11,6 +12,7 @@ import {
   isClientPermissionLevel,
 } from "../shared/client-portal-permissions";
 import { recordAuditEvent } from "./client-portal-v2/audit.service";
+import { reserveInvitationEmail } from "./security-policy.service";
 import { notifyStaff } from "./client-portal-v2/notify.service";
 
 /**
@@ -270,6 +272,9 @@ export interface NewContactInput {
   phone?: string | null;
   jobTitle?: string | null;
   role?: ClientContactRole;
+  /** The two extras. A new person has neither unless they are asked for; a Client Admin always has both. */
+  canApprove?: boolean;
+  seesBilling?: boolean;
 }
 
 /** Inserts a contact. Throws EMAIL_TAKEN if the email already belongs to a contact in the team. */
@@ -289,8 +294,8 @@ export async function createContact(q: Queryable, input: NewContactInput): Promi
   }
 
   const result = await q.query(
-    `INSERT INTO client_contacts (team_id, client_id, name, email, phone, job_title, role)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO client_contacts (team_id, client_id, name, email, phone, job_title, role, can_approve, sees_billing)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING id, team_id, client_id, client_user_id, name, email, phone, job_title, role, disabled_at`,
     [
       input.teamId,
@@ -300,6 +305,9 @@ export async function createContact(q: Queryable, input: NewContactInput): Promi
       input.phone?.trim() ? input.phone.trim().slice(0, 50) : null,
       input.jobTitle?.trim() ? input.jobTitle.trim().slice(0, 100) : null,
       input.role ?? "member",
+      input.canApprove === true && input.role !== "viewer",
+      // Written out because the column default describes people who existed before the extras.
+      input.role === "admin" || input.seesBilling === true,
     ]
   );
   return result.rows[0];
@@ -482,6 +490,7 @@ async function markContactActivated(q: Queryable, contactId: string, fallbackNam
     title: `${name} verified their email and activated their account`,
     body: `${organizationName} · ${roleLabel}`,
     url: `/worklenz/client-portal/clients/${row.client_id}?tab=users`,
+    clientId: row.client_id,
   });
 }
 
@@ -680,6 +689,7 @@ export async function inviteContact(input: {
   }
 
   const emailSent = await sendContactInvitationEmail({
+    teamId: input.teamId,
     to: contact.email,
     contactName: contact.name,
     clientName: contact.client_name,
@@ -701,6 +711,7 @@ export async function inviteContact(input: {
 }
 
 async function sendContactInvitationEmail(input: {
+  teamId: string;
   to: string;
   contactName: string;
   clientName: string;
@@ -710,20 +721,24 @@ async function sendContactInvitationEmail(input: {
   link: string;
 }): Promise<boolean> {
   try {
+    // Over the limit the email is not sent and the caller gets the link back to share by hand.
+    await reserveInvitationEmail(input.teamId);
+
     const template = FileConstants.getEmailTemplate(IEmailTemplateType.ClientInvitation) as string;
     if (!template) throw new Error("Client invitation email template not found");
 
-    const html = template
-      .replace(/\[VAR_CLIENT_NAME\]/g, input.contactName || "Client")
-      .replace(/\[VAR_CLIENT_EMAIL\]/g, input.to)
-      .replace(/\[VAR_COMPANY_NAME\]/g, input.companyName || input.clientName || "N/A")
-      .replace(/\[VAR_CLIENT_PHONE\]/g, input.phone || "N/A")
-      .replace(/\[VAR_TEAM_NAME\]/g, input.teamName)
-      .replace(/\[VAR_PORTAL_LINK\]/g, input.link);
+    const { subject, html } = buildClientInvitationEmail(template, {
+      clientName: input.contactName,
+      clientEmail: input.to,
+      companyName: input.companyName || input.clientName,
+      clientPhone: input.phone,
+      teamName: input.teamName,
+      portalLink: input.link,
+    });
 
     const messageId = await sendEmail({
       to: [input.to],
-      subject: `Welcome to your Client Portal - ${input.teamName}`,
+      subject,
       html,
     });
     return messageId !== null;

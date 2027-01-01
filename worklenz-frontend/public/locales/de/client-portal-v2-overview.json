@@ -105,7 +105,8 @@
     "mentions_me": {
       "title": "Erwähnungen von mir",
       "empty": "Niemand hat Sie in einer Diskussion erwähnt.",
-      "row": "{{name}} in {{project}}"
+      "row": "{{name}} in {{project}}",
+      "rowGeneral": "{{name}} in Allgemeine Unterhaltung"
     },
     "approvals_by_status": {
       "title": "Genehmigungen nach Status",

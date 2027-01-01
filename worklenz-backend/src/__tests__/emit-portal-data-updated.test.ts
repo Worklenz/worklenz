@@ -78,7 +78,7 @@ describe("emitPortalDataUpdated", () => {
     );
 
     const audienceCall = (db.query as jest.Mock).mock.calls.find(call => call[1]?.[2] === PROJECT);
-    expect(audienceCall?.[1]).toEqual([CLIENT, TEAM, PROJECT, [APPROVER], null]);
+    expect(audienceCall?.[1]).toEqual([CLIENT, TEAM, PROJECT, [APPROVER], null, false]);
   });
 
   it("does not deliver identifiers when the authorized audience is empty", async () => {
@@ -146,7 +146,7 @@ describe("emitPortalDataUpdated", () => {
 
     const audienceCall = (db.query as jest.Mock).mock.calls.find(call => call[1]?.[2] === PROJECT);
     expect(String(audienceCall?.[0])).toContain("cc.role = 'admin'");
-    expect(audienceCall?.[1]).toEqual([CLIENT, TEAM, PROJECT, null, REQUEST]);
+    expect(audienceCall?.[1]).toEqual([CLIENT, TEAM, PROJECT, null, REQUEST, false]);
     expect(payloadFor(clientRoom)).toEqual([]);
     expect(payloadFor(clientPortalContactRoomName(TEAM, CLIENT, "requester-1"))[1]).toEqual(
       expect.objectContaining({ referenceId: REQUEST })
@@ -170,7 +170,7 @@ describe("emitPortalDataUpdated", () => {
     });
 
     const audienceCall = (db.query as jest.Mock).mock.calls.find(call => call[1]?.[2] === PROJECT);
-    expect(audienceCall?.[1]).toEqual([CLIENT, TEAM, PROJECT, null, null]);
+    expect(audienceCall?.[1]).toEqual([CLIENT, TEAM, PROJECT, null, null, false]);
     expect(String(audienceCall?.[0])).toContain("FROM client_user_organizations cuo");
     expect(String(audienceCall?.[0])).toContain("cuo.client_user_id = cu.id AND cuo.team_id = cc.team_id");
     expect(String(audienceCall?.[0])).toContain("cu.deleted_at IS NULL");
@@ -210,7 +210,7 @@ describe("notifyClientUsers realtime audience", () => {
     });
 
     const audienceCall = (db.query as jest.Mock).mock.calls.find(call => call[1]?.[2] === PROJECT);
-    expect(audienceCall?.[1]).toEqual([CLIENT, TEAM, PROJECT, [APPROVER], null]);
+    expect(audienceCall?.[1]).toEqual([CLIENT, TEAM, PROJECT, [APPROVER], null, false]);
     expect(payloadFor(clientRoom)).toEqual([]);
     expect(payloadFor(clientPortalContactRoomName(TEAM, CLIENT, APPROVER))[1]).toEqual(
       expect.objectContaining({ referenceId: APPROVAL })

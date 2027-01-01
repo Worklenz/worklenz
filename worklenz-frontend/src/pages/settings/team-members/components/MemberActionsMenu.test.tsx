@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MemberActionsMenu from './MemberActionsMenu';
 
 vi.mock('react-i18next', () => ({
@@ -7,6 +7,9 @@ vi.mock('react-i18next', () => ({
     t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key,
   }),
 }));
+
+const role = vi.hoisted(() => ({ isApprover: true }));
+vi.mock('@/hooks/useTimeOffRole', () => ({ useTimeOffRole: () => ({ isApprover: role.isApprover }) }));
 
 const allowed = { canManage: true, canEdit: true, canDeactivateOrDelete: true };
 
@@ -23,6 +26,10 @@ const openMenu = (permissions = allowed) => {
 };
 
 describe('MemberActionsMenu', () => {
+  beforeEach(() => {
+    role.isApprover = true;
+  });
+
   it('opens the editor and time off', async () => {
     const handlers = openMenu();
 
@@ -54,5 +61,13 @@ describe('MemberActionsMenu', () => {
       expect(item(text)?.getAttribute('aria-disabled')).toBe('true')
     );
     expect(item('Manage Time Off')?.getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  it('hides Manage Time Off from everyone but Owner and Admin', async () => {
+    role.isApprover = false;
+    openMenu();
+
+    await screen.findByText('Edit member');
+    expect(screen.queryByText('Manage Time Off')).not.toBeInTheDocument();
   });
 });

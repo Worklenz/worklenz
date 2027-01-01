@@ -16,9 +16,24 @@ import {
   LeftOutlined,
   UploadOutlined,
   DownloadOutlined,
+  theme,
 } from "@/shared/antd-imports";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import clientPortalAPI from "@/services/api";
+import { useAppSelector } from "@/hooks/useAppSelector";
+import { useClientAccess } from "@/hooks/useClientAccess";
+import { UnavailableState } from "@/components/v2/UnavailableState";
+import { isBillingForbiddenResponse, isStepUpRequiredResponse } from "@/utils/stepUp";
+import { clearPaymentDraft, consumePaymentDraft, savePaymentDraft } from "@/utils/paymentDraft";
+import {
+  canSubmitInvoicePaymentProof,
+  formatInvoiceCurrency,
+  getInvoiceDisplayStatus,
+  getInvoiceStatusColor,
+  getInvoiceStatusText,
+  getPartialPaymentSummary,
+} from "@/utils/invoiceStatus";
 import { stripHtml } from "@/utils/escapeHtml";
 import { decodeHtmlEntities } from "@/utils/html-entities";
 import { InvoiceDetails } from "@/types";
@@ -30,12 +45,19 @@ const { TextArea } = Input;
 const InvoiceDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
+  const { token } = theme.useToken();
+  const { can } = useClientAccess();
+  const userId = useAppSelector((state) => state.auth.user?.id);
+  const canPay = Boolean(can.approve && can.viewBilling);
   const [invoice, setInvoice] = useState<InvoiceDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [billingForbidden, setBillingForbidden] = useState(false);
   const [isPaymentModalVisible, setIsPaymentModalVisible] = useState(false);
   const [paymentNotes, setPaymentNotes] = useState("");
   const [paymentProofFile, setPaymentProofFile] = useState<UploadFile[]>([]);
+  const [paymentFileNeedsReattach, setPaymentFileNeedsReattach] = useState(false);
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
@@ -45,20 +67,36 @@ const InvoiceDetailsPage: React.FC = () => {
     }
   }, [id]);
 
+  // Restore a payment draft saved right before email-code verification for this same invoice and user.
+  useEffect(() => {
+    if (!id || !userId || !invoice || !canPay || !canSubmitInvoicePaymentProof(invoice)) return;
+    const draft = consumePaymentDraft(id, userId);
+    if (!draft) return;
+    setPaymentNotes(draft.notes);
+    setPaymentFileNeedsReattach(draft.hadFile);
+    setIsPaymentModalVisible(true);
+  }, [id, userId, invoice, canPay]);
+
   const fetchInvoiceDetails = async () => {
     try {
       setIsLoading(true);
       setError(null);
+      setBillingForbidden(false);
       const response = await clientPortalAPI.getInvoiceDetails(id!);
 
       if (response.done) {
         const data = response.body as InvoiceDetails;
         setInvoice(data);
       } else {
-        setError("Failed to load invoice details");
+        setError(t("invoices.errorLoadingDetails", { defaultValue: "Failed to load invoice details" }));
       }
     } catch (err) {
-      setError("Failed to load invoice details. Please try again later.");
+      const axiosErr = err as { response?: { status?: number; data?: unknown } };
+      if (isBillingForbiddenResponse(axiosErr.response?.status, axiosErr.response?.data)) {
+        setBillingForbidden(true);
+        return;
+      }
+      setError(t("invoices.errorLoadingDetailsDescription", { defaultValue: "Failed to load invoice details. Please try again later." }));
       console.error("Invoice details API error:", err);
     } finally {
       setIsLoading(false);
@@ -125,6 +163,7 @@ const InvoiceDetailsPage: React.FC = () => {
   };
 
   const handleSubmitPaymentProof = async () => {
+    if (paymentFileNeedsReattach) return;
     try {
       setIsSubmittingPayment(true);
 
@@ -153,12 +192,25 @@ const InvoiceDetailsPage: React.FC = () => {
         throw new Error(errorMessage);
       }
 
+      clearPaymentDraft();
       message.success("Payment proof submitted successfully");
       setIsPaymentModalVisible(false);
       setPaymentNotes("");
       setPaymentProofFile([]);
+      setPaymentFileNeedsReattach(false);
       fetchInvoiceDetails();
     } catch (err: any) {
+      if (isStepUpRequiredResponse(err?.response?.status, err?.response?.data)) {
+        if (id && userId && (paymentNotes || paymentProofFile.length > 0)) {
+          savePaymentDraft({
+            invoiceId: id,
+            userId,
+            notes: paymentNotes,
+            hadFile: paymentProofFile.length > 0,
+          });
+        }
+        return;
+      }
       // Show error message for unexpected errors (network errors, etc.)
       // Note: Expected errors (upload/payment failures) already show messages above
       if (err?.response && !err?.message?.includes("Failed to")) {
@@ -170,36 +222,6 @@ const InvoiceDetailsPage: React.FC = () => {
       throw err;
     } finally {
       setIsSubmittingPayment(false);
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status?.toLowerCase()) {
-      case "paid":
-        return "success";
-      case "pending":
-        return "warning";
-      case "overdue":
-        return "error";
-      case "cancelled":
-        return "default";
-      default:
-        return "default";
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status?.toLowerCase()) {
-      case "paid":
-        return "Paid";
-      case "pending":
-        return "Pending";
-      case "overdue":
-        return "Overdue";
-      case "cancelled":
-        return "Cancelled";
-      default:
-        return status;
     }
   };
 
@@ -218,6 +240,10 @@ const InvoiceDetailsPage: React.FC = () => {
         </div>
       </div>
     );
+  }
+
+  if (billingForbidden) {
+    return <UnavailableState onBack={() => navigate('/dashboard')} />;
   }
 
   if (error || !invoice) {
@@ -244,6 +270,8 @@ const InvoiceDetailsPage: React.FC = () => {
   const invoiceNumber = invoice.invoiceNumber || "N/A";
   const invoiceTotal = invoice.amount || 0;
   const currency = invoice.currency || "USD";
+  const displayStatus = getInvoiceDisplayStatus(invoice);
+  const partialSummary = can.viewBilling ? getPartialPaymentSummary(invoice) : null;
   const dueDate = invoice.dueDate
     ? new Date(invoice.dueDate).toLocaleDateString()
     : "N/A";
@@ -265,7 +293,7 @@ const InvoiceDetailsPage: React.FC = () => {
           <Title level={4} style={{ margin: 0 }}>
             {invoiceNumber}
           </Title>
-          <Tag color={getStatusColor(invoice.status)}>{getStatusText(invoice.status)}</Tag>
+          <Tag color={getInvoiceStatusColor(displayStatus)}>{getInvoiceStatusText(displayStatus, t)}</Tag>
         </Flex>
 
         <Card style={{ borderRadius: 10, marginBottom: 24, width: "100%" }}>
@@ -291,12 +319,27 @@ const InvoiceDetailsPage: React.FC = () => {
                 <Col span={12} style={{ textAlign: "right" }}>
                   <Text type="secondary">Invoice Amount</Text>
                   <br />
-                  <Title level={3} style={{ color: "#3aaf85", margin: 0 }}>
-                    {new Intl.NumberFormat("en-US", {
-                      style: "currency",
-                      currency: currency,
-                    }).format(invoiceTotal)}
+                  <Title level={3} style={{ color: token.colorSuccess, margin: 0 }}>
+                    {formatInvoiceCurrency(invoiceTotal, currency)}
                   </Title>
+                  {partialSummary && (
+                    <Flex vertical gap={2} style={{ marginTop: 4 }}>
+                      <Text type="secondary" style={{ fontSize: 12 }}>
+                        {t("invoices.paidAmount", {
+                          amount: formatInvoiceCurrency(partialSummary.paid, currency),
+                          defaultValue: "{{amount}} paid",
+                        })}
+                      </Text>
+                      {partialSummary.remaining !== null && (
+                        <Text type="secondary" style={{ fontSize: 12 }}>
+                          {t("invoices.remainingAmount", {
+                            amount: formatInvoiceCurrency(partialSummary.remaining, currency),
+                            defaultValue: "{{amount}} remaining",
+                          })}
+                        </Text>
+                      )}
+                    </Flex>
+                  )}
                 </Col>
               </Row>
               <Row style={{ marginTop: 16 }}>
@@ -331,13 +374,13 @@ const InvoiceDetailsPage: React.FC = () => {
 
           {/* Action Buttons */}
           <Flex gap={12} wrap="wrap">
-            {invoice.status.toLowerCase() === "sent" && (
+            {canPay && canSubmitInvoicePaymentProof(invoice) && (
               <Button
                 type="primary"
                 icon={<UploadOutlined />}
                 onClick={() => setIsPaymentModalVisible(true)}
               >
-                Submit Payment Proof
+                {t("invoices.submitPaymentProof", { defaultValue: "Submit Payment Proof" })}
               </Button>
             )}
             <Button
@@ -345,18 +388,26 @@ const InvoiceDetailsPage: React.FC = () => {
               onClick={handleDownloadInvoice}
               loading={isDownloading}
             >
-              Download Invoice
+              {t("invoices.downloadInvoice", { defaultValue: "Download Invoice" })}
             </Button>
           </Flex>
         </Card>
       </div>
 
       {/* Payment Proof Modal */}
+      {canPay && (
       <Modal
-        title="Submit Payment Proof"
+        title={t("invoices.submitPaymentProof", { defaultValue: "Submit Payment Proof" })}
         open={isPaymentModalVisible}
-        onCancel={() => setIsPaymentModalVisible(false)}
+        onCancel={() => {
+          clearPaymentDraft();
+          setPaymentFileNeedsReattach(false);
+          setIsPaymentModalVisible(false);
+        }}
         onOk={handleSubmitPaymentProof}
+        okButtonProps={{
+          disabled: paymentFileNeedsReattach || (paymentProofFile.length === 0 && !paymentNotes.trim()),
+        }}
         confirmLoading={isSubmittingPayment}
         width={600}
       >
@@ -371,19 +422,35 @@ const InvoiceDetailsPage: React.FC = () => {
           <Flex vertical gap={8}>
             <Text strong>Payment Amount:</Text>
             <Text style={{ fontSize: 18 }}>
-              {new Intl.NumberFormat("en-US", {
-                style: "currency",
-                currency: currency,
-              }).format(invoiceTotal)}
+              {formatInvoiceCurrency(partialSummary?.remaining ?? invoiceTotal, currency)}
             </Text>
           </Flex>
 
           <Flex vertical gap={8}>
             <Text strong>Upload Payment Proof</Text>
+            {paymentFileNeedsReattach && (
+              <Alert
+                type="warning"
+                showIcon
+                message={t("invoices.reattachPaymentProof", {
+                  defaultValue: "Please attach your payment proof file again before submitting.",
+                })}
+                action={
+                  <Button size="small" onClick={() => setPaymentFileNeedsReattach(false)}>
+                    {t("invoices.continueWithoutFile", {
+                      defaultValue: "Continue without a file",
+                    })}
+                  </Button>
+                }
+              />
+            )}
             <Upload
               maxCount={1}
               fileList={paymentProofFile}
-              onChange={({ fileList }) => setPaymentProofFile(fileList)}
+              onChange={({ fileList }) => {
+                setPaymentProofFile(fileList);
+                if (fileList.length > 0) setPaymentFileNeedsReattach(false);
+              }}
               beforeUpload={() => false}
               accept="image/*,.pdf"
             >
@@ -403,6 +470,7 @@ const InvoiceDetailsPage: React.FC = () => {
           </Flex>
         </Flex>
       </Modal>
+      )}
     </div>
   );
 };
