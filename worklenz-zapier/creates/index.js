@@ -28,7 +28,6 @@ const assigneesField = helpText => ({
   list: true,
   required: false,
   dynamic: 'member_list.id.name',
-  search: 'find_member.id',
   helpText,
 });
 const startDateField = { key: 'start_date', label: 'Start Date', type: 'datetime', required: false };

@@ -35,8 +35,11 @@ npm install -g zapier-platform-cli@19.4.0
 zapier-platform login
 zapier-platform register "Worklenz"   # first time only, writes .zapierapprc
 zapier-platform validate
-zapier-platform push
+zapier-platform push --disable-dependency-detection
 ```
+
+Without that flag, the 19.4.0 command leaves out files that some dependencies need and stops with
+"Detected a missing file in build.zip".
 
 The app stays private until it is submitted for review. `.zapierapprc` is not committed.
 
