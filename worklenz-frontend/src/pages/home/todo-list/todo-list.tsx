@@ -1,4 +1,4 @@
-import { CheckCircleOutlined, CheckOutlined, DownOutlined, RightOutlined, theme } from '@/shared/antd-imports';
+import { CheckCircleFilled, CheckCircleOutlined, DownOutlined, RightOutlined, theme } from '@/shared/antd-imports';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Form from 'antd/es/form';
 import Input, { InputRef } from 'antd/es/input';
@@ -11,6 +11,8 @@ import Typography from 'antd/es/typography';
 import Button from 'antd/es/button';
 import Alert from 'antd/es/alert';
 
+import { SkeletonRows } from '@/components/SkeletonRows';
+import { WidgetError } from '../home-widgets/HomeWidgetCard';
 import EmptyListPlaceholder from '@components/EmptyListPlaceholder';
 import { IMyTask } from '@/types/home/my-tasks.types';
 import { useTranslation } from 'react-i18next';
@@ -51,7 +53,7 @@ const TodoList = () => {
     year: viewFilter === 'year' ? currentYear.toString() : undefined
   }), [viewFilter, currentYear]);
 
-  const { data, isFetching, refetch } = useGetPersonalTasksQuery(queryParams);
+  const { data, isFetching, isError, refetch } = useGetPersonalTasksQuery(queryParams);
 
   // The date range for "today"/"week"/"month" is computed once when the query fires
   // (see home-page.api.service.ts) and won't update on its own as time passes, so
@@ -103,13 +105,14 @@ const TodoList = () => {
   };
 
   // Single-line item content shared by every view (today/week/month/year):
-  // bold title, italic dates sitting right next to it (not pushed to the
+  // title, then muted dates sitting right next to it (not pushed to the
   // far right of the row).
   const renderTodoLine = (task: IMyTask) => (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 8, fontSize: 12, minWidth: 0, width: '100%' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 8, fontSize: 13, minWidth: 0, width: '100%' }}>
       <span
         style={{
-          fontWeight: 700,
+          fontWeight: 500,
+          color: task.done ? 'var(--wl-text-3)' : undefined,
           textDecoration: task.done ? 'line-through' : 'none',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -120,7 +123,7 @@ const TodoList = () => {
       >
         {decodeHtmlEntities(task.name)}
       </span>
-      <span style={{ fontStyle: 'italic', color: colors.lightGray, whiteSpace: 'nowrap', textDecoration: task.done ? 'line-through' : 'none', flexShrink: 0 }}>
+      <span style={{ fontSize: 12, color: 'var(--wl-text-3)', minWidth: 0 }}>
         {t('home:todoList.created')}: {formatDate(task.created_at)}
         {task.done &&
           ` | ${t('home:todoList.finished')}: ${formatDate(task.updated_at || task.created_at)}`}
@@ -166,9 +169,9 @@ const TodoList = () => {
               style={{ backgroundColor: colors.transparent }}
               icon={
                 record.done ? (
-                  <CheckOutlined style={{ color: colors.skyBlue, fontSize: 20 }} />
+                  <CheckCircleFilled style={{ color: 'var(--ant-color-success)', fontSize: 16 }} />
                 ) : (
-                  <CheckCircleOutlined style={{ color: colors.lightGray, fontSize: 20 }} />
+                  <CheckCircleOutlined style={{ color: 'var(--wl-text-3)', fontSize: 16 }} />
                 )
               }
               onClick={() => handleCompleteTodo(record.id)}
@@ -190,7 +193,6 @@ const TodoList = () => {
       return (
         <div style={{ flex: 1, overflow: 'auto' }}>
           <EmptyListPlaceholder
-            imageSrc="https://s3.us-west-2.amazonaws.com/worklenz.com/assets/empty-box.webp"
             text={t('home:todoList.noTasks')}
           />
         </div>
@@ -281,7 +283,6 @@ const TodoList = () => {
       <div style={{ flex: 1, overflow: 'auto' }}>
         {sortedDays.length === 0 ? (
           <EmptyListPlaceholder
-            imageSrc="https://s3.us-west-2.amazonaws.com/worklenz.com/assets/empty-box.webp"
             text={t('home:todoList.noTasks')}
           />
         ) : (
@@ -308,9 +309,9 @@ const TodoList = () => {
                           style={{ backgroundColor: colors.transparent, flexShrink: 0 }}
                           icon={
                             task.done ? (
-                              <CheckOutlined style={{ color: colors.skyBlue, fontSize: 20 }} />
+                              <CheckCircleFilled style={{ color: 'var(--ant-color-success)', fontSize: 16 }} />
                             ) : (
-                              <CheckCircleOutlined style={{ color: colors.lightGray, fontSize: 20 }} />
+                              <CheckCircleOutlined style={{ color: 'var(--wl-text-3)', fontSize: 16 }} />
                             )
                           }
                           onClick={() => handleCompleteTodo(task.id)}
@@ -371,12 +372,12 @@ const TodoList = () => {
             <React.Fragment key={weekKey}>
               <div 
                 style={{ 
-                  borderTop: '1px solid rgba(0,0,0,0.1)', 
+                  borderTop: '1px solid var(--wl-line)', 
                   paddingTop: '8px', 
                   marginTop: '8px' 
                 }}
               >
-                <div style={{ fontSize: 11, color: colors.lightGray }}>
+                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--wl-text-3)' }}>
                   Week {weekNumber}: {startOfWeek} - {endOfWeek}
                 </div>
               </div>
@@ -398,9 +399,9 @@ const TodoList = () => {
                         style={{ backgroundColor: colors.transparent, flexShrink: 0 }}
                         icon={
                           task.done ? (
-                            <CheckOutlined style={{ color: colors.skyBlue, fontSize: 20 }} />
+                            <CheckCircleFilled style={{ color: 'var(--ant-color-success)', fontSize: 16 }} />
                           ) : (
-                            <CheckCircleOutlined style={{ color: colors.lightGray, fontSize: 20 }} />
+                            <CheckCircleOutlined style={{ color: 'var(--wl-text-3)', fontSize: 16 }} />
                           )
                         }
                         onClick={() => handleCompleteTodo(task.id)}
@@ -422,7 +423,7 @@ const TodoList = () => {
     
     if (!data || !data.body) {
       return (
-        <div style={{ textAlign: 'center', padding: '20px', color: colors.lightGray }}>
+        <div style={{ textAlign: 'center', padding: '20px', color: 'var(--wl-text-3)' }}>
           {t('home:todoList.loading')}
         </div>
       );
@@ -431,7 +432,6 @@ const TodoList = () => {
     if (data.body.length === 0) {
       return (
         <EmptyListPlaceholder
-          imageSrc="https://s3.us-west-2.amazonaws.com/worklenz.com/assets/empty-box.webp"
           text={t('home:todoList.noTasks')}
         />
       );
@@ -456,7 +456,6 @@ const TodoList = () => {
       <div style={{ flex: 1, overflow: 'auto' }}>
         {sortedTasks.length === 0 ? (
           <EmptyListPlaceholder
-            imageSrc="https://s3.us-west-2.amazonaws.com/worklenz.com/assets/empty-box.webp"
             text={t('home:todoList.noTasks')}
           />
         ) : (
@@ -479,10 +478,10 @@ const TodoList = () => {
       {/* ── Page header — spans the full width, above both columns below.
           Matches the Home > Log Time page's title/subtitle styling. ── */}
       <div style={{ padding: '24px 24px 12px', flexShrink: 0 }}>
-        <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
+        <h1 className="wl-page-title">
           {t('home:todoList.myTodoListTitle')}
         </h1>
-        <p style={{ opacity: 0.5, fontSize: 13, margin: '4px 0 0' }}>
+        <p className="wl-page-subtitle">
           {t('home:todoList.subtitle')}
         </p>
       </div>
@@ -493,14 +492,14 @@ const TodoList = () => {
             fixed-width vertical column. ── */}
         <div
           style={{
-            width: isDesktop ? 160 : '100%',
+            width: isDesktop ? 180 : '100%',
             flexShrink: 0,
             borderRight: isDesktop ? `1px solid ${token.colorBorderSecondary}` : 'none',
             borderBottom: isDesktop ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-            padding: isDesktop ? '4px 0' : '4px 12px',
+            padding: isDesktop ? '4px 10px 4px 14px' : '4px 12px',
             display: 'flex',
             flexDirection: isDesktop ? 'column' : 'row',
-            gap: isDesktop ? 0 : 6,
+            gap: isDesktop ? 2 : 6,
             overflowX: isDesktop ? 'visible' : 'auto',
           }}
         >
@@ -510,24 +509,8 @@ const TodoList = () => {
               <button
                 key={filterKey}
                 onClick={() => setViewFilter(filterKey)}
-                style={{
-                  display: 'block',
-                  width: isDesktop ? '100%' : 'auto',
-                  flexShrink: isDesktop ? undefined : 0,
-                  whiteSpace: isDesktop ? undefined : 'nowrap',
-                  padding: isDesktop ? '8px 16px' : '7px 12px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  borderRadius: isDesktop ? 0 : 6,
-                  fontSize: 13,
-                  textAlign: 'left',
-                  background: active ? token.colorPrimaryBg : 'transparent',
-                  color: active ? token.colorPrimary : token.colorText,
-                  fontWeight: active ? 600 : 400,
-                  transition: 'background .1s',
-                }}
-                onMouseEnter={e => { if (!active) (e.currentTarget as HTMLButtonElement).style.background = token.colorBgTextHover; }}
-                onMouseLeave={e => { if (!active) (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}
+                className={active ? 'wl-view-item wl-view-item-active' : 'wl-view-item'}
+                style={isDesktop ? undefined : { width: 'auto', flexShrink: 0, whiteSpace: 'nowrap' }}
               >
                 {t(`home:todoList.${filterKey}`)}
               </button>
@@ -544,7 +527,7 @@ const TodoList = () => {
                   <Input
                     ref={todoInputRef}
                     placeholder={t('home:todoList.addTask')}
-                    style={{ width: isDesktop ? '25%' : '100%' }}
+                    style={{ width: '100%', maxWidth: isDesktop ? 420 : undefined }}
                     disabled={isCreatingPersonalTask}
                     onChange={e => {
                       const inputValue = e.currentTarget.value;
@@ -564,8 +547,8 @@ const TodoList = () => {
                       type="info"
                       style={{
                         width: 'fit-content',
-                        borderRadius: 2,
-                        padding: '0 6px',
+                        marginTop: 6,
+                        padding: '2px 8px',
                       }}
                     />
                   )}
@@ -580,13 +563,19 @@ const TodoList = () => {
                 display: 'flex',
                 flexDirection: 'column',
                 border: `1px solid ${token.colorBorderSecondary}`,
-                borderRadius: 10,
+                borderRadius: 8,
                 background: token.colorBgContainer,
                 overflow: 'hidden',
                 padding: '8px 16px',
               }}
             >
-              {viewFilter === 'year'
+              {!data?.body ? (
+                isError && !isFetching ? (
+                  <WidgetError onRetry={() => refetch()} />
+                ) : (
+                  <SkeletonRows rows={6} />
+                )
+              ) : viewFilter === 'year'
                  ? renderYearView()
                  : viewFilter === 'week'
                    ? renderWeekView()

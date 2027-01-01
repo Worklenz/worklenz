@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
-  Empty,
   Flex,
   Input,
   Select,
@@ -11,9 +10,11 @@ import {
   theme,
   Typography,
   SearchOutlined,
+  UserAddOutlined,
 } from '@/shared/antd-imports';
 import { ClientPortalClient, useGetClientsQuery } from '@/api/client-portal/client-portal-api';
 import dayjs from 'dayjs';
+import { EmptyState } from '@/components/EmptyState';
 import PortalStatusTag from '@/components/client-portal/PortalStatusTag';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
@@ -160,8 +161,7 @@ const HomeClientsTable: React.FC<HomeClientsTableProps> = ({ onCreateClick }) =>
     >
       <div
         style={{
-          padding: '12px 14px',
-          borderBottom: `1px solid ${token.colorBorderSecondary}`,
+          padding: '14px 16px 0',
           fontSize: 13,
           fontWeight: 600,
         }}
@@ -169,7 +169,7 @@ const HomeClientsTable: React.FC<HomeClientsTableProps> = ({ onCreateClick }) =>
         {t('addClient.clientsTableTitle', { defaultValue: 'Clients' })}
       </div>
 
-      <Flex gap={10} wrap="wrap" style={{ padding: '12px 14px' }}>
+      <Flex gap={10} wrap="wrap" style={{ padding: '12px 16px' }}>
         <Input
           prefix={
             <SearchOutlined
@@ -192,9 +192,6 @@ const HomeClientsTable: React.FC<HomeClientsTableProps> = ({ onCreateClick }) =>
           style={{
             width: 220,
             maxWidth: '100%',
-            height: 32,
-            fontSize: 12,
-            borderRadius: 7,
           }}
         />
         <Select
@@ -214,34 +211,27 @@ const HomeClientsTable: React.FC<HomeClientsTableProps> = ({ onCreateClick }) =>
       </Flex>
 
       {!isFetching && clients.length === 0 ? (
-        <div style={{ padding: '24px 14px 32px' }}>
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={
-              <div>
-                <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
-                  {t('addClient.emptyTitle', { defaultValue: 'No clients yet' })}
-                </Typography.Text>
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {hasActiveFilters
-                    ? t('noClientsMatchingFilters', {
-                      ns: 'client-portal-clients',
-                      defaultValue: 'No clients match the current filters.',
-                    })
-                    : t('addClient.emptySubtitle', {
-                      defaultValue: 'Create your first client record using the form on the left.',
-                    })}
-                </Typography.Text>
-              </div>
-            }
-          >
-            {!hasActiveFilters && (
-              <Button type="primary" size="small" onClick={onCreateClick}>
+        <EmptyState
+          icon={<UserAddOutlined />}
+          title={t('addClient.emptyTitle', { defaultValue: 'No clients yet' })}
+          text={
+            hasActiveFilters
+              ? t('noClientsMatchingFilters', {
+                  ns: 'client-portal-clients',
+                  defaultValue: 'No clients match the current filters.',
+                })
+              : t('addClient.emptySubtitle', {
+                  defaultValue: 'Create your first client record using the form on the left.',
+                })
+          }
+          action={
+            !hasActiveFilters && (
+              <Button type="primary" onClick={onCreateClick}>
                 {t('addClient.createClientButton', { defaultValue: 'Create Client' })}
               </Button>
-            )}
-          </Empty>
-        </div>
+            )
+          }
+        />
       ) : (
         <Table
           columns={columns}

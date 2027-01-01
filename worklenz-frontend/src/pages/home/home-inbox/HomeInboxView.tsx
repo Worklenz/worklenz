@@ -222,7 +222,7 @@ const HomeInboxView: React.FC = () => {
     { key: 'clients', label: t('tabs.clients', { defaultValue: 'Clients' }), badge: effectiveClientBadge },
   ];
 
-  const tabBtn = (tab: { key: InboxTab; label: string; badge: number }, isLast: boolean) => {
+  const tabBtn = (tab: { key: InboxTab; label: string; badge: number }) => {
     const isActive = activeTab === tab.key;
     const isLocked = tab.key === 'clients' && !hasBusinessAccess;
     const button = (
@@ -234,38 +234,13 @@ const HomeInboxView: React.FC = () => {
           if (tab.key !== 'clients' && threadParam) updateThreadParam(null);
           if (!isDesktop) setMobileShowDetail(false);
         }}
-        style={{
-          flex: 1,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 5,
-          padding: '5px 12px',
-          border: 'none',
-          borderRight: isLast ? 'none' : `1px solid ${border}`,
-          cursor: 'pointer',
-          fontSize: 12,
-          fontWeight: 500,
-          background: isActive ? 'var(--wl-active)' : 'transparent',
-          color: isActive ? 'var(--wl-text)' : undefined,
-          transition: 'all .15s',
-          whiteSpace: 'nowrap',
-        }}
+        className={isActive ? 'is-active' : undefined}
+        style={{ flex: 1, gap: 6 }}
       >
         {tab.label}
         {isLocked && <LockOutlined style={{ fontSize: 11 }} />}
         {tab.badge > 0 && (
-          <span
-            style={{
-              background: isActive ? 'rgba(255,255,255,.25)' : '#1f65e0',
-              color: '#fff',
-              borderRadius: 10,
-              fontSize: 11,
-              fontWeight: 700,
-              padding: '1px 6px',
-              lineHeight: '16px',
-            }}
-          >
+          <span className="wl-badge">
             {tab.badge}
           </span>
         )}
@@ -297,10 +272,10 @@ const HomeInboxView: React.FC = () => {
       {hasBusinessAccess && <ClientDiscussionsRealtimeSync />}
 
       <div style={{ marginBottom: 20, flexShrink: 0 }}>
-        <Typography.Title level={3} style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>
+        <Typography.Title level={3} className="wl-page-title" style={{ fontSize: 20, lineHeight: '28px', margin: 0 }}>
           {t('title', { defaultValue: 'Inbox' })}
         </Typography.Title>
-        <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+        <Typography.Text className="wl-page-subtitle">
           {t('subtitle', { defaultValue: 'All messages across teams & projects' })}
         </Typography.Text>
       </div>
@@ -312,7 +287,7 @@ const HomeInboxView: React.FC = () => {
           flex: 1,
           minHeight: 0,
           border: `1px solid ${border}`,
-          borderRadius: 10,
+          borderRadius: 8,
           overflow: 'hidden',
         }}
       >
@@ -332,17 +307,10 @@ const HomeInboxView: React.FC = () => {
             }}
           >
             <div
-              style={{
-                flexShrink: 0,
-                margin: '8px 10px',
-                display: 'flex',
-                width: 'calc(100% - 20px)',
-                border: `1px solid ${border}`,
-                borderRadius: 7,
-                overflow: 'hidden',
-              }}
+              className="wl-segmented"
+              style={{ margin: '10px 10px 8px' }}
             >
-              {tabs.map((tab, i) => tabBtn(tab, i === tabs.length - 1))}
+              {tabs.map(tab => tabBtn(tab))}
             </div>
 
             {isClientsTabLocked ? (
@@ -353,7 +321,7 @@ const HomeInboxView: React.FC = () => {
                 gap={8}
                 style={{ flex: 1, padding: 24, textAlign: 'center' }}
               >
-                <LockOutlined style={{ fontSize: 20, color: '#c1c4cc' }} />
+                <LockOutlined style={{ fontSize: 20, color: 'var(--wl-text-3)' }} />
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                   {t('clientChatLockedBody', {
                     defaultValue:
@@ -422,7 +390,7 @@ const HomeInboxView: React.FC = () => {
                 gap={12}
                 style={{ flex: 1, padding: 32, textAlign: 'center' }}
               >
-                <LockOutlined style={{ fontSize: 32, color: '#c1c4cc' }} />
+                <LockOutlined style={{ fontSize: 32, color: 'var(--wl-text-3)' }} />
                 <Typography.Text strong style={{ fontSize: 16 }}>
                   {t('clientChatLockedTitle', { defaultValue: 'Client Chat Locked' })}
                 </Typography.Text>

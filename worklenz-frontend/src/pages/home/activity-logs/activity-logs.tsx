@@ -36,7 +36,6 @@ const ActivityLogs = () => {
       <div style={{ maxHeight: 420, overflow: 'auto' }}>
         {activityLogs.length === 0 ? (
           <Empty
-            image="https://s3.us-west-2.amazonaws.com/worklenz.com/assets/empty-box.webp"
             imageStyle={{ height: 60 }}
             style={{
               display: 'flex',
@@ -58,9 +57,9 @@ const ActivityLogs = () => {
                 <Flex gap={8} align="flex-start" style={{ width: '100%' }}>
                   <div style={{ flexShrink: 0, marginTop: 2 }}>
                     {item.project_deleted ? (
-                      <Badge color="#e5484d" style={{ backgroundColor: '#e5484d' }} />
+                      <Badge color="#e5484d" style={{ backgroundColor: 'var(--ant-color-error)' }} />
                     ) : (
-                      <Badge color="#2b9a66" style={{ backgroundColor: '#2b9a66' }} />
+                      <Badge color="#2b9a66" style={{ backgroundColor: 'var(--ant-color-success)' }} />
                     )}
                   </div>
                   <Flex vertical style={{ flex: 1, minWidth: 0 }}>
@@ -76,7 +75,7 @@ const ActivityLogs = () => {
                     <Flex gap={8} align="center" style={{ marginTop: 4 }}>
                       <Typography.Text type="secondary" style={{ fontSize: 11 }}>
                         {item.project_deleted ? (
-                          <span style={{ color: '#e5484d' }}>
+                          <span style={{ color: 'var(--ant-color-error)' }}>
                             {decodeHtmlEntities(item.project_name)}{' '}
                             {t('activityLogs.deletedProject', { defaultValue: '(Deleted)' })}
                           </span>

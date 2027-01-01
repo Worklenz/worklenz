@@ -15,6 +15,7 @@ import {
   EditOutlined,
   LinkOutlined,
   ArrowRightOutlined,
+  FolderOutlined,
 } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -29,6 +30,7 @@ import type {
 } from '@/api/files/team-files.api.service';
 import './files-table.css';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { EmptyState } from '@/components/EmptyState';
 import TablePagination from '@/components/TablePagination';
 
 const MB = 1024 * 1024;
@@ -178,6 +180,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({
           <Flex gap={8} align="center">
             <Tooltip title={t('downloadTooltip', { defaultValue: 'Download' })}>
               <Button
+                type="text"
                 size="small"
                 icon={<CloudDownloadOutlined />}
                 loading={downloadingId === record.id}
@@ -199,6 +202,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({
             >
               <Tooltip title={t('deleteTooltip', { defaultValue: 'Delete' })}>
                 <Button
+                  type="text"
                   size="small"
                   danger
                   icon={<DeleteOutlined />}
@@ -284,6 +288,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({
           <Flex gap={8} align="center">
             <Tooltip title={t('downloadTooltip', { defaultValue: 'Download' })}>
               <Button
+                type="text"
                 size="small"
                 icon={<CloudDownloadOutlined />}
                 loading={downloadingId === record.id}
@@ -305,6 +310,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({
             >
               <Tooltip title={t('deleteTooltip', { defaultValue: 'Delete' })}>
                 <Button
+                  type="text"
                   size="small"
                   danger
                   icon={<DeleteOutlined />}
@@ -364,6 +370,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({
             return (
               <Tooltip title={t('openTask', { defaultValue: 'Open task' })}>
                 <Button
+                  type="text"
                   size="small"
                   icon={<ArrowRightOutlined />}
                   onClick={e => {
@@ -377,14 +384,12 @@ export const FilesTable: React.FC<FilesTableProps> = ({
           if (record.source_type === 'project_comment') {
             return (
               <Button
+                type="text"
                 size="small"
                 icon={<ArrowRightOutlined />}
                 disabled
                 style={{
                   color: token.colorTextDisabled,
-                  backgroundColor: token.colorFillTertiary,
-                  borderColor: token.colorBorderSecondary,
-                  opacity: 0.8,
                   cursor: 'not-allowed',
                 }}
                 aria-label={t('noTaskForUpdateLink', { defaultValue: 'No task is associated with this update link' })}
@@ -395,6 +400,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({
             <Flex gap={8} align="center">
               <Tooltip title={t('editLink', { defaultValue: 'Edit link' })}>
                 <Button
+                  type="text"
                   size="small"
                   icon={<EditOutlined />}
                   onClick={e => {
@@ -415,6 +421,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({
               >
                 <Tooltip title={t('deleteLink', { defaultValue: 'Delete link' })}>
                   <Button
+                    type="text"
                     size="small"
                     danger
                     icon={<DeleteOutlined />}
@@ -432,14 +439,11 @@ export const FilesTable: React.FC<FilesTableProps> = ({
   );
 
   const emptyText = (
-    <div style={{ padding: '32px 16px', textAlign: 'center' }}>
-      <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-        {t('emptyTitle', { defaultValue: 'No files yet' })}
-      </div>
-      <p style={{ opacity: 0.6, fontSize: 12, margin: 0 }}>
-        {t('emptySubtitle', { defaultValue: 'Files uploaded across your projects will appear here.' })}
-      </p>
-    </div>
+    <EmptyState
+      icon={<FolderOutlined />}
+      title={t('emptyTitle', { defaultValue: 'No files yet' })}
+      text={t('emptySubtitle', { defaultValue: 'Files uploaded across your projects will appear here.' })}
+    />
   );
 
   return (
@@ -449,6 +453,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({
         borderRadius: token.borderRadiusLG,
         border: `1px solid ${token.colorBorderSecondary}`,
         background: token.colorBgContainer,
+        overflow: 'hidden',
       }}
     >
       {mode === 'project' && (

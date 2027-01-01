@@ -1,4 +1,4 @@
-import { ConfigProvider } from '@/shared/antd-imports';
+import { ConfigProvider, InboxOutlined } from '@/shared/antd-imports';
 import React, { useEffect, useRef, memo, useMemo, useCallback } from 'react';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -25,6 +25,15 @@ import zhCN from 'antd/locale/zh_CN';
 import plPL from 'antd/locale/pl_PL';
 import frFR from 'antd/locale/fr_FR';
 import itIT from 'antd/locale/it_IT';
+
+/** Shared picture for Ant Design's own empty states. */
+const EMPTY_CONFIG = {
+  image: (
+    <span className="wl-empty-icon" style={{ marginBottom: 0 }} aria-hidden>
+      <InboxOutlined />
+    </span>
+  ),
+};
 
 type ChildrenProp = {
   children: React.ReactNode;
@@ -112,7 +121,7 @@ const ThemeWrapper = memo(({ children }: ChildrenProp) => {
 
   return (
     <div ref={configRef} className={themeClassName}>
-      <ConfigProvider theme={themeConfig} locale={antLocale}>
+      <ConfigProvider theme={themeConfig} locale={antLocale} empty={EMPTY_CONFIG}>
         {children}
       </ConfigProvider>
     </div>

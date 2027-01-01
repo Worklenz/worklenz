@@ -948,31 +948,33 @@ export const CreateProjectModal = ({
               style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}
             >
               <section className="create-project-template-panel">
-                <div className="create-project-template-tabs" style={{ marginBottom: 16 }}>
-                  <Button
-                    type={activeTab === 'templates' ? 'primary' : 'default'}
+                <div className="create-project-template-tabs wl-segmented">
+                  <button
+                    type="button"
+                    className={activeTab === 'templates' ? 'is-active' : undefined}
                     onClick={() => {
                       setIsCsvImportSelected(false);
                       setActiveTab('templates');
                     }}
-                    style={{ marginRight: 8 }}
                   >
                     {t('templates', { defaultValue: 'Templates' })}
-                  </Button>
+                  </button>
                   {!isSoftwareProject && customTemplates.length > 0 && (
-                    <Button
-                      type={activeTab === 'projectTemplates' ? 'primary' : 'default'}
+                    <button
+                    type="button"
+                      className={activeTab === 'projectTemplates' ? 'is-active' : undefined}
                       onClick={() => {
                         setIsCsvImportSelected(false);
                         setActiveTab('projectTemplates');
                       }}
                     >
                       {t('yourLibrary', { defaultValue: 'Your Library' })}
-                    </Button>
+                    </button>
                   )}
                   {!isSoftwareProject && (
-                    <Button
-                      type={activeTab === 'csv' ? 'primary' : 'default'}
+                    <button
+                    type="button"
+                      className={activeTab === 'csv' ? 'is-active' : undefined}
                       onClick={() => {
                         setIsCsvImportSelected(true);
                         setActiveTab('csv');
@@ -980,7 +982,7 @@ export const CreateProjectModal = ({
                       aria-pressed={isCsvImportSelected}
                     >
                       {t('importTasksCsv', { defaultValue: 'Import from CSV' })}
-                    </Button>
+                    </button>
                   )}
                 </div>
 

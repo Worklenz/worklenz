@@ -43,13 +43,13 @@ const HomeFocusTime: React.FC = () => {
   const ringDash = RING_CIRC * (billablePct / 100);
 
   return (
-    <Card styles={{ body: { padding: '20px' } }} style={{ borderRadius: 10 }}>
+    <Card styles={{ body: { padding: '20px' } }} style={{ borderRadius: 8 }}>
       <div
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}
       >
         <div style={{ fontSize: 14, fontWeight: 600 }}>{t('focusTime.title', { defaultValue: 'Focus & Time' })}</div>
         {billablePct > 0 && (
-          <div style={{ fontSize: 11, color: '#2b9a66' }}>{billablePct}% {t('focusTime.billable', { defaultValue: 'billable' })}</div>
+          <div style={{ fontSize: 11, color: 'var(--ant-color-success)' }}>{billablePct}% {t('focusTime.billable', { defaultValue: 'billable' })}</div>
         )}
       </div>
 
@@ -66,7 +66,7 @@ const HomeFocusTime: React.FC = () => {
                   cy={RING_SIZE / 2}
                   r={RING_R}
                   fill="none"
-                  stroke="var(--colorBorder, #eff0f2)"
+                  stroke="var(--wl-active)"
                   strokeWidth={6}
                 />
                 <circle
@@ -74,7 +74,7 @@ const HomeFocusTime: React.FC = () => {
                   cy={RING_SIZE / 2}
                   r={RING_R}
                   fill="none"
-                  stroke="#1f65e0"
+                  stroke="var(--wl-primary)"
                   strokeWidth={6}
                   strokeDasharray={`${ringDash} ${RING_CIRC}`}
                   strokeLinecap="round"
@@ -91,14 +91,14 @@ const HomeFocusTime: React.FC = () => {
                   flexDirection: 'column',
                 }}
               >
-                <div style={{ fontSize: 13, fontWeight: 700 }}>{billablePct}%</div>
-                <div style={{ fontSize: 10, opacity: 0.5 }}>{t('focusTime.billable', { defaultValue: 'billable' })}</div>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>{billablePct}%</div>
+                <div style={{ fontSize: 11, color: 'var(--wl-text-3)' }}>{t('focusTime.billable', { defaultValue: 'billable' })}</div>
               </div>
             </div>
 
             <div>
-              <div style={{ fontSize: 11, opacity: 0.5 }}>{t('focusTime.loggedToday', { defaultValue: 'Logged today' })}</div>
-              <div style={{ fontSize: 20, fontWeight: 700, marginTop: 2 }}>
+              <div style={{ fontSize: 11, color: 'var(--wl-text-3)' }}>{t('focusTime.loggedToday', { defaultValue: 'Logged today' })}</div>
+              <div style={{ fontSize: 20, fontWeight: 600, marginTop: 2 }}>
                 {totalMinutes > 0 ? formatMinutes(totalMinutes) : '0h'}
               </div>
             </div>
@@ -107,10 +107,10 @@ const HomeFocusTime: React.FC = () => {
           <button style={{
             width: '100%',
             padding: '6px 0',
-            background: '#1f65e0',
+            background: 'var(--wl-solid)',
             color: '#fff',
             border: 'none',
-            borderRadius: 7,
+            borderRadius: 6,
             cursor: 'pointer',
             fontSize: 13,
             fontWeight: 500,

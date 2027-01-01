@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { Typography, Flex, theme } from '@/shared/antd-imports';
+import { Typography, Flex } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import {
   recurringTasksListApiService,
@@ -25,7 +25,6 @@ const INITIAL_PAGE_SIZE = 20;
 
 const RecurringTasksPage: React.FC = () => {
   const { t } = useTranslation('recurring-tasks');
-  const { token } = theme.useToken();
 
   const auth = useAuthService();
   const { trackMixpanelEvent } = useMixpanelTracking();
@@ -148,7 +147,7 @@ const RecurringTasksPage: React.FC = () => {
   return (
     <div>
       <Flex vertical style={{ marginBottom: 20 }}>
-        <Title level={4} style={{ margin: 0 }}>
+        <Title level={4} className="wl-page-title">
           {t('pageTitle', { defaultValue: 'Recurring Tasks' })}
         </Title>
         <Typography.Text type="secondary">
@@ -166,15 +165,7 @@ const RecurringTasksPage: React.FC = () => {
               : undefined
           }
         >
-          <div
-            style={{
-              marginBottom: 16,
-              padding: '10px 12px',
-              border: `1px solid ${token.colorBorderSecondary}`,
-              borderRadius: 8,
-              background: token.colorBgContainer,
-            }}
-          >
+          <div style={{ marginBottom: 12 }}>
             <RecurringTasksFilters value={filters} onChange={setFilters} />
           </div>
 

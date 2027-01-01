@@ -8,7 +8,7 @@ const EMPTY_STYLE: React.CSSProperties = { color: 'var(--ant-color-text-quaterna
 const BADGE_STYLE: React.CSSProperties = {
   display: 'inline-block',
   padding: '1px 8px',
-  borderRadius: 5,
+  borderRadius: 6,
   fontSize: 12,
   fontWeight: 500,
 };

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tooltip, theme } from '@/shared/antd-imports';
+import { Tooltip } from '@/shared/antd-imports';
 
 export interface PillToggleOption<T extends string> {
   value: T;
@@ -25,8 +25,7 @@ interface PillToggleProps<T extends string> {
   tabPanelId?: string;
 }
 
-// Mirrors HomeContinueCard's tab bar styling exactly so every toggle on the
-// home page reads as one consistent control.
+// The look comes from `.wl-segmented` in styles/views.css.
 //
 // Implements the WAI-ARIA radiogroup pattern (role="radiogroup" / role="radio"
 // with a roving tabindex and Left/Right/Home/End keyboard navigation) so this
@@ -41,8 +40,6 @@ function PillToggle<T extends string>({
   selectionRole = 'radio',
   tabPanelId,
 }: PillToggleProps<T>) {
-  const { token } = theme.useToken();
-
   const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
     let nextIdx: number | null = null;
     switch (event.key) {
@@ -76,14 +73,8 @@ function PillToggle<T extends string>({
     <div
       role={selectionRole === 'tab' ? 'tablist' : 'radiogroup'}
       aria-label={ariaLabel}
-      style={{
-        display: 'inline-flex',
-        flexShrink: 0,
-        border: `1px solid ${token.colorBorderSecondary}`,
-        borderRadius: 7,
-        overflow: 'hidden',
-        ...style,
-      }}
+      className="wl-segmented"
+      style={style}
     >
       {options.map((opt, idx) => {
         const selected = value === opt.value;
@@ -98,20 +89,7 @@ function PillToggle<T extends string>({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(opt.value)}
             onKeyDown={event => handleKeyDown(event, idx)}
-            style={{
-              padding: '5px 12px',
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: 12,
-              fontWeight: 500,
-              flex: equalWidth ? 1 : undefined,
-              textAlign: equalWidth ? 'center' : undefined,
-              borderRight: idx < options.length - 1 ? `1px solid ${token.colorBorderSecondary}` : 'none',
-              background: selected ? 'var(--wl-active)' : 'transparent',
-              color: selected ? 'var(--wl-text)' : 'var(--wl-text-2)',
-              transition: 'all .15s',
-              whiteSpace: 'nowrap',
-            }}
+            style={equalWidth ? { flex: 1 } : undefined}
           >
             {opt.label}
           </button>

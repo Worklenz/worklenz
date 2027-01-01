@@ -10,7 +10,7 @@ import {
   Popconfirm,
   Flex,
 } from '@/shared/antd-imports';
-import { ExpandAltOutlined, EditOutlined, DeleteOutlined } from '@/shared/icons';
+import { ClockCircleOutlined, ExpandAltOutlined, EditOutlined, DeleteOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -35,6 +35,7 @@ import { fetchPhasesByProjectId } from '@/features/projects/singleProject/phase/
 import { updateTask } from '@/features/task-management/task-management.slice';
 import { Task } from '@/types/task-management.types';
 import { TruncatedColoredTag } from '@/components/common/truncated-colored-tag/TruncatedColoredTag';
+import { EmptyState } from '@/components/EmptyState';
 import TablePagination from '@/components/TablePagination';
 import { SortArrows } from '@/components/common/SortArrows';
 import { useFillRemainingHeight } from '@/hooks/useFillRemainingHeight';
@@ -363,7 +364,12 @@ export const TimeEntriesLogTable: React.FC<TimeEntriesLogTableProps> = ({
             onClick={() => record.project_id && navigate(`/worklenz/projects/${record.project_id}?tab=tasks-list&pinned_tab=tasks-list`)}
           >
             <Badge color={record.project_color || token.colorPrimary} />
-            <span style={{ fontWeight: 500 }}>{decodeHtmlEntities(record.project_name)}</span>
+            <span
+              title={decodeHtmlEntities(record.project_name)}
+              style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            >
+              {decodeHtmlEntities(record.project_name)}
+            </span>
           </span>
         ),
       },
@@ -420,7 +426,7 @@ export const TimeEntriesLogTable: React.FC<TimeEntriesLogTableProps> = ({
               </span>
             </Tooltip>
           ) : (
-            <span style={{ opacity: 0.5 }}>—</span>
+            <span style={{ color: 'var(--wl-text-3)' }}>—</span>
           ),
       },
       {
@@ -435,11 +441,11 @@ export const TimeEntriesLogTable: React.FC<TimeEntriesLogTableProps> = ({
         width: widths.dueDate,
         render: (_, record) => {
           if (!record.due_date) {
-            return <span style={{ opacity: 0.5, fontSize: 11 }}>{t('noDueDate', { defaultValue: 'No due date' })}</span>;
+            return <span style={{ color: 'var(--wl-text-3)', fontSize: 11 }}>{t('noDueDate', { defaultValue: 'No due date' })}</span>;
           }
           const isOverdue = !record.is_done && dayjs(record.due_date).isBefore(dayjs(), 'day');
           return (
-            <span style={{ fontSize: 11, color: isOverdue ? '#e5484d' : undefined, opacity: isOverdue ? 1 : 0.65 }}>
+            <span style={{ fontSize: 11, color: isOverdue ? 'var(--ant-color-error)' : 'var(--wl-text-2)' }}>
               {dayjs(record.due_date).format('MMM D')}
             </span>
           );
@@ -451,11 +457,11 @@ export const TimeEntriesLogTable: React.FC<TimeEntriesLogTableProps> = ({
         width: widths.loggedOn,
         render: (_, record) => {
           if (!record.created_at) {
-            return <span style={{ opacity: 0.5, fontSize: 11 }}>-</span>;
+            return <span style={{ color: 'var(--wl-text-3)', fontSize: 11 }}>-</span>;
           }
           return (
             <span
-              style={{ fontSize: 11, opacity: 0.75 }}
+              style={{ fontSize: 11, color: 'var(--wl-text-2)' }}
               title={formatLoggedOnTooltip(record.created_at)}
             >
               {formatLoggedOnDate(record.created_at)}
@@ -572,17 +578,16 @@ export const TimeEntriesLogTable: React.FC<TimeEntriesLogTableProps> = ({
           }}
           locale={{
             emptyText: (
-              <div style={{ padding: '32px 16px', textAlign: 'center' }}>
-                <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-                  {t('emptyLogsTitle', { defaultValue: 'No time logged yet' })}
-                </div>
-                <p style={{ opacity: 0.6, fontSize: 12, margin: '0 0 16px' }}>
-                  {t('emptyLogsSubtitle', { defaultValue: 'Log time against a task to see it appear here.' })}
-                </p>
-                <Button type="primary" size="small" onClick={onLogTime}>
-                  {t('quickLogButton', { defaultValue: 'Log time' })}
-                </Button>
-              </div>
+              <EmptyState
+                icon={<ClockCircleOutlined />}
+                title={t('emptyLogsTitle', { defaultValue: 'No time logged yet' })}
+                text={t('emptyLogsSubtitle', { defaultValue: 'Log time against a task to see it appear here.' })}
+                action={
+                  <Button type="primary" onClick={onLogTime}>
+                    {t('quickLogButton', { defaultValue: 'Log time' })}
+                  </Button>
+                }
+              />
             ),
           }}
         />

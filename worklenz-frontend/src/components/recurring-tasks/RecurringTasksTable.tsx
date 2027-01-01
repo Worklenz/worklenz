@@ -7,6 +7,8 @@ import {
   Tooltip,
   Typography,
   Skeleton,
+  Tag,
+  SyncOutlined,
   theme,
   ExpandAltOutlined,
   CaretUpOutlined,
@@ -30,6 +32,7 @@ import { fetchPhasesByProjectId } from '@/features/projects/singleProject/phase/
 import { fetchPriorities } from '@/features/taskAttributes/taskPrioritySlice';
 import { IRecurringTaskRow } from '@/api/tasks/recurring-tasks-list.api.service';
 import CustomTableTitle from '@/components/CustomTableTitle';
+import { EmptyState } from '@/components/EmptyState';
 import TablePagination from '@/components/TablePagination';
 import './recurring-tasks.css';
 
@@ -223,7 +226,7 @@ export const RecurringTasksTable: React.FC<RecurringTasksTableProps> = ({
         width: 90,
         fixed: 'left' as const,
         render: (_, record) => (
-          <Typography.Text style={{ fontSize: 12, fontWeight: 600, color: token.colorPrimary }}>
+          <Typography.Text type="secondary" style={{ fontVariantNumeric: 'tabular-nums' }}>
             {record.task_key || '-'}
           </Typography.Text>
         ),
@@ -251,7 +254,7 @@ export const RecurringTasksTable: React.FC<RecurringTasksTableProps> = ({
             </Typography.Text>
             <div className="row-action-button">
               <Tooltip title="Open the task" placement="right">
-                <ExpandAltOutlined style={{ fontSize: 18, color: token.colorTextSecondary }} />
+                <ExpandAltOutlined style={{ fontSize: 15, color: token.colorTextSecondary }} />
               </Tooltip>
             </div>
           </div>
@@ -264,18 +267,11 @@ export const RecurringTasksTable: React.FC<RecurringTasksTableProps> = ({
         filters: recurTypeFilterOptions,
         filteredValue: selectedRecurringModes,
         render: (_, record) => (
-          <Typography.Text
-            style={{
-              fontSize: 12,
-              fontWeight: 500,
-              color:
-                record.recurring_mode === 'change_status' ? token.colorWarning : token.colorPrimary,
-            }}
-          >
+          <Tag color={record.recurring_mode === 'change_status' ? 'gold' : 'blue'} bordered={false} style={{ margin: 0 }}>
             {record.recurring_mode === 'change_status'
               ? t('recurTypeChangeStatus', { defaultValue: 'Change Status' })
               : t('recurTypeCreateTask', { defaultValue: 'Create New Task' })}
-          </Typography.Text>
+          </Tag>
         ),
       },
       {
@@ -326,7 +322,7 @@ export const RecurringTasksTable: React.FC<RecurringTasksTableProps> = ({
         title: <CustomTableTitle title={t('colRecurrence', { defaultValue: 'Recurrence' })} />,
         width: 180,
         render: (_, record) => (
-          <Typography.Text style={{ fontSize: 12 }}>
+          <Typography.Text>
             {formatRecurrenceSummary(record)}
           </Typography.Text>
         ),
@@ -336,7 +332,7 @@ export const RecurringTasksTable: React.FC<RecurringTasksTableProps> = ({
         title: renderSortableTitle(t('colStartDate', { defaultValue: 'Start Date' }), 'start_date'),
         width: 100,
         render: (_, record) => (
-          <Typography.Text style={{ fontSize: 12 }}>
+          <Typography.Text>
             {record.start_date ? dayjs(record.start_date).format('MMM DD') : '-'}
           </Typography.Text>
         ),
@@ -346,7 +342,7 @@ export const RecurringTasksTable: React.FC<RecurringTasksTableProps> = ({
         title: renderSortableTitle(t('colEndDate', { defaultValue: 'End Date' }), 'end_date'),
         width: 100,
         render: (_, record) => (
-          <Typography.Text style={{ fontSize: 12 }}>
+          <Typography.Text>
             {record.end_date ? dayjs(record.end_date).format('MMM DD') : '-'}
           </Typography.Text>
         ),
@@ -356,7 +352,7 @@ export const RecurringTasksTable: React.FC<RecurringTasksTableProps> = ({
         title: renderSortableTitle(t('colEstTime', { defaultValue: 'Est. Time' }), 'est_time'),
         width: 100,
         render: (_, record) => (
-          <Typography.Text style={{ fontSize: 12 }}>
+          <Typography.Text>
             {record.est_time_string || '-'}
           </Typography.Text>
         ),
@@ -377,7 +373,7 @@ export const RecurringTasksTable: React.FC<RecurringTasksTableProps> = ({
               style={{
                 display: 'inline-block',
                 padding: '1px 8px',
-                borderRadius: 5,
+                borderRadius: 6,
                 fontSize: 12,
                 fontWeight: 500,
                 ...softColorVars(
@@ -457,16 +453,13 @@ export const RecurringTasksTable: React.FC<RecurringTasksTableProps> = ({
         }}
         locale={{
           emptyText: (
-            <div style={{ padding: '32px 16px', textAlign: 'center' }}>
-              <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-                {t('emptyTitle', { defaultValue: 'No recurring tasks yet' })}
-              </div>
-              <p style={{ opacity: 0.6, fontSize: 12, margin: 0 }}>
-                {t('emptySubtitle', {
-                  defaultValue: 'Make a task recurring from its details to see it appear here.',
-                })}
-              </p>
-            </div>
+            <EmptyState
+              icon={<SyncOutlined />}
+              title={t('emptyTitle', { defaultValue: 'No recurring tasks yet' })}
+              text={t('emptySubtitle', {
+                defaultValue: 'Make a task recurring from its details to see it appear here.',
+              })}
+            />
           ),
         }}
       />

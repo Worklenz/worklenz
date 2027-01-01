@@ -175,7 +175,7 @@ export const TimeEntriesFilters: React.FC<TimeEntriesFiltersProps> = ({
         value={searchValue}
         onChange={e => handleSearchChange(e.target.value)}
         allowClear
-        style={{ width: 240, maxWidth: '100%', height: 30, fontSize: 12, borderRadius: 7 }}
+        style={{ width: 240, maxWidth: '100%' }}
       />
 
       <TimeEntriesFilterPanel
@@ -203,7 +203,7 @@ export const TimeEntriesFilters: React.FC<TimeEntriesFiltersProps> = ({
           selectedKeys: [groupBy],
         }}
       >
-        <Button style={{ height: 30, fontSize: 12, borderRadius: 7, paddingInline: 12 }}>
+        <Button>
           {t('groupByButtonLabel', { defaultValue: `Group by: ${selectedGroupByLabel}`, groupBy: selectedGroupByLabel })} <CaretDownFilled />
         </Button>
       </Dropdown>
@@ -218,7 +218,7 @@ export const TimeEntriesFilters: React.FC<TimeEntriesFiltersProps> = ({
           onClick: info => onExport(info.key as 'filtered' | 'all'),
         }}
       >
-        <Button icon={<ExportOutlined />} style={{ height: 30, fontSize: 12, borderRadius: 7, paddingInline: 12 }}>
+        <Button icon={<ExportOutlined />}>
           {t('exportButton', { defaultValue: 'Export' })} <CaretDownFilled />
         </Button>
       </Dropdown>

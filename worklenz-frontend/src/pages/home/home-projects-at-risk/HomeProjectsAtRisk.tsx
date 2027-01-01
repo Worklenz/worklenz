@@ -11,10 +11,10 @@ const AT_RISK_PATTERNS = ['risk', 'block', 'watch'];
 
 const getHealthColor = (healthName?: string): string => {
   const h = (healthName || '').toLowerCase();
-  if (h.includes('risk')) return '#e5484d';
+  if (h.includes('risk')) return 'var(--ant-color-error)';
   if (h.includes('block')) return '#7c8392';
-  if (h.includes('watch')) return '#e09a17';
-  return '#2b9a66';
+  if (h.includes('watch')) return 'var(--ant-color-warning)';
+  return 'var(--ant-color-success)';
 };
 
 const isAtRisk = (p: IProjectViewModel): boolean => {
@@ -31,7 +31,7 @@ const HomeProjectsAtRisk: React.FC = () => {
   if (!isLoading && atRisk.length === 0) return null;
 
   return (
-    <Card styles={{ body: { padding: '20px' } }} style={{ borderRadius: 10 }}>
+    <Card styles={{ body: { padding: '20px' } }} style={{ borderRadius: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div style={{ fontSize: 14, fontWeight: 600 }}>{t('projectsAtRisk', 'Projects at Risk')}</div>
         {atRisk.length > 0 && (

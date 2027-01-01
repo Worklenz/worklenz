@@ -3,7 +3,8 @@ import Card from 'antd/es/card';
 import Badge from 'antd/es/badge';
 import Tooltip from 'antd/es/tooltip';
 import { useTranslation } from 'react-i18next';
-import { WorklenzLogoLoader } from '@/components/worklenz-loader/worklenz-loader';
+import { EmptyState } from '@/components/EmptyState';
+import { SkeletonRows } from '@/components/SkeletonRows';
 import { Button, theme, PlusOutlined } from '@/shared/antd-imports';
 import HomeAddTaskModal from '../task-list/HomeAddTaskModal';
 import { ContinueTabsMenu } from './ContinueTabsMenu';
@@ -52,22 +53,7 @@ const ContinueEmptyState: React.FC<{ title: string; subtitle?: string; action?: 
   subtitle,
   action,
 }) => (
-  <div
-    style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      gap: 8,
-      padding: '28px 16px',
-      textAlign: 'center',
-    }}
-  >
-    <div style={{ fontSize: 13, fontWeight: 600 }}>{title}</div>
-    {subtitle && (
-      <p style={{ opacity: 0.55, fontSize: 12, margin: 0, maxWidth: 220 }}>{subtitle}</p>
-    )}
-    {action}
-  </div>
+  <EmptyState isCompact title={title} text={subtitle} action={action} />
 );
 
 const HomeContinueCard: React.FC = () => {
@@ -106,23 +92,9 @@ const HomeContinueCard: React.FC = () => {
     display: 'flex',
     alignItems: 'center',
     gap: 10,
-    padding: '10px 12px',
-    borderBottom: `1px solid ${token.colorBorderSecondary}`,
+    padding: '8px 10px',
     fontSize: 13,
   };
-
-  const TAB_BTN_STYLE = (active: boolean, isLast: boolean): React.CSSProperties => ({
-    padding: '5px 12px',
-    border: 'none',
-    cursor: 'pointer',
-    fontSize: 12,
-    fontWeight: 500,
-    borderRight: isLast ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-    background: active ? 'var(--wl-active)' : 'transparent',
-    color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
-    transition: 'all .15s',
-    whiteSpace: 'nowrap' as const,
-  });
 
   const { data: projectsData } = useGetProjectsQuery({ view: 0, limit: 12 });
   const [getProjects] = useLazyGetProjectsQuery();
@@ -198,7 +170,7 @@ const HomeContinueCard: React.FC = () => {
 
   return (
     <Card
-      style={{ borderRadius: 10, padding: 0, overflow: 'hidden', height: '100%', display: 'flex', flexDirection: 'column' }}
+      style={{ borderRadius: 8, padding: 0, overflow: 'hidden', height: '100%', display: 'flex', flexDirection: 'column' }}
       styles={{ body: { padding: 0, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' } }}
     >
       {/* Header */}
@@ -217,25 +189,14 @@ const HomeContinueCard: React.FC = () => {
 
       {/* Tab bar */}
       <div
-        style={{
-          padding: '10px 16px',
-          borderBottom: `1px solid ${token.colorBorderSecondary}`,
-          flexShrink: 0,
-        }}
+        style={{ padding: '10px 16px 8px', flexShrink: 0, overflowX: 'auto' }}
       >
-        <div
-          style={{
-            display: 'inline-flex',
-            border: `1px solid ${token.colorBorderSecondary}`,
-            borderRadius: 7,
-            overflow: 'hidden',
-          }}
-        >
-          {TABS.map(({ key, label }, idx) => (
+        <div className="wl-segmented">
+          {TABS.map(({ key, label }) => (
             <button
               key={key}
               onClick={() => setTab(key)}
-              style={TAB_BTN_STYLE(tab === key, idx === TABS.length - 1)}
+              className={tab === key ? 'is-active' : undefined}
             >
               {label}
             </button>
@@ -246,18 +207,12 @@ const HomeContinueCard: React.FC = () => {
       {/* Content */}
       {isLoading ? (
         <div
-          style={{
-            flex: 1,
-            minHeight: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          style={{ flex: 1, minHeight: 0, padding: '4px 20px' }}
         >
-          <WorklenzLogoLoader />
+          <SkeletonRows rows={5} />
         </div>
       ) : (
-        <div {...{ [WIDGET_DATA_ATTRIBUTE]: '' }} style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+        <div {...{ [WIDGET_DATA_ATTRIBUTE]: '' }} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '0 8px 8px' }}>
           {/* Projects tab */}
           {tab === 'projects' && (
             <div>
@@ -275,6 +230,7 @@ const HomeContinueCard: React.FC = () => {
                 projects.map(p => (
                   <div
                     key={p.id}
+                    className="wl-row"
                     style={{ ...ROW_STYLE, cursor: 'pointer' }}
                     onClick={() =>
                       p.id &&
@@ -306,7 +262,7 @@ const HomeContinueCard: React.FC = () => {
                       </span>
                     </Tooltip>
                     {p.client_name && (
-                      <span style={{ fontSize: 11, opacity: 0.55, flexShrink: 0 }}>
+                      <span style={{ fontSize: 11, color: 'var(--wl-text-3)', flexShrink: 0 }}>
                         {decodeHtmlEntities(p.client_name)}
                       </span>
                     )}
@@ -326,7 +282,7 @@ const HomeContinueCard: React.FC = () => {
                             width: `${p.tasks_progress}%`,
                             height: '100%',
                             borderRadius: 2,
-                            background: '#1f65e0',
+                            background: 'var(--wl-primary)',
                           }}
                         />
                       </div>
@@ -352,7 +308,7 @@ const HomeContinueCard: React.FC = () => {
                 />
               ) : (
                 activeTasks.map(t => (
-                  <div key={t.id} style={ROW_STYLE}>
+                  <div key={t.id} className="wl-row" style={ROW_STYLE}>
                     <Badge color={t.project_color || '#7c8392'} />
                     <Tooltip title={decodeHtmlEntities(t.name)} placement="right">
                       <span
@@ -374,7 +330,7 @@ const HomeContinueCard: React.FC = () => {
                       <span
                         style={{
                           fontSize: 11,
-                          opacity: 0.55,
+                          color: 'var(--wl-text-3)',
                           flexShrink: 0,
                           whiteSpace: 'nowrap',
                           cursor: 'pointer',
@@ -402,7 +358,7 @@ const HomeContinueCard: React.FC = () => {
                 />
               ) : (
                 recentTasks.map((t: any) => (
-                  <div key={t.task_id} style={ROW_STYLE}>
+                  <div key={t.task_id} className="wl-row" style={ROW_STYLE}>
                     <span
                       style={{
                         width: 8,
@@ -435,7 +391,7 @@ const HomeContinueCard: React.FC = () => {
                         <div
                           style={{
                             fontSize: 11,
-                            opacity: 0.55,
+                            color: 'var(--wl-text-3)',
                             cursor: 'pointer',
                             width: 'fit-content',
                             maxWidth: '100%',
@@ -451,7 +407,7 @@ const HomeContinueCard: React.FC = () => {
                         </div>
                       </Tooltip>
                     </div>
-                    <span style={{ fontSize: 11, opacity: 0.4, flexShrink: 0, whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: 11, color: 'var(--wl-text-3)', flexShrink: 0, whiteSpace: 'nowrap' }}>
                       {t.last_activity_at ? dayjs(t.last_activity_at).fromNow() : ''}
                     </span>
                   </div>
@@ -475,7 +431,7 @@ const HomeContinueCard: React.FC = () => {
                 />
               ) : (
                 timeTasks.map((t: any) => (
-                  <div key={t.task_id} style={ROW_STYLE}>
+                  <div key={t.task_id} className="wl-row" style={ROW_STYLE}>
                     <span
                       style={{
                         width: 8,
@@ -508,7 +464,7 @@ const HomeContinueCard: React.FC = () => {
                         <div
                           style={{
                             fontSize: 11,
-                            opacity: 0.55,
+                            color: 'var(--wl-text-3)',
                             cursor: 'pointer',
                             width: 'fit-content',
                             maxWidth: '100%',
@@ -524,7 +480,7 @@ const HomeContinueCard: React.FC = () => {
                         </div>
                       </Tooltip>
                     </div>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: '#1f65e0', flexShrink: 0 }}>
+                    <span style={{ fontSize: 13, fontWeight: 500, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
                       {t.total_time_logged_string}
                     </span>
                   </div>

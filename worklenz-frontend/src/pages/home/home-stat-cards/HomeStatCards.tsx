@@ -74,41 +74,28 @@ const HomeStatCards: React.FC<HomeStatCardsProps> = ({ period }) => {
     period === 'today'
       ? [
           { label: t('statCards.tasksToday', { defaultValue: "Today's Tasks" }),         value: tasksCount,     color: undefined,     tooltip: tasksTooltip },
-          { label: t('statCards.overdue', { defaultValue: 'Overdue' }),             value: overdueCount,   color: '#e5484d',     tooltip: overdueTooltip },
-          { label: t('statCards.completedToday', { defaultValue: 'Completed Today' }),     value: completedCount, color: '#2b9a66',     tooltip: completedTooltip },
-          { label: t("statCards.todaysFocusTime", { defaultValue: "Today's Focus Time" }),  value: '',             split: focusTimeSplit, tooltip: focusTimeTooltip },
+          { label: t('statCards.overdue', { defaultValue: 'Overdue' }),             value: overdueCount,   color: 'var(--ant-color-error)',     tooltip: overdueTooltip },
+          { label: t('statCards.completedToday', { defaultValue: 'Completed Today' }),     value: completedCount, color: 'var(--ant-color-success)',     tooltip: completedTooltip },
+          { label: t("statCards.todaysFocusTime", { defaultValue: "Today's Focus Time" }),  value: '',             color: 'var(--wl-primary)', split: focusTimeSplit, tooltip: focusTimeTooltip },
         ]
       : [
           { label: t('statCards.tasksThisWeek', { defaultValue: "This Week's Tasks" }),     value: tasksCount,     color: undefined,     tooltip: tasksTooltip },
-          { label: t('statCards.overdue', { defaultValue: 'Overdue' }),             value: overdueCount,   color: '#e5484d',     tooltip: overdueTooltip },
-          { label: t('statCards.completedThisWeek', { defaultValue: 'Completed This Week' }), value: completedCount, color: '#2b9a66',     tooltip: completedTooltip },
-          { label: t("statCards.weeksFocusTime", { defaultValue: "This Week's Focus Time" }),   value: '',             split: focusTimeSplit, tooltip: focusTimeTooltip },
+          { label: t('statCards.overdue', { defaultValue: 'Overdue' }),             value: overdueCount,   color: 'var(--ant-color-error)',     tooltip: overdueTooltip },
+          { label: t('statCards.completedThisWeek', { defaultValue: 'Completed This Week' }), value: completedCount, color: 'var(--ant-color-success)',     tooltip: completedTooltip },
+          { label: t("statCards.weeksFocusTime", { defaultValue: "This Week's Focus Time" }),   value: '',             color: 'var(--wl-primary)', split: focusTimeSplit, tooltip: focusTimeTooltip },
         ];
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
       {cards.map(card => (
         <div
           key={card.label}
           // Each tile is data: the widget can be dragged by the gaps around them, not by the tiles.
           {...{ [WIDGET_DATA_ATTRIBUTE]: '' }}
-          style={{
-            borderRadius: 10,
-            padding: '12px 16px',
-            border: `1px solid ${token.colorBorderSecondary}`,
-            background: token.colorBgContainer,
-          }}
+          className="wl-stat"
+          style={{ '--wl-stat-accent': card.color } as React.CSSProperties}
         >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              fontSize: 12,
-              marginBottom: 4,
-              color: token.colorTextSecondary,
-            }}
-          >
+          <div className="wl-stat-label">
             <span>{card.label}</span>
             {/* right, auto-flipping to left when the card sits near the
                 screen edge — these cards sit right below the greeting
@@ -133,27 +120,26 @@ const HomeStatCards: React.FC<HomeStatCardsProps> = ({ period }) => {
             </Tooltip>
           </div>
           {card.split ? (
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
-              <div>
-                <div style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.2, color: '#1f65e0' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                <div className="wl-stat-value">
                   {card.split.leftValue}
                 </div>
-                <div style={{ fontSize: 11, color: token.colorTextSecondary, marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: 'var(--wl-text-3)' }}>
                   {card.split.leftLabel}
                 </div>
               </div>
-              <div style={{ width: 1, alignSelf: 'stretch', background: token.colorBorderSecondary }} />
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.2, color: token.colorText }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                <div className="wl-stat-value">
                   {card.split.rightValue}
                 </div>
-                <div style={{ fontSize: 11, color: token.colorTextSecondary, marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: 'var(--wl-text-3)' }}>
                   {card.split.rightLabel}
                 </div>
               </div>
             </div>
           ) : (
-            <div style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2, color: card.color ?? token.colorText }}>
+            <div className="wl-stat-value">
               {card.value}
             </div>
           )}

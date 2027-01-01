@@ -68,7 +68,7 @@ const PlannerMultiFilterDropdown: React.FC<PlannerMultiFilterDropdownProps> = ({
               placeholder={t('search', { defaultValue: 'Search...' })}
               value={search}
               onChange={e => setSearch(e.target.value)}
-              style={{ marginBottom: 8, borderRadius: 7 }}
+              style={{ marginBottom: 8, borderRadius: 6 }}
             />
           )}
           <List
@@ -86,9 +86,9 @@ const PlannerMultiFilterDropdown: React.FC<PlannerMultiFilterDropdownProps> = ({
         </Card>
       )}
     >
-      <Button size="small" style={{ fontSize: 12, borderRadius: 7 }}>
+      <Button>
         {label}
-        {selected.length > 0 && <span style={{ opacity: 0.55 }}> ({selected.length})</span>}
+        {selected.length > 0 && <span style={{ color: 'var(--wl-text-3)' }}> ({selected.length})</span>}
         <CaretDownFilled style={{ fontSize: 11, marginLeft: 4 }} />
       </Button>
     </Dropdown>

@@ -2,14 +2,12 @@ import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import React, { useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Button,
   Table,
-  Empty,
-  Skeleton,
   Typography,
   Tooltip,
   Space,
   theme,
-  Divider,
   Popconfirm,
   Progress,
   Tag,
@@ -43,6 +41,8 @@ import {
   fetchGroupedProjects,
 } from '@/features/projects/projectsSlice';
 
+import { EmptyState } from '@/components/EmptyState';
+import { SkeletonRows } from '@/components/SkeletonRows';
 import { useAuthService } from '@/hooks/useAuth';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 
@@ -415,7 +415,14 @@ const ProjectGroupList: React.FC<ProjectGroupListProps> = ({
         sorter: (a: IProjectViewModel, b: IProjectViewModel) =>
           (a.status || '').localeCompare(b.status || ''),
         showSorterTooltip: false,
-        render: (text: string) => text || '—',
+        render: (text: string, record: IProjectViewModel) =>
+          text && record.status_color ? (
+            <Tag color={record.status_color} style={{ margin: 0 }}>
+              {text}
+            </Tag>
+          ) : (
+            text || '—'
+          ),
       },
       // 6. Tasks Progress
       {
@@ -507,8 +514,10 @@ const ProjectGroupList: React.FC<ProjectGroupListProps> = ({
               >
                 <button
                   style={{
+                    borderRadius: 6,
                     background: 'none',
                     border: 'none',
+                    color: 'var(--wl-text-3)',
                     cursor: isGuest ? 'not-allowed' : 'pointer',
                     padding: '2px 6px',
                     opacity: isGuest ? 0.5 : 1,
@@ -540,8 +549,10 @@ const ProjectGroupList: React.FC<ProjectGroupListProps> = ({
               >
                 <button
                   style={{
+                    borderRadius: 6,
                     background: 'none',
                     border: 'none',
+                    color: 'var(--wl-text-3)',
                     cursor: isOwnerOrAdmin ? 'pointer' : 'not-allowed',
                     opacity: isOwnerOrAdmin ? 1 : 0.5,
                     padding: '2px 6px',
@@ -587,28 +598,15 @@ const ProjectGroupList: React.FC<ProjectGroupListProps> = ({
 
   if (loading) {
     return (
-      <div style={{ padding: '40px 20px' }}>
-        <Skeleton active paragraph={{ rows: 6 }} />
+      <div style={{ padding: '8px 4px' }}>
+        <SkeletonRows rows={8} />
       </div>
     );
   }
 
   if (!groups || groups.length === 0) {
     return (
-      <div
-        style={{
-          padding: '60px 20px',
-          textAlign: 'center',
-          background: getThemeAwareColor(token.colorFillAlter, token.colorFillQuaternary),
-          borderRadius: token.borderRadiusLG,
-          border: `2px dashed ${token.colorBorderSecondary}`,
-        }}
-      >
-        <Empty
-          image={<ProjectOutlined style={{ fontSize: 48, color: token.colorTextTertiary }} />}
-          description={<Text>{t('noProjects')}</Text>}
-        />
-      </div>
+      <EmptyState icon={<ProjectOutlined />} title={t('noProjects')} />
     );
   }
 
@@ -616,36 +614,13 @@ const ProjectGroupList: React.FC<ProjectGroupListProps> = ({
     <div>
       {/* ── Expand All / Collapse All controls ── */}
       {groups.length > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12, gap: 8 }}>
-          <button
-            onClick={handleExpandAll}
-            disabled={collapsedGroups.size === 0}
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: collapsedGroups.size === 0 ? 'default' : 'pointer',
-              color: collapsedGroups.size === 0 ? token.colorTextDisabled : token.colorPrimary,
-              fontSize: 12,
-              padding: '2px 4px',
-            }}
-          >
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 4, gap: 4 }}>
+          <Button type="text" size="small" onClick={handleExpandAll} disabled={collapsedGroups.size === 0}>
             {t('expandAll', { defaultValue: 'Expand All' })}
-          </button>
-          <span style={{ color: token.colorTextSecondary, fontSize: 12, lineHeight: '22px' }}>|</span>
-          <button
-            onClick={handleCollapseAll}
-            disabled={allCollapsed}
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: allCollapsed ? 'default' : 'pointer',
-              color: allCollapsed ? token.colorTextDisabled : token.colorPrimary,
-              fontSize: 12,
-              padding: '2px 4px',
-            }}
-          >
+          </Button>
+          <Button type="text" size="small" onClick={handleCollapseAll} disabled={allCollapsed}>
             {t('collapseAll', { defaultValue: 'Collapse All' })}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -659,35 +634,19 @@ const ProjectGroupList: React.FC<ProjectGroupListProps> = ({
         const projects = getSortedProjects(rawProjects, sortStates[groupKey]);
 
         return (
-          <div key={groupKey} style={{ marginBottom: 24 }}>
+          <div key={groupKey} style={{ marginBottom: 16 }}>
             {/* ── Clickable group header ── */}
             <div
               onClick={() => toggleGroup(groupKey)}
+              className="wl-row"
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '10px 24px 10px 16px',
-                marginBottom: isCollapsed ? 0 : 8,
-                borderRadius: isCollapsed ? token.borderRadius : `${token.borderRadius}px ${token.borderRadius}px 0 0`,
-                background: getThemeAwareColor(token.colorFillAlter, token.colorFillSecondary),
-                border: `1px solid ${token.colorBorder}`,
+                padding: '8px',
+                marginBottom: isCollapsed ? 0 : 4,
                 cursor: 'pointer',
                 userSelect: 'none',
-                transition: 'background 0.15s',
               }}
-              onMouseEnter={e =>
-                ((e.currentTarget as HTMLDivElement).style.background = getThemeAwareColor(
-                  token.colorFillSecondary,
-                  token.colorFill
-                ))
-              }
-              onMouseLeave={e =>
-                ((e.currentTarget as HTMLDivElement).style.background = getThemeAwareColor(
-                  token.colorFillAlter,
-                  token.colorFillSecondary
-                ))
-              }
             >
               <Space align="center">
                 <span
@@ -706,8 +665,8 @@ const ProjectGroupList: React.FC<ProjectGroupListProps> = ({
                 {group?.groupColor && (
                   <div
                     style={{
-                      width: 14,
-                      height: 14,
+                      width: 8,
+                      height: 8,
                       borderRadius: '50%',
                       backgroundColor: processColor(group.groupColor),
                       flexShrink: 0,
@@ -715,10 +674,9 @@ const ProjectGroupList: React.FC<ProjectGroupListProps> = ({
                   />
                 )}
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                  <Title level={5} style={{ margin: 0, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                  <Title level={5} style={{ margin: 0, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>
                     {group?.groupName || t('unnamedGroup', { defaultValue: 'Unnamed Group' })}
                   </Title>
-                  <span style={{ color: token.colorTextSecondary, fontSize: 12 }}>|</span>
                   <Text style={{ fontSize: 12, color: token.colorTextSecondary, whiteSpace: 'nowrap' }}>
                     {t('projectCount', {
                       count: projects.length,
@@ -754,9 +712,6 @@ const ProjectGroupList: React.FC<ProjectGroupListProps> = ({
               />
             )}
 
-            {groupIndex < groups.length - 1 && (
-              <Divider style={{ margin: '24px 0 0 0', opacity: 0.4 }} />
-            )}
           </div>
         );
       })}

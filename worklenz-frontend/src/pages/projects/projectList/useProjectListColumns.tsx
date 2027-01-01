@@ -10,6 +10,7 @@ import { ProgressListProgress } from '@/components/project-list/project-list-tab
 import { ProjectListUpdatedAt } from '@/components/project-list/project-list-table/project-list-updated-at/project-list-updated';
 import { ProjectNameCell } from '@/components/project-list/project-list-table/project-name/project-name-cell';
 import { ProjectTypeCell } from '@/components/project-list/project-list-table/project-list-type/project-type-cell';
+import { Tag } from '@/shared/antd-imports';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { IProjectViewModel } from '@/types/project/projectViewModel.types';
@@ -113,6 +114,14 @@ export const useProjectListColumns = ({
         title: t('status'),
         dataIndex: 'status',
         key: ProjectListFieldKey.STATUS,
+        render: (text: string, record: IProjectViewModel) =>
+          text && record.status_color ? (
+            <Tag color={record.status_color} style={{ margin: 0 }}>
+              {text}
+            </Tag>
+          ) : (
+            text
+          ),
         filters: filterOptions[ProjectListFieldKey.STATUS],
         filteredValue: filterValues[ProjectListFieldKey.STATUS],
         filterMultiple: true,

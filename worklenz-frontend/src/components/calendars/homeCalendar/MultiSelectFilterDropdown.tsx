@@ -111,7 +111,7 @@ const MultiSelectFilterDropdown = ({
       popupRender={() => dropdownContent}
       placement="bottomLeft"
     >
-      <Button size="small">
+      <Button>
         <Flex align="center" gap={4}>
           {label}
           {selected.length > 0 && (

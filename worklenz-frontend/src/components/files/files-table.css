@@ -1,5 +1,5 @@
 .files-table .ant-table {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .files-table .ant-table-thead > tr > th {
@@ -9,13 +9,12 @@
 }
 
 .files-table .ant-table-tbody > tr > td {
-  font-size: 12px !important;
+  font-size: 13px !important;
   padding: 8px !important;
 }
 
-.files-table .ant-table-thead > tr > th .ant-typography,
 .files-table .ant-table-tbody > tr > td .ant-typography {
-  font-size: 12px !important;
+  font-size: 13px !important;
 }
 
 @media (max-width: 900px) {

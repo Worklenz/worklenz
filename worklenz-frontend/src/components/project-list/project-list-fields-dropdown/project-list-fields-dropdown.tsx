@@ -112,10 +112,10 @@ export const ProjectListFieldsDropdown: React.FC = () => {
           aria-haspopup="true"
           style={{
             width: 30,
-            height: 30,
+            height: 32,
             padding: 0,
             fontSize: 14,
-            borderRadius: 7,
+            borderRadius: 6,
           }}
         />
       </Tooltip>

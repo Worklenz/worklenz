@@ -1,17 +1,16 @@
 import React from 'react';
-import { theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { IMySummary } from '@/api/tasks/task-time-logs.api.service';
 import { formatLoggedDuration } from './time-entries-format';
 import '@/pages/time-entries/time-entries.css';
 
 const STAT_DEFS: { key: keyof IMySummary; label: string; color: string }[] = [
-  { key: 'today_total', label: 'Today Total', color: '#1f65e0' },
-  { key: 'today_billable', label: 'Today Billable', color: '#2b9a66' },
-  { key: 'today_non_billable', label: 'Today Non-Billable', color: '#e5484d' },
-  { key: 'week_total', label: 'This Week Total', color: '#1f65e0' },
-  { key: 'week_billable', label: 'Week Billable', color: '#2b9a66' },
-  { key: 'week_non_billable', label: 'Week Non-Billable', color: '#e5484d' },
+  { key: 'today_total', label: 'Today Total', color: 'var(--wl-primary)' },
+  { key: 'today_billable', label: 'Today Billable', color: 'var(--ant-color-success)' },
+  { key: 'today_non_billable', label: 'Today Non-Billable', color: 'var(--wl-border-strong)' },
+  { key: 'week_total', label: 'This Week Total', color: 'var(--wl-primary)' },
+  { key: 'week_billable', label: 'Week Billable', color: 'var(--ant-color-success)' },
+  { key: 'week_non_billable', label: 'Week Non-Billable', color: 'var(--wl-border-strong)' },
 ];
 
 interface TimeEntriesSummaryBarProps {
@@ -21,23 +20,18 @@ interface TimeEntriesSummaryBarProps {
 
 export const TimeEntriesSummaryBar: React.FC<TimeEntriesSummaryBarProps> = ({ summary, loading }) => {
   const { t } = useTranslation('time-entries');
-  const { token } = theme.useToken();
-
-  const cardStyle: React.CSSProperties = {
-    borderRadius: token.borderRadiusLG,
-    border: `1px solid ${token.colorBorderSecondary}`,
-    background: token.colorBgContainer,
-    padding: 16,
-  };
-
   return (
     <div className="time-entries-stat-cards" style={{ marginBottom: 16 }}>
       {STAT_DEFS.map(stat => (
-        <div key={stat.key} style={cardStyle}>
-          <div style={{ fontSize: 11, color: token.colorTextSecondary, marginBottom: 4 }}>
+        <div
+          key={stat.key}
+          className="wl-stat"
+          style={{ '--wl-stat-accent': stat.color } as React.CSSProperties}
+        >
+          <div className="wl-stat-label">
             {t(`summary.${stat.key}`, { defaultValue: stat.label })}
           </div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: stat.color }}>
+          <div className="wl-stat-value">
             {loading ? '—' : formatLoggedDuration(summary?.[stat.key])}
           </div>
         </div>

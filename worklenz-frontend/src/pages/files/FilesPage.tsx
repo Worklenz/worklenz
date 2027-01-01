@@ -371,7 +371,7 @@ const FilesPage: React.FC = () => {
   return (
     <div>
       <Flex vertical style={{ marginBottom: 20 }}>
-        <Title level={4} style={{ margin: 0 }}>
+        <Title level={4} className="wl-page-title">
           {t('pageTitle', { defaultValue: 'Files' })}
         </Title>
         <Typography.Text type="secondary">
@@ -402,9 +402,6 @@ const FilesPage: React.FC = () => {
             style={{
               width: 220,
               maxWidth: '100%',
-              height: 32,
-              fontSize: 12,
-              borderRadius: 7,
             }}
             onChange={e => handleSearch(e.target.value)}
             onPressEnter={e => handleSearch((e.target as HTMLInputElement).value)}
@@ -413,7 +410,6 @@ const FilesPage: React.FC = () => {
             <Button
               type="primary"
               icon={<ImportOutlined />}
-              style={{ height: 30, fontSize: 12 }}
               onClick={() => setUploadModalOpen(true)}
             >
               {t('uploadButton', { defaultValue: 'Upload File' })}
@@ -422,7 +418,6 @@ const FilesPage: React.FC = () => {
             <Button
               type="primary"
               icon={<PlusOutlined />}
-              style={{ height: 30, fontSize: 12 }}
               onClick={() => {
                 setEditingLink(null);
                 setLinkModalOpen(true);

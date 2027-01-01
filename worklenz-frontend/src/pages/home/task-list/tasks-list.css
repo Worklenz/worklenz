@@ -12,7 +12,7 @@
    Projects) instead of antd's default 14px, and keep the data rows at the
    same 12px so header and body read as one table. */
 .task-list-card .ant-table {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* antd's own selectors for `size="middle"` cells (e.g. `.ant-table.ant-table-middle
@@ -38,7 +38,7 @@
 }
 
 .task-list-card .ant-table-tbody > tr > td {
-  font-size: 12px !important;
+  font-size: 13px !important;
   padding: 4px 8px !important;
 }
 
@@ -50,7 +50,7 @@
 .task-list-card .ant-table-tbody .ant-picker-input input,
 .task-list-card .ant-table-tbody .ant-select-selection-item,
 .task-list-card .ant-table-tbody .ant-select-selector {
-  font-size: 12px !important;
+  font-size: 13px !important;
 }
 
 .task-list-card .ant-tabs-nav {
@@ -109,7 +109,7 @@
 
 @media (max-width: 576px) {
   .task-list-card .ant-table {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .task-list-card .ant-table-thead > tr > th {

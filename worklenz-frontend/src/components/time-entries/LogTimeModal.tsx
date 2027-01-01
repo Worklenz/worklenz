@@ -587,7 +587,7 @@ export const LogTimeModal: React.FC<LogTimeModalProps> = ({ open, onClose, onSuc
             htmlType="submit"
             loading={submitting}
             disabled={!isFormValid()}
-            style={{ height: 30, fontSize: 12, borderRadius: 7, paddingInline: 12 }}
+            style={{ height: 32, fontSize: 13, borderRadius: 6, paddingInline: 12 }}
           >
             {t('logTimeButton', { defaultValue: 'Log Time' })}
           </Button>

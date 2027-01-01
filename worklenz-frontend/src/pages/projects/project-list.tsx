@@ -4,9 +4,17 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import debounce from 'lodash-es/debounce';
 
-import { Button, Card, Empty, Table, Typography, theme } from '@/shared/antd-imports';
+import {
+  Button,
+  Card,
+  ExclamationCircleOutlined,
+  FolderOutlined,
+  Table,
+  Typography,
+} from '@/shared/antd-imports';
 import type { FilterValue, SorterResult } from 'antd/es/table/interface';
 
+import { EmptyState } from '@/components/EmptyState';
 import ProjectGroupList from '@/components/project-list/project-group/project-group-list';
 import { ProjectSettingsModal } from '@/components/projects/project-settings-modal/ProjectSettingsModal';
 import TablePagination from '@/components/TablePagination';
@@ -75,16 +83,13 @@ const PAGE_STYLE: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
 };
-const FILTER_BOX_STYLE: React.CSSProperties = {
+const TOOLBAR_STYLE: React.CSSProperties = {
   flexShrink: 0,
   marginBottom: 16,
-  padding: '10px 12px',
-  borderRadius: 8,
   display: 'flex',
   alignItems: 'center',
   flexWrap: 'wrap',
-  rowGap: 12,
-  gap: 16,
+  gap: '12px 16px',
 };
 const GROUP_VIEW_STYLE: React.CSSProperties = {
   display: 'flex',
@@ -121,7 +126,6 @@ const ProjectList: React.FC = () => {
   const isOwnerOrAdmin = useAuthService().isOwnerOrAdmin();
   const canCreateFromTemplates = useAuthService().canCreateProjectsFromTemplates();
   const { trackMixpanelEvent } = useMixpanelTracking();
-  const { token } = theme.useToken();
 
   // Narrow selectors: the page re-renders for the slices it actually reads,
   // not for every unrelated write to `projectsReducer`.
@@ -678,18 +682,17 @@ const ProjectList: React.FC = () => {
   const tableLocale = useMemo(
     () => ({
       emptyText: errorMessage ? (
-        <Empty
-          description={
-            <div>
-              <p>{errorMessage}</p>
+        <EmptyState
+          icon={<ExclamationCircleOutlined />}
+          title={errorMessage}
+          action={
               <Button type="primary" onClick={handleRefresh} loading={isRefreshing}>
                 {t('retry', { defaultValue: 'Retry' })}
               </Button>
-            </div>
           }
         />
       ) : (
-        <Empty description={t('noProjects', { defaultValue: 'No Projects' })} />
+        <EmptyState icon={<FolderOutlined />} title={t('noProjects', { defaultValue: 'No Projects' })} />
       ),
     }),
     [errorMessage, handleRefresh, isRefreshing, t]
@@ -699,16 +702,9 @@ const ProjectList: React.FC = () => {
 
   return (
     <div style={PAGE_STYLE}>
-      {/* Boxed filter section — matches Recurring Tasks' bordered filter row (RecurringTasksPage.tsx),
-          with the project count folded into the box's left side instead of a separate header line. */}
-      <div
-        style={{
-          ...FILTER_BOX_STYLE,
-          border: `1px solid ${token.colorBorderSecondary}`,
-          background: token.colorBgContainer,
-        }}
-      >
-        <Typography.Text strong style={{ fontSize: 16, flexShrink: 0 }}>
+      {/* Project count on the left, filters and actions on the right. */}
+      <div style={TOOLBAR_STYLE}>
+        <Typography.Text className="wl-page-title" style={{ flexShrink: 0 }}>
           {projectCount} {t('projects', { defaultValue: 'Projects' })}
         </Typography.Text>
 

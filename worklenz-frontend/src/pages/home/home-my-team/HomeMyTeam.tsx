@@ -13,6 +13,7 @@ import {
   EditOutlined,
   DeleteOutlined,
   MoreOutlined,
+  TeamOutlined,
   UserSwitchOutlined,
   ExclamationCircleFilled,
 } from '@/shared/antd-imports';
@@ -29,6 +30,8 @@ import { useAuthService } from '@/hooks/useAuth';
 import { getRoleColor, ROLE_NAMES } from '@/types/roles/role.types';
 import { canManageUserRole, getSessionRoleName } from '@/utils/role-permissions.utils';
 import { fetchBillingInfo } from '@/features/admin-center/admin-center.slice';
+import { EmptyState } from '@/components/EmptyState';
+import { SkeletonRows } from '@/components/SkeletonRows';
 import TablePagination from '@/components/TablePagination';
 import TeamTimeOff from './TeamTimeOff';
 
@@ -234,13 +237,14 @@ const HomeMyTeam: React.FC = () => {
     borderRadius: token.borderRadiusLG,
     border: `1px solid ${token.colorBorderSecondary}`,
     background: token.colorBgContainer,
+    overflow: 'hidden',
   };
 
   const thStyle: React.CSSProperties = {
     padding: '10px 16px',
-    fontWeight: 600,
+    fontWeight: 500,
     fontSize: 12,
-    color: token.colorTextSecondary,
+    color: 'var(--wl-text-3)',
     whiteSpace: 'nowrap',
   };
 
@@ -256,7 +260,7 @@ const HomeMyTeam: React.FC = () => {
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse', fontSize: 13 }}>
           <thead>
-            <tr style={{ textAlign: 'left', background: token.colorFillTertiary }}>
+            <tr style={{ textAlign: 'left', background: 'var(--wl-subtle)' }}>
               <th style={{ ...thStyle, minWidth: 220 }}>{t('myTeam.columnMember', { defaultValue: 'Member' })}</th>
               <th style={{ ...thStyle, minWidth: 200 }}>{t('myTeam.columnEmail', { defaultValue: 'Email' })}</th>
               <th style={{ ...thStyle, minWidth: 140 }}>{t('myTeam.columnJobTitle', { defaultValue: 'Job Title' })}</th>
@@ -269,25 +273,24 @@ const HomeMyTeam: React.FC = () => {
           <tbody>
             {!loading && members.length === 0 && (
               <tr>
-                <td colSpan={columnCount} style={{ padding: '48px 16px' }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 12,
-                      textAlign: 'center',
-                    }}
-                  >
-                    <div style={{ fontSize: 14, fontWeight: 600 }}>{t('myTeam.emptyTitle', { defaultValue: 'No team members yet' })}</div>
-                    <p style={{ opacity: 0.6, fontSize: 13, margin: 0, maxWidth: 360 }}>
-                      {t('myTeam.emptySubtitle', { defaultValue: 'Get started by inviting your first team member.' })}
-                    </p>
-                    <Button type="primary" onClick={() => dispatch(toggleInviteMemberDrawer())}>
-                      {t('myTeam.inviteMember', { defaultValue: 'Invite Member' })}
-                    </Button>
-                  </div>
+                <td colSpan={columnCount}>
+                  <EmptyState
+                    icon={<TeamOutlined />}
+                    title={t('myTeam.emptyTitle', { defaultValue: 'No team members yet' })}
+                    text={t('myTeam.emptySubtitle', { defaultValue: 'Get started by inviting your first team member.' })}
+                    action={
+                      <Button type="primary" onClick={() => dispatch(toggleInviteMemberDrawer())}>
+                        {t('myTeam.inviteMember', { defaultValue: 'Invite Member' })}
+                      </Button>
+                    }
+                  />
+                </td>
+              </tr>
+            )}
+            {loading && members.length === 0 && (
+              <tr>
+                <td colSpan={columnCount} style={{ padding: '12px 16px' }}>
+                  <SkeletonRows rows={6} />
                 </td>
               </tr>
             )}
@@ -310,7 +313,7 @@ const HomeMyTeam: React.FC = () => {
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontWeight: 500 }}>{m.name || m.email}</div>
                          {m.pending_invitation && (
-                           <div style={{ fontSize: 11, opacity: 0.5 }}>{t('myTeam.pendingInvitation', { defaultValue: 'Pending invitation' })}</div>
+                           <div style={{ fontSize: 11, color: 'var(--wl-text-3)' }}>{t('myTeam.pendingInvitation', { defaultValue: 'Pending invitation' })}</div>
                          )}
                          {!m.active && !m.pending_invitation && (
                            <div style={{ fontSize: 11, color: token.colorWarning }}>{t('myTeam.deactivated', { defaultValue: 'Deactivated' })}</div>
@@ -318,11 +321,11 @@ const HomeMyTeam: React.FC = () => {
                       </div>
                     </div>
                   </td>
-                  <td style={{ ...tdStyle, opacity: 0.75 }}>{m.email || '—'}</td>
+                  <td style={{ ...tdStyle, color: 'var(--wl-text-2)' }}>{m.email || '—'}</td>
                   <td
                     style={{
                       ...tdStyle,
-                      opacity: 0.65,
+                      color: 'var(--wl-text-2)',
                       cursor: canEdit ? 'pointer' : 'default',
                     }}
                     onClick={() => canEdit && handleEditClick(m)}
@@ -334,10 +337,10 @@ const HomeMyTeam: React.FC = () => {
                        {m.role_name || t('myTeam.defaultRole', { defaultValue: 'Member' })}
                     </span>
                   </td>
-                  <td style={{ ...tdStyle, opacity: 0.75 }}>
+                  <td style={{ ...tdStyle, color: 'var(--wl-text-2)' }}>
                      {isTeamLeadRole ? '—' : m.current_team_lead_name || t('myTeam.noTeamLead', { defaultValue: 'No team lead' })}
                   </td>
-                  <td style={{ ...tdStyle, fontWeight: 600 }}>{m.projects_count ?? 0}</td>
+                  <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>{m.projects_count ?? 0}</td>
                   <td style={{ ...tdStyle, textAlign: 'right' }}>
                     {isPrivilegedUser && hasAnyAction && (
                       <Dropdown
@@ -345,7 +348,7 @@ const HomeMyTeam: React.FC = () => {
                         trigger={['click']}
                         placement="bottomRight"
                       >
-                        <Button size="small" icon={<MoreOutlined />} />
+                        <Button type="text" size="small" icon={<MoreOutlined />} />
                       </Dropdown>
                     )}
                   </td>
@@ -355,17 +358,6 @@ const HomeMyTeam: React.FC = () => {
           </tbody>
         </table>
       </div>
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 8,
-          padding: '10px 16px',
-          borderTop: `1px solid ${token.colorBorderSecondary}`,
-        }}
-      >
         <TablePagination
           navigationLabel={t('common:paginationNavigation')}
           firstPageLabel={t('common:firstPage')}
@@ -388,7 +380,6 @@ const HomeMyTeam: React.FC = () => {
           }}
           renderSummary={(range, count) => `${range} of ${count}`}
         />
-      </div>
     </div>
   );
 
@@ -396,8 +387,8 @@ const HomeMyTeam: React.FC = () => {
     <div style={{ padding: 24 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 20 }}>
         <div>
-          <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>{t('myTeam.pageTitle', { defaultValue: 'My Team' })}</h1>
-          <p style={{ opacity: 0.5, fontSize: 13, margin: '4px 0 0' }}>{t('myTeam.pageSubtitle', { defaultValue: 'Manage your team members and their roles.' })}</p>
+          <h1 className="wl-page-title">{t('myTeam.pageTitle', { defaultValue: 'My Team' })}</h1>
+          <p className="wl-page-subtitle">{t('myTeam.pageSubtitle', { defaultValue: 'Manage your team members and their roles.' })}</p>
         </div>
         {!showTimeOff && (
           <Button type="primary" onClick={() => dispatch(toggleInviteMemberDrawer())}>

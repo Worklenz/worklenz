@@ -26,7 +26,8 @@ import PillToggle from '../PillToggle';
 import { TaskTableSettingsMenu } from './TaskTableSettings';
 import { WIDGET_DATA_ATTRIBUTE } from '../home-widgets/widgetInteraction';
 import { MAX_ROWS, useRowsViewport } from '../home-widgets/useRowsViewport';
-import { WorklenzLogoLoader } from '@/components/worklenz-loader/worklenz-loader';
+import { SkeletonRows } from '@/components/SkeletonRows';
+import { WidgetError } from '../home-widgets/HomeWidgetCard';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import EmptyListPlaceholder from '@components/EmptyListPlaceholder';
@@ -111,6 +112,7 @@ const TasksList: React.FC<TasksListProps> = React.memo(({ cardTitle }) => {
     isFetching: homeTasksFetching,
     refetch: originalRefetch,
     isLoading,
+    isError,
   } = useGetMyTasksQuery(queryArg, {
     refetchOnMountOrArgChange: true,
     refetchOnReconnect: false,
@@ -349,7 +351,7 @@ const TasksList: React.FC<TasksListProps> = React.memo(({ cardTitle }) => {
               style={{
                 display: 'inline-block',
                 padding: '1px 8px',
-                borderRadius: 5,
+                borderRadius: 6,
                 fontSize: 12,
                 fontWeight: 500,
                 ...softColorVars(
@@ -400,7 +402,7 @@ const TasksList: React.FC<TasksListProps> = React.memo(({ cardTitle }) => {
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          borderRadius: 10,
+          borderRadius: 8,
           border: `1px solid ${token.colorBorderSecondary}`,
           // Real, theme-aware background for the sticky table header (see
           // tasks-list.css) — `--ant-color-bg-container` isn't actually
@@ -410,7 +412,7 @@ const TasksList: React.FC<TasksListProps> = React.memo(({ cardTitle }) => {
         } as React.CSSProperties
       }
       styles={{
-        body: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '20px' },
+        body: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: 16 },
       }}
     >
       {/* Header — matches HomeProgressDonut's plain title styling */}
@@ -463,12 +465,14 @@ const TasksList: React.FC<TasksListProps> = React.memo(({ cardTitle }) => {
             style={{
               position: 'absolute',
               inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              overflow: 'hidden',
             }}
           >
-            <WorklenzLogoLoader />
+            {isError && !homeTasksFetching ? (
+              <WidgetError onRetry={() => originalRefetch()} />
+            ) : (
+              <SkeletonRows rows={7} />
+            )}
           </div>
         ) : (
           <>
@@ -483,7 +487,6 @@ const TasksList: React.FC<TasksListProps> = React.memo(({ cardTitle }) => {
               // while the new tab response is still in-flight
               <div style={{ minHeight: MIN_BODY_HEIGHT - 60, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <EmptyListPlaceholder
-                imageSrc="https://s3.us-west-2.amazonaws.com/worklenz.com/assets/empty-box.webp"
                 text={
                   isPinnedTab
                     ? t('tasks.noPinnedTasks', {

@@ -9,7 +9,6 @@ import {
   Card,
   Dropdown,
   Modal,
-  Empty,
   message,
   theme,
   Switch,
@@ -28,6 +27,7 @@ import {
 } from '@/shared/antd-imports';
 import type { MenuProps } from '@/shared/antd-imports';
 
+import { EmptyState } from '@/components/EmptyState';
 import PillToggle from '@/pages/home/PillToggle';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import logger from '@/utils/errorLogger';
@@ -80,8 +80,8 @@ const gridStyle: React.CSSProperties = {
   // fixed-5-column look this was meant to have) while still reflowing to
   // fewer columns as the viewport narrows, instead of squeezing 5 fixed
   // columns into whatever width is available.
-  gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-  gap: 16,
+  gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+  gap: 12,
 };
 
 const SkeletonGrid: React.FC = () => (
@@ -215,26 +215,26 @@ const ProjectTemplateCard: React.FC<ProjectTemplateCardProps> = ({
   ];
 
   return (
-    <Card size="small" bodyStyle={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <Card size="small" className="wl-template-card" bodyStyle={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <Flex justify="space-between" align="flex-start" gap={8}>
         <Flex gap={10} align="center" style={{ minWidth: 0 }}>
           <span
             style={{
-              width: 36,
-              height: 36,
+              width: 32,
+              height: 32,
               borderRadius: 8,
               flexShrink: 0,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 18,
+              fontSize: 15,
               background: color ? `${color}22` : token.colorPrimaryBg,
-              border: `1px solid ${color || token.colorBorderSecondary}`,
+              
             }}
           >
             <FolderOutlined style={{ color: color || token.colorPrimary }} />
           </span>
-          <Typography.Text strong ellipsis={{ tooltip: decodeHtmlEntities(template.name) }} style={{ fontSize: 14 }}>
+          <Typography.Text strong ellipsis={{ tooltip: decodeHtmlEntities(template.name) }} style={{ fontSize: 13 }}>
             {decodeHtmlEntities(template.name)}
           </Typography.Text>
         </Flex>
@@ -300,21 +300,20 @@ const BuiltInTemplateCard: React.FC<BuiltInTemplateCardProps> = ({
   ];
 
   return (
-    <Card size="small" bodyStyle={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <Card size="small" className="wl-template-card" bodyStyle={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <Flex justify="space-between" align="flex-start" gap={8}>
         <Flex gap={10} align="center" style={{ minWidth: 0 }}>
           <span
             style={{
-              width: 36,
-              height: 36,
+              width: 32,
+              height: 32,
               borderRadius: 8,
               flexShrink: 0,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 18,
+              fontSize: 15,
               background: token.colorPrimaryBg,
-              border: `1px solid ${token.colorBorderSecondary}`,
               overflow: 'hidden',
             }}
             aria-hidden="true"
@@ -329,7 +328,7 @@ const BuiltInTemplateCard: React.FC<BuiltInTemplateCardProps> = ({
               icon
             )}
           </span>
-          <Typography.Text strong ellipsis={{ tooltip: name }} style={{ fontSize: 14 }}>
+          <Typography.Text strong ellipsis={{ tooltip: name }} style={{ fontSize: 13 }}>
             {name}
           </Typography.Text>
         </Flex>
@@ -454,10 +453,10 @@ const TaskTemplateCard: React.FC<TaskTemplateCardProps> = ({
   ];
 
   return (
-    <Card size="small" bodyStyle={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <Card size="small" className="wl-template-card" bodyStyle={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <Flex justify="space-between" align="flex-start" gap={8}>
         <Flex vertical gap={2} style={{ minWidth: 0 }}>
-          <Typography.Text strong ellipsis={{ tooltip: decodeHtmlEntities(template.name) }} style={{ fontSize: 14 }}>
+          <Typography.Text strong ellipsis={{ tooltip: decodeHtmlEntities(template.name) }} style={{ fontSize: 13 }}>
             {decodeHtmlEntities(template.name)}
           </Typography.Text>
         </Flex>
@@ -939,9 +938,9 @@ const TemplatesPage: React.FC = () => {
   const renderBuiltInTab = () => {
     if (filteredBuiltInTemplates.length === 0) {
       return search ? (
-        <Empty description={t('noSearchResults')} />
+        <EmptyState icon={<SearchOutlined />} title={t('noSearchResults')} />
       ) : (
-        <Empty description={t('noBuiltInTemplatesTitle', { defaultValue: 'No built-in templates available' })} />
+        <EmptyState icon={<FolderOutlined />} title={t('noBuiltInTemplatesTitle', { defaultValue: 'No built-in templates available' })} />
       );
     }
 
@@ -964,7 +963,7 @@ const TemplatesPage: React.FC = () => {
   const renderProjectTab = () => {
     if (filteredProjectTemplates.length === 0) {
       return search ? (
-        <Empty description={t('noSearchResults')} />
+        <EmptyState icon={<SearchOutlined />} title={t('noSearchResults')} />
       ) : (
         <EmptyStateSteps
           title={t('noProjectTemplatesTitle')}
@@ -1000,7 +999,7 @@ const TemplatesPage: React.FC = () => {
   const renderTaskTab = () => {
     if (filteredTaskTemplates.length === 0) {
       return search ? (
-        <Empty description={t('noSearchResults')} />
+        <EmptyState icon={<SearchOutlined />} title={t('noSearchResults')} />
       ) : (
         <EmptyStateSteps
           title={t('noTaskTemplatesTitle')}
@@ -1038,7 +1037,7 @@ const TemplatesPage: React.FC = () => {
   return (
     <div>
       <Flex vertical style={{ marginBottom: 20 }}>
-        <Typography.Title level={4} style={{ margin: 0 }}>
+        <Typography.Title level={4} className="wl-page-title">
           {t('pageTitle')}
         </Typography.Title>
         <Typography.Text type="secondary">{t('pageSubtitle')}</Typography.Text>
@@ -1067,9 +1066,6 @@ const TemplatesPage: React.FC = () => {
           style={{
             width: 240,
             maxWidth: '100%',
-            height: 32,
-            fontSize: 12,
-            borderRadius: 7,
           }}
           value={search}
           onChange={e => setSearch(e.target.value)}

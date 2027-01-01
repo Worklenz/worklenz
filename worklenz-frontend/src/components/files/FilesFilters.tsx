@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Flex, Select, ConfigProvider, theme } from '@/shared/antd-imports';
+import { Flex, Select, theme } from '@/shared/antd-imports';
 import type { DefaultOptionType } from 'antd/es/select';
 import { useTranslation } from 'react-i18next';
 import { useGetProjectsQuery } from '@/api/projects/projects.v1.api.service';
@@ -97,13 +97,6 @@ export const FilesFilters: React.FC<FilesFiltersProps> = ({
 
   return (
     <Flex gap={12} wrap="wrap" align="center">
-      <ConfigProvider
-        theme={{
-          components: {
-            Select: { controlHeight: 30, fontSize: 12, borderRadius: 7 },
-          },
-        }}
-      >
         <Select
           classNames={{ popup: { root: 'files-filter-dropdown' } }}
           styles={{ popup: { root: dropdownScrollbarStyle } }}
@@ -167,7 +160,6 @@ export const FilesFilters: React.FC<FilesFiltersProps> = ({
           }}
           style={{ width: 200, flexShrink: 0 }}
         />
-      </ConfigProvider>
     </Flex>
   );
 };

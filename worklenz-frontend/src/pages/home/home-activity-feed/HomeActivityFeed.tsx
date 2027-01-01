@@ -22,7 +22,7 @@ const HomeActivityFeed: React.FC = () => {
 
   return (
     <Card
-      style={{ borderRadius: 10, height: '100%', display: 'flex', flexDirection: 'column' }}
+      style={{ borderRadius: 8, height: '100%', display: 'flex', flexDirection: 'column' }}
       styles={{ body: { padding: '20px', flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' } }}
     >
       <div
@@ -34,7 +34,7 @@ const HomeActivityFeed: React.FC = () => {
         }}
       >
         <div style={{ fontSize: 14, fontWeight: 600 }}>Today&apos;s Activity</div>
-        <a href="#" style={{ fontSize: 12, color: '#1f65e0', textDecoration: 'none' }}>View all</a>
+        <a href="#" style={{ fontSize: 12, color: 'var(--wl-primary)', textDecoration: 'none' }}>View all</a>
       </div>
 
       {isLoading ? (
@@ -66,7 +66,7 @@ const HomeActivityFeed: React.FC = () => {
                     borderRadius: '50%',
                     background: color,
                     color: '#fff',
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: 600,
                     display: 'flex',
                     alignItems: 'center',

@@ -802,7 +802,6 @@ const ProjectViewMembers = () => {
         {isMembersListTab ? (
           members?.total === 0 ? (
             <EmptyListPlaceholder
-              imageSrc="https://s3.us-west-2.amazonaws.com/worklenz.com/assets/empty-box.webp"
               imageHeight={120}
               text={
                 activeTab === 'guests'

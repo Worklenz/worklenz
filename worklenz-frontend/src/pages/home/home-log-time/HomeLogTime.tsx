@@ -31,6 +31,7 @@ import {
   ITaskInProject,
 } from '@/api/tasks/task-time-logs.api.service';
 import { IProject } from '@/types/project/project.types';
+import { EmptyState } from '@/components/EmptyState';
 import HomeAddTaskModal from '../task-list/HomeAddTaskModal';
 import {
   setSelectedTaskId,
@@ -143,12 +144,12 @@ const HomeLogTime: React.FC = () => {
   };
 
   const STAT_DEFS = useMemo(() => [
-    { key: 'today_total' as const, label: t('logTime.todayTotal', { defaultValue: 'Today Total' }), color: '#1f65e0' },
-    { key: 'today_billable' as const, label: t('logTime.todayBillable', { defaultValue: 'Today Billable' }), color: '#2b9a66' },
-    { key: 'today_non_billable' as const, label: t('logTime.todayNonBillable', { defaultValue: 'Today Non-Billable' }), color: '#e5484d' },
-    { key: 'week_total' as const, label: t('logTime.weekTotal', { defaultValue: 'Week Total' }), color: '#1f65e0' },
-    { key: 'week_billable' as const, label: t('logTime.weekBillable', { defaultValue: 'Week Billable' }), color: '#2b9a66' },
-    { key: 'week_non_billable' as const, label: t('logTime.weekNonBillable', { defaultValue: 'Week Non-Billable' }), color: '#e5484d' },
+    { key: 'today_total' as const, label: t('logTime.todayTotal', { defaultValue: 'Today Total' }), color: 'var(--wl-primary)' },
+    { key: 'today_billable' as const, label: t('logTime.todayBillable', { defaultValue: 'Today Billable' }), color: 'var(--ant-color-success)' },
+    { key: 'today_non_billable' as const, label: t('logTime.todayNonBillable', { defaultValue: 'Today Non-Billable' }), color: 'var(--wl-border-strong)' },
+    { key: 'week_total' as const, label: t('logTime.weekTotal', { defaultValue: 'Week Total' }), color: 'var(--wl-primary)' },
+    { key: 'week_billable' as const, label: t('logTime.weekBillable', { defaultValue: 'Week Billable' }), color: 'var(--ant-color-success)' },
+    { key: 'week_non_billable' as const, label: t('logTime.weekNonBillable', { defaultValue: 'Week Non-Billable' }), color: 'var(--wl-border-strong)' },
   ], [t]);
 
   const WEEKDAY_LABELS = useMemo(() => [
@@ -848,7 +849,7 @@ const HomeLogTime: React.FC = () => {
         title: t('logTime.dateColumn', { defaultValue: 'Date' }),...getLogSortProps('created_at'),
         width: '10%',
         ellipsis: true,
-        render: (_, record) => <span style={{ opacity: 0.5, fontSize: 11 }}>{formatLogDate(record.created_at)}</span>,
+        render: (_, record) => <span style={{ color: 'var(--wl-text-3)', fontSize: 11 }}>{formatLogDate(record.created_at)}</span>,
       },
       {
         key: 'createdTime',
@@ -857,10 +858,10 @@ const HomeLogTime: React.FC = () => {
          ellipsis: true,
         render: (_, record) => {
           if (!record.created_at) {
-            return <span style={{ opacity: 0.5, fontSize: 11 }}>-</span>;
+            return <span style={{ color: 'var(--wl-text-3)', fontSize: 11 }}>-</span>;
           }
           return (
-            <span style={{ fontSize: 11, opacity: 0.75 }}>
+            <span style={{ fontSize: 11, color: 'var(--wl-text-2)' }}>
               {dayjs(record.created_at).format('HH:mm')}
             </span>
           );
@@ -884,7 +885,7 @@ const HomeLogTime: React.FC = () => {
     ]
   );
 
-  const fldLbl: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 5, color: token.colorTextSecondary };
+  const fldLbl: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 500, marginBottom: 4, color: 'var(--wl-text-2)' };
   const cardStyle: React.CSSProperties = {
     borderRadius: token.borderRadiusLG,
     border: `1px solid ${token.colorBorderSecondary}`,
@@ -911,15 +912,15 @@ const HomeLogTime: React.FC = () => {
       }}
     >
       <div style={{ marginBottom: 20, flexShrink: 0 }}>
-         <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>{t('logTime.pageTitle', { defaultValue: 'Log Time' })}</h1>
-         <p style={{ opacity: 0.5, fontSize: 13, margin: '4px 0 0' }}>{t('logTime.pageSubtitle', { defaultValue: 'Track time spent on your tasks.' })}</p>
+         <h1 className="wl-page-title">{t('logTime.pageTitle', { defaultValue: 'Log Time' })}</h1>
+         <p className="wl-page-subtitle">{t('logTime.pageSubtitle', { defaultValue: 'Track time spent on your tasks.' })}</p>
       </div>
 
       <div
         style={{
           display: 'flex',
           flexDirection: isDesktop ? 'row' : 'column',
-          gap: isDesktop ? 24 : 16,
+          gap: 16,
           alignItems: isDesktop ? 'stretch' : undefined,
           flex: 1,
           minHeight: 0,
@@ -931,8 +932,8 @@ const HomeLogTime: React.FC = () => {
           ref={quickEntryRef}
           style={{
             ...cardStyle,
-            flex: isDesktop ? '0 0 360px' : '1 1 auto',
-            width: isDesktop ? 360 : '100%',
+            flex: isDesktop ? '0 0 340px' : '1 1 auto',
+            width: isDesktop ? 340 : '100%',
             minWidth: 0,
             maxWidth: '100%',
             boxSizing: 'border-box',
@@ -1159,7 +1160,7 @@ const HomeLogTime: React.FC = () => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: isDesktop ? '1fr 220px' : '1fr',
+              gridTemplateColumns: isDesktop ? '1fr 260px' : '1fr',
               gap: 12,
               alignItems: 'stretch',
               flexShrink: 0,
@@ -1173,9 +1174,9 @@ const HomeLogTime: React.FC = () => {
               }}
             >
               {STAT_DEFS.map(stat => (
-                <div key={stat.key} style={cardStyle}>
-                  <div style={{ fontSize: 11, color: token.colorTextSecondary, marginBottom: 4 }}>{stat.label}</div>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: stat.color }}>
+                <div key={stat.key} className="wl-stat" style={{ '--wl-stat-accent': stat.color } as React.CSSProperties}>
+                  <div className="wl-stat-label">{stat.label}</div>
+                  <div className="wl-stat-value">
                     {formatSeconds((summary?.[stat.key] as number) || 0)}
                   </div>
                 </div>
@@ -1184,17 +1185,17 @@ const HomeLogTime: React.FC = () => {
 
              <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column' }}>
                <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>{t('logTime.thisWeek', { defaultValue: 'This Week' })}</div>
-               <div style={{ display: 'flex', gap: 10, marginBottom: 8, fontSize: 11 }}>
+               <div style={{ display: 'flex', gap: 12, marginBottom: 8, fontSize: 11, color: 'var(--wl-text-2)' }}>
                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                   <span style={{ width: 8, height: 8, borderRadius: 2, background: '#2b9a66', display: 'inline-block' }} />{t('logTime.billableLegend', { defaultValue: 'Billable' })}
+                   <span style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--wl-primary)', display: 'inline-block' }} />{t('logTime.billableLegend', { defaultValue: 'Billable' })}
                  </span>
                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                   <span style={{ width: 8, height: 8, borderRadius: 2, background: '#ee7c80', display: 'inline-block' }} />{t('logTime.nonBillableLegend', { defaultValue: 'Non-Billable' })}
+                   <span style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--wl-border-strong)', display: 'inline-block' }} />{t('logTime.nonBillableLegend', { defaultValue: 'Non-Billable' })}
                  </span>
                </div>
-              <div style={{ display: 'flex', gap: 4, alignItems: 'flex-end', flex: 1, paddingBottom: 4 }}>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end', flex: 1 }}>
                  {weekly.length === 0 && (
-                    <div style={{ width: '100%', textAlign: 'center', fontSize: 11, opacity: 0.45 }}>{t('logTime.noDataYet', { defaultValue: 'No data yet' })}</div>
+                    <div style={{ width: '100%', textAlign: 'center', fontSize: 11, color: 'var(--wl-text-3)' }}>{t('logTime.noDataYet', { defaultValue: 'No data yet' })}</div>
                   )}
                 {weekly.map((d, i) => {
                   const billHrs = Number(d.billable) / 3600;
@@ -1204,12 +1205,12 @@ const HomeLogTime: React.FC = () => {
                   const nonPct = (nonHrs / weekMax) * 100;
                   return (
                     <div key={d.day} style={{ textAlign: 'center', flex: 1 }}>
-                      <div style={{ height: 80, background: token.colorFillTertiary, borderRadius: 4, position: 'relative', overflow: 'hidden', marginBottom: 4, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-                        <div style={{ width: '100%', height: `${nonPct}%`, background: '#ee7c80' }} />
-                        <div style={{ width: '100%', height: `${billPct}%`, background: '#2b9a66' }} />
+                      <div style={{ height: 72, background: 'var(--wl-hover)', borderRadius: 4, position: 'relative', overflow: 'hidden', marginBottom: 4, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+                        <div style={{ width: '100%', height: `${nonPct}%`, background: 'var(--wl-border-strong)' }} />
+                        <div style={{ width: '100%', height: `${billPct}%`, background: 'var(--wl-primary)' }} />
                       </div>
-                      <div style={{ fontSize: 10, opacity: 0.55 }}>{WEEKDAY_LABELS[i] || dayjs(d.day).format('ddd')}</div>
-                      <div style={{ fontSize: 11, fontWeight: 600 }}>{total.toFixed(1)}h</div>
+                      <div style={{ fontSize: 11, color: 'var(--wl-text-3)' }}>{WEEKDAY_LABELS[i] || dayjs(d.day).format('ddd')}</div>
+                      <div style={{ fontSize: 11, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>{total.toFixed(1)}h</div>
                     </div>
                   );
                 })}
@@ -1267,21 +1268,21 @@ const HomeLogTime: React.FC = () => {
                 showSorterTooltip={{ target: 'full-header' }}
                 locale={{
                    emptyText: (
-                     <div style={{ padding: '32px 16px', textAlign: 'center' }}>
-                       <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>{t('logTime.emptyTitle', { defaultValue: 'No time logged yet' })}</div>
-                       <p style={{ opacity: 0.6, fontSize: 12, margin: '0 0 16px' }}>
-                         {t('logTime.emptySubtitle', { defaultValue: 'Start logging time on your tasks to see your activity here.' })}
-                       </p>
-                       <Button
-                         type="primary"
-                         size="small"
-                         onClick={() =>
-                           quickEntryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-                         }
-                       >
-                         {t('logTime.logTimeButton', { defaultValue: 'Log Time' })}
-                       </Button>
-                     </div>
+                     <EmptyState
+                       icon={<ClockCircleOutlined />}
+                       title={t('logTime.emptyTitle', { defaultValue: 'No time logged yet' })}
+                       text={t('logTime.emptySubtitle', { defaultValue: 'Start logging time on your tasks to see your activity here.' })}
+                       action={
+                         <Button
+                           type="primary"
+                           onClick={() =>
+                             quickEntryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                           }
+                         >
+                           {t('logTime.logTimeButton', { defaultValue: 'Log Time' })}
+                         </Button>
+                       }
+                     />
                    ),
                 }}
                 onChange={handleLogTableChange}

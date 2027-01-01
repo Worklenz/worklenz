@@ -176,7 +176,7 @@ const EmptyColumnDropZone: React.FC<{ isTarget: boolean }> = ({ isTarget }) => {
         justifyContent: 'center',
         padding: 16,
         textAlign: 'center',
-        borderRadius: 10,
+        borderRadius: 8,
         border: `2px dashed ${isTarget ? token.colorPrimary : token.colorBorder}`,
         background: isTarget ? token.colorPrimaryBg : 'transparent',
         color: token.colorTextSecondary,

@@ -1,6 +1,6 @@
-import { Empty, Typography } from '@/shared/antd-imports';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Empty, InboxOutlined } from '@/shared/antd-imports';
 
 type EmptyListPlaceholderProps = {
   imageSrc?: string;
@@ -12,7 +12,7 @@ type EmptyListPlaceholderProps = {
 };
 
 const EmptyListPlaceholder = ({
-  imageSrc = 'https://s3.us-west-2.amazonaws.com/worklenz.com/assets/empty-box.webp',
+  imageSrc,
   imageHeight = 60,
   text,
   textKey,
@@ -23,15 +23,21 @@ const EmptyListPlaceholder = ({
   const description = textKey ? t(textKey) : text;
   return (
     <Empty
-      image={imageSrc}
-      imageStyle={{ height: imageHeight }}
+      image={
+        imageSrc ?? (
+          <span className="wl-empty-icon" style={{ marginBottom: 0 }} aria-hidden>
+            <InboxOutlined />
+          </span>
+        )
+      }
+      styles={imageSrc ? { image: { height: imageHeight } } : undefined}
       style={{
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        marginBlockStart: 24,
+        marginBlock: 24,
       }}
-      description={<Typography.Text type="secondary">{description}</Typography.Text>}
+      description={description}
     >
       {action}
     </Empty>

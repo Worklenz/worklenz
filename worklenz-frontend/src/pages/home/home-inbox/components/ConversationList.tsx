@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, Flex, Input, Spin, Typography, theme } from '@/shared/antd-imports';
-import { DownOutlined, PlusOutlined, RightOutlined, SearchOutlined } from '@/shared/icons';
-import { useAppSelector } from '@/hooks/useAppSelector';
-import { themeWiseColor } from '@utils/themeWiseColor';
+import { Alert, Button, Flex, Input, theme } from '@/shared/antd-imports';
+import { DownOutlined, MessageOutlined, PlusOutlined, RightOutlined, SearchOutlined } from '@/shared/icons';
+import { EmptyState } from '@/components/EmptyState';
+import { SkeletonRows } from '@/components/SkeletonRows';
 import { InboxConversation } from '../hooks/useInboxConversations';
 import ConversationListItem from './ConversationListItem';
 
@@ -46,7 +46,6 @@ const ConversationList: React.FC<ConversationListProps> = ({
 }) => {
   const { t } = useTranslation('home-inbox');
   const { token } = theme.useToken();
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
   const [secondaryExpanded, setSecondaryExpanded] = useState(false);
 
   const hasSecondary = Boolean(secondaryGroup && secondaryGroup.conversations.length > 0);
@@ -57,20 +56,14 @@ const ConversationList: React.FC<ConversationListProps> = ({
         <Input
           placeholder={t('searchPlaceholder', { defaultValue: 'Search chats' })}
           prefix={
-            <SearchOutlined style={{ color: themeWiseColor('#c1c4cc', '#636873', themeMode) }} />
+            <SearchOutlined style={{ color: 'var(--wl-text-3)' }} />
           }
           value={search}
           onChange={e => onSearchChange(e.target.value)}
           allowClear
-          size="small"
-          style={{
-            borderRadius: 8,
-            backgroundColor: themeWiseColor('#fafafb', '#191b21', themeMode),
-          }}
         />
         {onNewChat && (
           <Button
-            size="small"
             type="primary"
             icon={<PlusOutlined />}
             onClick={onNewChat}
@@ -82,9 +75,9 @@ const ConversationList: React.FC<ConversationListProps> = ({
 
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         {loading ? (
-          <Flex align="center" justify="center" style={{ padding: 24 }}>
-            <Spin />
-          </Flex>
+          <div style={{ padding: '4px 16px' }}>
+            <SkeletonRows rows={6} />
+          </div>
         ) : (
           <>
             {errorMessage && (
@@ -104,36 +97,37 @@ const ConversationList: React.FC<ConversationListProps> = ({
             )}
             {conversations.length === 0 ? (
               !errorMessage && !hasSecondary && (
-                <Flex vertical align="center" justify="center" gap={10} style={{ padding: 24, textAlign: 'center' }}>
-                  {search ? (
-                    <>
-                      <Typography.Text type="secondary">
-                        {t('noConversations', { defaultValue: 'No conversations found' })}
-                      </Typography.Text>
+                search ? (
+                  <EmptyState
+                    isCompact
+                    icon={<SearchOutlined />}
+                    title={t('noConversations', { defaultValue: 'No conversations found' })}
+                    action={
                       <Button size="small" onClick={() => onSearchChange('')}>
                         {t('clearSearch', { defaultValue: 'Clear search' })}
                       </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Typography.Text strong>
-                        {t('noConversationsYet', { defaultValue: 'No conversations yet' })}
-                      </Typography.Text>
-                      {onNewChat && (
-                        <>
-                          <Typography.Text type="secondary" style={{ fontSize: 12, maxWidth: 220 }}>
-                            {t('startFirstChat', {
-                              defaultValue: 'Start a conversation with a project or client to see it here.',
-                            })}
-                          </Typography.Text>
-                          <Button size="small" type="primary" icon={<PlusOutlined />} onClick={onNewChat}>
-                            {t('newChat', { defaultValue: 'New chat' })}
-                          </Button>
-                        </>
-                      )}
-                    </>
-                  )}
-                </Flex>
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    isCompact
+                    icon={<MessageOutlined />}
+                    title={t('noConversationsYet', { defaultValue: 'No conversations yet' })}
+                    text={
+                      onNewChat &&
+                      t('startFirstChat', {
+                        defaultValue: 'Start a conversation with a project or client to see it here.',
+                      })
+                    }
+                    action={
+                      onNewChat && (
+                        <Button size="small" type="primary" icon={<PlusOutlined />} onClick={onNewChat}>
+                          {t('newChat', { defaultValue: 'New chat' })}
+                        </Button>
+                      )
+                    }
+                  />
+                )
               )
             ) : (
               conversations.map(conversation => (

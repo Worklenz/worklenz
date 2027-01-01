@@ -83,7 +83,7 @@ const PinnedMessagesPanel: React.FC<PinnedMessagesPanelProps> = ({ projectId, on
         style={{ padding: '12px 14px', borderBottom: `1px solid ${border}` }}
       >
         <Typography.Text strong style={{ fontSize: 13 }}>
-          <PushpinFilled style={{ marginRight: 6, color: '#1f65e0' }} />
+          <PushpinFilled style={{ marginRight: 6, color: 'var(--wl-primary)' }} />
           {t('pinnedMessages', { defaultValue: 'Pinned messages' })}
         </Typography.Text>
         <button

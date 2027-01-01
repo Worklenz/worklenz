@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flex, Skeleton, Empty, Badge, Button } from '@/shared/antd-imports';
+import { ClockCircleOutlined, Flex, Badge, Button } from '@/shared/antd-imports';
 import { RightOutlined, DownOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { theme } from 'antd';
@@ -12,6 +12,8 @@ import {
 import { TimeEntriesGroupEntryRow } from './TimeEntriesGroupEntryRow';
 import AvatarGroup from '@/components/AvatarGroup';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { EmptyState } from '@/components/EmptyState';
+import { SkeletonRows } from '@/components/SkeletonRows';
 import TablePagination from '@/components/TablePagination';
 import {
   GROUPED_COLUMN_WIDTHS,
@@ -238,10 +240,10 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({ group, groupBy, scope, expand
         {group.entry_count}
       </span>
 
-      <span style={{ ...flexCol(ROLLUP_COLUMN_WIDTHS.billableEntries), fontSize: 12, opacity: 0.85 }}>
+      <span style={{ ...flexCol(ROLLUP_COLUMN_WIDTHS.billableEntries), fontSize: 12, color: 'var(--wl-text-2)' }}>
         {group.billable_entry_count}
       </span>
-      <span style={{ ...flexCol(ROLLUP_COLUMN_WIDTHS.billableTasks), fontSize: 12, opacity: 0.85 }}>
+      <span style={{ ...flexCol(ROLLUP_COLUMN_WIDTHS.billableTasks), fontSize: 12, color: 'var(--wl-text-2)' }}>
         {group.billable_task_count}
       </span>
       <span
@@ -249,19 +251,18 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({ group, groupBy, scope, expand
           ...flexCol(ROLLUP_COLUMN_WIDTHS.billableTime),
           fontSize: 12,
           fontWeight: 500,
-          color: '#2b9a66',
         }}
       >
         {formatLoggedDuration(group.billable_time)}
       </span>
 
-      <span style={{ ...flexCol(ROLLUP_COLUMN_WIDTHS.nonBillableEntries), fontSize: 12, opacity: 0.85 }}>
+      <span style={{ ...flexCol(ROLLUP_COLUMN_WIDTHS.nonBillableEntries), fontSize: 12, color: 'var(--wl-text-2)' }}>
         {group.non_billable_entry_count}
       </span>
-      <span style={{ ...flexCol(ROLLUP_COLUMN_WIDTHS.nonBillableTasks), fontSize: 12, opacity: 0.85 }}>
+      <span style={{ ...flexCol(ROLLUP_COLUMN_WIDTHS.nonBillableTasks), fontSize: 12, color: 'var(--wl-text-2)' }}>
         {group.non_billable_task_count}
       </span>
-      <span style={{ ...flexCol(ROLLUP_COLUMN_WIDTHS.nonBillableTime), fontSize: 12, opacity: 0.75 }}>
+      <span style={{ ...flexCol(ROLLUP_COLUMN_WIDTHS.nonBillableTime), fontSize: 12, color: 'var(--wl-text-2)' }}>
         {formatLoggedDuration(group.non_billable_time)}
       </span>
     </Flex>
@@ -326,16 +327,11 @@ export const TimeEntriesGroupedList: React.FC<TimeEntriesGroupedListProps> = ({
       }}
     >
       {loading ? (
-        [1, 2, 3].map(i => (
-          <div key={i} style={{ padding: '12px 16px', borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
-            <Skeleton active paragraph={{ rows: 0 }} title={{ width: '60%' }} />
-          </div>
-        ))
+        <div style={{ padding: '12px 16px' }}>
+          <SkeletonRows rows={8} />
+        </div>
       ) : groups.length === 0 ? (
-        <Empty
-          description={t('noEntriesDescription', { defaultValue: 'No time entries match your current filters.' })}
-          style={{ padding: '32px 16px' }}
-        />
+        <EmptyState icon={<ClockCircleOutlined />} title={t('noEntriesDescription', { defaultValue: 'No time entries match your current filters.' })} />
       ) : (
         <>
           {/* Hand-rolled flex rows (not an antd Table) don't reflow onto

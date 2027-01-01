@@ -4,8 +4,6 @@ import dayjs from 'dayjs';
 import { formatDate } from '@/utils/dateUtils';
 import { LockOutlined, PushpinFilled, PushpinOutlined } from '@/shared/icons';
 import { theme } from '@/shared/antd-imports';
-import { useAppSelector } from '@/hooks/useAppSelector';
-import { themeWiseColor } from '@utils/themeWiseColor';
 import { InboxConversation } from '../hooks/useInboxConversations';
 
 export const formatTime = (timeString?: string, yesterdayLabel = 'Yesterday', language?: string) => {
@@ -37,13 +35,11 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
 }) => {
   const { t, i18n } = useTranslation('home-inbox');
   const { token } = theme.useToken();
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
   const [hovered, setHovered] = useState(false);
 
-  const border = themeWiseColor('#ebecef', '#272a32', themeMode);
-  const hoverBg = themeWiseColor('rgba(0,0,0,.04)', 'rgba(255,255,255,.06)', themeMode);
-  const textSec = themeWiseColor('rgba(0,0,0,.45)', 'rgba(255,255,255,.45)', themeMode);
-  const tagBg = themeWiseColor('rgba(0,0,0,.06)', 'rgba(255,255,255,.1)', themeMode);
+  const hoverBg = 'var(--wl-hover)';
+  const textSec = 'var(--wl-text-3)';
+  const tagBg = 'var(--wl-active)';
 
   const isDiscussion = conversation.category === 'client' && conversation.clientKind === 'discussion';
   const isUnread = Boolean(conversation.unreadCount && conversation.unreadCount > 0);
@@ -87,17 +83,18 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        padding: '12px 14px',
+        margin: '0 8px 2px',
+        padding: '9px 10px',
+        borderRadius: 6,
         cursor: 'pointer',
-        borderBottom: `1px solid ${border}`,
-        background: isActive || hovered ? hoverBg : 'transparent',
+        background: isActive ? 'var(--wl-active)' : hovered ? hoverBg : 'transparent',
         transition: 'background .1s',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
         <div
           style={{
-            fontWeight: isUnread ? 700 : 600,
+            fontWeight: isUnread ? 600 : 500,
             fontSize: 13,
             display: 'flex',
             alignItems: 'center',
@@ -112,7 +109,7 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
                 height: 8,
                 borderRadius: '50%',
                 flexShrink: 0,
-                background: conversation.colorCode || '#1f65e0',
+                background: conversation.colorCode || 'var(--wl-primary)',
               }}
             />
           )}
@@ -140,10 +137,9 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
                 color: textSec,
                 borderRadius: 4,
                 fontSize: 11,
-                fontWeight: 600,
+                fontWeight: 500,
                 padding: '1px 6px',
                 lineHeight: '16px',
-                textTransform: 'uppercase',
                 flexShrink: 0,
               }}
             >
@@ -167,7 +163,7 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
                 cursor: 'pointer',
                 padding: 0,
                 lineHeight: 1,
-                color: isPinned ? '#1f65e0' : textSec,
+                color: isPinned ? 'var(--wl-primary)' : textSec,
                 fontSize: 12,
               }}
             >
@@ -175,17 +171,7 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
             </button>
           )}
           {!isDiscussion && !!conversation.unreadCount && (
-            <span
-              style={{
-                background: '#1f65e0',
-                color: '#fff',
-                borderRadius: 10,
-                fontSize: 11,
-                fontWeight: 700,
-                padding: '1px 6px',
-                lineHeight: '16px',
-              }}
-            >
+            <span className="wl-badge">
               {conversation.unreadCount}
             </span>
           )}

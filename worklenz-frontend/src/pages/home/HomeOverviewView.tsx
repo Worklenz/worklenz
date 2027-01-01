@@ -118,15 +118,14 @@ const HomeOverviewView: React.FC = () => {
         onLayoutChange={handleLayoutChange}
         onWidgetAdded={setJustAddedId}
       >
-        {isGreetingVisible(layout) && (
-          <div style={{ marginBottom: 10 }}>
-            <HomeGreetingFrame onRemove={handleRemoveGreeting}>
-              <GreetingWithTime />
-            </HomeGreetingFrame>
+        <Flex align="center" justify="space-between" wrap gap={12} style={{ marginBottom: 20 }}>
+          <div style={{ flex: '1 1 280px', minWidth: 0 }}>
+            {isGreetingVisible(layout) && (
+              <HomeGreetingFrame onRemove={handleRemoveGreeting}>
+                <GreetingWithTime />
+              </HomeGreetingFrame>
+            )}
           </div>
-        )}
-
-        <Flex justify="flex-end" style={{ marginBottom: 14 }}>
           {/* The period is chosen from the "..." menu of the widgets that show one. */}
           <AddWidgetButton layout={layout} onAdd={handleAddSection} isDragEnabled={isDesktop} />
         </Flex>

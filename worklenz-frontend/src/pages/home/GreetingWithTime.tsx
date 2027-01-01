@@ -7,7 +7,7 @@ import { formatDate } from '@/utils/dateUtils';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useGetTaskStatsQuery } from '@/api/home-page/home-page.api.service';
 import { useGetUserTimeLoggedSummaryQuery } from '@/api/home-page/user-activity.api.service';
-import { theme } from '@/shared/antd-imports';
+import { MoonOutlined, SunOutlined } from '@/shared/antd-imports';
 
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
@@ -16,18 +16,6 @@ const getTimeOfDay = (): 'morning' | 'afternoon' | 'evening' => {
   if (h < 12) return 'morning';
   if (h < 16) return 'afternoon';
   return 'evening';
-};
-
-const TIME_META = {
-  morning: {
-    icon: '☀️',
-  },
-  afternoon: {
-    icon: '🌤️',
-  },
-  evening: {
-    icon: '🌅',
-  },
 };
 
 const getGreetingLabel = (tod: 'morning' | 'afternoon' | 'evening'): string => {
@@ -49,9 +37,7 @@ const GreetingWithTime: React.FC = () => {
   const userDetails = getUserSession();
   const firstName   = userDetails?.name?.split(' ')[0] || '';
   const tod         = getTimeOfDay();
-  const meta        = TIME_META[tod];
   const label       = getGreetingLabel(tod);
-  const { token }   = theme.useToken();
   const { t }       = useTranslation('home');
   const groupBy     = useAppSelector(state => state.homePageReducer.homeTasksConfig.tasks_group_by);
   const { data: statsData } = useGetTaskStatsQuery({ group_by: groupBy, time_zone: TIME_ZONE });
@@ -69,37 +55,18 @@ const GreetingWithTime: React.FC = () => {
   const dateStr = formatDate(dayjs(), 'dddd, MMMM D, YYYY');
 
   return (
-    <div
-      style={{
-        padding: '4px 0',
-        flex: 1,
-      }}
-    >
+    <div style={{ flex: 1, minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span style={{ fontSize: 20, lineHeight: 1, flexShrink: 0 }}>{meta.icon}</span>
-        <div>
-          <div style={{
-            fontSize: 11,
-            color: token.colorTextSecondary,
-            marginBottom: 2,
-            letterSpacing: 0.2,
-          }}>
-            {dateStr}
-          </div>
-          <div style={{
-            fontSize: 20,
-            fontWeight: 600,
-            letterSpacing: '-0.02em',
-            lineHeight: 1.3,
-            margin: '0 0 2px',
-            color: token.colorText,
-          }}>
+        <span className="wl-empty-icon" style={{ flex: 'none', marginBottom: 0 }} aria-hidden>
+          {tod === 'evening' ? <MoonOutlined /> : <SunOutlined />}
+        </span>
+        <div style={{ minWidth: 0 }}>
+          <div className="wl-page-title">
             {label}, {firstName}
           </div>
-          <div style={{
-            fontSize: 12,
-            color: token.colorTextSecondary,
-          }}>
+          <div className="wl-page-subtitle">
+            {dateStr}
+            {' · '}
             {t('greeting.weeklyStatsSubtitle', {
               n: completedThisWeek,
               m: hoursLoggedThisWeek,

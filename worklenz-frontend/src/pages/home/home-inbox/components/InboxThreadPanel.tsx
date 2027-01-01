@@ -1,7 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flex, Tooltip, Typography } from '@/shared/antd-imports';
-import { ArrowLeftOutlined, PushpinFilled, PushpinOutlined } from '@/shared/icons';
+import { ArrowLeftOutlined, MessageOutlined, PushpinFilled, PushpinOutlined } from '@/shared/icons';
+import { EmptyState } from '@/components/EmptyState';
 import ChatBox from '@/pages/client-portal/chats/chat-container/chat-box/chat-box';
 import { ThreadView } from '@/pages/client-portal/discussions/ThreadView';
 import ProjectViewUpdates from '@/pages/projects/project-view-1/updates/project-view-updates';
@@ -61,9 +62,10 @@ const InboxThreadPanel: React.FC<InboxThreadPanelProps> = ({
           </Flex>
         )}
         <Flex align="center" justify="center" style={{ flex: 1 }}>
-          <Typography.Text type="secondary">
-            {t('selectConversation', { defaultValue: 'Select a conversation to view messages' })}
-          </Typography.Text>
+          <EmptyState
+            icon={<MessageOutlined />}
+            title={t('selectConversation', { defaultValue: 'Select a conversation to view messages' })}
+          />
         </Flex>
       </Flex>
     );
@@ -107,7 +109,7 @@ const InboxThreadPanel: React.FC<InboxThreadPanelProps> = ({
               height: 10,
               borderRadius: '50%',
               flexShrink: 0,
-              background: selected.colorCode || '#1f65e0',
+              background: selected.colorCode || 'var(--wl-primary)',
             }}
           />
           <Typography.Text strong style={{ fontSize: 14 }} ellipsis>
@@ -122,7 +124,7 @@ const InboxThreadPanel: React.FC<InboxThreadPanelProps> = ({
               background: 'transparent',
               cursor: 'pointer',
               fontSize: 14,
-              color: pinnedPanelOpen ? '#1f65e0' : undefined,
+              color: pinnedPanelOpen ? 'var(--wl-primary)' : undefined,
             }}
           >
             {pinnedPanelOpen ? <PushpinFilled /> : <PushpinOutlined />}

@@ -7,7 +7,6 @@ import {
   Form,
   Row,
   Col,
-  Divider,
   Typography,
   Alert,
   message,
@@ -95,7 +94,7 @@ const HomeAddClient: React.FC = () => {
 
   const sectionDivider: React.CSSProperties = {
     fontSize: 13,
-    fontWeight: 700,
+    fontWeight: 600,
   };
   const cardStyle: React.CSSProperties = {
     borderRadius: token.borderRadiusLG,
@@ -151,10 +150,10 @@ const HomeAddClient: React.FC = () => {
   return (
     <div style={{ padding: 24 }}>
       <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
+        <h1 className="wl-page-title">
           {t('addClient.pageTitle', { defaultValue: 'Add New Client' })}
         </h1>
-        <p style={{ opacity: 0.5, fontSize: 13, margin: '4px 0 0' }}>
+        <p className="wl-page-subtitle">
           {t('addClient.pageSubtitle', { defaultValue: 'Create a new client record quickly' })}
         </p>
       </div>
@@ -163,7 +162,7 @@ const HomeAddClient: React.FC = () => {
         style={{
           display: 'flex',
           flexDirection: isDesktop ? 'row' : 'column',
-          gap: 18,
+          gap: 16,
           alignItems: 'flex-start',
         }}
       >
@@ -177,11 +176,9 @@ const HomeAddClient: React.FC = () => {
           }}
         >
           <Form form={form} layout="vertical" onFinish={handleCreate} autoComplete="off">
-            <Divider orientation="left" style={{ marginTop: 0, ...sectionDivider }}>
-              <Typography.Text strong style={{ fontSize: 13 }}>
+            <div className="wl-section-title" style={{ marginBottom: 12 }}>
                 {t('basicInformationSection', { ns: 'client-portal-clients', defaultValue: 'Basic Information' })}
-              </Typography.Text>
-            </Divider>
+            </div>
 
             <Row gutter={16}>
               <Col xs={24} md={12}>
@@ -323,11 +320,12 @@ const HomeAddClient: React.FC = () => {
               </Col>
             </Row>
 
-            <Divider orientation="left">
-              <Typography.Text strong style={{ fontSize: 13 }}>
+            <div
+              className="wl-section-title"
+              style={{ margin: '4px 0 12px', paddingTop: 16, borderTop: '1px solid var(--wl-line)' }}
+            >
                 {t('contactInformationSection', { ns: 'client-portal-clients', defaultValue: 'Contact Information' })}
-              </Typography.Text>
-            </Divider>
+            </div>
 
             <Form.Item
               name="address_line_1"
@@ -413,27 +411,27 @@ const HomeAddClient: React.FC = () => {
               {
                 label: t('totalClientsLabel', { ns: 'client-portal-clients', defaultValue: 'Total Clients' }),
                 value: totalClients,
-                color: '#1f65e0',
+                color: 'var(--wl-primary)',
               },
               {
                 label: t('totalProjectsLabel', { ns: 'client-portal-clients', defaultValue: 'Total Projects' }),
                 value: totalProjects,
-                color: '#7a4fd6',
+                color: 'var(--wl-border-strong)',
               },
               {
                 label: t('addClient.newThisMonthLabel', { defaultValue: 'New This Month' }),
                 value: newThisMonth,
-                color: '#2b9a66',
+                color: 'var(--ant-color-success)',
               },
               {
                 label: t('addClient.missingContactLabel', { defaultValue: 'Missing Contact' }),
                 value: withoutContact,
-                color: '#e09a17',
+                color: 'var(--ant-color-warning)',
               },
             ].map(s => (
-              <div key={s.label} style={cardStyle}>
-                <div style={{ fontSize: 12, opacity: 0.55, marginBottom: 6 }}>{s.label}</div>
-                <div style={{ fontSize: 24, fontWeight: 700, color: s.color }}>{s.value}</div>
+              <div key={s.label} className="wl-stat" style={{ '--wl-stat-accent': s.color } as React.CSSProperties}>
+                <div className="wl-stat-label">{s.label}</div>
+                <div className="wl-stat-value">{s.value}</div>
               </div>
             ))}
           </div>

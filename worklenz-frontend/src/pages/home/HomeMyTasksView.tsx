@@ -4,9 +4,16 @@ import Skeleton from 'antd/es/skeleton';
 import Tooltip from 'antd/es/tooltip';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { EmptyState } from '@/components/EmptyState';
+import { WidgetError } from './home-widgets/HomeWidgetCard';
 import {
   theme,
   Button,
+  CheckCircleOutlined,
+  DoubleLeftOutlined,
+  DoubleRightOutlined,
+  LeftOutlined,
+  RightOutlined,
   Input,
   PlusOutlined,
   ExpandAltOutlined,
@@ -192,7 +199,7 @@ const HomeMyTasksView: React.FC = () => {
     selectedProjectIds, selectedAssigneeIds, debouncedSearch, sortField, sortOrder,
   ]);
 
-  const { data, isLoading, refetch } = useGetMyTasksQuery(queryConfig, {
+  const { data, isLoading, isError, refetch } = useGetMyTasksQuery(queryConfig, {
     skip: isUnassigned,
     refetchOnMountOrArgChange: true,
     refetchOnReconnect: false,
@@ -215,6 +222,7 @@ const HomeMyTasksView: React.FC = () => {
   const {
     data: unassignedData,
     isLoading: isUnassignedLoading,
+    isError: isUnassignedError,
     refetch: refetchUnassigned,
   } = useGetUnassignedTasksQuery(unassignedQueryConfig, {
     skip: !isUnassigned,
@@ -235,6 +243,9 @@ const HomeMyTasksView: React.FC = () => {
   }, [dispatch]);
 
   const isTasksLoading = isUnassigned ? isUnassignedLoading : isLoading;
+  const hasLoadError = isUnassigned
+    ? isUnassignedError && !unassignedData
+    : isError && !data;
   const refetchTasks = useCallback(
     () => (isUnassigned ? refetchUnassigned() : refetch()),
     [isUnassigned, refetch, refetchUnassigned]
@@ -489,7 +500,7 @@ const HomeMyTasksView: React.FC = () => {
               style={{
                 display: 'inline-block',
                 padding: '1px 8px',
-                borderRadius: 5,
+                borderRadius: 6,
                 fontSize: 12,
                 fontWeight: 500,
                 ...softColorVars(
@@ -545,40 +556,6 @@ const HomeMyTasksView: React.FC = () => {
     return cols;
   }, [showAssignee]);
 
-  const btnStyle = (active: boolean): React.CSSProperties => ({
-    minWidth: 28,
-    height: 28,
-    border: `1px solid ${token.colorBorder}`,
-    borderRadius: 5,
-    cursor: active ? 'pointer' : 'default',
-    fontSize: 12,
-    fontWeight: active ? 600 : 400,
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    background: active ? 'var(--wl-active)' : 'transparent',
-    color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
-    opacity: active ? 1 : undefined,
-    transition: 'all .1s',
-    padding: '0 4px',
-  });
-
-  const navBtnStyle = (enabled: boolean): React.CSSProperties => ({
-    minWidth: 28,
-    height: 28,
-    border: `1px solid ${token.colorBorder}`,
-    borderRadius: 5,
-    cursor: enabled ? 'pointer' : 'not-allowed',
-    fontSize: 13,
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    background: 'transparent',
-    color: enabled ? token.colorText : token.colorTextDisabled,
-    transition: 'all .1s',
-    padding: '0 4px',
-  });
-
   return (
     <div style={{ display: 'flex', flexDirection: isDesktop ? 'row' : 'column', height: '100%' }}>
       {/* ── Left side-filter panel — a vertical nav list on desktop, a
@@ -586,24 +563,23 @@ const HomeMyTasksView: React.FC = () => {
           (the fixed 200px column would otherwise squeeze the table into a
           sliver, same class of issue fixed on the Log Time page). ── */}
       <div style={{
-        width: isDesktop ? 200 : '100%',
+        width: isDesktop ? 208 : '100%',
         flexShrink: 0,
         borderRight: isDesktop ? `1px solid ${token.colorBorderSecondary}` : 'none',
         borderBottom: isDesktop ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-        padding: isDesktop ? '16px 0' : '10px 12px',
+        padding: isDesktop ? '20px 10px' : '10px 12px',
         overflowY: isDesktop ? 'auto' : 'visible',
         position: isDesktop ? 'sticky' : 'static',
         top: 0,
         alignSelf: isDesktop ? 'flex-start' : undefined,
         height: isDesktop ? 'var(--wl-pane-h)' : 'auto',
+        boxSizing: 'border-box',
       }}>
         <div style={{
-          fontSize: 11,
-          fontWeight: 700,
-          textTransform: 'uppercase',
-          letterSpacing: .5,
-          color: token.colorTextSecondary,
-          padding: isDesktop ? '2px 14px 10px' : '2px 2px 6px',
+          fontSize: 12,
+          fontWeight: 500,
+          color: 'var(--wl-text-3)',
+          padding: isDesktop ? '0 10px 8px' : '2px 2px 6px',
         }}>
           {t('views', { defaultValue: 'VIEWS' })}
         </div>
@@ -611,7 +587,7 @@ const HomeMyTasksView: React.FC = () => {
         <div style={{
           display: 'flex',
           flexDirection: isDesktop ? 'column' : 'row',
-          gap: isDesktop ? 0 : 6,
+          gap: isDesktop ? 2 : 6,
           overflowX: isDesktop ? 'visible' : 'auto',
         }}>
           {SIDE_ITEMS.map(item => {
@@ -620,32 +596,13 @@ const HomeMyTasksView: React.FC = () => {
               <button
                 key={item.key}
                 onClick={() => { setSideFilter(item.key); setPage(1); }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 9,
-                  width: isDesktop ? '100%' : 'auto',
-                  flexShrink: isDesktop ? undefined : 0,
-                  whiteSpace: isDesktop ? undefined : 'nowrap',
-                  padding: isDesktop ? '7px 14px' : '7px 12px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  borderRadius: isDesktop ? 0 : 6,
-                  fontSize: 13,
-                  textAlign: 'left',
-                  marginBottom: isDesktop ? 1 : 0,
-                  background: active ? token.colorPrimaryBg : 'transparent',
-                  color: active ? token.colorPrimary : token.colorText,
-                  fontWeight: active ? 600 : 400,
-                  transition: 'background .1s',
-                }}
-                onMouseEnter={e => { if (!active) (e.currentTarget as HTMLButtonElement).style.background = token.colorBgTextHover; }}
-                onMouseLeave={e => { if (!active) (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}
+                className={active ? 'wl-view-item wl-view-item-active' : 'wl-view-item'}
+                style={isDesktop ? undefined : { width: 'auto', flexShrink: 0, whiteSpace: 'nowrap' }}
               >
                 <svg
                   width="15" height="15" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                  style={{ flexShrink: 0, opacity: active ? 1 : .45 }}
+                  stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"
+                  aria-hidden="true"
                 >
                   <path d={item.svg} />
                 </svg>
@@ -673,44 +630,34 @@ const HomeMyTasksView: React.FC = () => {
       }}>
 
         {/* Title */}
-        <h1 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 16px', color: token.colorText, flexShrink: 0 }}>{sideLabel}</h1>
+        <h1 className="wl-page-title" style={{ marginBottom: 16, flexShrink: 0 }}>{sideLabel}</h1>
 
         {/* Stat cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 16, marginBottom: 20, flexShrink: 0 }}>
+        <div className="wl-stats" style={{ marginBottom: 16, flexShrink: 0 }}>
           {[
-            { label: t('myTasksView.statTotalTasks', { defaultValue: 'Total Tasks' }), value: statTotal,      color: token.colorText },
-            { label: t('tasks.overdue', { defaultValue: 'Overdue' }),              value: statOverdue,    color: '#e5484d' },
-            { label: t('myTasksView.statDueToday', { defaultValue: 'Due Today' }),   value: statDueToday,   color: '#1f65e0' },
-            { label: t('myTasksView.statInProgress', { defaultValue: 'In Progress' }), value: statInProgress, color: '#2b9a66' },
+            { label: t('myTasksView.statTotalTasks', { defaultValue: 'Total Tasks' }), value: statTotal,      color: undefined },
+            { label: t('tasks.overdue', { defaultValue: 'Overdue' }),              value: statOverdue,    color: 'var(--ant-color-error)' },
+            { label: t('myTasksView.statDueToday', { defaultValue: 'Due Today' }),   value: statDueToday,   color: 'var(--wl-primary)' },
+            { label: t('myTasksView.statInProgress', { defaultValue: 'In Progress' }), value: statInProgress, color: 'var(--ant-color-warning)' },
           ].map(s => (
-            <div key={s.label} style={{
-              borderRadius: 10,
-              padding: '18px 20px',
-              border: `1px solid ${token.colorBorderSecondary}`,
-              background: token.colorBgContainer,
-            }}>
-              <div style={{ fontSize: 12, marginBottom: 4, color: token.colorTextSecondary }}>{s.label}</div>
-              <div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.2, color: s.color }}>
+            <div key={s.label} className="wl-stat" style={{ '--wl-stat-accent': s.color } as React.CSSProperties}>
+              <div className="wl-stat-label">{s.label}</div>
+              <div className="wl-stat-value">
                 {isTasksLoading ? '—' : s.value}
               </div>
             </div>
           ))}
         </div>
 
-        {/* Filter bar — boxed to match the table below (mirrors Planner's toolbar
-            box / the task list view's bordered filter bar). */}
+        {/* Filter bar */}
         <div
           style={{
             display: 'flex',
             gap: 8,
             alignItems: 'center',
-            marginBottom: 16,
+            marginBottom: 12,
             flexWrap: 'wrap',
             flexShrink: 0,
-            padding: '10px 12px',
-            border: `1px solid ${token.colorBorderSecondary}`,
-            borderRadius: 8,
-            background: token.colorBgContainer,
           }}
         >
           <PlannerMultiFilterDropdown
@@ -750,9 +697,6 @@ const HomeMyTasksView: React.FC = () => {
             style={{
               width: isDesktop ? 220 : '100%',
               flex: isDesktop ? undefined : '1 1 100%',
-              height: 32,
-              fontSize: 12,
-              borderRadius: 7,
               marginLeft: isDesktop ? 'auto' : 0,
             }}
           />
@@ -765,10 +709,10 @@ const HomeMyTasksView: React.FC = () => {
             reads as "the table" loading, not an unrelated placeholder. */}
         {isTasksLoading ? (
           <div style={{
-            borderRadius: 10,
+            borderRadius: 8,
             border: `1px solid ${token.colorBorderSecondary}`,
             background: token.colorBgContainer,
-            maxHeight: 'calc(100vh - 320px)',
+            maxHeight: 'calc(100vh - 300px)',
             overflowY: 'auto',
           }}>
             {Array.from({ length: pageSize }).map((_, row) => (
@@ -807,37 +751,39 @@ const HomeMyTasksView: React.FC = () => {
           // kicks in (capping + letting my-tasks-table-card's own overflow:auto
           // take over) once content actually exceeds the available space.
           <div style={{
-            borderRadius: 10,
+            borderRadius: 8,
             border: `1px solid ${token.colorBorderSecondary}`,
             overflow: 'hidden',
             background: token.colorBgContainer,
-            maxHeight: 'calc(100vh - 320px)',
+            maxHeight: 'calc(100vh - 300px)',
             display: 'flex',
             flexDirection: 'column',
           }}>
             {tasks.length === 0 ? (
-              <div style={{ padding: '40px 0', overflowY: 'auto' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center' }}>
-                   {hasActiveFilters ? (
-                     <>
-                       <div style={{ fontSize: 14, fontWeight: 600 }}>{t('myTasksView.emptyFilteredTitle', { defaultValue: 'No matching tasks' })}</div>
-                       <p style={{ opacity: 0.6, fontSize: 12, margin: 0, maxWidth: 280 }}>
-                         {t('myTasksView.emptyFilteredSubtitle', { defaultValue: 'Try adjusting your filters or search term.' })}
-                       </p>
-                       <Button size="small" onClick={clearFilters}>{t('myTasksView.clearFilters', { defaultValue: 'Clear filters' })}</Button>
-                    </>
-                  ) : (
-                     <>
-                       <div style={{ fontSize: 14, fontWeight: 600 }}>{t('myTasksView.emptyTitle', { defaultValue: 'No tasks yet' })}</div>
-                       <p style={{ opacity: 0.6, fontSize: 12, margin: 0, maxWidth: 280 }}>
-                         {t('myTasksView.emptySubtitle', { defaultValue: 'Create your first task to get started.' })}
-                       </p>
-                       <Button type="primary" size="small" icon={<PlusOutlined />} onClick={() => setAddTaskOpen(true)}>
-                         {t('tasks.addTaskButton', { defaultValue: 'Add Task' })}
-                       </Button>
-                    </>
-                  )}
-                </div>
+              <div style={{ overflowY: 'auto' }}>
+                {hasLoadError ? (
+                  <WidgetError onRetry={() => refetchTasks()} />
+                ) : hasActiveFilters ? (
+                  <EmptyState
+                    icon={<SearchOutlined />}
+                    title={t('myTasksView.emptyFilteredTitle', { defaultValue: 'No matching tasks' })}
+                    text={t('myTasksView.emptyFilteredSubtitle', { defaultValue: 'Try adjusting your filters or search term.' })}
+                    action={
+                      <Button onClick={clearFilters}>{t('myTasksView.clearFilters', { defaultValue: 'Clear filters' })}</Button>
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    icon={<CheckCircleOutlined />}
+                    title={t('myTasksView.emptyTitle', { defaultValue: 'No tasks yet' })}
+                    text={t('myTasksView.emptySubtitle', { defaultValue: 'Create your first task to get started.' })}
+                    action={
+                      <Button type="primary" icon={<PlusOutlined />} onClick={() => setAddTaskOpen(true)}>
+                        {t('tasks.addTaskButton', { defaultValue: 'Add Task' })}
+                      </Button>
+                    }
+                  />
+                )}
               </div>
             ) : (
               <div
@@ -869,19 +815,10 @@ const HomeMyTasksView: React.FC = () => {
 
             {/* Pagination — flexShrink: 0 keeps it pinned below the scrolling
                 table instead of being scrolled out of view with the rows. */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 8,
-              padding: '10px 16px',
-              borderTop: `1px solid ${token.colorBorderSecondary}`,
-              flexShrink: 0,
-            }}>
+            <div className="wl-pagination">
               {/* Left: rows per page + count */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 12, color: token.colorTextSecondary }}>{t('myTasksView.rowsPerPage', { defaultValue: 'Rows per page' })}</span>
+              <div className="wl-pagination-group">
+                <span>{t('myTasksView.rowsPerPage', { defaultValue: 'Rows per page' })}</span>
                 <Dropdown
                   trigger={['click']}
                   menu={{
@@ -894,7 +831,7 @@ const HomeMyTasksView: React.FC = () => {
                     {pageSize} <CaretDownFilled />
                   </Button>
                 </Dropdown>
-                <span style={{ fontSize: 12, color: token.colorTextSecondary, marginLeft: 4 }}>
+                <span>
                    {t('myTasksView.paginationSummary', {
                      range: totalCount === 0
                        ? '0'
@@ -906,16 +843,16 @@ const HomeMyTasksView: React.FC = () => {
               </div>
 
               {/* Right: page navigation */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-                <button style={navBtnStyle(safePage > 1)} disabled={safePage === 1} onClick={() => setPage(1)}>«</button>
-                <button style={navBtnStyle(safePage > 1)} disabled={safePage === 1} onClick={() => setPage(p => Math.max(1, p - 1))}>‹</button>
+              <div className="wl-pagination-pages">
+                <button className="wl-page-btn wl-page-btn-nav" disabled={safePage === 1} onClick={() => setPage(1)}><DoubleLeftOutlined /></button>
+                <button className="wl-page-btn wl-page-btn-nav" disabled={safePage === 1} onClick={() => setPage(p => Math.max(1, p - 1))}><LeftOutlined /></button>
                 {pageNumbers.map((p, i) =>
                   typeof p === 'number'
-                    ? <button key={i} style={btnStyle(p === safePage)} onClick={() => setPage(p)}>{p}</button>
-                    : <span key={i} style={{ fontSize: 12, padding: '0 4px', opacity: .5 }}>…</span>
+                    ? <button key={i} className={p === safePage ? 'wl-page-btn wl-page-btn-active' : 'wl-page-btn'} onClick={() => setPage(p)}>{p}</button>
+                    : <span key={i} style={{ fontSize: 12, padding: '0 4px', color: 'var(--wl-text-3)' }}>…</span>
                 )}
-                <button style={navBtnStyle(safePage < totalPages)} disabled={safePage === totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))}>›</button>
-                <button style={navBtnStyle(safePage < totalPages)} disabled={safePage === totalPages} onClick={() => setPage(totalPages)}>»</button>
+                <button className="wl-page-btn wl-page-btn-nav" disabled={safePage === totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))}><RightOutlined /></button>
+                <button className="wl-page-btn wl-page-btn-nav" disabled={safePage === totalPages} onClick={() => setPage(totalPages)}><DoubleRightOutlined /></button>
               </div>
             </div>
           </div>

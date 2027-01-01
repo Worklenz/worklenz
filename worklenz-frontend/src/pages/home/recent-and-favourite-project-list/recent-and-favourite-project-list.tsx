@@ -110,7 +110,7 @@ const RecentAndFavouriteProjectList = () => {
   );
 
   return (
-    <Card style={{ width: '100%', borderRadius: 10 }} styles={{ body: { padding: '20px' } }}>
+    <Card style={{ width: '100%', borderRadius: 8 }} styles={{ body: { padding: '20px' } }}>
       {/* Header — matches HomeProgressDonut's plain title styling */}
       <div
         style={{
@@ -156,7 +156,6 @@ const RecentAndFavouriteProjectList = () => {
           </div>
         ) : projectsData?.body?.length === 0 ? (
           <Empty
-            image="https://s3.us-west-2.amazonaws.com/worklenz.com/assets/empty-box.webp"
             imageStyle={{ height: 60 }}
             style={{
               display: 'flex',
@@ -187,7 +186,7 @@ const RecentAndFavouriteProjectList = () => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   background: token.colorBgContainer,
-                  opacity: 0.85,
+                  color: 'var(--wl-text-2)',
                   zIndex: 5,
                 }}
               >

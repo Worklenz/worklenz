@@ -41,7 +41,7 @@ export const HomeEmptyState: React.FC<HomeEmptyStateProps> = ({
         gap: 12,
         padding: 24,
         textAlign: 'center',
-        borderRadius: 10,
+        borderRadius: 8,
         border: isDragging
           ? `2px dashed ${isDropTarget ? token.colorPrimary : token.colorBorder}`
           : `1px solid ${token.colorBorderSecondary}`,

@@ -693,14 +693,14 @@ const TimeEntriesPage: React.FC = () => {
     // scrollbar of its own alongside the table's.
     <div className="time-entries-page" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <Flex align="center" justify="space-between" wrap="wrap" gap={12} style={{ marginBottom: 20, flexShrink: 0 }}>
-        <Title level={4} style={{ margin: 0 }}>
+        <Title level={4} className="wl-page-title">
           {t('pageTitle', { defaultValue: 'Time Entries' })}
         </Title>
         <Button
           type="primary"
           icon={<PlusOutlined />}
           onClick={() => setLogTimeOpen(true)}
-          style={{ height: 30, fontSize: 12, borderRadius: 7, paddingInline: 12 }}
+          style={{ height: 32, fontSize: 13, borderRadius: 6, paddingInline: 12 }}
         >
           {t('quickLogButton', { defaultValue: 'Log time' })}
         </Button>

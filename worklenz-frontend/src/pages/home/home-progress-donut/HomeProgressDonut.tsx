@@ -2,7 +2,8 @@ import React from 'react';
 import Card from 'antd/es/card';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useGetMyProgressQuery } from '@/api/home-page/home-page.api.service';
-import { WorklenzLogoLoader } from '@/components/worklenz-loader/worklenz-loader';
+import { SkeletonRows } from '@/components/SkeletonRows';
+import { WidgetError } from '../home-widgets/HomeWidgetCard';
 import { Tooltip, InfoCircleOutlined, theme } from '@/shared/antd-imports';
 import type { HomePeriod } from '../HomeOverviewView';
 import { HomeWidgetMenuButton } from '../home-widgets/HomeWidgetMenuButton';
@@ -10,8 +11,8 @@ import { WIDGET_DATA_ATTRIBUTE } from '../home-widgets/widgetInteraction';
 import { useHomePeriodMenuItems } from '../home-widgets/useHomePeriodMenuItems';
 import { useTranslation } from 'react-i18next';
 
-const DONUT_SIZE = 120;
-const STROKE_WIDTH = 14;
+const DONUT_SIZE = 112;
+const STROKE_WIDTH = 10;
 const GAP = 3;
 
 const cx = DONUT_SIZE / 2;
@@ -38,14 +39,14 @@ const legendRowStyle: React.CSSProperties = {
 const legendLabelStyle: React.CSSProperties = {
   flex: 1,
   minWidth: 0,
-  opacity: 0.7,
+  color: 'var(--wl-text-2)',
   whiteSpace: 'nowrap',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
 };
 
 const legendCountStyle: React.CSSProperties = {
-  fontWeight: 700,
+  fontWeight: 600,
   minWidth: 20,
   flexShrink: 0,
   textAlign: 'right',
@@ -62,7 +63,7 @@ const HomeProgressDonut: React.FC<HomeProgressDonutProps> = ({ period }) => {
   // Synced with the Priorities card's assigned-to-me/assigned-by-me toggle
   // so the two cards always agree on whose tasks they're counting.
   const tasksGroupBy = useAppSelector(state => state.homePageReducer.homeTasksConfig.tasks_group_by);
-  const { data } = useGetMyProgressQuery({ group_by: tasksGroupBy, time_zone: TIME_ZONE });
+  const { data, isError, isFetching, refetch } = useGetMyProgressQuery({ group_by: tasksGroupBy, time_zone: TIME_ZONE });
   const { t } = useTranslation('home');
   const periodMenuItems = useHomePeriodMenuItems();
 
@@ -103,13 +104,13 @@ const HomeProgressDonut: React.FC<HomeProgressDonutProps> = ({ period }) => {
 
   if (!counts) {
     return (
-      <Card styles={{ body: { padding: '20px' } }} style={{ borderRadius: 10 }}>
+      <Card styles={{ body: { padding: 16 } }} style={{ borderRadius: 8 }}>
         {titleRow}
         <div
           {...{ [WIDGET_DATA_ATTRIBUTE]: '' }}
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 120 }}
         >
-          <WorklenzLogoLoader />
+          {isError && !isFetching ? <WidgetError onRetry={() => refetch()} /> : <SkeletonRows />}
         </div>
       </Card>
     );
@@ -121,16 +122,16 @@ const HomeProgressDonut: React.FC<HomeProgressDonutProps> = ({ period }) => {
   // Same status-category buckets (and colors) as the reporting module's
   // project task-progress bars: To Do / Doing / Done.
   const segments = [
-    { label: t('progressDonut.done', { defaultValue: 'Done' }), count: counts.done, color: '#2b9a66' },
-    { label: t('progressDonut.doing', { defaultValue: 'Doing' }), count: counts.doing, color: '#1f65e0' },
-    { label: t('progressDonut.toDo', { defaultValue: 'To Do' }), count: counts.todo, color: '#e09a17' },
+    { label: t('progressDonut.done', { defaultValue: 'Done' }), count: counts.done, color: 'var(--ant-color-success)' },
+    { label: t('progressDonut.doing', { defaultValue: 'Doing' }), count: counts.doing, color: 'var(--wl-primary)' },
+    { label: t('progressDonut.toDo', { defaultValue: 'To Do' }), count: counts.todo, color: 'var(--ant-color-warning)' },
   ].filter(s => s.count > 0);
 
   const assignedLabel = period === 'today' ? t('progressDonut.assignedToday', { defaultValue: 'Assigned Today' }) : t('progressDonut.assignedThisWeek', { defaultValue: 'Assigned This Week' });
   let cumPos = 0;
 
   return (
-    <Card styles={{ body: { padding: '20px' } }} style={{ borderRadius: 10 }}>
+    <Card styles={{ body: { padding: 16 } }} style={{ borderRadius: 8 }}>
       {titleRow}
       <div {...{ [WIDGET_DATA_ATTRIBUTE]: '' }} style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <div style={{ position: 'relative', flexShrink: 0 }}>
@@ -140,7 +141,7 @@ const HomeProgressDonut: React.FC<HomeProgressDonutProps> = ({ period }) => {
               cy={cy}
               r={r}
               fill="none"
-              stroke="var(--colorBorder, #eff0f2)"
+              stroke="var(--wl-active)"
               strokeWidth={STROKE_WIDTH}
             />
             {total > 0 &&
@@ -175,10 +176,10 @@ const HomeProgressDonut: React.FC<HomeProgressDonutProps> = ({ period }) => {
               justifyContent: 'center',
             }}
           >
-            <div style={{ fontSize: 20, fontWeight: 800, lineHeight: 1 }}>
+            <div style={{ fontSize: 20, fontWeight: 600, lineHeight: 1, letterSpacing: '-0.02em' }}>
               {total > 0 ? `${donePercentage}%` : 0}
             </div>
-            <div style={{ fontSize: 10, opacity: 0.5, marginTop: 2 }}>
+            <div style={{ fontSize: 11, color: 'var(--wl-text-3)', marginTop: 2 }}>
               {total > 0 ? t('progressDonut.doneShort', { defaultValue: 'done' }) : t('progressDonut.tasks', { defaultValue: 'tasks' })}
             </div>
           </div>
@@ -193,15 +194,15 @@ const HomeProgressDonut: React.FC<HomeProgressDonutProps> = ({ period }) => {
           </div>
           {total > 0 ? (
             [
-              { label: t('progressDonut.doing', { defaultValue: 'Doing' }), count: counts.doing, color: '#1f65e0' },
-              { label: t('progressDonut.done', { defaultValue: 'Done' }), count: counts.done, color: '#2b9a66' },
-              { label: t('progressDonut.toDo', { defaultValue: 'To Do' }), count: counts.todo, color: '#e09a17' },
+              { label: t('progressDonut.doing', { defaultValue: 'Doing' }), count: counts.doing, color: 'var(--wl-primary)' },
+              { label: t('progressDonut.done', { defaultValue: 'Done' }), count: counts.done, color: 'var(--ant-color-success)' },
+              { label: t('progressDonut.toDo', { defaultValue: 'To Do' }), count: counts.todo, color: 'var(--ant-color-warning)' },
             ].map(s => (
               <div key={s.label} style={legendRowStyle}>
                 <span
                   style={{
-                    width: 9,
-                    height: 9,
+                    width: 8,
+                    height: 8,
                     borderRadius: '50%',
                     background: s.color,
                     flexShrink: 0,
@@ -214,7 +215,7 @@ const HomeProgressDonut: React.FC<HomeProgressDonutProps> = ({ period }) => {
               </div>
             ))
           ) : (
-            <div style={{ fontSize: 12, opacity: 0.45 }}>{t('progressDonut.nothingDue', { defaultValue: 'Nothing due' })}</div>
+            <div style={{ fontSize: 12, color: 'var(--wl-text-3)' }}>{t('progressDonut.nothingDue', { defaultValue: 'Nothing due' })}</div>
           )}
         </div>
       </div>

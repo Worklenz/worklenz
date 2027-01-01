@@ -110,7 +110,7 @@ const DateFilterDropdown: React.FC<DateFilterDropdownProps> = ({
               order={false}
               size="small"
             />
-            {dateError && <span style={{ color: '#e5484d', fontSize: 12 }}>{dateError}</span>}
+            {dateError && <span style={{ color: 'var(--ant-color-error)', fontSize: 12 }}>{dateError}</span>}
           </Flex>
         </div>
       )}
@@ -297,10 +297,10 @@ export const TimeEntriesFilterPanel: React.FC<TimeEntriesFilterPanelProps> = ({
       <Divider style={{ margin: '12px 0' }} />
 
       <Flex justify="space-between" align="center">
-        <Button size="small" disabled={!hasDraftFilters} onClick={handleClearAll} style={{ borderRadius: 7 }}>
+        <Button size="small" disabled={!hasDraftFilters} onClick={handleClearAll} style={{ borderRadius: 6 }}>
           {t('clearAll', { defaultValue: 'Clear' })}
         </Button>
-        <Button type="primary" size="small" onClick={handleApply} style={{ borderRadius: 7 }}>
+        <Button type="primary" size="small" onClick={handleApply} style={{ borderRadius: 6 }}>
           {t('applyFilters', { defaultValue: 'Apply' })}
         </Button>
       </Flex>

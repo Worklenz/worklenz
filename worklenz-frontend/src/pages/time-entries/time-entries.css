@@ -46,7 +46,7 @@
    (home-log-time.css .recent-logs-card) — same 12px cells and 8px padding
    so both tables read as one consistent style across the app. */
 .time-entries-log-table .ant-table {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .time-entries-log-table .ant-table-thead > tr > th {
@@ -56,7 +56,7 @@
 }
 
 .time-entries-log-table .ant-table-tbody > tr > td {
-  font-size: 12px !important;
+  font-size: 13px !important;
   padding: 8px !important;
 }
 

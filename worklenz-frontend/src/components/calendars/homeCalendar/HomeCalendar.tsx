@@ -43,9 +43,11 @@ const STATUS_CATEGORY_COLORS = { todo: '#e09a17', doing: '#1f65e0', done: '#2b9a
 
 interface HomeCalendarProps {
   onTimeOffClick?: (entry: TimeOffEntry) => void;
+  /** Extra button shown at the end of the toolbar. */
+  toolbarExtra?: React.ReactNode;
 }
 
-const HomeCalendar: React.FC<HomeCalendarProps> = ({ onTimeOffClick }) => {
+const HomeCalendar: React.FC<HomeCalendarProps> = ({ onTimeOffClick, toolbarExtra }) => {
   const { t } = useTranslation('home');
   const dispatch = useAppDispatch();
   const currentSession = useAuthService().getCurrentSession();
@@ -551,12 +553,12 @@ const HomeCalendar: React.FC<HomeCalendarProps> = ({ onTimeOffClick }) => {
   return (
     <div className={`home-calendar-root ${isDarkMode ? 'home-calendar-dark' : ''}`}>
       <div className="home-calendar-toolbar">
-        <div className="home-calendar-view-toggle">
+        <div className="wl-segmented">
           {(['week', 'month', 'year'] as CalendarViewType[]).map(view => (
             <button
               key={view}
               type="button"
-              className={`home-calendar-view-toggle-btn ${calView === view ? 'home-calendar-view-toggle-btn-active' : ''}`}
+              className={calView === view ? 'is-active' : undefined}
               onClick={() => setCalView(view)}
             >
               {view === 'week'
@@ -567,14 +569,14 @@ const HomeCalendar: React.FC<HomeCalendarProps> = ({ onTimeOffClick }) => {
             </button>
           ))}
         </div>
-        <Button size="small" onClick={goToday}>
+        <Button onClick={goToday}>
           {t('homeCalendar.todayButton', { defaultValue: 'Today' })}
         </Button>
-        <Button size="small" icon={<LeftOutlined />} onClick={goPrev} />
+        <Button type="text" icon={<LeftOutlined />} onClick={goPrev} />
         <Typography.Text strong className="home-calendar-title">
           {navTitle}
         </Typography.Text>
-        <Button size="small" icon={<RightOutlined />} onClick={goNext} />
+        <Button type="text" icon={<RightOutlined />} onClick={goNext} />
 
         <div className="home-calendar-toolbar-spacer" />
 
@@ -618,6 +620,7 @@ const HomeCalendar: React.FC<HomeCalendarProps> = ({ onTimeOffClick }) => {
             {t('homeCalendar.clearFilters', { defaultValue: 'Clear' })}
           </Button>
         )}
+        {toolbarExtra}
       </div>
 
       {calView === 'month' && renderMonth()}

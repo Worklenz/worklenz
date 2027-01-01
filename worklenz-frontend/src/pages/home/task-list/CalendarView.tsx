@@ -33,24 +33,24 @@ const CalendarView = () => {
 
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <Button
-        icon={<CalendarOutlined />}
-        onClick={() => {
-          setEditingTimeOffEntry(null);
-          setIsTimeOffModalVisible(true);
-        }}
-        style={{ marginBottom: 12, alignSelf: 'flex-start' }}
-      >
-        {isApprover
-          ? t('tasks.markTimeOff', { defaultValue: 'Mark Time-Off / Leave' })
-          : t('tasks.requestTimeOff', { defaultValue: 'Request Time-Off / Leave' })}
-      </Button>
-
       <HomeCalendar
         onTimeOffClick={entry => {
           setEditingTimeOffEntry(entry);
           setIsTimeOffModalVisible(true);
         }}
+        toolbarExtra={
+          <Button
+            icon={<CalendarOutlined />}
+            onClick={() => {
+              setEditingTimeOffEntry(null);
+              setIsTimeOffModalVisible(true);
+            }}
+          >
+            {isApprover
+              ? t('tasks.markTimeOff', { defaultValue: 'Mark Time-Off / Leave' })
+              : t('tasks.requestTimeOff', { defaultValue: 'Request Time-Off / Leave' })}
+          </Button>
+        }
       />
 
       <TimeOffCalendar

@@ -1,5 +1,11 @@
-:where(.css-dev-only-do-not-override-c1iapc).ant-space-compact-block {
-  width: unset !important;
+.project-list-toolbar {
+  justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+  .project-list-toolbar {
+    justify-content: flex-start;
+  }
 }
 
 /* Keep the sorted Name column from staying permanently highlighted. */
@@ -34,11 +40,10 @@
 /* In group view the card body must stretch to fill the viewport height,
    matching the list view's table scroll height behaviour */
 .project-card.ant-card.project-card--group {
-  min-height: calc(100vh - 180px);
+  min-height: 0;
 }
 
 .project-card.ant-card.project-card--group .ant-card-body {
-  height: calc(100vh - 180px);
   overflow: hidden;
   padding: 0;
 }
@@ -50,7 +55,7 @@
   /* prevent flex child from overflowing its parent, keeping pagination visible */
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 12px 24px 0 24px;
+  padding: 12px 16px 0;
 }
 
 /* Make group view pagination footer look identical to the list view table pagination */
@@ -131,7 +136,7 @@
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #5e636e;
+  color: var(--wl-text-2);
   margin-bottom: 8px;
 }
 
@@ -156,12 +161,12 @@
 }
 
 .project-card .ant-table-tbody>tr>td {
-  font-size: 12px !important;
+  font-size: 13px !important;
   padding: 4px 8px !important;
 }
 
 .project-card .ant-table-tbody .ant-typography {
-  font-size: 12px !important;
+  font-size: 13px !important;
 }
 
 /* Project Name is sorted by default (defaultSortOrder in useProjectListColumns.tsx),

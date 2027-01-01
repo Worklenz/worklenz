@@ -1,5 +1,5 @@
 .recurring-tasks-table .ant-table {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .recurring-tasks-table .ant-table-thead > tr > th {
@@ -9,7 +9,7 @@
 }
 
 .recurring-tasks-table .ant-table-tbody > tr > td {
-  font-size: 12px !important;
+  font-size: 13px !important;
   padding: 8px !important;
 }
 

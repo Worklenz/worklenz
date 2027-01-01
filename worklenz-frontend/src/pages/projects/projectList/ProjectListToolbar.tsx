@@ -30,18 +30,14 @@ const GROUP_BY_SELECT_STYLE: React.CSSProperties = { width: 150, flexShrink: 0 }
 const SEARCH_INPUT_STYLE: React.CSSProperties = {
   width: 240,
   maxWidth: '100%',
-  height: 30,
-  fontSize: 12,
-  borderRadius: 7,
+  height: 32,
 };
 const CREATE_BUTTON_STYLE: React.CSSProperties = {
-  height: 30,
-  fontSize: 12,
-  borderRadius: 7,
+  height: 32,
   paddingInline: 12,
 };
 const COMPACT_SELECT_THEME = {
-  components: { Select: { controlHeight: 30, fontSize: 12, borderRadius: 7 } },
+  components: { Select: { controlHeight: 32, fontSize: 13, borderRadius: 6 } },
 };
 
 interface ProjectListToolbarProps {
@@ -140,7 +136,7 @@ const ProjectListToolbarComponent: React.FC<ProjectListToolbarProps> = ({
   const refreshLabel = t('refreshProjects', { defaultValue: 'Refresh projects' });
 
   return (
-    <Flex gap={8} align="center" justify="flex-end" wrap="wrap" style={TOOLBAR_STYLE}>
+    <Flex gap={8} align="center" wrap="wrap" className="project-list-toolbar" style={TOOLBAR_STYLE}>
       {/* Refresh button hidden per request — commented out, not removed.
       <Tooltip title={refreshLabel}>
         <Button
@@ -208,9 +204,6 @@ const ProjectListToolbarComponent: React.FC<ProjectListToolbarProps> = ({
         style={{
           width: 240,
           maxWidth: '100%',
-          height: 32,
-          fontSize: 12,
-          borderRadius: 7,
         }}
         onClear={() => onSearchChange('')}
       />

@@ -386,7 +386,7 @@ const HomeAddTaskModal = ({ open, defaultDate, defaultProjectId, onClose, onTask
             notFoundContent={
               projectOptions.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '8px 0' }}>
-                  <div style={{ fontSize: 12, opacity: 0.65, marginBottom: 8 }}>
+                  <div style={{ fontSize: 12, color: 'var(--wl-text-2)', marginBottom: 8 }}>
                     {t('tasks.noProjectsFound', { defaultValue: 'No projects yet' })}
                   </div>
                   <Button size="small" icon={<PlusOutlined />} onClick={() => setCreateProjectOpen(true)}>
@@ -414,7 +414,7 @@ const HomeAddTaskModal = ({ open, defaultDate, defaultProjectId, onClose, onTask
         {createMode === 'unassigned' && (
           <Form.Item label={t('tasks.unassignedTask', { defaultValue: 'Unassigned Task' })} required>
             {!selectedProjectId ? (
-              <div style={{ fontSize: 12, opacity: 0.45, padding: '8px 0' }}>
+              <div style={{ fontSize: 12, color: 'var(--wl-text-3)', padding: '8px 0' }}>
                 {t('tasks.selectProjectFirst', {
                   defaultValue: 'Select a project to see its unassigned tasks.',
                 })}
@@ -471,7 +471,7 @@ const HomeAddTaskModal = ({ open, defaultDate, defaultProjectId, onClose, onTask
                           }}
                         >
                           {task.task_key && (
-                            <span style={{ opacity: 0.5, fontWeight: 400, flexShrink: 0 }}>{task.task_key}</span>
+                            <span style={{ color: 'var(--wl-text-3)', fontWeight: 400, flexShrink: 0 }}>{task.task_key}</span>
                           )}
                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {decodeHtmlEntities(task.name)}
@@ -508,7 +508,7 @@ const HomeAddTaskModal = ({ open, defaultDate, defaultProjectId, onClose, onTask
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxHeight: 180, overflowY: 'auto' }}>
             {visibleMembers.length === 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', width: '100%' }}>
-                <span style={{ fontSize: 12, opacity: 0.45 }}>
+                <span style={{ fontSize: 12, color: 'var(--wl-text-3)' }}>
                   {t('tasks.noMembersFound', { defaultValue: 'No members found' })}
                 </span>
                 {isValidEmail(assigneeSearch.trim()) && (

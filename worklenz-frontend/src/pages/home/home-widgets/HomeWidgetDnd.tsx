@@ -285,7 +285,7 @@ const WidgetGhost: React.FC<{ id: HomeWidgetId; title: string }> = ({ id, title 
         alignItems: 'center',
         gap: 10,
         padding: '10px 14px',
-        borderRadius: 10,
+        borderRadius: 8,
         border: `1px solid ${token.colorPrimary}`,
         background: token.colorBgElevated,
         boxShadow: token.boxShadowSecondary,

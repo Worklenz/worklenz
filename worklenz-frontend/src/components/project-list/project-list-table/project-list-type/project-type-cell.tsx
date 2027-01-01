@@ -23,7 +23,7 @@ export const ProjectTypeCell: React.FC<ProjectTypeCellProps> = ({ record, t }) =
 
   return (
     <Tooltip title={tooltip}>
-      <span style={{ fontSize: 12 }}>{label}</span>
+      <span>{label}</span>
     </Tooltip>
   );
 };

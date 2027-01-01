@@ -142,12 +142,12 @@ export const TimeEntriesGroupEntryRow: React.FC<TimeEntriesGroupEntryRowProps> =
           {formatLoggedDuration(entry.time_spent)}
         </span>
 
-        <span style={{ ...flexCol(GROUPED_COLUMN_WIDTHS.dueDate), fontSize: 11, opacity: 0.65 }}>
+        <span style={{ ...flexCol(GROUPED_COLUMN_WIDTHS.dueDate), fontSize: 11, color: 'var(--wl-text-2)' }}>
           {entry.due_date ? dayjs(entry.due_date).format('MMM D') : t('noDueDate', { defaultValue: 'No due date' })}
         </span>
 
         <span
-          style={{ ...flexCol(GROUPED_COLUMN_WIDTHS.createdAt), fontSize: 11, opacity: 0.75 }}
+          style={{ ...flexCol(GROUPED_COLUMN_WIDTHS.createdAt), fontSize: 11, color: 'var(--wl-text-2)' }}
           title={formatLoggedOnTooltip(entry.created_at)}
         >
           {formatLoggedOnDate(entry.created_at)}

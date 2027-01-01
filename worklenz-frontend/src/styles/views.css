@@ -1,0 +1,458 @@
+/* Worklenz view parts: page headings, stat tiles, segmented switches, side
+   lists, toolbars, pagination, empty and loading states.
+   Colors come from the --wl-* variables in design-system.css, so every rule
+   here works in both themes. */
+
+/* ── Page heading ─────────────────────────────────────────────────────── */
+.wl-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+}
+
+html .wl-page-title,
+html h1.wl-page-title.ant-typography,
+html h2.wl-page-title.ant-typography,
+html h4.wl-page-title.ant-typography {
+  margin: 0;
+  color: var(--wl-text);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.014em;
+}
+
+.wl-page-subtitle {
+  margin: 2px 0 0;
+  color: var(--wl-text-3);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.wl-section-title {
+  color: var(--wl-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+/* ── Panels ───────────────────────────────────────────────────────────── */
+.wl-panel {
+  border: 1px solid var(--wl-line);
+  border-radius: 8px;
+  background: var(--wl-surface);
+}
+
+/* ── Stat tiles ───────────────────────────────────────────────────────── */
+.wl-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.wl-stat {
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--wl-line);
+  border-radius: 8px;
+  background: var(--wl-surface);
+}
+
+.wl-stat-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--wl-text-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.wl-stat-label::before {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--wl-stat-accent, var(--wl-border-strong));
+  content: '';
+}
+
+.wl-stat-value {
+  margin-top: 4px;
+  color: var(--wl-text);
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+}
+
+/* ── Segmented switch (PillToggle) ────────────────────────────────────── */
+.wl-segmented {
+  display: inline-flex;
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  align-items: stretch;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--wl-active);
+  gap: 2px;
+}
+
+.wl-segmented > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--wl-text-2);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  transition:
+    background-color 0.12s var(--wl-ease),
+    color 0.12s var(--wl-ease);
+}
+
+.wl-segmented > button:hover {
+  color: var(--wl-text);
+}
+
+.wl-segmented > button[aria-checked='true'],
+.wl-segmented > button[aria-selected='true'],
+.wl-segmented > button.is-active {
+  background: var(--wl-surface);
+  box-shadow: var(--wl-shadow-sm), 0 0 0 1px var(--wl-line);
+  color: var(--wl-text);
+}
+
+html[data-theme='dark'] .wl-segmented > button[aria-checked='true'],
+html[data-theme='dark'] .wl-segmented > button[aria-selected='true'],
+html[data-theme='dark'] .wl-segmented > button.is-active {
+  background: #343844;
+  box-shadow: none;
+}
+
+.wl-segmented > button:focus-visible {
+  outline: 2px solid var(--wl-ring);
+  outline-offset: 0;
+}
+
+.wl-view-item:focus-visible,
+.wl-page-btn:focus-visible {
+  outline: 2px solid var(--wl-ring);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+/* ── Side list inside a page (My Tasks, Todo) ─────────────────────────── */
+.wl-view-item {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wl-text-2);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: start;
+  gap: 10px;
+  transition:
+    background-color 0.12s var(--wl-ease),
+    color 0.12s var(--wl-ease);
+}
+
+.wl-view-item:hover {
+  background: var(--wl-hover);
+  color: var(--wl-text);
+}
+
+.wl-view-item-active,
+.wl-view-item-active:hover {
+  background: var(--wl-active);
+  color: var(--wl-text);
+}
+
+.wl-view-item svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--wl-text-3);
+}
+
+.wl-view-item-active svg {
+  color: var(--wl-primary);
+}
+
+.wl-count {
+  margin-inline-start: auto;
+  color: var(--wl-text-3);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small number next to unread items. */
+.wl-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--wl-solid);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+
+/* ── List rows ────────────────────────────────────────────────────────── */
+.wl-row {
+  border-radius: 6px;
+  transition: background-color 0.12s var(--wl-ease);
+}
+
+.wl-row:hover {
+  background: var(--wl-hover);
+}
+
+.wl-text-link:hover {
+  color: var(--wl-primary);
+}
+
+/* ── Pagination ───────────────────────────────────────────────────────── */
+.wl-pagination {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-top: 1px solid var(--wl-line);
+  color: var(--wl-text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  gap: 8px;
+}
+
+.wl-pagination-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.wl-pagination-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.wl-pagination-select {
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--wl-border);
+  border-radius: 6px;
+  background: var(--wl-surface);
+  color: var(--wl-text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.wl-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wl-text-2);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-page-btn-nav {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.wl-page-btn:hover:not(:disabled) {
+  background: var(--wl-hover);
+  color: var(--wl-text);
+}
+
+.wl-page-btn-active,
+.wl-page-btn-active:hover:not(:disabled) {
+  background: var(--wl-active);
+  color: var(--wl-text);
+}
+
+.wl-page-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* ── Empty states ─────────────────────────────────────────────────────── */
+.wl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 16px;
+  text-align: center;
+}
+
+.wl-empty-compact {
+  padding: 20px 12px;
+}
+
+.wl-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 12px;
+  border: 1px solid var(--wl-line);
+  border-radius: 10px;
+  background: var(--wl-subtle);
+  color: var(--wl-text-3);
+  font-size: 18px;
+}
+
+.wl-empty-compact .wl-empty-icon {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.wl-empty-title {
+  color: var(--wl-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.wl-empty-compact .wl-empty-title {
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.wl-empty-text {
+  max-width: 340px;
+  margin: 2px 0 0;
+  color: var(--wl-text-3);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.wl-empty-action {
+  margin-top: 16px;
+}
+
+/* Ant Design's own empty state keeps the same quiet look. */
+html .ant-empty .ant-empty-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  margin-bottom: 8px;
+}
+
+html .ant-empty .ant-empty-image svg {
+  height: auto;
+}
+
+html .ant-empty .ant-empty-description,
+html .ant-table-placeholder .ant-empty-description {
+  color: var(--wl-text-3);
+  font-size: 13px;
+}
+
+html .ant-table-tbody > tr.ant-table-placeholder > td {
+  border-bottom: 0;
+  color: var(--wl-text-2);
+}
+
+html .ant-table-tbody > tr.ant-table-placeholder:hover > td {
+  background: transparent;
+}
+
+/* ── Loading ──────────────────────────────────────────────────────────── */
+.wl-skeleton {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--wl-active);
+  animation: wl-pulse 1.4s ease-in-out infinite;
+}
+
+.wl-skeleton-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  padding: 8px 0;
+}
+
+.wl-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@keyframes wl-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-skeleton {
+    animation: none;
+  }
+}
+
+/* While a table reloads, its "nothing here" message would show under the spinner. */
+.ant-spin-blur .wl-empty {
+  visibility: hidden;
+}
+
+/* Header cells read the same whether the title is plain text or Typography. */
+html .ant-table-wrapper .ant-table-thead > tr > th .ant-typography {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}

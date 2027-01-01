@@ -1,5 +1,13 @@
 import React, { useMemo } from 'react';
-import { Button, CaretDownFilled, Dropdown, theme } from '@/shared/antd-imports';
+import {
+  Button,
+  CaretDownFilled,
+  DoubleLeftOutlined,
+  DoubleRightOutlined,
+  Dropdown,
+  LeftOutlined,
+  RightOutlined,
+} from '@/shared/antd-imports';
 
 export interface TablePaginationProps {
   page: number;
@@ -59,8 +67,6 @@ const TablePagination: React.FC<TablePaginationProps> = ({
   disabled = false,
   variant = 'select',
 }) => {
-  const { token } = theme.useToken();
-
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.min(page, totalPages);
 
@@ -76,52 +82,6 @@ const TablePagination: React.FC<TablePaginationProps> = ({
     return nums;
   }, [totalPages, safePage]);
 
-  const selectStyle: React.CSSProperties = {
-    height: 32,
-    fontSize: 12,
-    padding: '0 10px',
-    border: `1px solid ${token.colorBorder}`,
-    borderRadius: 6,
-    background: token.colorBgContainer,
-    color: token.colorText,
-    outline: 'none',
-    cursor: 'pointer',
-    width: 68,
-  };
-
-  const pageBtnStyle = (active: boolean): React.CSSProperties => ({
-    minWidth: 28,
-    height: 28,
-    border: `1px solid ${token.colorBorder}`,
-    borderRadius: 5,
-    cursor: disabled ? 'not-allowed' : active ? 'pointer' : 'default',
-    fontSize: 12,
-    fontWeight: active ? 600 : 400,
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    background: active ? 'var(--wl-active)' : 'transparent',
-    color: active ? 'var(--wl-text)' : disabled ? token.colorTextDisabled : token.colorText,
-    transition: 'all .1s',
-    padding: '0 4px',
-  });
-
-  const navBtnStyle = (enabled: boolean): React.CSSProperties => ({
-    minWidth: 28,
-    height: 28,
-    border: `1px solid ${token.colorBorder}`,
-    borderRadius: 5,
-    cursor: enabled && !disabled ? 'pointer' : 'not-allowed',
-    fontSize: 13,
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    background: 'transparent',
-    color: enabled && !disabled ? token.colorText : token.colorTextDisabled,
-    transition: 'all .1s',
-    padding: '0 4px',
-  });
-
   if (total === 0) return null;
 
   const rangeSeparator = variant === 'dropdown' ? ' – ' : '-';
@@ -131,20 +91,9 @@ const TablePagination: React.FC<TablePaginationProps> = ({
       : `${(safePage - 1) * pageSize + 1}${rangeSeparator}${Math.min(safePage * pageSize, total)}`;
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        rowGap: 8,
-        padding: `10px ${insetEnd}px 10px ${insetStart}px`,
-        borderTop: `1px solid ${token.colorBorderSecondary}`,
-        flexShrink: 0,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', rowGap: 4 }}>
-        <span style={{ fontSize: 12, color: token.colorTextSecondary }}>{rowsPerPageLabel}</span>
+    <div className="wl-pagination" style={{ paddingInline: `${insetStart}px ${insetEnd}px` }}>
+      <div className="wl-pagination-group">
+        <span>{rowsPerPageLabel}</span>
         {variant === 'dropdown' ? (
           <Dropdown
             disabled={disabled}
@@ -164,7 +113,7 @@ const TablePagination: React.FC<TablePaginationProps> = ({
         ) : (
           <select
             aria-label={rowsPerPageLabel}
-            style={selectStyle}
+            className="wl-pagination-select"
             disabled={disabled}
             value={pageSize}
             onChange={e => onPageChange(1, Number(e.target.value))}
@@ -176,67 +125,60 @@ const TablePagination: React.FC<TablePaginationProps> = ({
             ))}
           </select>
         )}
-        <span style={{ fontSize: 12, color: token.colorTextSecondary, marginLeft: 4 }}>
+        <span>
           {renderSummary ? renderSummary(range, total) : renderDefaultSummary(range, total)}
         </span>
       </div>
 
-      <nav
-        aria-label={navigationLabel}
-        style={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap', rowGap: 4 }}
-      >
+      <nav aria-label={navigationLabel} className="wl-pagination-pages">
         <button
           aria-label={firstPageLabel}
-          style={navBtnStyle(safePage > 1)}
+          className="wl-page-btn wl-page-btn-nav"
           disabled={disabled || safePage === 1}
           onClick={() => onPageChange(1, pageSize)}
         >
-          «
+          <DoubleLeftOutlined aria-hidden />
         </button>
         <button
           aria-label={previousPageLabel}
-          style={navBtnStyle(safePage > 1)}
+          className="wl-page-btn wl-page-btn-nav"
           disabled={disabled || safePage === 1}
           onClick={() => onPageChange(Math.max(1, safePage - 1), pageSize)}
         >
-          ‹
+          <LeftOutlined aria-hidden />
         </button>
         {pageNumbers.map((p, i) =>
           typeof p === 'number' ? (
             <button
               key={i}
               aria-current={p === safePage ? 'page' : undefined}
-              style={pageBtnStyle(p === safePage)}
+              className={p === safePage ? 'wl-page-btn wl-page-btn-active' : 'wl-page-btn'}
               disabled={disabled}
               onClick={() => onPageChange(p, pageSize)}
             >
               {p}
             </button>
           ) : (
-            <span
-              key={i}
-              aria-hidden="true"
-              style={{ fontSize: 12, padding: '0 4px', opacity: 0.5 }}
-            >
+            <span key={i} aria-hidden="true" style={{ padding: '0 4px' }}>
               …
             </span>
           )
         )}
         <button
           aria-label={nextPageLabel}
-          style={navBtnStyle(safePage < totalPages)}
+          className="wl-page-btn wl-page-btn-nav"
           disabled={disabled || safePage === totalPages}
           onClick={() => onPageChange(Math.min(totalPages, safePage + 1), pageSize)}
         >
-          ›
+          <RightOutlined aria-hidden />
         </button>
         <button
           aria-label={lastPageLabel}
-          style={navBtnStyle(safePage < totalPages)}
+          className="wl-page-btn wl-page-btn-nav"
           disabled={disabled || safePage === totalPages}
           onClick={() => onPageChange(totalPages, pageSize)}
         >
-          »
+          <DoubleRightOutlined aria-hidden />
         </button>
       </nav>
     </div>
