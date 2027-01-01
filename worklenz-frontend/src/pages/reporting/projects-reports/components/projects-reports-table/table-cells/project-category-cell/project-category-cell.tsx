@@ -47,19 +47,21 @@ const ProjectCategoryCell = ({ id, name, color_code, projectId }: ProjectCategor
     color_code,
   });
 
-  const { projectCategories, loading: categoriesLoading } = useAppSelector(
-    state => state.projectCategoriesReducer
-  );
+  const {
+    projectCategories,
+    loading: categoriesLoading,
+    initialized: categoriesInitialized,
+  } = useAppSelector(state => state.projectCategoriesReducer);
   const themeMode = useAppSelector(state => state.themeReducer.mode);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [dropdownOpen, setDropdownOpen] = useState<boolean>(false);
 
   useEffect(() => {
-    if (projectCategories.length === 0 && !categoriesLoading) {
+    if (!categoriesInitialized && !categoriesLoading) {
       dispatch(fetchProjectCategories());
     }
-  }, [dispatch, projectCategories.length, categoriesLoading]);
+  }, [dispatch, categoriesInitialized, categoriesLoading]);
 
   const filteredCategoriesData = useMemo(() => {
     return projectCategories.filter(category =>
@@ -181,7 +183,7 @@ const ProjectCategoryCell = ({ id, name, color_code, projectId }: ProjectCategor
 
   const handleCategoryDropdownOpen = (open: boolean) => {
     if (open) {
-      if (projectCategories.length === 0 && !categoriesLoading) {
+      if (!categoriesInitialized && !categoriesLoading) {
         dispatch(fetchProjectCategories());
       }
       setTimeout(() => categoryInputRef.current?.focus(), 0);
