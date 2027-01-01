@@ -7,8 +7,8 @@
   --text-color: #22252c;
   --text-secondary: #7c8392;
   --bg-color: #ffffff;
-  --bg-secondary: #f9fafb;
-  --border-color: #eceef2;
+  --bg-secondary: #fafafb;
+  --border-color: #eff0f2;
   --shadow-light: 0 2px 8px rgba(0, 0, 0, 0.06);
   --shadow-medium: 0 4px 16px rgba(0, 0, 0, 0.12);
   --shadow-strong: 0 8px 32px rgba(0, 0, 0, 0.18);
@@ -16,10 +16,10 @@
 
 .pricing-modal.dark {
   --text-color: #ffffff;
-  --text-secondary: #b5bac5;
+  --text-secondary: #c1c4cc;
   --bg-color: #111318;
   --bg-secondary: #191b21;
-  --border-color: #2b2e38;
+  --border-color: #272a32;
   --shadow-light: 0 2px 8px rgba(0, 0, 0, 0.25);
   --shadow-medium: 0 4px 16px rgba(0, 0, 0, 0.35);
   --shadow-strong: 0 8px 32px rgba(0, 0, 0, 0.45);
@@ -137,43 +137,43 @@
 }
 
 /* Pricing Model Toggle Enhancements */
-.ant-segmented {
+.pricing-modal .ant-segmented {
   border-radius: 8px !important;
   padding: 4px !important;
   background: var(--bg-secondary) !important;
   border: 1px solid var(--border-color) !important;
 }
 
-.ant-segmented-item {
+.pricing-modal .ant-segmented-item {
   border-radius: 6px !important;
   transition: all 0.3s ease !important;
 }
 
-.ant-segmented-item-selected {
+.pricing-modal .ant-segmented-item-selected {
   background: var(--primary-color) !important;
   color: white !important;
   box-shadow: var(--shadow-light) !important;
 }
 
 /* Team Size Input */
-.ant-input-number {
+.pricing-modal .ant-input-number {
   border-radius: 8px !important;
   border: 2px solid var(--border-color) !important;
   transition: all 0.3s ease !important;
 }
 
-.ant-input-number:focus,
-.ant-input-number-focused {
+.pricing-modal .ant-input-number:focus,
+.pricing-modal .ant-input-number-focused {
   border-color: var(--primary-color) !important;
   box-shadow: 0 0 0 2px rgba(31, 101, 224, 0.2) !important;
 }
 
 /* Badge Customizations */
-.ant-badge {
+.pricing-modal .ant-badge {
   font-size: 12px;
 }
 
-.ant-badge-count {
+.pricing-modal .ant-badge-count {
   border-radius: 12px !important;
   font-weight: 500 !important;
   padding: 2px 8px !important;
@@ -183,12 +183,12 @@
 }
 
 /* Alert Customizations */
-.ant-alert {
+.pricing-modal .ant-alert {
   border-radius: 8px !important;
   border: 1px solid !important;
 }
 
-.ant-alert-info {
+.pricing-modal .ant-alert-info {
   background: linear-gradient(
     135deg,
     rgba(31, 101, 224, 0.05) 0%,
@@ -197,7 +197,7 @@
   border-color: rgba(31, 101, 224, 0.2) !important;
 }
 
-.ant-alert-success {
+.pricing-modal .ant-alert-success {
   background: linear-gradient(
     135deg,
     rgba(43, 154, 102, 0.05) 0%,
@@ -206,7 +206,7 @@
   border-color: rgba(43, 154, 102, 0.2) !important;
 }
 
-.ant-alert-warning {
+.pricing-modal .ant-alert-warning {
   background: linear-gradient(
     135deg,
     rgba(224, 154, 23, 0.05) 0%,
@@ -215,7 +215,7 @@
   border-color: rgba(224, 154, 23, 0.2) !important;
 }
 
-.ant-alert-error {
+.pricing-modal .ant-alert-error {
   background: linear-gradient(
     135deg,
     rgba(229, 72, 77, 0.05) 0%,
@@ -225,68 +225,68 @@
 }
 
 /* Button Enhancements */
-.ant-btn {
+.pricing-modal .ant-btn {
   border-radius: 8px !important;
   font-weight: 500 !important;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
-.ant-btn-primary {
+.pricing-modal .ant-btn-primary {
   background: linear-gradient(135deg, var(--primary-color) 0%, #5693f5 100%) !important;
   border: none !important;
   box-shadow: var(--shadow-light) !important;
 }
 
-.ant-btn-primary:hover {
+.pricing-modal .ant-btn-primary:hover {
   background: linear-gradient(135deg, #5693f5 0%, #1f65e0 100%) !important;
   box-shadow: var(--shadow-medium) !important;
   transform: translateY(-1px) !important;
 }
 
-.ant-btn-default {
+.pricing-modal .ant-btn-default {
   border: 2px solid var(--border-color) !important;
   background: var(--bg-color) !important;
   color: var(--text-color) !important;
 }
 
-.ant-btn-default:hover {
+.pricing-modal .ant-btn-default:hover {
   border-color: var(--primary-color) !important;
   color: var(--primary-color) !important;
   background: rgba(31, 101, 224, 0.05) !important;
 }
 
 /* Card Enhancements */
-.ant-card {
+.pricing-modal .ant-card {
   border-radius: 12px !important;
   box-shadow: var(--shadow-light) !important;
   border: 1px solid var(--border-color) !important;
   background: var(--bg-color) !important;
 }
 
-.ant-card-head {
+.pricing-modal .ant-card-head {
   border-bottom: 1px solid var(--border-color) !important;
   background: var(--bg-secondary) !important;
 }
 
-.ant-card-body {
+.pricing-modal .ant-card-body {
   padding: 20px !important;
 }
 
 /* Typography Enhancements */
-.ant-typography h1,
-.ant-typography h2,
-.ant-typography h3,
-.ant-typography h4,
-.ant-typography h5 {
+.pricing-modal .ant-typography h1,
+.pricing-modal .ant-typography h2,
+.pricing-modal .ant-typography h3,
+.pricing-modal .ant-typography h4,
+.pricing-modal .ant-typography h5 {
   color: var(--text-color) !important;
 }
 
-.ant-typography {
+.pricing-modal .ant-typography {
   color: var(--text-color) !important;
 }
 
 /* Tag Enhancements */
-.ant-tag {
+.pricing-modal .ant-tag {
   border-radius: 6px !important;
   font-weight: 500 !important;
   border: none !important;
@@ -321,15 +321,15 @@
     padding: 12px 0;
   }
 
-  .ant-col {
+  .pricing-modal .ant-col {
     margin-bottom: 16px;
   }
 
-  .ant-segmented {
+  .pricing-modal .ant-segmented {
     width: 100% !important;
   }
 
-  .ant-input-number {
+  .pricing-modal .ant-input-number {
     width: 100% !important;
   }
 
@@ -435,15 +435,15 @@
   /* Optimized button sizes for tablet */
   .pricing-plan-card .ant-btn {
     height: 40px;
-    font-size: 15px;
+    font-size: 14px;
   }
 
   /* Better spacing for tablet touch targets */
-  .ant-segmented-item {
+  .pricing-modal .ant-segmented-item {
     padding: 8px 16px !important;
   }
 
-  .ant-input-number {
+  .pricing-modal .ant-input-number {
     height: 42px !important;
   }
 }
@@ -550,7 +550,7 @@
     border-width: 3px !important;
   }
 
-  .ant-btn {
+  .pricing-modal .ant-btn {
     border-width: 2px !important;
   }
 }
@@ -559,8 +559,8 @@
 @media (prefers-reduced-motion: reduce) {
   .pricing-plan-card,
   .mobile-plan-card,
-  .ant-btn,
-  .ant-segmented-item {
+  .pricing-modal .ant-btn,
+  .pricing-modal .ant-segmented-item {
     transition: none !important;
     animation: none !important;
   }
@@ -570,7 +570,7 @@
     transform: none !important;
   }
 
-  .ant-btn-primary:hover {
+  .pricing-modal .ant-btn-primary:hover {
     transform: none !important;
   }
 
@@ -613,7 +613,7 @@
     margin: 0 !important;
   }
 
-  .ant-modal-content {
+  .pricing-modal .ant-modal-content {
     box-shadow: none !important;
     border: 1px solid #000 !important;
   }

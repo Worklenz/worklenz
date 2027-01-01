@@ -14,7 +14,7 @@ import {
   MessageOutlined,
   SaveOutlined,
   CloseOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { profileSettingsApiService } from '@/api/settings/profile/profile-settings.api.service';
 import {
   useGetPortalSettingsQuery,
@@ -558,7 +558,7 @@ const ClientPortalSettings = () => {
   return (
     <div>
       <div style={{ marginBottom: 20 }}>
-        <Typography.Title level={4} style={{ margin: 0, fontSize: 22 }}>
+        <Typography.Title level={4} style={{ margin: 0, fontSize: 20 }}>
           {t('title', { defaultValue: 'Portal Settings' })}
         </Typography.Title>
         <Typography.Text type="secondary" style={{ fontSize: 13 }}>
@@ -594,7 +594,7 @@ const ClientPortalSettings = () => {
                   borderLeft: active ? `3px solid ${token.colorPrimary}` : '3px solid transparent',
                   cursor: 'pointer',
                   background: active ? token.colorPrimaryBg : 'transparent',
-                  fontSize: 13.5,
+                  fontSize: 13,
                 }}
                 onMouseEnter={e => {
                   if (!active) (e.currentTarget as HTMLButtonElement).style.background = token.colorBgTextHover;

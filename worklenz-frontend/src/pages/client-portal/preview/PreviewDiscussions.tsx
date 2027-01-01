@@ -12,7 +12,7 @@ import {
   PaperClipOutlined,
   SearchOutlined,
   SwapOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { Avatar, Button, Dropdown, Empty, Flex, Input, Segmented, Tag, Typography, theme } from '@/shared/antd-imports';
 import { formatPortalDateTime } from '@/components/client-portal/v2';
 import type { ClientThreadView, ThreadContextType } from '@/types/client-portal/v2';

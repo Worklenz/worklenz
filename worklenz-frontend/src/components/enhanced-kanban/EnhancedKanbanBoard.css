@@ -4,13 +4,13 @@
   overflow-x: auto;
   overflow-y: hidden;
   padding: 16px;
-  background: var(--ant-color-bg-container);
+  background: transparent;
   color: var(--ant-color-text);
 }
 
 .kanban-groups-container {
   display: flex;
-  gap: 16px;
+  gap: 10px;
   min-height: calc(100vh - 350px);
   padding-bottom: 16px;
 }
@@ -22,7 +22,8 @@
 
 /* Smooth transitions for all drag and drop interactions */
 .enhanced-kanban-board * {
-  transition: all 0.2s ease;
+  transition-property: background-color, border-color, box-shadow, color, opacity;
+  transition-duration: 0.15s;
 }
 
 /* Loading state */

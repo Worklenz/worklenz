@@ -911,7 +911,7 @@ const HomeLogTime: React.FC = () => {
       }}
     >
       <div style={{ marginBottom: 20, flexShrink: 0 }}>
-         <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>{t('logTime.pageTitle', { defaultValue: 'Log Time' })}</h1>
+         <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>{t('logTime.pageTitle', { defaultValue: 'Log Time' })}</h1>
          <p style={{ opacity: 0.5, fontSize: 13, margin: '4px 0 0' }}>{t('logTime.pageSubtitle', { defaultValue: 'Track time spent on your tasks.' })}</p>
       </div>
 
@@ -1184,7 +1184,7 @@ const HomeLogTime: React.FC = () => {
 
              <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column' }}>
                <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>{t('logTime.thisWeek', { defaultValue: 'This Week' })}</div>
-               <div style={{ display: 'flex', gap: 10, marginBottom: 8, fontSize: 10 }}>
+               <div style={{ display: 'flex', gap: 10, marginBottom: 8, fontSize: 11 }}>
                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                    <span style={{ width: 8, height: 8, borderRadius: 2, background: '#2b9a66', display: 'inline-block' }} />{t('logTime.billableLegend', { defaultValue: 'Billable' })}
                  </span>
@@ -1208,8 +1208,8 @@ const HomeLogTime: React.FC = () => {
                         <div style={{ width: '100%', height: `${nonPct}%`, background: '#ee7c80' }} />
                         <div style={{ width: '100%', height: `${billPct}%`, background: '#2b9a66' }} />
                       </div>
-                      <div style={{ fontSize: 9, opacity: 0.55 }}>{WEEKDAY_LABELS[i] || dayjs(d.day).format('ddd')}</div>
-                      <div style={{ fontSize: 10, fontWeight: 600 }}>{total.toFixed(1)}h</div>
+                      <div style={{ fontSize: 10, opacity: 0.55 }}>{WEEKDAY_LABELS[i] || dayjs(d.day).format('ddd')}</div>
+                      <div style={{ fontSize: 11, fontWeight: 600 }}>{total.toFixed(1)}h</div>
                     </div>
                   );
                 })}

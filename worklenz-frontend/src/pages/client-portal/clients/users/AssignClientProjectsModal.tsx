@@ -116,7 +116,7 @@ export const AssignClientProjectsModal = ({ user, onClose }: AssignClientProject
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ fontWeight: 600, fontSize: 13 }}>{decodeHtmlEntities(project.name)}</span>
             {!project.portal_enabled && (
-              <span style={{ display: 'block', fontSize: 11.5, color: token.colorTextSecondary }}>
+              <span style={{ display: 'block', fontSize: 12, color: token.colorTextSecondary }}>
                 {t('assign.portalOff', {
                   defaultValue: 'Client Portal is off for this project. Turn it on first.',
                 })}
@@ -142,7 +142,7 @@ export const AssignClientProjectsModal = ({ user, onClose }: AssignClientProject
       width={540}
       destroyOnHidden
     >
-      <Typography.Paragraph type="secondary" style={{ fontSize: 12.5 }}>
+      <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
         {t('assign.description', {
           organization: user.organization_name,
           defaultValue:

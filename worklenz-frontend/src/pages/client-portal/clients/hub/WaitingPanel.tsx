@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { RightOutlined } from '@ant-design/icons';
+import { RightOutlined } from '@/shared/icons';
 import { Card, Flex, Typography, theme } from '@/shared/antd-imports';
 import { useGetPortalInboxQuery } from '@/api/client-portal/portal-board-api';
 import { formatRelativeTime } from '@/components/client-portal/v2';
@@ -135,11 +135,11 @@ const WaitingItem = ({ item }: { item: InboxItem }) => {
               {decodeHtmlEntities(item.title)}
             </span>
             {item.excerpt && (
-              <Typography.Text ellipsis style={{ display: 'block', fontSize: 12.5 }}>
+              <Typography.Text ellipsis style={{ display: 'block', fontSize: 13 }}>
                 {decodeHtmlEntities(item.excerpt)}
               </Typography.Text>
             )}
-            <span style={{ display: 'block', fontSize: 11.5, color: token.colorTextSecondary }}>
+            <span style={{ display: 'block', fontSize: 12, color: token.colorTextSecondary }}>
               {meta.join(' · ')}
             </span>
           </span>

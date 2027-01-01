@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SafetyCertificateOutlined } from '@ant-design/icons';
+import { SafetyCertificateOutlined } from '@/shared/icons';
 import { Alert, Flex, Switch, Typography, theme } from '@/shared/antd-imports';
 import type {
   ClientNotificationEvent,
@@ -175,7 +175,7 @@ const EventTable = <E extends string>({
                 }}
               >
                 <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
-                <div style={{ fontSize: 11.5, color: token.colorTextSecondary, marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: token.colorTextSecondary, marginTop: 2 }}>
                   {t(`${row.key}Description`, { defaultValue: row.descriptionDefault })}
                 </div>
                 <Flex gap={16} wrap="wrap" style={{ marginTop: 10 }}>
@@ -273,7 +273,7 @@ const EventTable = <E extends string>({
                 <tr key={row.event}>
                   <td style={{ ...bodyCell, textAlign: 'left', paddingLeft: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
-                    <div style={{ fontSize: 11.5, color: token.colorTextSecondary }}>
+                    <div style={{ fontSize: 12, color: token.colorTextSecondary }}>
                       {t(`${row.key}Description`, { defaultValue: row.descriptionDefault })}
                     </div>
                   </td>

@@ -1,7 +1,7 @@
 import { Flex, InputNumber, Skeleton, Tooltip, Typography } from '@/shared/antd-imports';
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useAppSelector } from '@/hooks/useAppSelector';
-import { DollarCircleOutlined, DownOutlined, RightOutlined } from '@ant-design/icons';
+import { DollarCircleOutlined, DownOutlined, RightOutlined } from '@/shared/icons';
 import { themeWiseColor } from '@/utils/themeWiseColor';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { colors } from '@/styles/colors';
@@ -123,7 +123,7 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
 
   // Custom column styles for sticky positioning
   const customColumnStyles = (key: FinanceTableColumnKeys) =>
-    `px-2 ${key === FinanceTableColumnKeys.TASK ? 'text-left sticky left-0 z-10' : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[40px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} ${themeMode === 'dark' ? 'bg-[#17191f] border-[#2b2e38]' : 'bg-white'}`;
+    `px-2 ${key === FinanceTableColumnKeys.TASK ? 'text-left sticky left-0 z-10' : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[40px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'} ${themeMode === 'dark' ? 'bg-[#17191f] border-[#272a32]' : 'bg-white'}`;
 
   const customHeaderColumnStyles = (key: FinanceTableColumnKeys) =>
     `px-2 ${key === FinanceTableColumnKeys.TASK ? 'text-left sticky left-0 z-10' : key === FinanceTableColumnKeys.MEMBERS ? `text-right sticky left-[240px] z-10 ${isScrolling ? 'after:content after:absolute after:top-0 after:-right-1 after:-z-10 after:h-[40px] after:w-1.5 after:bg-transparent after:bg-gradient-to-r after:from-[rgba(0,0,0,0.12)] after:to-transparent' : ''}` : 'text-right'}`;
@@ -332,7 +332,7 @@ const FinanceTable = ({ table, loading, onTaskClick, columns }: FinanceTableProp
     const rowIndex = elements.length;
     const defaultBg =
       rowIndex % 2 === 0
-        ? themeWiseColor('#f9fafb', '#1f2127', themeMode)
+        ? themeWiseColor('#fafafb', '#1f2127', themeMode)
         : themeWiseColor('#ffffff', '#15171c', themeMode);
     const hoverBg = themeMode === 'dark' ? 'rgba(86, 147, 245, 0.08)' : 'rgba(31, 101, 224, 0.04)';
 

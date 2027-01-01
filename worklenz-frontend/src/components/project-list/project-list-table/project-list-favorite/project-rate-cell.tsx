@@ -62,7 +62,6 @@ export const ProjectRateCell: React.FC<{
             minWidth: 20,
             paddingInline: 0,
           }}
-          shape="circle"
           icon={<StarFilled style={{ color: starColor, fontSize: '12px' }} />}
           onClick={handleFavorite}
         />

@@ -1,7 +1,7 @@
 import { isSelfHostedSession } from '@/utils/subscription-utils';
 import { useState, useCallback } from 'react';
 import { Alert, Button, Space } from '@/shared/antd-imports';
-import { CloseOutlined } from '@ant-design/icons';
+import { CloseOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { useAuthService } from '@/hooks/useAuth';
 import { profileSettingsApiService } from '@/api/settings/profile/profile-settings.api.service';
@@ -69,7 +69,7 @@ export const MobileAppBanner = () => {
                   size="small"
                   icon={<CloseOutlined />}
                   onClick={handleDismiss}
-                  style={{ color: '#555b69' }}
+                  style={{ color: '#5a5e69' }}
                   aria-label={t('bannerDismiss')}
                 />
               </Space>

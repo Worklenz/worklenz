@@ -327,7 +327,7 @@ const AllTasksReportsTable = () => {
             onClick={() => handleTaskClick(record)}
           >
             {Number(record.sub_tasks_count) > 0 && (
-              <DoubleRightOutlined style={{ fontSize: 10, flexShrink: 0 }} />
+              <DoubleRightOutlined style={{ fontSize: 11, flexShrink: 0 }} />
             )}
             <Typography.Text ellipsis={{ tooltip: decodeHtmlEntities(record.name) }} style={{ maxWidth: 160 }}>
               {decodeHtmlEntities(record.name)}

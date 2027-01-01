@@ -315,7 +315,7 @@ export const ExampleTaskRows = ({
                 return (
                   <div
                     key={column.id}
-                    className="flex items-center pl-8 border-r border-gray-200 dark:border-gray-700 h-full"
+                    className="flex items-center pl-8 h-full"
                     style={colStyle}
                   >
                     {activeRowIndex === rowIndex ? (
@@ -491,7 +491,7 @@ export const ExampleTaskRows = ({
                   default:
                     return (
                       <div
-                        className="border-r border-gray-200 dark:border-gray-700"
+                        className=""
                         style={{ width: column.width }}
                       />
                     );

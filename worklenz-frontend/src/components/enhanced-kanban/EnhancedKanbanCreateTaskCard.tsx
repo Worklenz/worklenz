@@ -163,7 +163,7 @@ const EnhancedKanbanCreateTaskCard: React.FC<EnhancedKanbanCreateTaskCardProps> 
       style={{
         width: '100%',
         padding: 12,
-        backgroundColor: themeWiseColor('#f9fafb', '#25272d', themeMode),
+        backgroundColor: themeWiseColor('#fafafb', '#25272d', themeMode),
         borderRadius: 6,
         cursor: 'pointer',
         overflow: 'hidden',
@@ -173,7 +173,7 @@ const EnhancedKanbanCreateTaskCard: React.FC<EnhancedKanbanCreateTaskCardProps> 
         marginBottom: 8,
         marginTop: 8,
       }}
-      className={`outline-1 ${themeWiseColor('outline-[#e6e8ec]', 'outline-[#6a696a]', themeMode)} hover:outline-solid`}
+      className={`outline-1 ${themeWiseColor('outline-[#ebecef]', 'outline-[#6a696a]', themeMode)} hover:outline-solid`}
     >
       <Input
         ref={inputRef}

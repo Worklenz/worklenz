@@ -22,10 +22,10 @@ const NotificationButton = () => {
       <button className="navbar-icon-hover" onClick={() => dispatch(toggleDrawer())}>
         {hasUnreadNotifications() ? (
           <Badge count={unreadNotificationsCount}>
-            <BellOutlined style={{ fontSize: 20 }} />
+            <BellOutlined style={{ fontSize: 16 }} />
           </Badge>
         ) : (
-          <BellOutlined style={{ fontSize: 20 }} />
+          <BellOutlined style={{ fontSize: 16 }} />
         )}
       </button>
     </Tooltip>

@@ -18,7 +18,7 @@ import NavSurfaceIndexRedirect from '@/features/navigation/NavSurfaceIndexRedire
 import { useNavPreferences } from '@/features/navigation/useNavPreferences';
 import ChunkErrorHandler from '@/utils/chunk-error-handler';
 import { isTeamLeadRole } from '@/types/roles/role.types';
-import { ControlOutlined, CalendarOutlined, InboxOutlined, FileOutlined } from '@ant-design/icons';
+import { ControlOutlined, CalendarOutlined, InboxOutlined, FileOutlined } from '@/shared/icons';
 import GuestRedirect from '@/guards/GuestRedirect';
 import { isSessionGuest } from '@/utils/guest-session';
 

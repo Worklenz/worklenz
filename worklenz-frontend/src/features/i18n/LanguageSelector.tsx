@@ -47,7 +47,6 @@ const LanguageSelector = () => {
       trigger={['click']}
     >
       <Button
-        shape="circle"
         style={{
           textTransform: 'capitalize',
           fontWeight: 500,

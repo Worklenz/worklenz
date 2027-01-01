@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { formatDate } from '@/utils/dateUtils';
 import { Flex, Spin, Tooltip, Typography } from '@/shared/antd-imports';
-import { CloseOutlined, PushpinFilled } from '@ant-design/icons';
+import { CloseOutlined, PushpinFilled } from '@/shared/icons';
 import { projectCommentsApiService } from '@/api/projects/comments/project-comments.api.service';
 import {
   IPinnedProjectComment,
@@ -28,7 +28,7 @@ const PinnedMessagesPanel: React.FC<PinnedMessagesPanelProps> = ({ projectId, on
   const [pinned, setPinned] = useState<IPinnedProjectComment[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const border = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
+  const border = themeWiseColor('#ebecef', '#272a32', themeMode);
   const textSec = themeWiseColor('rgba(0,0,0,.45)', 'rgba(255,255,255,.45)', themeMode);
 
   const fetchPinned = useCallback(async () => {

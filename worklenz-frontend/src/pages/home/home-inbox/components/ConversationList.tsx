@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, Flex, Input, Spin, Typography, theme } from '@/shared/antd-imports';
-import { DownOutlined, PlusOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
+import { DownOutlined, PlusOutlined, RightOutlined, SearchOutlined } from '@/shared/icons';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { themeWiseColor } from '@utils/themeWiseColor';
 import { InboxConversation } from '../hooks/useInboxConversations';
@@ -57,7 +57,7 @@ const ConversationList: React.FC<ConversationListProps> = ({
         <Input
           placeholder={t('searchPlaceholder', { defaultValue: 'Search chats' })}
           prefix={
-            <SearchOutlined style={{ color: themeWiseColor('#b5bac5', '#636873', themeMode) }} />
+            <SearchOutlined style={{ color: themeWiseColor('#c1c4cc', '#636873', themeMode) }} />
           }
           value={search}
           onChange={e => onSearchChange(e.target.value)}
@@ -65,7 +65,7 @@ const ConversationList: React.FC<ConversationListProps> = ({
           size="small"
           style={{
             borderRadius: 8,
-            backgroundColor: themeWiseColor('#f9fafb', '#191b21', themeMode),
+            backgroundColor: themeWiseColor('#fafafb', '#191b21', themeMode),
           }}
         />
         {onNewChat && (
@@ -178,9 +178,9 @@ const ConversationList: React.FC<ConversationListProps> = ({
                   }}
                 >
                   {secondaryExpanded ? (
-                    <DownOutlined aria-hidden style={{ fontSize: 10 }} />
+                    <DownOutlined aria-hidden style={{ fontSize: 11 }} />
                   ) : (
-                    <RightOutlined aria-hidden style={{ fontSize: 10 }} />
+                    <RightOutlined aria-hidden style={{ fontSize: 11 }} />
                   )}
                   <span style={{ flex: 1 }}>{secondaryGroup.label}</span>
                   <span style={{ fontWeight: 500 }}>{secondaryGroup.conversations.length}</span>

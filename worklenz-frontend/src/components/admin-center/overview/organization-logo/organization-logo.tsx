@@ -289,26 +289,26 @@ const OrganizationLogo: React.FC<OrganizationLogoProps> = ({
         height: '140px',
         cursor: uploading ? 'wait' : hasLogoFeatureAccess ? 'pointer' : 'not-allowed',
         position: 'relative',
-        border: `2px dashed ${themeMode === 'dark' ? '#3b3f4b' : '#d9dce3'}`,
+        border: `2px dashed ${themeMode === 'dark' ? '#353943' : '#dfe1e6'}`,
         borderRadius: '12px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: themeMode === 'dark' ? '#191b21' : '#f9fafb',
+        backgroundColor: themeMode === 'dark' ? '#191b21' : '#fafafb',
         transition: 'all 0.3s ease',
         overflow: 'hidden',
         opacity: hasLogoFeatureAccess ? 1 : 0.7,
       }}
       onMouseEnter={e => {
         if (!uploading && !previewUrl && hasLogoFeatureAccess) {
-          e.currentTarget.style.borderColor = themeMode === 'dark' ? '#555b69' : '#5693f5';
-          e.currentTarget.style.backgroundColor = themeMode === 'dark' ? '#22252c' : '#eceef2';
+          e.currentTarget.style.borderColor = themeMode === 'dark' ? '#5a5e69' : '#5693f5';
+          e.currentTarget.style.backgroundColor = themeMode === 'dark' ? '#22252c' : '#eff0f2';
         }
       }}
       onMouseLeave={e => {
         if (!previewUrl && hasLogoFeatureAccess) {
-          e.currentTarget.style.borderColor = themeMode === 'dark' ? '#3b3f4b' : '#d9dce3';
-          e.currentTarget.style.backgroundColor = themeMode === 'dark' ? '#191b21' : '#f9fafb';
+          e.currentTarget.style.borderColor = themeMode === 'dark' ? '#353943' : '#dfe1e6';
+          e.currentTarget.style.backgroundColor = themeMode === 'dark' ? '#191b21' : '#fafafb';
         }
       }}
     >
@@ -413,7 +413,7 @@ const OrganizationLogo: React.FC<OrganizationLogoProps> = ({
             <Tooltip title={t('logoFormatRecommendation')}>
               <InfoCircleOutlined
                 style={{
-                  color: themeMode === 'dark' ? '#7c8392' : '#b5bac5',
+                  color: themeMode === 'dark' ? '#7c8392' : '#c1c4cc',
                   cursor: 'help',
                 }}
               />
@@ -553,7 +553,7 @@ const OrganizationLogo: React.FC<OrganizationLogoProps> = ({
               <div
                 style={{
                   padding: '8px 12px',
-                  backgroundColor: themeMode === 'dark' ? '#22252c' : '#f5f6f8',
+                  backgroundColor: themeMode === 'dark' ? '#22252c' : '#f7f7f8',
                   borderRadius: '6px',
                 }}
               >

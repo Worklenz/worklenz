@@ -1,4 +1,4 @@
-import { FileTextOutlined } from '@ant-design/icons';
+import { FileTextOutlined } from '@/shared/icons';
 import {
   AppstoreOutlined,
   BarChartOutlined,
@@ -121,7 +121,7 @@ const MobileMenuButton = ({ routes, isFreePlan, showUpgrade }: MobileMenuButtonP
       placement="bottomRight"
       trigger={['click']}
     >
-      <Button className="borderless-icon-btn" icon={<MenuOutlined style={{ fontSize: 20 }} />} />
+      <Button className="borderless-icon-btn" icon={<MenuOutlined style={{ fontSize: 16 }} />} />
     </Dropdown>
   );
 };

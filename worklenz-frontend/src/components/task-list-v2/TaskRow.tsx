@@ -168,7 +168,7 @@ const TaskRow: React.FC<TaskRowProps> = memo(
         ref={setNodeRef}
         data-task-id={taskId}
         style={{ ...style, height: '40px', position: 'relative', zIndex: 1 }}
-        className={`group flex items-center min-w-max px-1 border-t border-b border-gray-200 dark:border-gray-700 hover:bg-black/5 dark:hover:bg-white/5 transition-colors duration-200 ease ${
+        className={`group flex items-center min-w-max px-1 border-b border-gray-200 dark:border-gray-700 hover:bg-[var(--tl-sticky-cell-hover-bg)] transition-colors duration-200 ease ${
           isDragging ? 'opacity-50' : ''
         } ${
           isOver && !isDragging

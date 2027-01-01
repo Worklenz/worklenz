@@ -19,17 +19,16 @@
   contain: layout style;
 }
 
-html.light .enhanced-kanban-task-card {
-  border: 1.5px solid #e1e4e8 !important; /* Asana-like light border */
-  box-shadow:
-    0 1px 4px 0 rgba(60, 64, 67, 0.08),
-    0 0.5px 1.5px 0 rgba(60, 64, 67, 0.03);
-  background: #fff !important;
+html .enhanced-kanban-task-card {
+  background: var(--wl-surface) !important;
+  border: 1px solid var(--wl-line) !important;
+  border-radius: 8px;
+  box-shadow: var(--wl-shadow-sm);
 }
 
-.enhanced-kanban-task-card:hover {
-  box-shadow: 0 2px 6px var(--ant-color-shadow);
-  transform: translateY(-1px);
+html .enhanced-kanban-task-card:hover {
+  border-color: var(--wl-border) !important;
+  box-shadow: var(--wl-shadow-md);
 }
 
 .enhanced-kanban-task-card:active {

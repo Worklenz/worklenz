@@ -7,7 +7,7 @@ import {
   GiftOutlined,
   ClockCircleOutlined,
   RocketOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { useAuthService } from '@/hooks/useAuth';
 import { isOnBusinessTrial, getPlanTrialDaysRemaining } from '@/utils/subscription-utils';
 import { PlanTrialApiService } from '@/api/admin-center/plan-trial.api.service';
@@ -360,7 +360,7 @@ export const BusinessPlanTrialAlert = () => {
                   size="small"
                   icon={<CloseOutlined />}
                   onClick={handleDismiss}
-                  style={{ color: '#555b69' }}
+                  style={{ color: '#5a5e69' }}
                   title={t('business-trial-dismiss', { defaultValue: 'Dismiss' })}
                 />
               </Space>
@@ -396,7 +396,7 @@ export const BusinessPlanTrialAlert = () => {
             <Space size="large" style={{ width: '100%', justifyContent: 'space-between' }}>
               <Space>
                 <GiftOutlined style={{ color: '#ff8c00', fontSize: 18 }} />
-                <span style={{ fontWeight: 600, fontSize: 15 }}>
+                <span style={{ fontWeight: 600, fontSize: 14 }}>
                   {t('business-trial-offer', { defaultValue: 'Try Business Plan Free for 7 Days' })}
                 </span>
                 <span style={{ opacity: 0.85 }}>
@@ -432,7 +432,7 @@ export const BusinessPlanTrialAlert = () => {
                   size="small"
                   icon={<CloseOutlined />}
                   onClick={handleDismiss}
-                  style={{ color: '#555b69' }}
+                  style={{ color: '#5a5e69' }}
                   title={t('business-trial-dismiss', { defaultValue: 'Dismiss' })}
                 />
               </Space>

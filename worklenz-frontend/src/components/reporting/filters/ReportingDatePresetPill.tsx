@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Card, DatePicker, Dropdown, Flex, List, theme } from '@/shared/antd-imports';
-import { CaretDownFilled } from '@ant-design/icons';
+import { CaretDownFilled } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';

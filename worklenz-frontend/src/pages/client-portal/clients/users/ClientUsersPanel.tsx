@@ -13,7 +13,7 @@ import {
   ProjectOutlined,
   StopOutlined,
   UndoOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import { Button, Dropdown, Flex, Typography, theme } from '@/shared/antd-imports';
 import type { MenuProps } from '@/shared/antd-imports';
@@ -316,7 +316,7 @@ export const ClientUsersPanel = ({ organizationId, onOpenOrganization, onTotalCh
         />
       ),
       render: (_value, user) => (
-        <span style={{ fontSize: 12.5, color: token.colorTextSecondary }}>{user.email}</span>
+        <span style={{ fontSize: 13, color: token.colorTextSecondary }}>{user.email}</span>
       ),
     },
     {
@@ -328,7 +328,7 @@ export const ClientUsersPanel = ({ organizationId, onOpenOrganization, onTotalCh
           help={t('users.columnHelp.jobTitle', { defaultValue: 'Their role within the client’s company.' })}
         />
       ),
-      render: (_value, user) => <span style={{ fontSize: 12.5 }}>{user.job_title || '—'}</span>,
+      render: (_value, user) => <span style={{ fontSize: 13 }}>{user.job_title || '—'}</span>,
     },
     {
       key: 'phone',
@@ -339,7 +339,7 @@ export const ClientUsersPanel = ({ organizationId, onOpenOrganization, onTotalCh
           help={t('users.columnHelp.phone', { defaultValue: 'Contact phone number, if provided.' })}
         />
       ),
-      render: (_value, user) => <span style={{ fontSize: 12.5 }}>{user.phone || '—'}</span>,
+      render: (_value, user) => <span style={{ fontSize: 13 }}>{user.phone || '—'}</span>,
     },
     {
       key: 'role',
@@ -576,7 +576,7 @@ export const ClientUsersPanel = ({ organizationId, onOpenOrganization, onTotalCh
                   <Flex align="center" gap={10}>
                     <PortalAvatar name={decodeHtmlEntities(users[0].organization_name)} />
                     <ClickableName
-                      fontSize={15}
+                      fontSize={14}
                       fontWeight={700}
                       onClick={onOpenOrganization ? () => onOpenOrganization(users[0].organization_id) : undefined}
                     >

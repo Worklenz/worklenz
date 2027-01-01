@@ -440,7 +440,7 @@ const InfoTabFooter = () => {
               <Flex
                 vertical
                 style={{
-                  border: `1px solid ${themeWiseColor('#d9dce3', '#3b3f4b', themeMode)}`,
+                  border: `1px solid ${themeWiseColor('#dfe1e6', '#353943', themeMode)}`,
                   borderRadius: 4,
                   padding: '8px 16px',
                   backgroundColor: themeWiseColor('#fff', '#111318', themeMode),
@@ -455,7 +455,7 @@ const InfoTabFooter = () => {
                       padding: '8px 0',
                       borderBottom:
                         index < selectedFiles.length - 1
-                          ? `1px solid ${themeWiseColor('#eceef2', '#2b2e38', themeMode)}`
+                          ? `1px solid ${themeWiseColor('#eff0f2', '#272a32', themeMode)}`
                           : 'none',
                     }}
                   >

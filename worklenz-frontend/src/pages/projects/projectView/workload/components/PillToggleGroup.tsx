@@ -39,8 +39,8 @@ function PillToggleGroup<T extends string>({ value, options, onChange }: PillTog
             fontSize: 12,
             fontWeight: 500,
             borderRight: idx < options.length - 1 ? `1px solid ${token.colorBorderSecondary}` : 'none',
-            background: value === opt.value ? token.colorPrimary : 'transparent',
-            color: value === opt.value ? token.colorTextLightSolid : token.colorText,
+            background: value === opt.value ? 'var(--wl-active)' : 'transparent',
+            color: value === opt.value ? 'var(--wl-text)' : 'var(--wl-text-2)',
             transition: 'all .15s',
             whiteSpace: 'nowrap',
           }}

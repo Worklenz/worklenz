@@ -14,7 +14,7 @@ const HelpButton = () => {
         className="notification-icon"
         style={{ height: '62px', width: '60px' }}
         type="text"
-        icon={<QuestionCircleOutlined style={{ fontSize: 20 }} />}
+        icon={<QuestionCircleOutlined style={{ fontSize: 16 }} />}
       />
     </Tooltip>
   );

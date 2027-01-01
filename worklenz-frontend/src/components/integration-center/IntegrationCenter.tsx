@@ -25,7 +25,7 @@ import {
   Typography,
   theme,
 } from 'antd';
-import { ArrowLeftOutlined, LockOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, LockOutlined } from '@/shared/icons';
 import {
   IntegrationCenterContext,
   type IntegrationCenterContextValue,
@@ -237,7 +237,7 @@ export function IntegrationCenter({
         color="blue"
         style={{
           marginInlineEnd: 0,
-          fontSize: 10,
+          fontSize: 11,
           lineHeight: '16px',
           paddingInline: 5,
           flexShrink: 0,
@@ -387,7 +387,6 @@ export function IntegrationCenter({
               <Button
                 key={value}
                 size="small"
-                shape="round"
                 color={activeCategory === value ? 'primary' : 'default'}
                 variant={activeCategory === value ? 'filled' : 'text'}
                 aria-pressed={activeCategory === value}

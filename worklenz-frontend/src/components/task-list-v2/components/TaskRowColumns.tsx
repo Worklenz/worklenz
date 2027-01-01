@@ -134,10 +134,10 @@ interface TaskKeyColumnProps {
 
 export const TaskKeyColumn: React.FC<TaskKeyColumnProps> = memo(({ width, taskKey }) => (
   <div
-    className="flex items-center pl-3 border-r border-gray-200 dark:border-gray-700"
+    className="flex items-center pl-3"
     style={{ width }}
   >
-    <span className="text-xs font-medium px-2 py-1 rounded-md bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 whitespace-nowrap border border-gray-200 dark:border-gray-600">
+    <span className="text-xs tabular-nums text-[var(--wl-text-3)] whitespace-nowrap">
       {taskKey || 'N/A'}
     </span>
   </div>
@@ -354,7 +354,7 @@ export const DescriptionColumn: React.FC<DescriptionColumnProps> = memo(
         mouseEnterDelay={0.5}
       >
         <div
-          className={`flex items-center px-2 border-r border-gray-200 dark:border-gray-700 overflow-x-auto overflow-y-hidden single-line-scroll ${
+          className={`flex items-center px-2 overflow-x-auto overflow-y-hidden single-line-scroll ${
             disabled ? 'cursor-not-allowed' : 'cursor-text hover:bg-gray-50 dark:hover:bg-gray-800'
           } transition-colors`}
           style={{
@@ -375,13 +375,13 @@ export const DescriptionColumn: React.FC<DescriptionColumnProps> = memo(
         >
           {plainText.trim() ? (
             <span
-              className="text-sm text-gray-600 dark:text-gray-400"
+              className="text-[13px] text-gray-600 dark:text-gray-400"
               style={{ whiteSpace: 'nowrap', display: 'inline-block' }}
             >
               {plainText}
             </span>
           ) : (
-            <span className="text-sm text-gray-400 dark:text-gray-500">
+            <span className="text-[13px] text-gray-400 dark:text-gray-500">
               {t('descriptionPlaceholder', { defaultValue: 'Add description…' })}
             </span>
           )}
@@ -405,8 +405,8 @@ interface StatusColumnProps {
 export const StatusColumn: React.FC<StatusColumnProps> = memo(
   ({ width, task, projectId, isDarkMode, disabled = false, variant = 'pill' }) => (
     <div
-      className={`flex items-center px-2 border-r border-gray-200 dark:border-gray-700 ${
-        variant === 'inline' ? 'justify-start min-w-0' : 'justify-center'
+      className={`flex items-center px-2 ${
+        variant === 'inline' ? 'min-w-0' : ''
       }`}
       style={{ width }}
     >
@@ -480,7 +480,7 @@ export const AssigneesColumn: React.FC<AssigneesColumnProps> = memo(
 
     return (
       <div
-        className="flex items-center gap-1 px-2 border-r border-gray-200 dark:border-gray-700 overflow-x-auto overflow-y-hidden single-line-scroll"
+        className="flex items-center gap-1 px-2 overflow-x-auto overflow-y-hidden single-line-scroll"
         style={{
           width,
           scrollbarWidth: 'none',
@@ -531,8 +531,8 @@ interface PriorityColumnProps {
 export const PriorityColumn: React.FC<PriorityColumnProps> = memo(
   ({ width, task, projectId, isDarkMode, disabled = false, variant = 'pill' }) => (
     <div
-      className={`flex items-center px-2 border-r border-gray-200 dark:border-gray-700 ${
-        variant === 'inline' ? 'justify-start min-w-0' : 'justify-center'
+      className={`flex items-center px-2 ${
+        variant === 'inline' ? 'min-w-0' : ''
       }`}
       style={{ width }}
     >
@@ -559,7 +559,7 @@ export const ProgressColumn: React.FC<ProgressColumnProps> = memo(({ width, task
 
   return (
     <div
-      className="flex items-center justify-center px-2 border-r border-gray-200 dark:border-gray-700"
+      className="flex items-center px-2"
       style={{ width }}
     >
       {progress !== undefined &&
@@ -601,7 +601,7 @@ export const LabelsColumn: React.FC<LabelsColumnProps> = memo(
 
     return (
       <div
-        className="flex items-center px-2 border-r border-gray-200 dark:border-gray-700 overflow-x-auto overflow-y-hidden labels-scroll-container"
+        className="flex items-center px-2 overflow-x-auto overflow-y-hidden labels-scroll-container"
         style={{
           ...labelsStyle,
           // Enable horizontal scrolling for labels - GitHub style (hidden scrollbar)
@@ -633,7 +633,7 @@ interface PhaseColumnProps {
 export const PhaseColumn: React.FC<PhaseColumnProps> = memo(
   ({ width, task, projectId, isDarkMode, disabled = false }) => (
     <div
-      className="flex items-center justify-center px-2 border-r border-gray-200 dark:border-gray-700"
+      className="flex items-center px-2"
       style={{ width, minWidth: 0, overflow: 'hidden' }}
     >
       <TaskPhaseDropdown 
@@ -658,7 +658,7 @@ interface TimeTrackingColumnProps {
 export const TimeTrackingColumn: React.FC<TimeTrackingColumnProps> = memo(
   ({ width, taskId, isDarkMode, disabled = false }) => (
     <div
-      className="flex items-center justify-center px-2 border-r border-gray-200 dark:border-gray-700"
+      className="flex items-center px-2"
       style={{ width }}
     >
       <TaskTimeTracking taskId={taskId} isDarkMode={isDarkMode} disabled={disabled} />
@@ -774,7 +774,7 @@ export const EstimationColumn: React.FC<EstimationColumnProps> = memo(({ width, 
 
   return (
     <div
-      className="flex items-center justify-center px-2 border-r border-gray-200 dark:border-gray-700 transition-colors hover:bg-gray-50 dark:hover:bg-[#262932]"
+      className="flex items-center px-2 transition-colors hover:bg-gray-50 dark:hover:bg-[#262932]"
       style={{ width }}
     >
       <Popover
@@ -785,11 +785,11 @@ export const EstimationColumn: React.FC<EstimationColumnProps> = memo(({ width, 
         placement="bottom"
         destroyOnHidden
       >
-        <div className="w-full h-full flex items-center justify-center min-h-[24px]">
+        <div className="w-full h-full flex items-center min-h-[24px]">
           {estimationDisplay ? (
-            <span className="text-sm text-gray-500 dark:text-gray-400">{estimationDisplay}</span>
+            <span className="text-[13px] text-gray-500 dark:text-gray-400">{estimationDisplay}</span>
           ) : (
-            <span className="text-sm text-gray-400 dark:text-gray-500">-</span>
+            <span className="text-[13px] text-gray-400 dark:text-gray-500">-</span>
           )}
         </div>
       </Popover>
@@ -808,15 +808,15 @@ interface DateColumnProps {
 export const DateColumn: React.FC<DateColumnProps> = memo(
   ({ width, formattedDate, placeholder = '-' }) => (
     <div
-      className="flex items-center justify-center px-2 border-r border-gray-200 dark:border-gray-700"
+      className="flex items-center px-2"
       style={{ width }}
     >
       {formattedDate ? (
-        <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+        <span className="text-[13px] text-gray-500 dark:text-gray-400 whitespace-nowrap">
           {formattedDate}
         </span>
       ) : (
-        <span className="text-sm text-gray-400 dark:text-gray-500 whitespace-nowrap">
+        <span className="text-[13px] text-gray-400 dark:text-gray-500 whitespace-nowrap">
           {placeholder}
         </span>
       )}
@@ -833,7 +833,7 @@ interface ReporterColumnProps {
 
 export const ReporterColumn: React.FC<ReporterColumnProps> = memo(({ width, reporter }) => (
   <div
-    className="flex items-center justify-center px-2 border-r border-gray-200 dark:border-gray-700 overflow-x-auto overflow-y-hidden single-line-scroll"
+    className="flex items-center px-2 overflow-x-auto overflow-y-hidden single-line-scroll"
     style={{ 
       width,
       scrollbarWidth: 'none',
@@ -845,14 +845,14 @@ export const ReporterColumn: React.FC<ReporterColumnProps> = memo(({ width, repo
   >
     {reporter ? (
       <span
-        className="text-sm text-gray-500 dark:text-gray-400"
+        className="text-[13px] text-gray-500 dark:text-gray-400"
         style={{ whiteSpace: 'nowrap' }}
         title={safeTextDisplay(reporter)}
       >
         {safeTextDisplay(reporter)}
       </span>
     ) : (
-      <span className="text-sm text-gray-400 dark:text-gray-500 whitespace-nowrap">-</span>
+      <span className="text-[13px] text-gray-400 dark:text-gray-500 whitespace-nowrap">-</span>
     )}
   </div>
 ));
@@ -873,7 +873,7 @@ export const CustomColumn: React.FC<CustomColumnProps> = memo(
 
     return (
       <div
-        className="flex items-center px-2 border-r border-gray-200 dark:border-gray-700 overflow-x-auto overflow-y-hidden single-line-scroll"
+        className="flex items-center px-2 overflow-x-auto overflow-y-hidden single-line-scroll"
         style={{ 
           width,
           scrollbarWidth: 'none',

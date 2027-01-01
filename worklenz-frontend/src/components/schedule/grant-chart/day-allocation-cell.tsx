@@ -240,7 +240,7 @@ const DayAllocationCell = ({
               {effectiveData.is_time_off && Boolean(effectiveData.time_off_hours) && (
                 <span
                   style={{
-                    fontSize: '10px',
+                    fontSize: '11px',
                     fontWeight: 600,
                     color: '#e97a1f',
                     marginBottom: 2,
@@ -252,7 +252,7 @@ const DayAllocationCell = ({
               {effectiveData.is_holiday && Boolean(effectiveData.holiday_hours) && (
                 <span
                   style={{
-                    fontSize: '10px',
+                    fontSize: '11px',
                     fontWeight: 600,
                     color: '#e09a17',
                     marginBottom: 2,

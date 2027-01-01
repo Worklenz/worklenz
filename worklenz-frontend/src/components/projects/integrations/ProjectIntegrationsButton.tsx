@@ -56,7 +56,6 @@ export const ProjectIntegrationsButton = memo(
         <Tooltip title={t('tooltip', { defaultValue: 'Manage project integrations' })}>
           <Button
             className={className}
-            shape="round"
             icon={<ApiOutlined aria-hidden="true" />}
             // Keeps the name when the visible text is hidden on small screens.
             aria-label={label}

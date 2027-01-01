@@ -4,7 +4,7 @@ import { PluginKey } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import Suggestion, { exitSuggestion, SuggestionProps } from '@tiptap/suggestion';
-import { LinkOutlined } from '@ant-design/icons';
+import { LinkOutlined } from '@/shared/icons';
 import { MutableRefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ISectionDocument } from '@/types/project/project-documents.types';

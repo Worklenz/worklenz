@@ -49,13 +49,13 @@ const GanttGrid: React.FC<GanttGridProps> = ({
   // Theme-aware colors
   const colors = useMemo(
     () => ({
-      background: themeWiseColor('#ffffff', '#1e2027', themeMode),
+      background: themeWiseColor('#ffffff', '#1c1d21', themeMode),
       alternateRow: themeWiseColor('#f8f9fb', '#2f333d', themeMode),
-      border: themeWiseColor('#e6e8ec', '#4b5160', themeMode),
+      border: themeWiseColor('#ebecef', '#4b5160', themeMode),
       text: themeWiseColor('#15171c', '#f8f9fb', themeMode),
       textSecondary: themeWiseColor('#6c7382', '#d3d7de', themeMode),
       selected: themeWiseColor('#f3f8ff', '#1a3870', themeMode),
-      hover: themeWiseColor('#f2f3f6', '#4b5160', themeMode),
+      hover: themeWiseColor('#f3f4f6', '#4b5160', themeMode),
       headerBg: themeWiseColor('#f8f9fb', '#2f333d', themeMode),
     }),
     [themeMode]

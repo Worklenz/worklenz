@@ -1,3 +1,4 @@
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import React, { memo, useCallback, useState, useRef, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/app/store';
@@ -99,7 +100,7 @@ const PriorityLevelLabel = ({ priorityValue }: { priorityValue?: number }) => {
       style={{ color: colorByLevel[level.labelKey] }}
       title={t('priorityTooltip', { defaultValue: 'Priority: {{level}}', level: label })}
     >
-      <span aria-hidden className="text-[8px]">
+      <span aria-hidden className="text-[10px]">
         ◆
       </span>
       {label}
@@ -484,7 +485,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
       
       // Remove alpha channel from color for better visibility (last 2 characters if hex color)
       const cleanColor = (color: string | undefined) => {
-        if (!color) return '#d9dce3';
+        if (!color) return '#dfe1e6';
         // If color has alpha channel (8 characters like #RRGGBBAA), remove it
         if (color.length === 9 && color.startsWith('#')) {
           return color.substring(0, 7);
@@ -575,7 +576,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                   textAlign: 'left',
                   padding: '8px 16px',
                   fontWeight: 500,
-                  borderBottom: `1px solid ${themeWiseColor('#f2f3f6', '#2f333d', themeMode)}`,
+                  borderBottom: `1px solid ${themeWiseColor('#f3f4f6', '#2f333d', themeMode)}`,
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
@@ -594,7 +595,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                   textAlign: 'left',
                   padding: '8px 16px',
                   fontWeight: 500,
-                  borderBottom: `1px solid ${themeWiseColor('#f2f3f6', '#2f333d', themeMode)}`,
+                  borderBottom: `1px solid ${themeWiseColor('#f3f4f6', '#2f333d', themeMode)}`,
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
@@ -689,27 +690,20 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                   )}
                 </div>
               )}
-              <div className="task_labels" style={{ display: 'flex', gap: 4, marginBottom: 4 }}>
+              <div className="task_labels" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 6, paddingRight: 24 }}>
                 {task.labels?.map(label => {
                   const bgColor = label.color_code || label.color || '#000000';
-                  const hex = bgColor.replace('#', '');
-                  const r = parseInt(hex.substring(0, 2), 16);
-                  const g = parseInt(hex.substring(2, 4), 16);
-                  const b = parseInt(hex.substring(4, 6), 16);
-                  const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-                  const textColor = brightness > 128 ? '#000000' : '#FFFFFF';
                   return (
                     <div
                       key={label.id}
-                      className="task-label"
+                      className={`task-label ${SOFT_COLOR_CLASS}`}
                       style={{
-                        backgroundColor: bgColor,
+                        ...softColorVars(bgColor),
                         display: 'inline-block',
-                        borderRadius: '2px',
-                        padding: '0px 4px',
-                        color: textColor,
-                        fontSize: 10,
-                        marginRight: 4,
+                        borderRadius: 4,
+                        padding: '1px 6px',
+                        fontWeight: 500,
+                        fontSize: 11,
                         whiteSpace: 'nowrap',
                         minWidth: 0,
                       }}
@@ -752,7 +746,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                         : 'cursor-default opacity-60'
                     }`}
                     style={{
-                      fontSize: 10,
+                      fontSize: 11,
                       color: '#808590',
                       marginRight: 8,
                       whiteSpace: 'nowrap',
@@ -784,7 +778,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                       >
                         <div className="flex items-center justify-between mb-0.5">
                           <button
-                            className="px-0.5 py-0.5 text-[10px] rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                            className="px-0.5 py-0.5 text-[11px] rounded hover:bg-gray-100 dark:hover:bg-gray-700"
                             onClick={() => setCalendarMonth(new Date(year, month - 1, 1))}
                             type="button"
                           >
@@ -794,14 +788,14 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                             {calendarMonth.toLocaleString('default', { month: 'long' })} {year}
                           </span>
                           <button
-                            className="px-0.5 py-0.5 text-[10px] rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                            className="px-0.5 py-0.5 text-[11px] rounded hover:bg-gray-100 dark:hover:bg-gray-700"
                             onClick={() => setCalendarMonth(new Date(year, month + 1, 1))}
                             type="button"
                           >
                             &gt;
                           </button>
                         </div>
-                        <div className="grid grid-cols-7 gap-0.5 mb-0.5 text-[10px] text-center">
+                        <div className="grid grid-cols-7 gap-0.5 mb-0.5 text-[11px] text-center">
                           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => (
                             <div key={d} className="font-medium text-gray-500 dark:text-gray-400">
                               {d}
@@ -820,7 +814,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                                   <button
                                     key={j}
                                     className={
-                                      'w-5 h-5 rounded-full flex items-center justify-center text-[10px] ' +
+                                      'w-5 h-5 rounded-full flex items-center justify-center text-[11px] ' +
                                       (isSelected
                                         ? 'bg-blue-600 text-white'
                                         : isToday
@@ -842,7 +836,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                         <div className="flex gap-0.5 mt-1">
                           <button
                             type="button"
-                            className="flex-1 px-0.5 py-0.5 text-[10px] bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+                            className="flex-1 px-0.5 py-0.5 text-[11px] bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
                             onClick={handleToday}
                           >
                             {t('today')}
@@ -927,7 +921,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                       </svg>
                       <span
                         style={{
-                          fontSize: 10,
+                          fontSize: 11,
                           color: '#808590',
                           whiteSpace: 'nowrap',
                           display: 'inline-block',
@@ -1001,7 +995,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(
                         >
                           {decodeHtmlEntities(sub.name)}
                         </span>
-                        <span className="task-due-date ml-2 text-[10px] text-gray-500 dark:text-gray-400">
+                        <span className="task-due-date ml-2 text-[11px] text-gray-500 dark:text-gray-400">
                           {sub.end_date ? formatDate(sub.end_date) : ''}
                         </span>
                         <span className="flex items-center">

@@ -82,7 +82,7 @@ export const PlanPriceDisplay: React.FC<PlanPriceDisplayProps> = ({
                 </Typography.Text>
               )}
 
-              <Typography.Title level={2} style={{ fontSize: '28px', margin: 0, lineHeight: 1.2 }}>
+              <Typography.Title level={2} style={{ fontSize: '24px', margin: 0, lineHeight: 1.2 }}>
                 ${perUserAnnualPrice || (parseFloat(displayedAnnualTotal || '0') / 12).toFixed(2)}
               </Typography.Title>
               <Typography.Text
@@ -118,7 +118,7 @@ export const PlanPriceDisplay: React.FC<PlanPriceDisplayProps> = ({
                 </Typography.Text>
               )}
 
-              <Typography.Title level={2} style={{ fontSize: '28px', margin: 0, lineHeight: 1.2 }}>
+              <Typography.Title level={2} style={{ fontSize: '24px', margin: 0, lineHeight: 1.2 }}>
                 ${monthlyNumeric !== undefined ? monthlyNumeric.toFixed(2) : perUserMonthlyPrice}
               </Typography.Title>
               <Typography.Text
@@ -156,7 +156,7 @@ export const PlanPriceDisplay: React.FC<PlanPriceDisplayProps> = ({
                 </Typography.Text>
               )}
 
-              <Typography.Title level={2} style={{ fontSize: '28px', margin: 0, lineHeight: 1.2 }}>
+              <Typography.Title level={2} style={{ fontSize: '24px', margin: 0, lineHeight: 1.2 }}>
                 ${(parseFloat(displayedAnnualTotal || '0') / 12).toFixed(2)}
               </Typography.Title>
               <Typography.Text
@@ -191,7 +191,7 @@ export const PlanPriceDisplay: React.FC<PlanPriceDisplayProps> = ({
                 </Typography.Text>
               )}
 
-              <Typography.Title level={2} style={{ fontSize: '28px', margin: 0, lineHeight: 1.2 }}>
+              <Typography.Title level={2} style={{ fontSize: '24px', margin: 0, lineHeight: 1.2 }}>
                 ${monthlyNumeric !== undefined ? monthlyNumeric.toFixed(2) : monthlyPrice}
               </Typography.Title>
               <Typography.Text

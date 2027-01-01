@@ -4,7 +4,7 @@
 }
 
 .task-name-input:not(:focus):hover {
-  outline: 1px solid #d9dce3;
+  outline: 1px solid #dfe1e6;
   border-radius: 4px;
 }
 

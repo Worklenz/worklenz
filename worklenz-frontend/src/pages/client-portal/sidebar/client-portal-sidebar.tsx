@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { Button, Drawer } from '@/shared/antd-imports';
-import { MenuOutlined } from '@ant-design/icons';
+import { MenuOutlined } from '@/shared/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '../../../hooks/useAppSelector';
@@ -92,7 +92,7 @@ const ClientPortalSidebar = () => {
             left: 16,
             zIndex: 1001,
             background: themeWiseColor('#fff', colors.darkGray, themeMode),
-            border: `1px solid ${themeWiseColor('#eceef2', '#2b2e38', themeMode)}`,
+            border: `1px solid ${themeWiseColor('#eff0f2', '#272a32', themeMode)}`,
             borderRadius: 8,
             boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
           }}
@@ -105,7 +105,7 @@ const ClientPortalSidebar = () => {
           width={280}
           styles={{
             body: { padding: 0 },
-            header: { borderBottom: `1px solid ${themeWiseColor('#eceef2', '#2b2e38', themeMode)}` },
+            header: { borderBottom: `1px solid ${themeWiseColor('#eff0f2', '#272a32', themeMode)}` },
           }}
         >
           {navRail}

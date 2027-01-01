@@ -29,7 +29,6 @@ const AddFavouriteProjectButton = ({ record, handleRefresh }: AddFavouriteProjec
           type="text"
           className="borderless-icon-btn"
           style={{ backgroundColor: colors.transparent }}
-          shape="circle"
           icon={<StarFilled style={{ color: checkIconColor }} />}
           onClick={handleToggleFavoriteProject}
         />

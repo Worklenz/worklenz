@@ -305,7 +305,7 @@ const GranttChart = React.forwardRef(
           gridTemplateColumns: '375px 1fr',
           overflow: 'hidden',
           height: 'calc(100vh - 206px)',
-          border: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #e6e8ec',
+          border: themeMode === 'dark' ? '1px solid #272a32' : '1px solid #ebecef',
           borderRadius: '4px',
           backgroundColor: themeMode === 'dark' ? '#111318' : '',
           padding: '16px',
@@ -349,7 +349,7 @@ const GranttChart = React.forwardRef(
           gridTemplateColumns: '375px 1fr',
           overflow: 'hidden',
           height: 'calc(100vh - 206px)',
-          border: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #e6e8ec',
+          border: themeMode === 'dark' ? '1px solid #272a32' : '1px solid #ebecef',
           borderRadius: '4px',
           backgroundColor: themeMode === 'dark' ? '#111318' : '',
           opacity: isRefetching ? 0.6 : 1,
@@ -387,7 +387,7 @@ const GranttChart = React.forwardRef(
               zIndex: 100,
               backgroundColor: themeWiseColor('#fff', '#111318', themeMode),
               scrollbarWidth: 'none',
-              borderBottom: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #e6e8ec',
+              borderBottom: themeMode === 'dark' ? '1px solid #272a32' : '1px solid #ebecef',
             }}
             onScroll={() => syncHorizontalScroll('header')}
           >

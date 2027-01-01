@@ -21,24 +21,12 @@ const getTimeOfDay = (): 'morning' | 'afternoon' | 'evening' => {
 const TIME_META = {
   morning: {
     icon: '☀️',
-    lightBg:   'linear-gradient(135deg, rgba(255,200,60,.13) 0%, rgba(255,140,0,.07) 100%)',
-    lightBorder: 'rgba(255,180,40,.2)',
-    darkBg:    'linear-gradient(135deg, rgba(255,200,60,.08) 0%, rgba(255,140,0,.04) 100%)',
-    darkBorder: 'rgba(255,180,40,.12)',
   },
   afternoon: {
     icon: '🌤️',
-    lightBg:   'linear-gradient(135deg, rgba(31,101,224,.09) 0%, rgba(43,154,102,.05) 100%)',
-    lightBorder: 'rgba(31,101,224,.16)',
-    darkBg:    'linear-gradient(135deg, rgba(31,101,224,.12) 0%, rgba(43,154,102,.06) 100%)',
-    darkBorder: 'rgba(31,101,224,.2)',
   },
   evening: {
     icon: '🌅',
-    lightBg:   'linear-gradient(135deg, rgba(255,100,50,.11) 0%, rgba(180,60,220,.07) 100%)',
-    lightBorder: 'rgba(220,80,60,.18)',
-    darkBg:    'linear-gradient(135deg, rgba(255,100,50,.1) 0%, rgba(180,60,220,.06) 100%)',
-    darkBorder: 'rgba(220,80,60,.15)',
   },
 };
 
@@ -63,8 +51,6 @@ const GreetingWithTime: React.FC = () => {
   const tod         = getTimeOfDay();
   const meta        = TIME_META[tod];
   const label       = getGreetingLabel(tod);
-  const themeMode   = useAppSelector(state => state.themeReducer.mode);
-  const isDark      = themeMode === 'dark';
   const { token }   = theme.useToken();
   const { t }       = useTranslation('home');
   const groupBy     = useAppSelector(state => state.homePageReducer.homeTasksConfig.tasks_group_by);
@@ -85,15 +71,12 @@ const GreetingWithTime: React.FC = () => {
   return (
     <div
       style={{
-        padding: '12px 18px',
-        borderRadius: 12,
-        background: isDark ? meta.darkBg   : meta.lightBg,
-        border:     `1px solid ${isDark ? meta.darkBorder : meta.lightBorder}`,
+        padding: '4px 0',
         flex: 1,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span style={{ fontSize: 24, lineHeight: 1, flexShrink: 0 }}>{meta.icon}</span>
+        <span style={{ fontSize: 20, lineHeight: 1, flexShrink: 0 }}>{meta.icon}</span>
         <div>
           <div style={{
             fontSize: 11,
@@ -104,8 +87,9 @@ const GreetingWithTime: React.FC = () => {
             {dateStr}
           </div>
           <div style={{
-            fontSize: 18,
-            fontWeight: 700,
+            fontSize: 20,
+            fontWeight: 600,
+            letterSpacing: '-0.02em',
             lineHeight: 1.3,
             margin: '0 0 2px',
             color: token.colorText,

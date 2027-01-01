@@ -14,7 +14,7 @@ import {
   SunOutlined,
   theme,
 } from '@/shared/antd-imports';
-import { ToolOutlined, MobileOutlined, ReadOutlined, MailOutlined, MessageOutlined } from '@ant-design/icons';
+import { ToolOutlined, MobileOutlined, ReadOutlined, MailOutlined, MessageOutlined } from '@/shared/icons';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAuthService } from '@/hooks/useAuth';
@@ -207,10 +207,10 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
                 gap: 0,
               }}
             >
-              <span style={{ fontSize: 9, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
+              <span style={{ fontSize: 10, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
                 {tCommon('sidebarTrialDays', { count: trialDaysLeft, defaultValue: '{{count}} days' })}
               </span>
-              <span style={{ fontSize: 9, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
+              <span style={{ fontSize: 10, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
                 {tCommon('sidebarTrialLabel', { defaultValue: 'Trial' })}
               </span>
             </button>
@@ -236,7 +236,7 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
                 border: 'none',
                 background: 'linear-gradient(135deg,#e5484d,#ee7c80)',
                 color: '#fff',
-                fontSize: 9,
+                fontSize: 10,
                 fontWeight: 700,
                 letterSpacing: 0.2,
                 textAlign: 'center',
@@ -319,7 +319,7 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
                 </span>
                 <span
                   style={{
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: 500,
                     padding: '2px 8px',
                     borderRadius: 10,
@@ -356,7 +356,7 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
               }}
             >
               <SettingOutlined style={{ fontSize: 16 }} />
-              <span style={{ fontSize: 9, fontWeight: 500, lineHeight: 1 }}>Settings</span>
+              <span style={{ fontSize: 10, fontWeight: 500, lineHeight: 1 }}>Settings</span>
             </button>
           </Tooltip>
         </Popover>
@@ -386,7 +386,7 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
               }}
             >
               <MobileOutlined style={{ fontSize: 16 }} />
-              <span style={{ fontSize: 9, fontWeight: 500, lineHeight: 1 }}>Mobile</span>
+              <span style={{ fontSize: 10, fontWeight: 500, lineHeight: 1 }}>Mobile</span>
             </button>
           </Tooltip>
         )}
@@ -456,7 +456,7 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
               }}
             >
               <QuestionCircleOutlined style={{ fontSize: 16 }} />
-              <span style={{ fontSize: 9, fontWeight: 500, lineHeight: 1 }}>Help</span>
+              <span style={{ fontSize: 10, fontWeight: 500, lineHeight: 1 }}>Help</span>
             </button>
           </Tooltip>
         </Popover>

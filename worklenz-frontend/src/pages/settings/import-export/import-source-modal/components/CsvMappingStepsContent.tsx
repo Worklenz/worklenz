@@ -671,7 +671,7 @@ export const CsvMappingStepsContent: React.FC<CsvMappingStepsContentProps> = ({
             alignItems: 'center',
             color: palette.textSecondary,
             fontWeight: 500,
-            fontSize: 15,
+            fontSize: 14,
             marginBottom: 8,
           }}
         >
@@ -791,7 +791,7 @@ export const CsvMappingStepsContent: React.FC<CsvMappingStepsContentProps> = ({
                 alignItems: 'center',
                 color: palette.textSecondary,
                 fontWeight: 500,
-                fontSize: 15,
+                fontSize: 14,
                 marginBottom: 4,
               }}
             >

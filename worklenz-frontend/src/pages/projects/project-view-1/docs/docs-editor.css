@@ -1,7 +1,7 @@
 .docs-title-input.ant-input {
   height: 48px;
   padding: 4px 0;
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 650;
   line-height: 40px;
   background: transparent;
@@ -147,7 +147,7 @@
   min-height: 1.7em;
   outline: none;
   caret-color: var(--docs-text);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.7;
   cursor: text;
 }
@@ -173,8 +173,8 @@
   margin: 1.15em 0 0.35em;
 }
 
-.docs-prose .ProseMirror h1 { font-size: 28px; }
-.docs-prose .ProseMirror h2 { font-size: 22px; }
+.docs-prose .ProseMirror h1 { font-size: 24px; }
+.docs-prose .ProseMirror h2 { font-size: 20px; }
 .docs-prose .ProseMirror h3 { font-size: 18px; }
 
 .docs-prose .ProseMirror p { margin: 0.35em 0; }

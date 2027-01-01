@@ -45,7 +45,7 @@ const TaskTimer = ({
     return (
       <span
         className="nz-icon"
-        style={{ fontSize: 8, position: 'relative', top: -1, left: 0, right: 0, bottom: 0 }}
+        style={{ fontSize: 10, position: 'relative', top: -1, left: 0, right: 0, bottom: 0 }}
       >
         <svg viewBox="0 0 1024 1024" width="1em" height="1em" fill="currentColor">
           <path d="M864 64H160C107 64 64 107 64 160v704c0 53 43 96 96 96h704c53 0 96-43 96-96V160c0-53-43-96-96-96z"></path>
@@ -59,7 +59,7 @@ const TaskTimer = ({
     return (
       <>
         via Timer about{' '}
-        <Typography.Text strong style={{ fontSize: 15 }}>
+        <Typography.Text strong style={{ fontSize: 14 }}>
           {log.logged_by_timer}
         </Typography.Text>
       </>
@@ -88,12 +88,12 @@ const TaskTimer = ({
             <Flex gap={12} align="center" wrap="wrap">
               <SingleAvatar avatarUrl={log.avatar_url} name={log.user_name} />
               <Flex vertical style={{ flex: 1, minWidth: 0 }}>
-                <Typography style={{ fontSize: 15, wordBreak: 'break-word' }}>
-                  <Typography.Text strong style={{ fontSize: 15 }}>
+                <Typography style={{ fontSize: 14, wordBreak: 'break-word' }}>
+                  <Typography.Text strong style={{ fontSize: 14 }}>
                     {log.user_name}&nbsp;
                   </Typography.Text>
                   logged&nbsp;
-                  <Typography.Text strong style={{ fontSize: 15 }}>
+                  <Typography.Text strong style={{ fontSize: 14 }}>
                     {formatTimeSpent(log.time_spent || 0)}
                   </Typography.Text>{' '}
                   {renderLoggedByTimer(log)}

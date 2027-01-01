@@ -1,4 +1,4 @@
-import { DownOutlined, LeftOutlined, RightOutlined, UpOutlined } from '@ant-design/icons';
+import { DownOutlined, LeftOutlined, RightOutlined, UpOutlined } from '@/shared/icons';
 import { Button, Flex, Tooltip } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/useAppSelector';

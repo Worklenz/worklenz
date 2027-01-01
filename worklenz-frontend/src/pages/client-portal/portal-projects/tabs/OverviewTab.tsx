@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EyeOutlined, LockOutlined } from '@ant-design/icons';
+import { EyeOutlined, LockOutlined } from '@/shared/icons';
 import {
   Alert,
   Button,
@@ -352,7 +352,7 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
                 <div style={{ fontSize: 13, fontWeight: 600 }}>
                   {t('overview.allowUploads', { defaultValue: 'Allow client uploads' })}
                 </div>
-                <div style={{ fontSize: 11.5, color: token.colorTextSecondary }}>
+                <div style={{ fontSize: 12, color: token.colorTextSecondary }}>
                   {t('overview.allowUploadsHint', {
                     defaultValue:
                       'Client Admins and Client Members can add files in this project. Client Viewers never can.',
@@ -387,7 +387,7 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
               maxLength={2000}
             />
             <Flex justify="space-between" align="center" gap={8} wrap="wrap" style={{ marginTop: 10 }}>
-              <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                 {t('overview.publishAudience', { defaultValue: 'Visible to every client user on this project' })}
               </Typography.Text>
               <Button type="primary" size="small" disabled={!post.trim()} loading={isPublishing} onClick={() => void publish()}>
@@ -409,13 +409,13 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
                       </Tag>
                     )}
                   </div>
-                  <div style={{ fontSize: 12.5, marginTop: 3, color: token.colorTextSecondary }}>
+                  <div style={{ fontSize: 13, marginTop: 3, color: token.colorTextSecondary }}>
                     <RichTextView value={item.body} />
                   </div>
                 </div>
               ))}
               {overview.updates.length === 0 && (
-                <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
                   {t('overview.noUpdates', { defaultValue: 'No updates published yet.' })}
                 </Typography.Text>
               )}

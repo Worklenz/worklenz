@@ -40,7 +40,7 @@ const TaskListSkeleton: React.FC<TaskListSkeletonProps> = ({ visibleColumns }) =
         return (
           <div
             key={`${index}-${column.id}`}
-            className="border-r border-gray-200 dark:border-gray-700 flex items-center px-2"
+            className=" flex items-center px-2"
             style={columnStyle}
           >
             {column.id === 'dragHandle' || column.id === 'checkbox' ? (
@@ -103,7 +103,7 @@ const TaskListSkeleton: React.FC<TaskListSkeletonProps> = ({ visibleColumns }) =
                   return (
                     <div
                       key={`header-${column.id}`}
-                      className="border-r border-gray-200 dark:border-gray-700 flex items-center px-2"
+                      className=" flex items-center px-2"
                       style={columnStyle}
                     >
                       {column.id === 'dragHandle' || column.id === 'checkbox' ? (
@@ -116,7 +116,7 @@ const TaskListSkeleton: React.FC<TaskListSkeletonProps> = ({ visibleColumns }) =
                 })}
                 {/* Add Custom Column Button Skeleton */}
                 <div
-                  className="flex items-center justify-center px-2 border-r border-gray-200 dark:border-gray-700"
+                  className="flex items-center justify-center px-2"
                   style={{ width: '50px', flexShrink: 0 }}
                 >
                   <Skeleton.Button size="small" shape="circle" active />

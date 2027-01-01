@@ -1,5 +1,5 @@
 import React from 'react';
-import { SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@/shared/icons';
 import { Flex, Input } from '@/shared/antd-imports';
 
 interface PortalListToolbarProps {

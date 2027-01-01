@@ -1,6 +1,6 @@
 import React from 'react';
 import { Flex, Skeleton, Empty, Badge, Button } from '@/shared/antd-imports';
-import { RightOutlined, DownOutlined } from '@ant-design/icons';
+import { RightOutlined, DownOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { theme } from 'antd';
 import {
@@ -196,7 +196,7 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({ group, groupBy, scope, expand
       <Button
         type="text"
         size="small"
-        icon={expanded ? <DownOutlined style={{ fontSize: 10 }} /> : <RightOutlined style={{ fontSize: 10 }} />}
+        icon={expanded ? <DownOutlined style={{ fontSize: 11 }} /> : <RightOutlined style={{ fontSize: 11 }} />}
         style={{ flexShrink: 0, padding: 0, width: 20, height: 20 }}
         onClick={e => { e.stopPropagation(); onToggle(); }}
       />

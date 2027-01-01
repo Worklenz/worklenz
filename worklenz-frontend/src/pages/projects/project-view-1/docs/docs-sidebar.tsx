@@ -28,7 +28,7 @@ import {
   SearchOutlined,
   StarFilled,
   StarOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 

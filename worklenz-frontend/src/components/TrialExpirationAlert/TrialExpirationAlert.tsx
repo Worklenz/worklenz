@@ -2,7 +2,7 @@ import { Alert, Button, Space } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { CloseOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import { CloseOutlined, ExclamationCircleOutlined } from '@/shared/icons';
 import { useAuthService } from '@/hooks/useAuth';
 import { ISUBSCRIPTION_TYPE } from '@/shared/constants';
 
@@ -141,7 +141,7 @@ export const TrialExpirationAlert = () => {
                 size="small"
                 icon={<CloseOutlined />}
                 onClick={handleClose}
-                style={{ color: '#555b69' }}
+                style={{ color: '#5a5e69' }}
                 title={t('trial-alert-dismiss')}
               />
             </Space>

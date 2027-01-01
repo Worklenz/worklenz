@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EyeOutlined } from '@ant-design/icons';
+import { EyeOutlined } from '@/shared/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { Button, Card, Checkbox, Dropdown, Flex, Tooltip, Typography, theme } from '@/shared/antd-imports';
 import { PORTAL_TOOLBAR_BUTTON_STYLE } from './toolbar-style';

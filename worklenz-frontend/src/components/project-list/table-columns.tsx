@@ -11,7 +11,7 @@ import {
   Tooltip,
   Typography,
 } from '@/shared/antd-imports';
-import { CalendarOutlined, InboxOutlined, SettingOutlined } from '@ant-design/icons';
+import { CalendarOutlined, InboxOutlined, SettingOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next'; // Assuming you're using i18next for translations
 import './TableColumns.css';
 import { useNavigate } from 'react-router-dom';

@@ -6,7 +6,7 @@ import {
   LockOutlined,
   MailOutlined,
   SafetyCertificateOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { theme } from '@/shared/antd-imports';
 import { SectionCard } from './SectionCard';
 
@@ -91,10 +91,10 @@ export const SignInSection: React.FC = () => {
                 {fact.icon}
               </span>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 600, color: token.colorText }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: token.colorText }}>
                   {t(`${fact.key}.title`, { defaultValue: fact.titleDefault })}
                 </div>
-                <div style={{ fontSize: 12.5, color: token.colorTextSecondary, marginTop: 2 }}>
+                <div style={{ fontSize: 13, color: token.colorTextSecondary, marginTop: 2 }}>
                   {t(`${fact.key}.description`, { defaultValue: fact.descriptionDefault })}
                 </div>
               </div>

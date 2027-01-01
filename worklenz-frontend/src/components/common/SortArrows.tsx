@@ -10,13 +10,13 @@ export const SortArrows: React.FC<{ active: 'asc' | 'desc' | null }> = ({ active
     <span style={{ display: 'inline-flex', flexDirection: 'column', marginLeft: 4, lineHeight: 0 }}>
       <CaretUpOutlined
         style={{
-          fontSize: 9,
+          fontSize: 10,
           color: active === 'asc' ? token.colorPrimary : token.colorTextQuaternary,
         }}
       />
       <CaretDownOutlined
         style={{
-          fontSize: 9,
+          fontSize: 10,
           marginTop: -2,
           color: active === 'desc' ? token.colorPrimary : token.colorTextQuaternary,
         }}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EyeOutlined, LockOutlined } from '@ant-design/icons';
+import { EyeOutlined, LockOutlined } from '@/shared/icons';
 import { Button, Flex, message, theme } from '@/shared/antd-imports';
 import PillToggle from '@/pages/home/PillToggle';
 import { getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';
@@ -150,7 +150,7 @@ export const ThreadComposer = ({
         />
         <span
           style={{
-            fontSize: 11.5,
+            fontSize: 12,
             display: 'flex',
             alignItems: 'center',
             gap: 5,
@@ -179,14 +179,14 @@ export const ThreadComposer = ({
       </Flex>
       {canAttach && <AttachmentChips controller={attachments} />}
       {!canAttach && (
-        <div role="note" style={{ fontSize: 11.5, marginTop: 4, color: token.colorTextTertiary }}>
+        <div role="note" style={{ fontSize: 12, marginTop: 4, color: token.colorTextTertiary }}>
           {t('composer.generalNoAttachments', {
             defaultValue: 'Files can only be attached to project discussions.',
           })}
         </div>
       )}
       {canAttach && !isInternal && attachments.fileIds.length > 0 && (
-        <div role="note" style={{ fontSize: 11.5, marginTop: 4, color: token.colorWarning }}>
+        <div role="note" style={{ fontSize: 12, marginTop: 4, color: token.colorWarning }}>
           {t('composer.attachSharedNote', {
             defaultValue: 'Attached files are shared with the client (the attached version only) and appear in the project Files.',
           })}
@@ -194,7 +194,7 @@ export const ThreadComposer = ({
       )}
       <div
         style={{
-          fontSize: 11.5,
+          fontSize: 12,
           marginTop: 4,
           color: isTooLong ? token.colorError : token.colorTextTertiary,
         }}

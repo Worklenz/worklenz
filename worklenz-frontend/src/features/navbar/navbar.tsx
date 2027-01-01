@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo, useCallback, memo, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Col, ConfigProvider, Flex, Menu, Tooltip } from '@/shared/antd-imports';
-import { CrownOutlined } from '@ant-design/icons';
+import { CrownOutlined } from '@/shared/icons';
 import { createPortal } from 'react-dom';
 
 import InviteTeamMembers from '../../components/common/invite-team-members/InviteTeamMembers';
@@ -349,7 +349,7 @@ const Navbar = () => {
               theme={{
                 components: {
                   Menu: {
-                    fontSize: 13.5,
+                    fontSize: 13,
                     itemHeight: 32,
                     itemPaddingInline: 12,
                     itemMarginInline: 1,

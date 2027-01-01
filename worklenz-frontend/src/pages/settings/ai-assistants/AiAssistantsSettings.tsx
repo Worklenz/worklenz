@@ -25,7 +25,7 @@ import {
   LinkOutlined,
   PlusOutlined,
   RobotOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { mcpConnectionsApiService } from '@/api/mcp/mcp-connections.api.service';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import {
@@ -496,7 +496,7 @@ export const AiAssistantsSettings: React.FC = () => {
                 <LinkOutlined />
               </Flex>
               <div style={{ minWidth: 0, flex: 1 }}>
-                <Typography.Text strong style={{ fontSize: 15 }}>
+                <Typography.Text strong style={{ fontSize: 14 }}>
                   {t('endpoint.title', { defaultValue: 'MCP Server URL' })}
                 </Typography.Text>
                 <Typography.Paragraph

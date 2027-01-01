@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeftOutlined, PlusOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, PlusOutlined } from '@/shared/icons';
 import { Badge, Button, Col, Flex, Row, Typography, theme } from '@/shared/antd-imports';
 import PillToggle from '@/pages/home/PillToggle';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -134,7 +134,7 @@ const ClientPortalClients = () => {
           <ArrowLeftOutlined aria-hidden />
           {tBoard('backToClients', { defaultValue: 'Back to clients' })}
         </Link>
-        <Typography.Title level={4} style={{ margin: 0, fontSize: 22 }}>
+        <Typography.Title level={4} style={{ margin: 0, fontSize: 20 }}>
           {tBoard('links.manage', { defaultValue: 'Manage clients and users' })}
         </Typography.Title>
         <Typography.Text type="secondary">

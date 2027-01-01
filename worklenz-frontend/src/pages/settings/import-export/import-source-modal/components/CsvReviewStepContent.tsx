@@ -103,7 +103,7 @@ export const CsvReviewStepContent: React.FC<CsvReviewStepContentProps> = ({
     height: 48,
     display: 'grid',
     placeItems: 'center',
-    fontSize: 28,
+    fontSize: 24,
     color: themeToken.colorPrimary,
     background: themeToken.colorFillSecondary,
     borderRadius: 10,
@@ -140,7 +140,7 @@ export const CsvReviewStepContent: React.FC<CsvReviewStepContentProps> = ({
                 spaceName: reviewSpaceName,
               })}
             </div>
-            <div style={{ color: themeToken.colorTextSecondary, fontSize: 15 }}>
+            <div style={{ color: themeToken.colorTextSecondary, fontSize: 14 }}>
               {t('importStep.reviewProjectCardDescription', {
                 defaultValue: 'A new Worklenz project will be created for this import.',
               })}
@@ -160,7 +160,7 @@ export const CsvReviewStepContent: React.FC<CsvReviewStepContentProps> = ({
                 total: totalFields,
               })}
             </div>
-            <div style={{ color: themeToken.colorTextSecondary, fontSize: 15 }}>
+            <div style={{ color: themeToken.colorTextSecondary, fontSize: 14 }}>
               {t('importStep.reviewFieldsCardDescription', {
                 defaultValue: '{{mapped}} columns will be mapped to existing Worklenz fields.',
                 mapped: mappedFields,
@@ -180,7 +180,7 @@ export const CsvReviewStepContent: React.FC<CsvReviewStepContentProps> = ({
                 count: workTypes,
               })}
             </div>
-            <div style={{ color: themeToken.colorTextSecondary, fontSize: 15 }}>
+            <div style={{ color: themeToken.colorTextSecondary, fontSize: 14 }}>
               {t('importStep.reviewWorkTypesCardDescription', {
                 defaultValue:
                   'If values are not mapped to Worklenz statuses, all tasks are mapped to Task (level 0) by default.',
@@ -202,7 +202,7 @@ export const CsvReviewStepContent: React.FC<CsvReviewStepContentProps> = ({
                     count: usersCount,
                   })}
             </div>
-            <div style={{ color: themeToken.colorTextSecondary, fontSize: 15 }}>
+            <div style={{ color: themeToken.colorTextSecondary, fontSize: 14 }}>
               {usersCount === 0
                 ? t('importStep.reviewUsersNoneDescription', {
                     defaultValue:
@@ -226,7 +226,7 @@ export const CsvReviewStepContent: React.FC<CsvReviewStepContentProps> = ({
                 count: workItems,
               })}
             </div>
-            <div style={{ color: themeToken.colorTextSecondary, fontSize: 15 }}>
+            <div style={{ color: themeToken.colorTextSecondary, fontSize: 14 }}>
               {t('importStep.reviewWorkItemsCardDescription', {
                 defaultValue: 'Each row of the CSV data will be imported as a task.',
               })}

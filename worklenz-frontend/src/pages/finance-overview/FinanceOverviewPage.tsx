@@ -24,7 +24,7 @@ import {
     InfoCircleOutlined,
     message,
 } from '@/shared/antd-imports';
-import { SwapOutlined } from '@ant-design/icons';
+import { SwapOutlined } from '@/shared/icons';
 import type { ColumnsType } from 'antd/es/table';
 
 Chart.register(ArcElement, ChartTooltip);
@@ -492,7 +492,7 @@ const FinanceOverviewPage = () => {
                 {/* Project Financial Health Table */}
                 <Col xs={24} lg={19}>
                     <Card
-                        title={<Text strong style={{ fontSize: 15 }}>{t('tableCard.title')}</Text>}
+                        title={<Text strong style={{ fontSize: 14 }}>{t('tableCard.title')}</Text>}
                         styles={{ header: { padding: '12px 24px', minHeight: 56 } }}
                         extra={
                             <Input
@@ -612,7 +612,7 @@ const FinanceOverviewPage = () => {
                                     <div style={{ position: 'relative', width: 148, height: 148 }}>
                                         <Doughnut data={distributionChartData} options={distributionChartOptions} />
                                         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-                                            <Text strong style={{ fontSize: 22, lineHeight: 1 }}>{projects.length}</Text>
+                                            <Text strong style={{ fontSize: 20, lineHeight: 1 }}>{projects.length}</Text>
                                             <Text type="secondary" style={{ fontSize: 11 }}>{t('distribution.total')}</Text>
                                         </div>
                                     </div>

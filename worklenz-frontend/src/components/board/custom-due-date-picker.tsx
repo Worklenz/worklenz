@@ -74,7 +74,6 @@ const CustomDueDatePicker = ({
             // Remove individual onClick handler
           />
           <Button
-            shape="circle"
             type="dashed"
             size="small"
             style={{

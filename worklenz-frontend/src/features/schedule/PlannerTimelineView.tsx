@@ -15,7 +15,7 @@ import {
   ExpandOutlined,
   RightOutlined,
   DownOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -216,7 +216,7 @@ const TimelineProjectInfoRow: React.FC<TimelineRowProps> = ({
           flexShrink: 0,
         }}
       >
-        {expanded ? <DownOutlined style={{ fontSize: 10 }} /> : <RightOutlined style={{ fontSize: 10 }} />}
+        {expanded ? <DownOutlined style={{ fontSize: 11 }} /> : <RightOutlined style={{ fontSize: 11 }} />}
       </button>
     </div>
   );
@@ -1473,7 +1473,7 @@ const PlannerTimelineView: React.FC = () => {
 
   const bg = themeWiseColor('#fff', '#111318', themeMode);
   const cardBg = themeWiseColor('#fff', '#191b21', themeMode);
-  const borderColor = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
+  const borderColor = themeWiseColor('#ebecef', '#272a32', themeMode);
 
   const zoomBtnStyle = (active: boolean, isLast: boolean): React.CSSProperties => ({
     padding: '5px 12px',
@@ -1482,8 +1482,8 @@ const PlannerTimelineView: React.FC = () => {
     fontSize: 12,
     fontWeight: 500,
     borderRight: isLast ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-    background: active ? token.colorPrimary : 'transparent',
-    color: active ? (token.colorWhite ?? '#fff') : token.colorText,
+    background: active ? 'var(--wl-active)' : 'transparent',
+    color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
     transition: 'all .15s',
     whiteSpace: 'nowrap',
   });
@@ -1645,7 +1645,6 @@ const PlannerTimelineView: React.FC = () => {
               <Space size={4}>
                 <Button
                   size="small"
-                  shape="circle"
                   icon={<ZoomInOutlined />}
                   onClick={handleZoomIn}
                   disabled={zoom === 'days'}
@@ -1653,7 +1652,6 @@ const PlannerTimelineView: React.FC = () => {
                 />
                 <Button
                   size="small"
-                  shape="circle"
                   icon={<ZoomOutOutlined />}
                   onClick={handleZoomOut}
                   disabled={zoom === 'years'}
@@ -1661,7 +1659,6 @@ const PlannerTimelineView: React.FC = () => {
                 />
                 <Button
                   size="small"
-                  shape="circle"
                   icon={<ExpandOutlined />}
                   onClick={handleFullscreen}
                   title={t('fullscreen', { defaultValue: 'Fullscreen' })}
@@ -1788,7 +1785,7 @@ const PlannerTimelineView: React.FC = () => {
                   textTransform: 'none',
                 }}
               >
-                {allExpanded ? <DownOutlined style={{ fontSize: 10 }} /> : <RightOutlined style={{ fontSize: 10 }} />}
+                {allExpanded ? <DownOutlined style={{ fontSize: 11 }} /> : <RightOutlined style={{ fontSize: 11 }} />}
               </button>
             </div>
             <div

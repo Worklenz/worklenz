@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, Col, Row, Statistic, Flex, DollarOutlined, ArrowUpOutlined } from '@/shared/antd-imports';
-import { CompassOutlined } from '@ant-design/icons';
+import { CompassOutlined } from '@/shared/icons';
 import MockBarChart from './MockBarChart';
 
 const FORECAST_TREND = [

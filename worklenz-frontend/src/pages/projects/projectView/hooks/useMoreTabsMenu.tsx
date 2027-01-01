@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CrownOutlined } from '@ant-design/icons';
+import { CrownOutlined } from '@/shared/icons';
 import { Flex, SettingOutlined } from '@/shared/antd-imports';
 import type { MenuProps } from '@/shared/antd-imports';
 import {

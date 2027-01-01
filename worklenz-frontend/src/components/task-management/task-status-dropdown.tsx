@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useOrderedStatuses } from '@/hooks/useOrderedStatuses';
 import { useSocket } from '@/socket/socketContext';
@@ -10,7 +11,6 @@ import {
   updateTask,
 } from '@/features/task-management/task-management.slice';
 import { checkTaskDependencyStatus } from '@/utils/check-task-dependency-status';
-import { getContrastColor } from '@/utils/colorUtils';
 import alertService from '@/services/alerts/alertService';
 
 interface TaskStatusDropdownProps {
@@ -184,7 +184,6 @@ const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
   const statusColor = currentStatus
     ? getStatusColor(currentStatus)
     : getStatusColor({ name: typeof task.status === 'string' ? task.status : '' });
-  const statusTextColor = getContrastColor(statusColor);
   const isInline = variant === 'inline';
 
   return (
@@ -208,22 +207,20 @@ const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
                text-gray-800 dark:text-gray-100 hover:border-gray-300 dark:hover:border-gray-600
                focus-visible:outline focus-visible:outline-2
                ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`
-            : `
-          inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium
-          transition-all duration-200 hover:opacity-80 border-0 min-w-[70px] max-w-full justify-center
+            : `${SOFT_COLOR_CLASS}
+          group/pill inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-xs font-medium
+          transition-[filter] duration-150 hover:brightness-95 dark:hover:brightness-110 border-0 max-w-full
           whitespace-nowrap
           ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}
         `
         }
-        style={isInline ? undefined : { backgroundColor: statusColor, color: statusTextColor }}
+        style={isInline ? undefined : softColorVars(statusColor)}
       >
-        {isInline && (
-          <span
-            aria-hidden="true"
-            className="inline-block w-2 h-2 rounded-full flex-none"
-            style={{ backgroundColor: statusColor }}
-          />
-        )}
+        <span
+          aria-hidden="true"
+          className="inline-block w-2 h-2 rounded-full flex-none"
+          style={{ backgroundColor: statusColor }}
+        />
         <span className="truncate">
           {currentStatus
             ? formatStatusName(currentStatus.name || '')
@@ -248,11 +245,11 @@ const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
             ref={dropdownRef}
             className={`
             fixed min-w-[160px] max-w-[220px] 
-            rounded border backdrop-blur-xs z-9999
+            rounded-lg z-9999
             ${
               isDarkMode
-                ? 'bg-gray-900/95 border-gray-600 shadow-2xl shadow-black/50'
-                : 'bg-white/95 border-gray-200 shadow-2xl shadow-gray-500/20'
+                ? 'bg-[var(--wl-raised)] [box-shadow:var(--wl-shadow-lg)]'
+                : 'bg-[var(--wl-raised)] [box-shadow:var(--wl-shadow-lg)]'
             }
           `}
             style={{
@@ -263,7 +260,7 @@ const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
             }}
           >
             {/* Status Options */}
-            <div className="py-1 max-h-64 overflow-y-auto">
+            <div className="p-1 max-h-64 overflow-y-auto">
               {statusList.map((status, index) => {
                 const isSelected =
                   status.name?.toLowerCase() === task.status?.toLowerCase() ||
@@ -274,8 +271,8 @@ const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
                     key={status.id}
                     onClick={() => handleStatusChange(status.id!, status.name!)}
                     className={`
-                    w-full px-3 py-2.5 text-left text-xs font-medium flex items-center gap-3
-                    transition-all duration-150 hover:scale-[1.02] active:scale-[0.98]
+                    w-full px-2 h-8 rounded-md text-left text-[13px] flex items-center gap-2
+                    transition-colors duration-150
                     ${
                       isDarkMode
                         ? 'hover:bg-gray-700/80 text-gray-100'
@@ -284,20 +281,17 @@ const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
                     ${
                       isSelected
                         ? isDarkMode
-                          ? 'bg-gray-700/60 ring-1 ring-blue-400/40'
-                          : 'bg-blue-50/50 ring-1 ring-blue-200'
+                          ? 'bg-gray-700/60'
+                          : 'bg-[var(--wl-hover)]'
                         : ''
                     }
                   `}
-                    style={{
-                      animationDelay: `${index * 30}ms`,
-                      animation: 'slideInFromLeft 0.2s ease-out forwards',
-                    }}
+                    style={{}}
                   >
                     {/* Status Color Indicator */}
                     <div
-                      className={`w-3 h-3 rounded-full shadow-sm border-2 ${
-                        isDarkMode ? 'border-gray-800/30' : 'border-white/20'
+                      className={`w-2 h-2 flex-none rounded-full ${
+                        ''
                       }`}
                       style={{ backgroundColor: getStatusColor(status) }}
                     />

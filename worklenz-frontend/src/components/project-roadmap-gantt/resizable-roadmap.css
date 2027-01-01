@@ -7,9 +7,9 @@
 .resizable-roadmap-view .gantt-container {
   /* Gantt chart container - inherits colors from CSS variables */
   --gantt-background: #ffffff;
-  --gantt-grid: #f2f3f6;
+  --gantt-grid: #f3f4f6;
   --gantt-text: #15171c;
-  --gantt-border: #e6e8ec;
+  --gantt-border: #ebecef;
 }
 
 /* Left Panel - Task Names and Section Labels */

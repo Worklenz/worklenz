@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PaperClipOutlined } from '@ant-design/icons';
+import { PaperClipOutlined } from '@/shared/icons';
 import { Button, Flex, Tooltip, message, theme } from '@/shared/antd-imports';
 import { getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';
 import { useGetFileDownloadLinkMutation } from '@/api/client-portal/portal-projects-api';
@@ -110,7 +110,7 @@ const FileChip = ({ attachment, onDownload }: { attachment: ThreadAttachment; on
         style={{ maxWidth: '100%', height: 'auto', padding: '2px 8px', textAlign: 'left' }}
       >
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', wordBreak: 'break-word' }}>{attachment.name}</span>{' '}
-        <span style={{ color: token.colorTextTertiary, fontSize: 11.5 }}>{formatFileSize(attachment.size)}</span>
+        <span style={{ color: token.colorTextTertiary, fontSize: 12 }}>{formatFileSize(attachment.size)}</span>
       </Button>
     </Tooltip>
   );

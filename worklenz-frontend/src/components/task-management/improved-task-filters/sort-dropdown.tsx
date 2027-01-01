@@ -100,7 +100,7 @@ export const SortDropdown: React.FC<SortDropdownProps> = ({
       : t('descendingOrder', { defaultValue: 'Descending Order' });
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative flex items-center" ref={dropdownRef}>
       <button
         onClick={() => setOpen(!open)}
         title={
@@ -109,7 +109,7 @@ export const SortDropdown: React.FC<SortDropdownProps> = ({
             : t('sortText', { defaultValue: 'Sort' })
         }
         className={`
-          inline-flex h-8 box-border items-center gap-1.5 px-3 py-0 text-xs font-semibold rounded-md
+          inline-flex h-7 box-border items-center gap-1.5 px-2.5 py-0 text-xs font-medium rounded-md
           border transition-colors duration-200 ease-in-out
           ${isActive
             ? isDarkMode
@@ -117,7 +117,7 @@ export const SortDropdown: React.FC<SortDropdownProps> = ({
               : 'bg-gray-200 text-gray-800 border-gray-300 font-semibold'
             : `${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`
           }
-         hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0
+         focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0
         `}
         aria-expanded={open}
         aria-haspopup="true"
@@ -139,7 +139,7 @@ export const SortDropdown: React.FC<SortDropdownProps> = ({
 
       {open && (
         <div
-          className={`absolute top-full left-0 z-50 mt-1 w-64 ${themeClasses.dropdownBg} rounded-md shadow-sm border ${themeClasses.dropdownBorder}`}
+          className={`absolute top-full left-0 z-50 mt-1 w-64 ${themeClasses.dropdownBg} rounded-lg [box-shadow:var(--wl-shadow-lg)] border ${themeClasses.dropdownBorder}`}
         >
           {isActive && (
             <div className={`p-2 border-b ${themeClasses.dividerBorder}`}>

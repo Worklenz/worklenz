@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { EyeOutlined, SettingOutlined, ShareAltOutlined, UserAddOutlined } from '@ant-design/icons';
+import { EyeOutlined, SettingOutlined, ShareAltOutlined, UserAddOutlined } from '@/shared/icons';
 import { Alert, Button, Card, Flex, theme } from '@/shared/antd-imports';
 import { useGetPortalClientUsersQuery } from '@/api/client-portal/portal-access-api';
 import {
@@ -60,7 +60,7 @@ export const PortalStatusPanel = ({
         extra={<OrganizationAccessTag access={organization.portal_access} />}
       >
         <Flex vertical gap={12}>
-          <div style={{ fontSize: 12.5, color: token.colorTextSecondary }}>
+          <div style={{ fontSize: 13, color: token.colorTextSecondary }}>
             <div>
               {t('portal.counts', {
                 active: organization.active_users,

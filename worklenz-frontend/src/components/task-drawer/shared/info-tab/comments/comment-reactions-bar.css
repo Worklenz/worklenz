@@ -27,9 +27,9 @@
 }
 
 .reaction-badge.theme-light {
-  border-color: #d9dce3;
+  border-color: #dfe1e6;
   background-color: #ffffff;
-  color: #555b69;
+  color: #5a5e69;
 }
 
 .reaction-badge.theme-light:hover {
@@ -46,9 +46,9 @@
 }
 
 .reaction-badge.theme-dark {
-  border-color: #3b3f4b;
+  border-color: #353943;
   background-color: #191b21;
-  color: #d9dce3;
+  color: #dfe1e6;
 }
 
 .reaction-badge.theme-dark:hover {
@@ -71,7 +71,7 @@
 }
 
 .reaction-badge-count {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   user-select: none;
 }
@@ -94,7 +94,7 @@
 }
 
 .add-reaction-button.theme-light {
-  border-color: #d9dce3;
+  border-color: #dfe1e6;
   background-color: #ffffff;
   color: #7c8392;
 }
@@ -108,7 +108,7 @@
 }
 
 .add-reaction-button.theme-dark {
-  border-color: #3b3f4b;
+  border-color: #353943;
   background-color: #191b21;
   color: #7c8392;
 }
@@ -134,7 +134,7 @@
 
 .reaction-picker-popover.theme-light .ant-popover-inner {
   background-color: #ffffff;
-  border: 1px solid #e6e8ec;
+  border: 1px solid #ebecef;
 }
 
 .reaction-picker-popover.theme-dark .ant-popover-inner {
@@ -168,7 +168,7 @@
 }
 
 .reaction-picker-content.theme-light .reaction-picker-button:hover {
-  background-color: #f5f6f8;
+  background-color: #f7f7f8;
 }
 
 .reaction-picker-content.theme-dark .reaction-picker-button:hover {
@@ -186,7 +186,7 @@
   padding: 6px 10px;
   text-align: center;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .reaction-picker-content.theme-light .no-reactions-message span {

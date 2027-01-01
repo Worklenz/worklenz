@@ -11,6 +11,7 @@ import {
   CalendarOutlined,
   DownOutlined,
   EditOutlined,
+  PlusOutlined,
   ImportOutlined,
   SaveOutlined,
   SettingOutlined,
@@ -25,7 +26,6 @@ import { createPortal, flushSync } from 'react-dom';
 
 
 import { colors } from '@/styles/colors';
-import { getContrastColor } from '@/utils/colorUtils';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -450,7 +450,6 @@ const ProjectViewHeader = memo(() => {
 
     if (selectedProject.category_id) {
       const bgColor = selectedProject.category_color || colors.vibrantOrange;
-      const textColor = getContrastColor(bgColor);
       elements.push(
         <Tooltip
           key="category-tooltip"
@@ -458,13 +457,10 @@ const ProjectViewHeader = memo(() => {
         >
           <Tag
             key="category"
-            style={{
-              backgroundColor: bgColor,
-              border: 'none',
-              margin: 0,
-            }}
+            color={bgColor}
+            style={{ margin: 0 }}
           >
-            <span style={{ fontSize: 12, color: textColor }}>{decodeHtmlEntities(selectedProject.category_name)}</span>
+            <span style={{ fontSize: 12 }}>{decodeHtmlEntities(selectedProject.category_name)}</span>
           </Tag>
         </Tooltip>
       );
@@ -604,7 +600,6 @@ const ProjectViewHeader = memo(() => {
         >
           <Button
             className={styles.actionButton}
-            shape="circle"
             icon={<SaveOutlined />}
             onClick={handleSaveAsTemplate}
           />
@@ -623,7 +618,6 @@ const ProjectViewHeader = memo(() => {
       >
         <Button
           className={styles.actionButton}
-          shape="circle"
           icon={<SettingOutlined />}
           onClick={handleSettingsClick}
           disabled={isGuest}
@@ -654,7 +648,6 @@ const ProjectViewHeader = memo(() => {
       >
         <Button
           className={styles.subscribeButton}
-          shape="round"
           loading={subscriptionLoading}
           icon={selectedProject?.subscribed ? <BellFilled /> : <BellOutlined />}
           onClick={handleSubscribe}
@@ -677,7 +670,6 @@ const ProjectViewHeader = memo(() => {
           <Button
             key="invite"
             className={styles.inviteButton}
-            type="primary"
             icon={<UsergroupAddOutlined />}
             onClick={handleInvite}
           >
@@ -703,7 +695,7 @@ const ProjectViewHeader = memo(() => {
             trigger={['click']}
             onClick={handleCreateTask}
           >
-            <EditOutlined /> <span className={styles.buttonLabel}>{createTaskLabel}</span>
+            <PlusOutlined /> <span className={styles.buttonLabel}>{createTaskLabel}</span>
           </Dropdown.Button>
         </Tooltip>
       );
@@ -764,7 +756,7 @@ const ProjectViewHeader = memo(() => {
           <ArrowLeftOutlined
             className={styles.backButton}
             style={{
-              fontSize: 16,
+              fontSize: 14,
               cursor: 'pointer',
               transition: 'all 0.2s cubic-bezier(0.645, 0.045, 0.355, 1)',
               color: isBackButtonHovered ? '#1f65e0' : 'inherit',

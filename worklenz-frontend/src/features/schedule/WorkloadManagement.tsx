@@ -121,7 +121,7 @@ const WorkloadManagement: React.FC<ResourceAllocationProps> = ({ memberId, onClo
       case 'overallocated':
         return '#dc3e42';
       default:
-        return '#d9dce3';
+        return '#dfe1e6';
     }
   };
 

@@ -7,7 +7,7 @@ import {
   Typography,
 } from '@/shared/antd-imports';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { InboxOutlined } from '@ant-design/icons';
+import { InboxOutlined } from '@/shared/icons';
 import DescriptionEditor from './description-editor';
 import MentionedInDocs from './mentioned-in-docs';
 import SubTaskTable from './subtask-table';

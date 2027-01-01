@@ -91,7 +91,7 @@ export const ProjectDatePicker: React.FC<ProjectDatePickerProps> = memo(
             title={clearTitle}
             aria-label={clearTitle}
           >
-            <CloseOutlined style={{ fontSize: '10px' }} />
+            <CloseOutlined style={{ fontSize: '11px' }} />
           </button>
         )}
       </div>

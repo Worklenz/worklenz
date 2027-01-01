@@ -1,3 +1,4 @@
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import { memo } from 'react';
 import {
   ConfigProvider,
@@ -106,21 +107,21 @@ const MembersOverviewProjectsStatsTable = ({ projectList, loading }: ProjectRepo
       title: <CustomTableTitle title={t('projectHealthColumn')} />,
       render: record => (
         <Flex
+          className={SOFT_COLOR_CLASS}
           gap={6}
           align="center"
           style={{
             width: 'fit-content',
-            borderRadius: 24,
+            borderRadius: 6,
             paddingInline: 8,
-            height: 30,
-            backgroundColor: record.health_color,
-            color: colors.darkGray,
+            height: 24,
+            ...softColorVars(record.health_color),
             cursor: 'pointer',
           }}
         >
           <Typography.Text
             style={{
-              color: colors.darkGray,
+              color: 'inherit',
               fontSize: 13,
             }}
           >
@@ -135,16 +136,17 @@ const MembersOverviewProjectsStatsTable = ({ projectList, loading }: ProjectRepo
       title: <CustomTableTitle title="Category" />,
       render: record => (
         <Flex
+          className={SOFT_COLOR_CLASS}
           gap={6}
           align="center"
           style={{
             width: 'fit-content',
-            borderRadius: 24,
+            borderRadius: 6,
             paddingInline: 8,
             textTransform: 'capitalize',
             fontSize: 13,
             height: 22,
-            backgroundColor: record.category_color,
+            ...softColorVars(record.category_color),
           }}
         >
           {record.category_name ? decodeHtmlEntities(record.category_name) : '-'}

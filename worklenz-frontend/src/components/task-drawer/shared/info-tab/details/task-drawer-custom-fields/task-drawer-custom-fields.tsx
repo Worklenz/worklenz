@@ -705,7 +705,7 @@ const TaskDrawerCustomFields = ({
               {isFree ? (
                 <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
               ) : (
-                <PlusOutlined style={{ color: isDarkMode ? '#7c8392' : '#555b69' }} />
+                <PlusOutlined style={{ color: isDarkMode ? '#7c8392' : '#5a5e69' }} />
               )}
               {t('taskInfoTab.customFields.addCustomColumn', {
                 defaultValue: 'Add Custom Column',

@@ -45,16 +45,16 @@ const Practice: React.FC<PracticeProps> = ({ disabled = false }) => {
 
   const isDark = token.colorBgContainer !== '#ffffff';
   const colors = {
-    headerText: isDark ? '#7c8392' : '#555b69',
-    borderColor: isDark ? '#3b3f4b' : '#eceef2',
-    linkActive: isDark ? '#d9dce3' : '#1f65e0',
-    linkDisabled: isDark ? '#7c8392' : '#d9dce3',
+    headerText: isDark ? '#7c8392' : '#5a5e69',
+    borderColor: isDark ? '#353943' : '#eff0f2',
+    linkActive: isDark ? '#dfe1e6' : '#1f65e0',
+    linkDisabled: isDark ? '#7c8392' : '#dfe1e6',
     errorColor: isDark ? '#e5484d' : '#e5484d',
-    buttonBorder: isDark ? '#2b2e38' : '#d9dce3',
-    buttonText: allSelected ? (isDark ? '#d9dce3' : '#555b69') : isDark ? 'white' : '#22252c',
-    buttonBg: allSelected ? (isDark ? '#111318' : 'white') : isDark ? '#3b3f4b' : '#f5f6f8',
+    buttonBorder: isDark ? '#272a32' : '#dfe1e6',
+    buttonText: allSelected ? (isDark ? '#dfe1e6' : '#5a5e69') : isDark ? 'white' : '#22252c',
+    buttonBg: allSelected ? (isDark ? '#111318' : 'white') : isDark ? '#353943' : '#f7f7f8',
     dropdownBg: isDark ? '#191b21' : 'white',
-    dropdownBorder: isDark ? '#2b2e38' : '#d9dce3',
+    dropdownBorder: isDark ? '#272a32' : '#dfe1e6',
     successColor: isDark ? '#2b9a66' : '#2b9a66',
   };
 
@@ -137,7 +137,7 @@ const Practice: React.FC<PracticeProps> = ({ disabled = false }) => {
                       {practice.id === NO_PRACTICE_FILTER_ID ? noPracticeLabel : practice.name}
                     </span>
                   </Checkbox>
-                  {practice.selected && <CheckCircleFilled style={{ color: colors.successColor, fontSize: '10px' }} />}
+                  {practice.selected && <CheckCircleFilled style={{ color: colors.successColor, fontSize: '11px' }} />}
                 </div>
               ))
             )}
@@ -152,7 +152,7 @@ const Practice: React.FC<PracticeProps> = ({ disabled = false }) => {
         style={{ fontSize: 12, borderRadius: 7 }}
       >
         {`${t('practiceFilterLabel', { defaultValue: 'Practice' })} (${selectedCount})`}
-        {!loadingPractices && <CaretDownFilled style={{ fontSize: 10, marginLeft: 4 }} />}
+        {!loadingPractices && <CaretDownFilled style={{ fontSize: 11, marginLeft: 4 }} />}
       </Button>
     </Dropdown>
   );

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, Badge, Collapse } from '@/shared/antd-imports';
-import { WarningOutlined } from '@ant-design/icons';
+import { WarningOutlined } from '@/shared/icons';
 import { useFetchCapacityConflictsQuery } from '@/api/schedule/scheduleApi';
 import { useTranslation } from 'react-i18next';
 
@@ -45,7 +45,7 @@ const CapacityConflictsAlert: React.FC<CapacityConflictsAlertProps> = ({ startDa
                 key={index}
                 style={{
                   padding: '8px 0',
-                  borderBottom: index < conflicts.length - 1 ? '1px solid #eceef2' : 'none',
+                  borderBottom: index < conflicts.length - 1 ? '1px solid #eff0f2' : 'none',
                 }}
               >
                 <div style={{ fontWeight: 500 }}>{conflict.member_name}</div>

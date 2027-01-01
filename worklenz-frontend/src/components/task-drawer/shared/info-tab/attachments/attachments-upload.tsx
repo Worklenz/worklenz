@@ -63,7 +63,7 @@ const AttachmentsUpload = ({
           role="button"
           onClick={handleClick}
           style={{
-            backgroundColor: themeMode === 'dark' ? '#25272d' : '#f9fafb',
+            backgroundColor: themeMode === 'dark' ? '#25272d' : '#fafafb',
           }}
         >
           <input

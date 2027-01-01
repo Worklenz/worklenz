@@ -586,28 +586,28 @@ const EnhancedKanbanBoardNativeDnD: React.FC<{ projectId: string; isGuest?: bool
               className="rounded animate-pulse w-1/6"
               style={{
                 height: '60%',
-                backgroundColor: themeWiseColor('#e6e8ec', '#181a20', themeMode),
+                backgroundColor: themeWiseColor('#ebecef', '#181a20', themeMode),
               }}
             />
             <div
               className="rounded animate-pulse w-1/6"
               style={{
                 height: '100%',
-                backgroundColor: themeWiseColor('#e6e8ec', '#181a20', themeMode),
+                backgroundColor: themeWiseColor('#ebecef', '#181a20', themeMode),
               }}
             />
             <div
               className="rounded animate-pulse w-1/6"
               style={{
                 height: '80%',
-                backgroundColor: themeWiseColor('#e6e8ec', '#181a20', themeMode),
+                backgroundColor: themeWiseColor('#ebecef', '#181a20', themeMode),
               }}
             />
             <div
               className="rounded animate-pulse w-1/6"
               style={{
                 height: '40%',
-                backgroundColor: themeWiseColor('#e6e8ec', '#181a20', themeMode),
+                backgroundColor: themeWiseColor('#ebecef', '#181a20', themeMode),
               }}
             />
           </div>

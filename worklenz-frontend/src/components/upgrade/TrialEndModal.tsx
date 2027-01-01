@@ -72,7 +72,7 @@ export const TrialEndModal: React.FC<TrialEndModalProps> = ({
             border: `1px solid ${token.colorWarningBorder}`,
           }}
         >
-          <CrownOutlined style={{ fontSize: 22, color: token.colorWarning }} />
+          <CrownOutlined style={{ fontSize: 20, color: token.colorWarning }} />
         </Flex>
 
         <div>

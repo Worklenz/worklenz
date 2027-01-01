@@ -157,7 +157,7 @@ const StaticLicenseExpired = memo(() => {
       style={{
         marginTop: 65,
         minHeight: '90vh',
-        backgroundColor: '#f5f6f8',
+        backgroundColor: '#f7f7f8',
         padding: '20px',
         display: 'flex',
         justifyContent: 'center',

@@ -2,9 +2,9 @@
   width: 300px;
   min-width: 300px;
   max-width: 300px;
-  background: var(--ant-color-bg-elevated);
+  background: transparent;
   border-radius: 8px;
-  padding: 12px;
+  padding: 8px;
   border: none;
   transition: all 0.2s ease;
   display: flex;
@@ -41,9 +41,6 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--ant-color-border);
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -51,16 +48,16 @@
   -ms-user-select: none;
   transition: all 0.2s ease;
   border-radius: 6px;
-  padding: 8px 12px;
-  margin: -8px -8px 4px -8px;
+  padding: 2px 2px 2px 0;
+  margin: 0 0 6px;
 }
 
 /* Collapsed header - compact and standalone */
 .enhanced-kanban-group.collapsed .enhanced-kanban-group-header {
   margin: 0;
   padding: 8px 12px;
-  border-bottom: none;
-  border-radius: 6px;
+  background: var(--wl-column-bg);
+  border-radius: 8px;
   cursor: grab; /* Show grab cursor for dragging */
   width: fit-content;
   min-width: 150px;
@@ -122,7 +119,7 @@
   color: var(--ant-color-warning-text);
   padding: 2px 6px;
   border-radius: 8px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   cursor: help;
   transition: all 0.2s ease;

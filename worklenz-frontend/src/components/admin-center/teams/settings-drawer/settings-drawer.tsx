@@ -207,7 +207,7 @@ const SettingTeamDrawer: React.FC<SettingTeamDrawerProps> = ({
                 <Typography.Text
                   style={{
                     cursor: isNameEditable ? 'pointer' : 'default',
-                    borderBottom: isNameEditable ? '1px dashed #d9dce3' : 'none',
+                    borderBottom: isNameEditable ? '1px dashed #dfe1e6' : 'none',
                     paddingBottom: 1,
                   }}
                   onClick={() => startEditingName(record)}

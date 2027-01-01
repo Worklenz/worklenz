@@ -74,22 +74,22 @@ export const surfaces: Record<'light' | 'dark', SurfaceTokens> = {
     primaryBgHover: brand[100],
     primaryBorder: brand[200],
     primaryText: brand[700],
-    canvas: '#f5f6f8',
+    canvas: '#f7f7f8',
     surface: '#ffffff',
     raised: '#ffffff',
-    subtle: '#f9fafb',
-    border: '#d9dce3',
-    borderStrong: '#b5bac5',
-    text: '#1e2027',
-    textSecondary: '#555b69',
-    textTertiary: '#6b7281',
+    subtle: '#fafafb',
+    border: '#dfe1e6',
+    borderStrong: '#c1c4cc',
+    text: '#1c1d21',
+    textSecondary: '#5a5e69',
+    textTertiary: '#6b6f7a',
     textDisabled: '#a8aebb',
-    hover: 'rgba(30, 36, 54, 0.05)',
-    active: 'rgba(30, 36, 54, 0.08)',
-    shadowSm: '0 1px 2px rgba(23, 28, 44, 0.06)',
-    shadowMd: '0 1px 2px rgba(23, 28, 44, 0.05), 0 6px 16px -4px rgba(23, 28, 44, 0.1)',
+    hover: 'rgba(28, 29, 33, 0.04)',
+    active: 'rgba(28, 29, 33, 0.07)',
+    shadowSm: '0 1px 2px rgba(28, 29, 33, 0.05)',
+    shadowMd: '0 1px 2px rgba(28, 29, 33, 0.04), 0 4px 12px -2px rgba(28, 29, 33, 0.07)',
     shadowLg:
-      '0 0 0 1px rgba(23, 28, 44, 0.05), 0 4px 10px -2px rgba(23, 28, 44, 0.08), 0 18px 40px -12px rgba(23, 28, 44, 0.2)',
+      '0 0 0 1px rgba(28, 29, 33, 0.06), 0 2px 6px -1px rgba(28, 29, 33, 0.06), 0 12px 28px -8px rgba(28, 29, 33, 0.14)',
   },
   dark: {
     primary: '#3f80f0',
@@ -103,8 +103,8 @@ export const surfaces: Record<'light' | 'dark', SurfaceTokens> = {
     surface: '#191b21',
     raised: '#20232a',
     subtle: '#15171c',
-    border: '#3b3f4b',
-    borderStrong: '#555b69',
+    border: '#353943',
+    borderStrong: '#5a5e69',
     text: '#e8eaee',
     textSecondary: '#a7adba',
     textTertiary: '#7f8695',
@@ -118,9 +118,9 @@ export const surfaces: Record<'light' | 'dark', SurfaceTokens> = {
 };
 
 /** Hairline dividers sit between canvas and the control border. */
-export const hairline = { light: '#e6e8ec', dark: '#2b2e38' } as const;
+export const hairline = { light: '#ebecef', dark: '#272a32' } as const;
 
 export const fontFamily =
   "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'";
 
-export const radius = { xs: 4, sm: 6, md: 8, lg: 12 } as const;
+export const radius = { xs: 4, sm: 5, md: 6, lg: 8 } as const;

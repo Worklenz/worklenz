@@ -48,7 +48,7 @@ const EnhancedKanbanCreateSection: React.FC = () => {
 
   // Compute header background color
   const headerBackgroundColor = React.useMemo(() => {
-    if (!selectedCategory) return themeWiseColor('#f5f6f8', '#181a20', themeMode);
+    if (!selectedCategory) return themeWiseColor('#f7f7f8', '#181a20', themeMode);
     return selectedCategory.color_code || (themeMode === 'dark' ? '#1e1e1e' : '#f5f5f5');
   }, [themeMode, selectedCategory]);
 
@@ -200,7 +200,7 @@ const EnhancedKanbanCreateSection: React.FC = () => {
           padding: 8,
           height: 300,
           background: themeWiseColor(
-            'linear-gradient( 180deg, #f9fafb, rgba(245, 243, 243, 0))',
+            'linear-gradient( 180deg, #fafafb, rgba(245, 243, 243, 0))',
             'linear-gradient( 180deg, #2a2b2d, rgba(42, 43, 45, 0))',
             themeMode
           ),

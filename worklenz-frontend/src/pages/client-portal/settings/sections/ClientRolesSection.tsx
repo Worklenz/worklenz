@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckOutlined, CheckCircleOutlined, MinusOutlined } from '@ant-design/icons';
+import { CheckOutlined, CheckCircleOutlined, MinusOutlined } from '@/shared/icons';
 import { Alert, Button, theme } from '@/shared/antd-imports';
 import { useGetClientRolesQuery } from '@/api/client-portal/portal-counts-api';
 import type { ClientCapability, PortalSettingsV2 } from '@/types/client-portal/v2';
@@ -221,7 +221,7 @@ export const ClientRolesSection: React.FC<ClientRolesSectionProps> = ({ settings
                 <div style={{ fontSize: 13, fontWeight: 600, color: token.colorText }}>
                   {t(`${flag.key}.title`, { defaultValue: flag.titleDefault })}
                 </div>
-                <div style={{ fontSize: 12.5, color: token.colorTextSecondary, marginTop: 2 }}>
+                <div style={{ fontSize: 13, color: token.colorTextSecondary, marginTop: 2 }}>
                   {t(`${flag.key}.description`, { defaultValue: flag.descriptionDefault })}
                 </div>
               </div>
@@ -265,7 +265,7 @@ export const ClientRolesSection: React.FC<ClientRolesSectionProps> = ({ settings
                 display: 'flex',
                 gap: 8,
                 padding: '8px 0',
-                fontSize: 12.5,
+                fontSize: 13,
                 borderBottom:
                   index === ALWAYS_TRUE.length - 1 ? 'none' : `1px solid ${token.colorBorderSecondary}`,
               }}

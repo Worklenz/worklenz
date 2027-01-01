@@ -12,7 +12,7 @@ import {
   message,
   theme,
 } from '@/shared/antd-imports';
-import { LayoutOutlined, UndoOutlined } from '@ant-design/icons';
+import { LayoutOutlined, UndoOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { useAuthService } from '@/hooks/useAuth';

@@ -22,7 +22,7 @@ export const UtilizationKpiTiles: React.FC<UtilizationKpiTilesProps> = ({ kpis }
   const { token } = theme.useToken();
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const isDark = themeMode === 'dark';
-  const borderColor = isDark ? '#2b2e38' : '#eceef2';
+  const borderColor = isDark ? '#272a32' : '#eff0f2';
   const muted = token.colorTextSecondary;
 
   const avgTone =

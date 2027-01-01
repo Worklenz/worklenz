@@ -37,7 +37,7 @@ const SingleAvatar: React.FC<SingleAvatarProps> = ({
       size={size}
       style={{
         backgroundColor: avatarUrl ? 'transparent' : AvatarNamesMap[initial],
-        border: avatarUrl ? 'none' : '1px solid #d9dce3',
+        border: avatarUrl ? 'none' : '1px solid #dfe1e6',
         fontSize,
         marginRight,
         flexShrink: 0,

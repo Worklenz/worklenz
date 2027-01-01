@@ -17,7 +17,7 @@ vi.mock('@/hooks/useAppSelector', () => ({
 
 vi.mock('@/shared/antd-imports', async () => {
   const antd = await import('antd');
-  const icons = await import('@ant-design/icons');
+  const icons = await import('@/shared/icons');
   return { ...antd, ...icons };
 });
 

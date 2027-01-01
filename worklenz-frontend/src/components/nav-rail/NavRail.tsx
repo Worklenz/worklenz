@@ -123,7 +123,7 @@ const NavRail: React.FC<NavRailProps> = ({
             border: 'none',
             background: 'transparent',
             padding: 0,
-            fontSize: 17,
+            fontSize: 18,
             color: isDark ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.45)',
             cursor: 'pointer',
             display: 'flex',
@@ -156,7 +156,7 @@ const NavRail: React.FC<NavRailProps> = ({
                     {!collapsed && group.label && (
                       <div
                         style={{
-                          fontSize: 10,
+                          fontSize: 11,
                           fontWeight: 600,
                           letterSpacing: 0.4,
                           textTransform: 'uppercase',
@@ -167,7 +167,7 @@ const NavRail: React.FC<NavRailProps> = ({
                         {renderGroupLabel(group.label)}
                       </div>
                     )}
-                    <div style={{ height: 1, background: isDark ? '#2b2e38' : '#e6e8ec' }} />
+                    <div style={{ height: 1, background: isDark ? '#272a32' : '#ebecef' }} />
                   </div>
                 )}
                 <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>

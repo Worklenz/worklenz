@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { downloadPortalPdf } from '@/utils/download-portal-pdf';
 import { Button, Flex, Modal, Tag, Typography } from '@/shared/antd-imports';
-import { DownloadOutlined, PrinterOutlined } from '@ant-design/icons';
+import { DownloadOutlined, PrinterOutlined } from '@/shared/icons';
 import type { ClientPortalQuoteDetails } from '../../../api/client-portal/client-portal-quotes-api';
 import { formatDate } from '../../../utils/dateUtils';
 import {

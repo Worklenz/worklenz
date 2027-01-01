@@ -263,7 +263,7 @@
 }
 
 .notification-item {
-  border: 1px solid var(--border-color, #eceef2);
+  border: 1px solid var(--border-color, #eff0f2);
   border-radius: 4px;
   padding: 16px;
   margin-bottom: 12px;
@@ -274,7 +274,7 @@
 }
 
 .notification-item:hover {
-  background-color: var(--hover-bg-color, #f9fafb);
+  background-color: var(--hover-bg-color, #fafafb);
 }
 
 .notification-item .ant-notification-notice-message {
@@ -292,9 +292,9 @@
 
 /* Light mode (default) */
 :root {
-  --border-color: #eceef2;
+  --border-color: #eff0f2;
   --bg-color: #fff;
-  --hover-bg-color: #f9fafb;
+  --hover-bg-color: #fafafb;
   --text-color: rgba(0, 0, 0, 0.85);
   --description-color: rgba(0, 0, 0, 0.65);
 }
@@ -303,7 +303,7 @@
 [data-theme="dark"] .notification-item,
 .dark-theme .notification-item,
 .ant-layout-dark .notification-item {
-  --border-color: #2b2e38;
+  --border-color: #272a32;
   --bg-color: #111318;
   --hover-bg-color: #191b21;
   --text-color: rgba(255, 255, 255, 0.85);
@@ -458,7 +458,7 @@
   display: inline-block;
   background: #edb041;
   color: #15171c;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;

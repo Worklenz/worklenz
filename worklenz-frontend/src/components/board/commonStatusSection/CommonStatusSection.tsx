@@ -197,7 +197,6 @@ const CommonStatusSection: React.FC<CommonStatusSectionProps> = ({
                 <Button
                   type="text"
                   size="small"
-                  shape="circle"
                   style={{
                     backgroundColor: themeMode === 'dark' ? '#333742' : 'white',
                   }}
@@ -232,7 +231,6 @@ const CommonStatusSection: React.FC<CommonStatusSectionProps> = ({
               <Button
                 type="text"
                 size="small"
-                shape="circle"
                 onClick={handleTopAddTaskClick}
                 style={{ color: themeMode === 'dark' ? '#333742' : '' }}
               >
@@ -244,7 +242,7 @@ const CommonStatusSection: React.FC<CommonStatusSectionProps> = ({
                 menu={{ items }}
                 placement="bottomLeft"
               >
-                <Button type="text" size="small" shape="circle">
+                <Button type="text" size="small">
                   <MoreOutlined
                     style={{
                       rotate: '90deg',

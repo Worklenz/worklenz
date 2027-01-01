@@ -9,7 +9,7 @@ import {
   StrikethroughOutlined,
   UnderlineOutlined,
   UnorderedListOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {

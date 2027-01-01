@@ -168,7 +168,7 @@ export const Filters: React.FC<FilterOptionsProps> = ({
           </span>
           {appliedFilterCount > 0 && (
             <span
-              className={`inline-flex items-center justify-center min-w-4 h-4 px-1 text-[10px] font-bold rounded-full ${isDarkMode ? 'bg-gray-600 text-white' : 'bg-gray-200 text-gray-800'
+              className={`inline-flex items-center justify-center min-w-4 h-4 px-1 text-[11px] font-bold rounded-full ${isDarkMode ? 'bg-gray-600 text-white' : 'bg-gray-200 text-gray-800'
                 }`}
             >
               {appliedFilterCount}
@@ -330,7 +330,7 @@ export const Filters: React.FC<FilterOptionsProps> = ({
               checked={showArchived}
               onChange={onToggleArchived}
               className={`w-3.5 h-3.5 rounded focus:ring-2 focus:ring-blue-500 ${isDarkMode
-                ? 'border-[#2b2e38] bg-[#111318] focus:ring-offset-gray-800'
+                ? 'border-[#272a32] bg-[#111318] focus:ring-offset-gray-800'
                 : 'border-gray-300 bg-white focus:ring-offset-white'
                 }`}
             />
@@ -349,7 +349,7 @@ export const Filters: React.FC<FilterOptionsProps> = ({
         inline-flex items-stretch rounded-md border overflow-hidden
         transition-all duration-200 ease-in-out
         ${themeClasses.buttonBg} ${themeClasses.buttonBorder}
-        hover:shadow-sm
+       
         ${className}
       `}
     >
@@ -368,7 +368,7 @@ export const Filters: React.FC<FilterOptionsProps> = ({
             padding: '12px 14px',
             borderRadius: 8,
             backgroundColor: isDarkMode ? '#191b21' : '#ffffff',
-            border: `1px solid ${isDarkMode ? '#2b2e38' : '#e6e8ec'}`,
+            border: `1px solid ${isDarkMode ? '#272a32' : '#ebecef'}`,
             boxShadow: isDarkMode
               ? '0 6px 16px 0 rgba(0, 0, 0, 0.48)'
               : '0 6px 16px 0 rgba(0, 0, 0, 0.08)',
@@ -384,7 +384,7 @@ export const Filters: React.FC<FilterOptionsProps> = ({
           }
           aria-expanded={isOpen}
           className={`
-            inline-flex h-8 box-border items-center gap-1.5 px-3 py-0 text-xs font-semibold
+            inline-flex h-7 box-border items-center gap-1.5 px-2.5 py-0 text-xs font-semibold
 ${themeClasses.buttonText}
 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0
           `}
@@ -394,7 +394,7 @@ focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visibl
           {appliedFilterCount > 0 && (
             <span
               aria-hidden="true"
-              className={`inline-flex items-center justify-center min-w-4 h-4 px-1 text-[10px] font-bold rounded-full ${isDarkMode ? 'bg-gray-600 text-white' : 'bg-gray-200 text-gray-800'
+              className={`inline-flex items-center justify-center min-w-4 h-4 px-1 text-[11px] font-bold rounded-full ${isDarkMode ? 'bg-gray-600 text-white' : 'bg-gray-200 text-gray-800'
                 }`}
             >
               {appliedFilterCount}
@@ -478,7 +478,7 @@ const OptionRow: React.FC<OptionRowProps> = ({
             size={20}
             style={{
               backgroundColor: AvatarNamesMap[initial] || '#969ba6',
-              fontSize: 10,
+              fontSize: 11,
             }}
           >
             {initial}

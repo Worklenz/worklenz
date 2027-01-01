@@ -5,7 +5,7 @@ import { setHomeTasksConfig } from '@/features/home-page/home-page.slice';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import dayjs from 'dayjs';
 import { Button } from '@/shared/antd-imports';
-import { CalendarOutlined } from '@ant-design/icons';
+import { CalendarOutlined } from '@/shared/icons';
 import { useAuthService } from '@/hooks/useAuth';
 import { useTranslation } from 'react-i18next';
 import { useTimeOffRole } from '@/hooks/useTimeOffRole';

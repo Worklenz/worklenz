@@ -118,8 +118,8 @@ const HomeContinueCard: React.FC = () => {
     fontSize: 12,
     fontWeight: 500,
     borderRight: isLast ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-    background: active ? '#1f65e0' : 'transparent',
-    color: active ? '#fff' : token.colorText,
+    background: active ? 'var(--wl-active)' : 'transparent',
+    color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
     transition: 'all .15s',
     whiteSpace: 'nowrap' as const,
   });

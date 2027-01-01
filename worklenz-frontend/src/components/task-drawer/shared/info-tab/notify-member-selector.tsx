@@ -192,7 +192,7 @@ const NotifyMemberSelector = ({ task, t, disabled = false }: NotifyMemberSelecto
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                     {member.email}&nbsp;
                     {member.is_pending && (
-                      <Typography.Text type="danger" style={{ fontSize: 10 }}>
+                      <Typography.Text type="danger" style={{ fontSize: 11 }}>
                         ({t('taskInfoTab.pendingInvitation')})
                       </Typography.Text>
                     )}

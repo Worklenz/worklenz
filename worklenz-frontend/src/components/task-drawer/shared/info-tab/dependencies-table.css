@@ -10,11 +10,11 @@
 
 /* ── Light mode (default) ── */
 .dependency-search-select-dropdown {
-  background-color: #f5f6f8 !important;
+  background-color: #f7f7f8 !important;
 }
 
 .dependency-search-select-dropdown .ant-select-item-empty {
-  background-color: #f5f6f8;
+  background-color: #f7f7f8;
   color: #696e79;
 }
 

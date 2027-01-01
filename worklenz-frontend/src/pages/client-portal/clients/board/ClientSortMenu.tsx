@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CheckOutlined, DownOutlined, SwapOutlined } from '@ant-design/icons';
+import { CheckOutlined, DownOutlined, SwapOutlined } from '@/shared/icons';
 import { Button, Dropdown, Flex, Typography, theme } from '@/shared/antd-imports';
 import type { MenuProps } from '@/shared/antd-imports';
 import type { ClientBoardSort } from '@/types/client-portal/v2/board';

@@ -22,7 +22,7 @@
 .description-editor-shell .description-editor-preview {
   min-height: 120px;
   padding: 12px;
-  border: 1px solid #d9dce3;
+  border: 1px solid #dfe1e6;
   border-radius: 6px;
   cursor: text;
   transition: all 0.2s ease;
@@ -33,7 +33,7 @@
 }
 
 .description-editor-shell .description-editor-preview.is-hovered {
-  background-color: #f9fafb;
+  background-color: #fafafb;
 }
 
 .description-editor-shell .description-placeholder {
@@ -58,14 +58,14 @@
 }
 
 .description-editor-shell .ql-toolbar.ql-snow {
-  border: 1px solid #d9dce3;
+  border: 1px solid #dfe1e6;
   border-bottom: 0;
   border-radius: 8px 8px 0 0;
   background: #f8f9fb;
 }
 
 .description-editor-shell .ql-container.ql-snow {
-  border: 1px solid #d9dce3;
+  border: 1px solid #dfe1e6;
   border-radius: 0 0 8px 8px;
   min-height: 200px;
   max-height: 400px;
@@ -136,7 +136,7 @@
 .description-editor-shell.is-dark .description-editor-preview {
   border-color: #353944;
   background-color: #191b21;
-  color: #eceef2;
+  color: #eff0f2;
 }
 
 .description-editor-shell.is-dark .description-editor-preview.is-hovered {
@@ -149,7 +149,7 @@
 
 .description-editor-shell.is-dark .description-editor-loading {
   background: rgba(30, 30, 30, 0.74);
-  color: #eceef2;
+  color: #eff0f2;
 }
 
 .description-editor-shell.is-dark .ql-toolbar.ql-snow {
@@ -172,7 +172,7 @@
 .description-editor-shell.is-dark .ql-container.ql-snow {
   border-color: #353944;
   background: #191b21;
-  color: #eceef2;
+  color: #eff0f2;
 }
 
 .description-editor-shell.is-dark .ql-editor.ql-blank::before {
@@ -310,7 +310,7 @@ ol.ql-nested-list {
   width: 280px;
   max-height: 220px;
   overflow-y: auto;
-  border: 1px solid #d9dce3;
+  border: 1px solid #dfe1e6;
   border-radius: 6px;
   padding: 4px;
   background: #ffffff;
@@ -318,9 +318,9 @@ ol.ql-nested-list {
 }
 
 .description-mention-suggestions.is-dark {
-  border-color: #3b3f4b;
+  border-color: #353943;
   background: #191b21;
-  color: #eceef2;
+  color: #eff0f2;
 }
 
 .description-editor-shell .description-mention-suggestion {
@@ -337,12 +337,12 @@ ol.ql-nested-list {
 
 .description-editor-shell .description-mention-suggestion:hover,
 .description-editor-shell .description-mention-suggestion.is-selected {
-  background: #f2f3f6;
+  background: #f3f4f6;
 }
 
 .description-mention-suggestions.is-dark .description-mention-suggestion:hover,
 .description-mention-suggestions.is-dark .description-mention-suggestion.is-selected {
-  background: #2b2e38;
+  background: #272a32;
 }
 
 .description-mention-suggestion-message {

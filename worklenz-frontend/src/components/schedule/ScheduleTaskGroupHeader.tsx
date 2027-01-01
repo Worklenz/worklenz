@@ -1,7 +1,7 @@
 import React from 'react';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
-import { getContrastColor } from '@/utils/colorUtils';
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import { useAppSelector } from '@/hooks/useAppSelector';
 
 interface ScheduleTaskGroupHeaderProps {
@@ -25,15 +25,14 @@ const ScheduleTaskGroupHeader: React.FC<ScheduleTaskGroupHeaderProps> = ({
   const isDarkMode = themeMode === 'dark';
 
   const taskCount = group.tasks?.length || 0;
-  const headerBackgroundColor = group.color_code || '#F0F0F0';
-  const headerTextColor = getContrastColor(headerBackgroundColor);
+  const headerTextColor = 'var(--wl-text)';
 
   return (
     <div className="relative flex items-center">
       <div
-        className="inline-flex w-max items-center px-1 cursor-pointer hover:opacity-80 transition-opacity duration-200 ease-in-out border-t border-b border-gray-200 dark:border-gray-700 rounded-t-md pr-2"
+        className="inline-flex w-max items-center px-1 cursor-pointer pr-2"
         style={{
-          backgroundColor: headerBackgroundColor,
+          backgroundColor: 'var(--wl-surface)',
           color: headerTextColor,
           position: 'sticky',
           left: 0,
@@ -70,11 +69,15 @@ const ScheduleTaskGroupHeader: React.FC<ScheduleTaskGroupHeaderProps> = ({
         {/* Group name and count - matching TaskGroupHeader layout */}
         <div className="flex items-center flex-1 ml-1">
           <div className="flex items-center">
-            <span className="text-sm font-semibold pr-2" style={{ color: headerTextColor }}>
+            <span
+              className={`${SOFT_COLOR_CLASS} inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-xs font-semibold`}
+              style={softColorVars(group.color_code)}
+            >
+              <span aria-hidden="true" className="wl-dot" />
               {group.name}
             </span>
-            <span className="text-sm font-semibold ml-1" style={{ color: headerTextColor }}>
-              ({taskCount})
+            <span className="ml-2 text-xs tabular-nums" style={{ color: 'var(--wl-text-3)' }}>
+              {taskCount}
             </span>
           </div>
         </div>

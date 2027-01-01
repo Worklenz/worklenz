@@ -292,12 +292,12 @@ const BoardViewTaskCard = ({ task, sectionId }: IBoardViewTaskCardProps) => {
         ...style,
         width: '100%',
         padding: 12,
-        backgroundColor: themeMode === 'dark' ? '#25272d' : '#f9fafb',
+        backgroundColor: themeMode === 'dark' ? '#25272d' : '#fafafb',
         borderRadius: 6,
         cursor: 'grab',
         overflow: 'hidden',
       }}
-      className={`group outline-1 ${themeWiseColor('outline-[#e6e8ec]', 'outline-[#6a696a]', themeMode)} hover:outline-solid board-task-card`}
+      className={`group outline-1 ${themeWiseColor('outline-[#ebecef]', 'outline-[#6a696a]', themeMode)} hover:outline-solid board-task-card`}
       data-id={task.id}
       data-dragging={isDragging ? 'true' : 'false'}
     >

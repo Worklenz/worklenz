@@ -481,7 +481,6 @@ const BoardSectionCardHeader: React.FC<BoardSectionCardHeaderProps> = ({
         <Button
           type="text"
           size="small"
-          shape="circle"
           style={{ color: themeMode === 'dark' ? '#333742' : '' }}
           onClick={() => setShowNewCard(true)}
         >
@@ -495,7 +494,7 @@ const BoardSectionCardHeader: React.FC<BoardSectionCardHeaderProps> = ({
             menu={{ items }}
             placement="bottomLeft"
           >
-            <Button type="text" size="small" shape="circle">
+            <Button type="text" size="small">
               <MoreOutlined
                 style={{
                   rotate: '90deg',

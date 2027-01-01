@@ -123,9 +123,9 @@ const SwitchTeamButton = () => {
     }
 
     return {
-      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f5f6f8',
-      color: isDark ? '#d9dce3' : '#555b69',
-      border: `1px solid ${isDark ? '#3b3f4b' : '#d9dce3'}`,
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f7f7f8',
+      color: isDark ? '#dfe1e6' : '#5a5e69',
+      border: `1px solid ${isDark ? '#353943' : '#dfe1e6'}`,
     };
   };
 
@@ -302,21 +302,22 @@ const SwitchTeamButton = () => {
         {...tooltipProps}
       >
         <Flex
-          gap={12}
+          gap={8}
           align="center"
           justify="center"
           style={{
-            color: themeMode === 'dark' ? '#ebf3ff' : colors.skyBlue,
-            backgroundColor: themeMode === 'dark' ? '#162a4d' : colors.paleBlue,
+            color: 'var(--wl-text)',
+            backgroundColor: 'transparent',
+            border: '1px solid var(--wl-border)',
             fontWeight: 500,
-            borderRadius: '50rem',
-            padding: '10px 16px',
-            height: '39px',
+            borderRadius: 6,
+            padding: '0 10px',
+            height: 30,
             cursor: 'pointer',
           }}
         >
           <BankOutlined />
-          <Typography.Text strong style={{ color: themeMode === 'dark' ? '#8fbaff' : colors.skyBlue, cursor: 'pointer' }}>
+          <Typography.Text style={{ fontWeight: 500, color: 'inherit', cursor: 'pointer' }}>
             {session?.team_name}
           </Typography.Text>
           <CaretDownFilled />

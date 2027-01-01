@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EyeOutlined } from '@ant-design/icons';
+import { EyeOutlined } from '@/shared/icons';
 import { Alert, Button, Form, Modal, Select, message, theme } from '@/shared/antd-imports';
 import { getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';
 import {

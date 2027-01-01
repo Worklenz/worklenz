@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { Gantt, Task, ViewMode } from 'gantt-task-react';
 import { Spin, Empty, message, Flex, Button, Tooltip } from '@/shared/antd-imports';
-import { CalendarOutlined } from '@ant-design/icons';
+import { CalendarOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { themeWiseColor } from '@/utils/themeWiseColor';
@@ -257,7 +257,7 @@ const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({ type, date }) => {
           style={{
             backgroundColor: themeWiseColor('#fff', '#111318', themeMode),
             borderRadius: 8,
-            border: `1px solid ${themeWiseColor('#e6e8ec', '#2b2e38', themeMode)}`,
+            border: `1px solid ${themeWiseColor('#ebecef', '#272a32', themeMode)}`,
             overflow: 'hidden',
           }}
         >
@@ -282,7 +282,7 @@ const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({ type, date }) => {
           align="center"
           style={{
             height: 300,
-            backgroundColor: themeWiseColor('#f9fafb', '#191b21', themeMode),
+            backgroundColor: themeWiseColor('#fafafb', '#191b21', themeMode),
             borderRadius: 8,
           }}
         >

@@ -10,38 +10,43 @@
   }
 }
 
-/* ── Main nav icon & label glow (icon glows on hover, NO background highlight) ── */
+/* ── Main nav icon and label: a small tile behind the icon marks the state ── */
 .nav-rail-item-icon {
-  width: 24px;
-  height: 24px;
-  font-size: 24px;
+  width: 36px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.18s ease, filter 0.18s ease;
-  overflow: visible;
-  filter: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.nav-rail-item-icon .anticon,
+.nav-rail-item-icon svg {
+  font-size: 16px;
+}
+
+.nav-rail-item-icon-active {
+  background-color: var(--wl-primary-bg);
 }
 
 .nav-rail-item-label {
   font-size: 11px;
   text-align: center;
-  line-height: 1.2;
+  line-height: 1.25;
   white-space: pre-line;
-  transition: color 0.18s ease;
+  transition: color 0.15s ease;
 }
 
-/* On item hover / focus: subtle, soft glow on the icon only, never the background */
-.nav-rail-item-wrapper:hover .nav-rail-item-icon,
-.nav-rail-item-wrapper:focus-within .nav-rail-item-icon {
-  color: var(--nav-rail-color-primary, #1f65e0) !important;
-  filter: drop-shadow(0 0 3px rgba(31, 101, 224, 0.4));
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--nav-rail-glow, #1f65e0) 45%, transparent));
+.nav-rail-item-wrapper:hover .nav-rail-item-icon:not(.nav-rail-item-icon-active),
+.nav-rail-item-wrapper:focus-within .nav-rail-item-icon:not(.nav-rail-item-icon-active) {
+  background-color: var(--wl-hover);
+  color: var(--wl-text) !important;
 }
 
-.nav-rail-item-wrapper:hover .nav-rail-item-label,
-.nav-rail-item-wrapper:focus-within .nav-rail-item-label {
-  color: var(--nav-rail-color-primary, #1f65e0) !important;
+.nav-rail-item-wrapper:hover .nav-rail-item-icon:not(.nav-rail-item-icon-active) + .nav-rail-item-label {
+  color: var(--wl-text) !important;
 }
 
 /* ── Pin affordance ────────────────────────────────────────────────────────
@@ -62,13 +67,6 @@
 .nav-rail-pin-affordance.nav-rail-pin-visible {
   opacity: 1;
   pointer-events: auto;
-}
-
-/* Soft glow and highlight on pin icon when hovered directly */
-.nav-rail-pin-affordance:hover,
-.nav-rail-pin-affordance:focus-visible {
-  filter: drop-shadow(0 0 2.5px rgba(31, 101, 224, 0.4));
-  filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--nav-rail-glow, #1f65e0) 45%, transparent));
 }
 
 .nav-rail-pin-affordance:hover .anticon,

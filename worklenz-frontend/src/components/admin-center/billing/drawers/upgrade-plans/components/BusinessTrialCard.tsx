@@ -12,7 +12,7 @@ import {
   Col,
   message,
 } from '@/shared/antd-imports';
-import { CheckCircleOutlined, CrownOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CrownOutlined } from '@/shared/icons';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import {
   isOnBusinessTrial,

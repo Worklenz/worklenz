@@ -9,7 +9,7 @@ import {
   SendOutlined,
   SmileOutlined,
   TeamOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import type { HomeWidgetId } from '../home-layout/homeLayout';
 
 /** The greeting banner is not a widget, but "Add widget" offers it once it has been removed. */

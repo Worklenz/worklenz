@@ -1,3 +1,4 @@
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import Skeleton from 'antd/es/skeleton';
 import Tooltip from 'antd/es/tooltip';
@@ -483,15 +484,19 @@ const HomeMyTasksView: React.FC = () => {
             return <span style={{ color: token.colorTextQuaternary, fontSize: 12 }}>—</span>;
           }
           return (
-            <span style={{
-              display: 'inline-block',
-              padding: '2px 10px',
-              borderRadius: 4,
-              fontSize: 12,
-              fontWeight: 400,
-              background: (themeMode === 'dark' ? record.priority_color_dark : record.priority_color) ?? record.priority_color ?? 'transparent',
-              color: '#fff',
-            }}>
+            <span
+              className={SOFT_COLOR_CLASS}
+              style={{
+                display: 'inline-block',
+                padding: '1px 8px',
+                borderRadius: 5,
+                fontSize: 12,
+                fontWeight: 500,
+                ...softColorVars(
+                  (themeMode === 'dark' ? record.priority_color_dark : record.priority_color) ??
+                    record.priority_color
+                ),
+              }}>
               {record.priority_name || record.priority}
             </span>
           );
@@ -551,8 +556,8 @@ const HomeMyTasksView: React.FC = () => {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    background: active ? token.colorPrimary : 'transparent',
-    color: active ? token.colorTextLightSolid : token.colorText,
+    background: active ? 'var(--wl-active)' : 'transparent',
+    color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
     opacity: active ? 1 : undefined,
     transition: 'all .1s',
     padding: '0 4px',
@@ -668,7 +673,7 @@ const HomeMyTasksView: React.FC = () => {
       }}>
 
         {/* Title */}
-        <h1 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 16px', color: token.colorText, flexShrink: 0 }}>{sideLabel}</h1>
+        <h1 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 16px', color: token.colorText, flexShrink: 0 }}>{sideLabel}</h1>
 
         {/* Stat cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 16, marginBottom: 20, flexShrink: 0 }}>

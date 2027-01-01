@@ -157,7 +157,7 @@ const GlobalSearchButton: React.FC = () => {
     <>
       <Tooltip title={t('searchAnything', { defaultValue: 'Search anything' })} {...tooltipProps}>
         <button className="navbar-icon-hover" onClick={() => setOpen(true)}>
-          <SearchOutlined style={{ fontSize: 20 }} />
+          <SearchOutlined style={{ fontSize: 16 }} />
         </button>
       </Tooltip>
 

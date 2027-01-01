@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { CheckOutlined } from '@ant-design/icons';
+import { CheckOutlined } from '@/shared/icons';
 import { Button, Descriptions, Flex, Typography, message, theme } from '@/shared/antd-imports';
 import { useMarkThreadDoneMutation } from '@/api/client-portal/portal-board-api';
 import { useGetThreadQuery } from '@/api/client-portal/portal-workflow-api';

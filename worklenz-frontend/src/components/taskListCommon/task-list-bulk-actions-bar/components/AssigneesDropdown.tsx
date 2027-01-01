@@ -74,7 +74,7 @@ const AssigneesDropdown = ({ members, themeMode, onApply, onClose, t, preSelecte
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       {member.email}&nbsp;
                       {member.pending_invitation && (
-                        <Typography.Text type="danger" style={{ fontSize: 10 }}>
+                        <Typography.Text type="danger" style={{ fontSize: 11 }}>
                           ({t('pendingInvitation')})
                         </Typography.Text>
                       )}

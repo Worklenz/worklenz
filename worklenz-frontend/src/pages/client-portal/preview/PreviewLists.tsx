@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileTextOutlined } from '@ant-design/icons';
+import { FileTextOutlined } from '@/shared/icons';
 import {
   Alert,
   Badge,

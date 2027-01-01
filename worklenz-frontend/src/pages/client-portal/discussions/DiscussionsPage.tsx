@@ -11,7 +11,7 @@ const DiscussionsPage = () => {
   return (
     <div>
       <div style={{ marginBottom: 16 }}>
-        <Typography.Title level={4} style={{ margin: 0, fontSize: 22 }}>
+        <Typography.Title level={4} style={{ margin: 0, fontSize: 20 }}>
           {t('page.title', { defaultValue: 'Discussions' })}
         </Typography.Title>
         <Typography.Text type="secondary">

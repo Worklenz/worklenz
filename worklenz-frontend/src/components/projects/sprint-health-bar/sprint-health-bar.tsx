@@ -85,7 +85,7 @@ export const SprintHealthBar = ({ projectId }: SprintHealthBarProps) => {
 
   if (!activeSprint) {
     return (
-      <div className="flex flex-wrap items-center gap-2.5 mt-1 mb-3 text-[12.5px]" style={secondaryTextStyle}>
+      <div className="flex flex-wrap items-center gap-2.5 mt-1 mb-3 text-[13px]" style={secondaryTextStyle}>
         <strong style={{ color: token.colorText }}>
           {t('sprintHealthNoActiveSprint', { defaultValue: 'No active sprint' })}
         </strong>
@@ -106,7 +106,7 @@ export const SprintHealthBar = ({ projectId }: SprintHealthBarProps) => {
 
   return (
     <div
-      className="flex flex-wrap items-center gap-2.5 mt-1 mb-3 text-[12.5px]"
+      className="flex flex-wrap items-center gap-2.5 mt-1 mb-3 text-[13px]"
       style={secondaryTextStyle}
       aria-label={t('sprintHealthLabel', { defaultValue: 'Active sprint health' })}
     >

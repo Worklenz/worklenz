@@ -1,3 +1,4 @@
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import { Flex, Table, Typography, TableProps } from '@/shared/antd-imports';
 import { useEffect, useState } from 'react';
 import { colors } from '@/styles/colors';
@@ -50,20 +51,20 @@ const OverdueTasksTable = ({
       title: t('common.status', { defaultValue: 'Status' }),
       render: (_: any, record: IInsightTasks) => (
         <Flex
+          className={SOFT_COLOR_CLASS}
           gap={4}
           style={{
             width: 'fit-content',
-            borderRadius: 24,
+            borderRadius: 6,
             paddingInline: 6,
-            backgroundColor: record.status_color,
-            color: colors.darkGray,
+            ...softColorVars(record.status_color),
             cursor: 'pointer',
           }}
         >
           <Typography.Text
             ellipsis={{ expanded: false }}
             style={{
-              color: colors.darkGray,
+              color: 'inherit',
               fontSize: 13,
             }}
           >

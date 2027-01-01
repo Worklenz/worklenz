@@ -11,7 +11,7 @@ import React, {
 } from 'react';
 import ReactDOM from 'react-dom';
 import { Input, Button, Empty, Spin, message, theme } from '@/shared/antd-imports';
-import { RightOutlined, CloseOutlined } from '@ant-design/icons';
+import { RightOutlined, CloseOutlined } from '@/shared/icons';
 import { ITaskDependency, IDependencyType } from '@/types/tasks/task-dependency.types';
 import { tasksApiService } from '@/api/tasks/tasks.api.service';
 import { taskDependenciesApiService } from '@/api/tasks/task-dependencies.api.service';
@@ -1463,7 +1463,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
                   title={isExpanded ? t('task.collapseSubtasks', 'Collapse subtasks') : t('task.expandSubtasks', 'Expand subtasks')}
                   aria-label={isExpanded ? t('task.collapseSubtasks', 'Collapse subtasks') : t('task.expandSubtasks', 'Expand subtasks')}
                 >
-                  <RightOutlined className="text-[10px] pointer-events-none" />
+                  <RightOutlined className="text-[11px] pointer-events-none" />
                 </button>
               ) : (
                 <div className="w-5 h-5" />

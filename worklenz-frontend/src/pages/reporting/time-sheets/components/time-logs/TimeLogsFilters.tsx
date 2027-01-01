@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Dropdown, Flex, Input } from '@/shared/antd-imports';
-import { CaretDownFilled, ExportOutlined, SearchOutlined } from '@ant-design/icons';
+import { CaretDownFilled, ExportOutlined, SearchOutlined } from '@/shared/icons';
 import type { MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import {

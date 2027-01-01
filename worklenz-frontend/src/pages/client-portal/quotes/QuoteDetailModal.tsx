@@ -13,7 +13,7 @@ import {
   message,
   theme,
 } from '@/shared/antd-imports';
-import { DeleteOutlined, DownloadOutlined, EyeOutlined } from '@ant-design/icons';
+import { DeleteOutlined, DownloadOutlined, EyeOutlined } from '@/shared/icons';
 import { PortalAvatar } from '@/components/client-portal/v2';
 import {
   useDeleteQuoteMutation,

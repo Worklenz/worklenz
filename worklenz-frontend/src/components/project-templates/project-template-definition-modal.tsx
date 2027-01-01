@@ -22,7 +22,7 @@ import {
   FlagOutlined,
   TagsOutlined,
   CheckSquareOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 
 import { projectTemplatesApiService } from '@/api/project-templates/project-templates.api.service';

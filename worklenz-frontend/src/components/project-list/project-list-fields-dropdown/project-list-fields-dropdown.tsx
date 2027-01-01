@@ -205,7 +205,7 @@ export const ProjectListFieldsDropdown: React.FC = () => {
                             color: isSelected ? token.colorTextLightSolid : 'transparent',
                           }}
                         >
-                          {isSelected && <CheckOutlined style={{ fontSize: '10px' }} />}
+                          {isSelected && <CheckOutlined style={{ fontSize: '11px' }} />}
                         </div>
 
                         <span

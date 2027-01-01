@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import type { ColumnsType } from 'antd/es/table';
-import { ExportOutlined, LinkOutlined, PlusOutlined } from '@ant-design/icons';
+import { ExportOutlined, LinkOutlined, PlusOutlined } from '@/shared/icons';
 import { Button, Flex, Progress, Typography, theme } from '@/shared/antd-imports';
 import { useGetPortalProjectsQuery } from '@/api/client-portal/portal-projects-api';
 import {
@@ -163,7 +163,7 @@ export const ProjectsTab = ({
           defaultValue: 'No projects for {{name}} yet.',
         })}
       />
-      <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
         {t('projects.accessHelp', {
           defaultValue:
             'Hidden keeps the project out of the client portal. View shows it there, with only the items you mark as client visible.',

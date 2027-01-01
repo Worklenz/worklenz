@@ -55,7 +55,7 @@ export const Day13TrialModal: React.FC<Day13TrialModalProps> = ({
             border: `1px solid ${token.colorWarningBorder}`,
           }}
         >
-          <CrownOutlined style={{ fontSize: 22, color: token.colorWarning }} />
+          <CrownOutlined style={{ fontSize: 20, color: token.colorWarning }} />
         </Flex>
 
         <div>

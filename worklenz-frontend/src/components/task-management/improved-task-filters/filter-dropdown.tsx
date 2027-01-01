@@ -15,12 +15,12 @@ import { isSoftwareProjectType } from '@/lib/project/software-project';
 import { FilterSection, ThemeClasses } from './types';
 
 const MANAGE_BUTTON_BASE_CLASS =
-  'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border-2 transition-all duration-200 ease-in-out hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0';
+  'inline-flex items-center h-7 box-border gap-1.5 px-2.5 text-xs font-medium rounded-md border transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0';
 
 const getManageButtonThemeClass = (isDarkMode: boolean) =>
   isDarkMode
-    ? 'bg-blue-600 hover:bg-blue-700 text-white border-blue-500 focus:ring-offset-gray-900'
-    : 'bg-blue-600 hover:bg-blue-700 text-white border-blue-500 focus:ring-offset-white';
+    ? 'bg-[#191b21] hover:bg-[#22252c] text-[#dfe1e6] border-[#353943] focus:ring-offset-gray-900'
+    : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-300 focus:ring-offset-white';
 
 interface ManagePhasesButtonProps {
   isDarkMode: boolean;
@@ -165,21 +165,21 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
   const IconComponent = section.icon;
 
   return (
-    <div className={`relative ${className}`} ref={dropdownRef}>
+    <div className={`relative flex items-center ${className}`} ref={dropdownRef}>
       <button
         onClick={onToggle}
         title={buttonTitle}
         aria-label={buttonTitle}
         className={`
-  inline-flex h-8 box-border items-center gap-1.5 px-3 py-0 text-xs font-semibold rounded-md
+  inline-flex h-7 box-border items-center gap-1.5 px-2.5 py-0 text-xs font-medium rounded-md
   border transition-colors duration-200 ease-in-out
   ${selectedCount > 0
             ? isDarkMode
-              ? 'bg-gray-600 text-white border-gray-500'
-              : 'bg-gray-200 text-gray-800 border-gray-300'
+              ? 'bg-[var(--wl-active)] text-white border-[var(--wl-border)]'
+              : 'bg-[var(--wl-hover)] text-gray-800 border-gray-300'
             : `${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`
           }
- hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0
+ focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0
 `}
         aria-expanded={isOpen}
         aria-haspopup="true"
@@ -210,9 +210,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
           )}
           {section.selectedValues[0] === 'status' && (
             <Button
-              type="primary"
-              size="middle"
-              className="!h-8 !min-h-8 !px-3 !text-xs !font-semibold"
+              className="!h-7 !min-h-7 !px-2.5 !text-xs !font-medium"
               icon={<SettingOutlined />}
               onClick={onManageStatus}
             >
@@ -225,7 +223,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
       {isOpen && (
         <div
           className={`absolute top-full ${dropdownAlign === 'right' ? 'right-0' : 'left-0'
-            } z-50 mt-1 w-64 ${themeClasses.dropdownBg} rounded-md shadow-sm border ${themeClasses.dropdownBorder}`}
+            } z-50 mt-1 w-64 ${themeClasses.dropdownBg} rounded-lg [box-shadow:var(--wl-shadow-lg)] border ${themeClasses.dropdownBorder}`}
         >
           {section.searchable && (
             <div className={`p-2 border-b ${themeClasses.dividerBorder}`}>
@@ -307,7 +305,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
                                   AvatarNamesMap[option.label[0]?.toUpperCase()] || '#969ba6',
                                 width: 20,
                                 height: 20,
-                                fontSize: 10,
+                                fontSize: 11,
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',

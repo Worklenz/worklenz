@@ -313,13 +313,13 @@ const AddTaskRow: React.FC<AddTaskRowProps> = memo(
         switch (columnId) {
           case 'dragHandle':
             return (
-              <div className="border-r border-gray-200 dark:border-gray-700 pl-1" style={baseStyle} />
+              <div className=" pl-1" style={baseStyle} />
             );
           case 'checkbox':
           case 'taskKey':
           case 'description':
             return (
-              <div className="border-r border-gray-200 dark:border-gray-700" style={baseStyle} />
+              <div className="" style={baseStyle} />
             );
           case 'labels':
             const labelsStyle = {
@@ -327,7 +327,7 @@ const AddTaskRow: React.FC<AddTaskRowProps> = memo(
               ...(width === 'auto' ? { minWidth: '200px', flexGrow: 1 } : {}),
             };
             return (
-              <div className="border-r border-gray-200 dark:border-gray-700" style={labelsStyle} />
+              <div className="" style={labelsStyle} />
             );
           case 'title':
             return (
@@ -341,7 +341,7 @@ const AddTaskRow: React.FC<AddTaskRowProps> = memo(
                         onActivate?.();
                         setIsAdding(true);
                       }}
-                      className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors h-full w-full px-2"
+                      className="flex items-center gap-2 text-[13px] text-[var(--wl-text-3)] hover:text-gray-700 dark:hover:text-gray-200 transition-colors h-full w-full px-2"
                     >
                       <PlusOutlined className="text-xs" />
                       {isInsertMode ? insertTaskLabel : addTaskLabel}
@@ -374,7 +374,7 @@ const AddTaskRow: React.FC<AddTaskRowProps> = memo(
                             aria-label={tProjectView('createIssueType', { defaultValue: 'Type' })}
                           >
                             <IssueTypeBadge type={issueType} showTooltip={false} />
-                            <DownOutlined className="text-[10px]" />
+                            <DownOutlined className="text-[11px]" />
                           </button>
                         </Dropdown>
                       )}
@@ -398,7 +398,7 @@ const AddTaskRow: React.FC<AddTaskRowProps> = memo(
                           height: '100%',
                           minHeight: '32px',
                           padding: '4px 8px',
-                          fontSize: '14px',
+                          fontSize: '13px',
                         }}
                         disabled={creatingTask}
                         autoFocus
@@ -421,7 +421,7 @@ const AddTaskRow: React.FC<AddTaskRowProps> = memo(
             );
           default:
             return (
-              <div className="border-r border-gray-200 dark:border-gray-700" style={baseStyle} />
+              <div className="" style={baseStyle} />
             );
         }
       },

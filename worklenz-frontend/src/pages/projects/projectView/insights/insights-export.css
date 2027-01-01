@@ -26,7 +26,7 @@
 .insights-export-light .ant-card-head,
 .insights-export-light .ant-card-body {
   background-color: #ffffff !important;
-  border-color: #eceef2 !important;
+  border-color: #eff0f2 !important;
   color: rgba(0, 0, 0, 0.88) !important;
 }
 
@@ -42,15 +42,15 @@
 
 .insights-export-light .ant-table-thead > tr > th,
 .insights-export-light .ant-table-cell {
-  background-color: #f9fafb !important;
+  background-color: #fafafb !important;
   color: rgba(0, 0, 0, 0.88) !important;
-  border-color: #eceef2 !important;
+  border-color: #eff0f2 !important;
 }
 
 .insights-export-light .ant-table-tbody > tr > td {
   background-color: #ffffff !important;
   color: rgba(0, 0, 0, 0.88) !important;
-  border-color: #eceef2 !important;
+  border-color: #eff0f2 !important;
 }
 
 .insights-export-light .ant-typography,
@@ -72,7 +72,7 @@
 
 .insights-export-light .ant-checkbox-inner {
   background-color: #ffffff !important;
-  border-color: #d9dce3 !important;
+  border-color: #dfe1e6 !important;
 }
 
 /* --- Custom dark inline backgrounds (computed from themeMode) -> light --- */
@@ -82,7 +82,7 @@
 }
 /* assigned-tasks-list: dark inline wrapper background */
 .insights-export-light .py-2.pl-12.pr-4 {
-  background-color: #f2f3f6 !important;
+  background-color: #f3f4f6 !important;
 }
 
 /* --- chart.js axis/grid tuned for dark mode -> readable on white --- */

@@ -17,7 +17,7 @@ import { Select, Flex as AntFlex } from '@/shared/antd-imports';
 import ScheduleTaskGroupHeader from '@/components/schedule/ScheduleTaskGroupHeader';
 import ScheduleTaskRow from '@/components/schedule/ScheduleTaskRow';
 import ScheduleTaskListHeader from '@/components/schedule/ScheduleTaskListHeader';
-import { SettingOutlined } from '@ant-design/icons';
+import { SettingOutlined } from '@/shared/icons';
 import { Button, Tooltip } from '@/shared/antd-imports';
 
 

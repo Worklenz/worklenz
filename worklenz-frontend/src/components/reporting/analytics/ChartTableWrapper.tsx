@@ -42,7 +42,7 @@ export const ChartTableWrapper: React.FC<ChartTableWrapperProps> = ({
       </div>
 
       {typeof rowCount === 'number' ? (
-        <Text type="secondary" style={{ fontSize: 12.5 }}>
+        <Text type="secondary" style={{ fontSize: 13 }}>
           {t('showingRowCount', {
             defaultValue: 'Showing {{count}} rows',
             count: rowCount,

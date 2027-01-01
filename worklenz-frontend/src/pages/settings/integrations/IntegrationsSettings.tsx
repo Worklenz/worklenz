@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Flex, Tag, Typography } from 'antd';
+import { Flex, Typography } from 'antd';
+import { Tag } from '@/shared/ui/tag';
 import { getAddonSlotItems } from '@/addons/addon-slots';
 import { IntegrationCenter } from '@/components/integration-center/IntegrationCenter';
 import type { IntegrationSourceDefinition } from '@/components/integration-center/integration-center.types';

@@ -14,7 +14,7 @@ import {
   theme,
   Button,
 } from '@/shared/antd-imports';
-import { UserAddOutlined, PlusOutlined } from '@ant-design/icons';
+import { UserAddOutlined, PlusOutlined } from '@/shared/icons';
 import InviteProjectMembers from '@/components/common/invite-project-members/InviteProjectMembers';
 import { toggleProjectMemberDrawer } from '@/features/projects/singleProject/members/projectMembersSlice';
 import { toggleInviteMemberDrawer, setInviteMemberPrefillEmail } from '@/features/settings/member/memberSlice';
@@ -557,7 +557,7 @@ const HomeAddTaskModal = ({ open, defaultDate, defaultProjectId, onClose, onTask
                     <Avatar
                       size={22}
                       src={member.avatar_url || undefined}
-                      style={{ backgroundColor: member.color_code || '#1677ff', fontSize: 10 }}
+                      style={{ backgroundColor: member.color_code || '#1677ff', fontSize: 11 }}
                     >
                       {member.name?.charAt(0)?.toUpperCase()}
                     </Avatar>

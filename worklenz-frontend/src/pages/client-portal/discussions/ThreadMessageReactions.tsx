@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SmileOutlined } from '@ant-design/icons';
+import { SmileOutlined } from '@/shared/icons';
 import { Button, Flex, Popover, Tooltip, message, theme } from '@/shared/antd-imports';
 import { useToggleThreadMessageReactionMutation } from '@/api/client-portal/portal-workflow-api';
 import type { ThreadReaction } from '@/types/client-portal/v2';

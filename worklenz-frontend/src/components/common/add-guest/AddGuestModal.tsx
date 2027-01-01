@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Button, Flex, Form, Input, Modal, Select, Typography, Tabs, message } from '@/shared/antd-imports';
-import { SearchOutlined, CopyOutlined, CheckOutlined } from '@ant-design/icons';
+import { SearchOutlined, CopyOutlined, CheckOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { projectMembersApiService } from '@/api/project-members/project-members.api.service';
 import { projectsApiService } from '@/api/projects/projects.api.service';

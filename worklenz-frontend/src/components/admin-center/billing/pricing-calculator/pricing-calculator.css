@@ -1,5 +1,5 @@
 .pricing-calculator {
-  background: #f9fafb;
+  background: #fafafb;
   border-radius: 8px;
 }
 
@@ -12,13 +12,13 @@
 .plan-comparison-card {
   background: white;
   border-radius: 8px;
-  border: 1px solid #eceef2;
+  border: 1px solid #eff0f2;
   transition: all 0.3s ease;
 }
 
 .plan-comparison-card:hover {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  border-color: #d9dce3;
+  border-color: #dfe1e6;
 }
 
 .pricing-option {
@@ -57,7 +57,7 @@
 
 [data-theme="dark"] .plan-comparison-card {
   background: #191b21;
-  border-color: #3b3f4b;
+  border-color: #353943;
 }
 
 [data-theme="dark"] .plan-comparison-card:hover {

@@ -72,6 +72,7 @@
 .actionButton {
   display: flex;
   align-items: center;
+  flex: none;
 }
 
 .subscribeButton {
@@ -95,7 +96,7 @@
 
 .actionsContainer {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   align-items: center;
 }
 

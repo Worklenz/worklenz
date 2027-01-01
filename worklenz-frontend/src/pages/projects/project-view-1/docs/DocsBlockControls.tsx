@@ -1,7 +1,7 @@
 import { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import { Dropdown, Modal } from '@/shared/antd-imports';
-import { HolderOutlined, PlusOutlined } from '@ant-design/icons';
+import { HolderOutlined, PlusOutlined } from '@/shared/icons';
 import { COMMAND_GROUPS, COMMAND_ICONS } from './DocsBlockMenu';
 import { RefObject, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';

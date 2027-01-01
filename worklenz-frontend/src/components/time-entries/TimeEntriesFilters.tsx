@@ -1,6 +1,6 @@
 import React from 'react';
 import { Flex, Input, Dropdown, Button } from '@/shared/antd-imports';
-import { SearchOutlined, CaretDownFilled, ExportOutlined } from '@ant-design/icons';
+import { SearchOutlined, CaretDownFilled, ExportOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import PillToggle from '@/pages/home/PillToggle';
 import {

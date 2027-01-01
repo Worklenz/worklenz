@@ -164,7 +164,7 @@ const FinanceDrawer = () => {
                 <tr
                   style={{
                     height: 48,
-                    backgroundColor: themeWiseColor('#f5f6f8', '#17191f', themeMode),
+                    backgroundColor: themeWiseColor('#f7f7f8', '#17191f', themeMode),
                   }}
                 >
                   <th
@@ -208,7 +208,7 @@ const FinanceDrawer = () => {
                     {/* Group Header */}
                     <tr
                       style={{
-                        backgroundColor: themeWiseColor('#d9dce3', '#000', themeMode),
+                        backgroundColor: themeWiseColor('#dfe1e6', '#000', themeMode),
                         height: 56,
                       }}
                       className="border-b-[1px] font-semibold"

@@ -8,12 +8,12 @@
 /* Light mode confirmation modal styling (default) */
 .ant-modal-confirm .ant-modal-content {
   background-color: #ffffff;
-  border: 1px solid #eceef2;
+  border: 1px solid #eff0f2;
 }
 
 .ant-modal-confirm .ant-modal-header {
   background-color: #ffffff;
-  border-bottom: 1px solid #eceef2;
+  border-bottom: 1px solid #eff0f2;
 }
 
 .ant-modal-confirm .ant-modal-body {
@@ -23,7 +23,7 @@
 
 .ant-modal-confirm .ant-modal-footer {
   background-color: #ffffff;
-  border-top: 1px solid #eceef2;
+  border-top: 1px solid #eff0f2;
 }
 
 .ant-modal-confirm .ant-modal-confirm-title {
@@ -31,7 +31,7 @@
 }
 
 .ant-modal-confirm .ant-modal-confirm-content {
-  color: #555b69;
+  color: #5a5e69;
 }
 
 /* Dark mode confirmation modal styling */
@@ -39,34 +39,34 @@
 [data-theme="dark"] .ant-modal-confirm .ant-modal-content,
 html.dark .ant-modal-confirm .ant-modal-content {
   background-color: #191b21 !important;
-  border: 1px solid #2b2e38 !important;
+  border: 1px solid #272a32 !important;
 }
 
 .dark .ant-modal-confirm .ant-modal-header,
 [data-theme="dark"] .ant-modal-confirm .ant-modal-header,
 html.dark .ant-modal-confirm .ant-modal-header {
   background-color: #191b21 !important;
-  border-bottom: 1px solid #2b2e38 !important;
+  border-bottom: 1px solid #272a32 !important;
 }
 
 .dark .ant-modal-confirm .ant-modal-body,
 [data-theme="dark"] .ant-modal-confirm .ant-modal-body,
 html.dark .ant-modal-confirm .ant-modal-body {
   background-color: #191b21 !important;
-  color: #d9dce3 !important;
+  color: #dfe1e6 !important;
 }
 
 .dark .ant-modal-confirm .ant-modal-footer,
 [data-theme="dark"] .ant-modal-confirm .ant-modal-footer,
 html.dark .ant-modal-confirm .ant-modal-footer {
   background-color: #191b21 !important;
-  border-top: 1px solid #2b2e38 !important;
+  border-top: 1px solid #272a32 !important;
 }
 
 .dark .ant-modal-confirm .ant-modal-confirm-title,
 [data-theme="dark"] .ant-modal-confirm .ant-modal-confirm-title,
 html.dark .ant-modal-confirm .ant-modal-confirm-title {
-  color: #d9dce3 !important;
+  color: #dfe1e6 !important;
 }
 
 .dark .ant-modal-confirm .ant-modal-confirm-content,
@@ -79,8 +79,8 @@ html.dark .ant-modal-confirm .ant-modal-confirm-content {
 [data-theme="dark"] .ant-modal-confirm .ant-btn-default,
 html.dark .ant-modal-confirm .ant-btn-default {
   background-color: #111318 !important;
-  border-color: #2b2e38 !important;
-  color: #d9dce3 !important;
+  border-color: #272a32 !important;
+  color: #dfe1e6 !important;
 }
 
 .dark .ant-modal-confirm .ant-btn-default:hover,
@@ -88,7 +88,7 @@ html.dark .ant-modal-confirm .ant-btn-default {
 html.dark .ant-modal-confirm .ant-btn-default:hover {
   background-color: #22252c !important;
   border-color: #5693f5 !important;
-  color: #d9dce3 !important;
+  color: #dfe1e6 !important;
 }
 
 .dark .ant-modal-confirm .ant-btn-primary,
@@ -128,20 +128,20 @@ html.dark .ant-modal-confirm .ant-btn-dangerous:hover {
 [data-theme="dark"] .ant-modal-error .ant-modal-content,
 html.dark .ant-modal-error .ant-modal-content {
   background-color: #191b21 !important;
-  border: 1px solid #2b2e38 !important;
+  border: 1px solid #272a32 !important;
 }
 
 .dark .ant-modal-error .ant-modal-body,
 [data-theme="dark"] .ant-modal-error .ant-modal-body,
 html.dark .ant-modal-error .ant-modal-body {
   background-color: #191b21 !important;
-  color: #d9dce3 !important;
+  color: #dfe1e6 !important;
 }
 
 .dark .ant-modal-error .ant-modal-confirm-title,
 [data-theme="dark"] .ant-modal-error .ant-modal-confirm-title,
 html.dark .ant-modal-error .ant-modal-confirm-title {
-  color: #d9dce3 !important;
+  color: #dfe1e6 !important;
 }
 
 .dark .ant-modal-error .ant-modal-confirm-content,
@@ -160,12 +160,12 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .task-group .group-header {
-  background: #f9fafb;
-  border-bottom: 1px solid #eceef2;
+  background: #fafafb;
+  border-bottom: 1px solid #eff0f2;
 }
 
 .task-group .group-header:hover {
-  background: #f5f6f8;
+  background: #f7f7f8;
 }
 
 .task-row {
@@ -175,7 +175,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 
 .task-row:hover {
   background-color: #f7f8fb !important;
-  border-left-color: #d9dce3;
+  border-left-color: #dfe1e6;
 }
 
 .task-row.selected {
@@ -216,7 +216,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
   padding: 0 4px;
   height: 16px;
   line-height: 14px;
-  font-size: 10px;
+  font-size: 11px;
   border-radius: 2px;
 }
 
@@ -244,7 +244,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 /* Drag overlay */
 .task-row.drag-overlay {
   background: white;
-  border: 1px solid #d9dce3;
+  border: 1px solid #dfe1e6;
   border-radius: 6px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
   transform: rotate(5deg);
@@ -273,7 +273,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 .task-subtasks {
   margin-left: 32px;
   padding-left: 16px;
-  border-left: 2px solid #eceef2;
+  border-left: 2px solid #eff0f2;
 }
 
 .task-subtasks .task-row {
@@ -371,7 +371,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 
 .dark .task-group {
   background-color: #191b21;
-  border-color: #2b2e38;
+  border-color: #272a32;
 }
 
 .dark .task-group.drag-over {
@@ -382,7 +382,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 
 .dark .task-group .group-header {
   background: #22252c;
-  border-bottom-color: #2b2e38;
+  border-bottom-color: #272a32;
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -393,12 +393,12 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 .dark .task-row {
   background-color: #191b21;
   color: rgba(255, 255, 255, 0.85);
-  border-color: #2b2e38;
+  border-color: #272a32;
 }
 
 .dark .task-row:hover {
   background-color: #22252c !important;
-  border-left-color: #555b69;
+  border-left-color: #5a5e69;
 }
 
 .dark .task-row.selected {
@@ -442,12 +442,12 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 
 .dark .ant-card {
   background-color: #191b21;
-  border-color: #2b2e38;
+  border-color: #272a32;
 }
 
 .dark .ant-card-head {
   background-color: #22252c;
-  border-bottom-color: #2b2e38;
+  border-bottom-color: #272a32;
 }
 
 .dark .ant-card-body {
@@ -476,7 +476,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 
 .dark .ant-dropdown-menu {
   background-color: #191b21;
-  border-color: #2b2e38;
+  border-color: #272a32;
 }
 
 .dark .ant-dropdown-menu-item {
@@ -489,7 +489,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 
 .dark .ant-select-selector {
   background-color: #22252c !important;
-  border-color: #3b3f4b !important;
+  border-color: #353943 !important;
   color: rgba(255, 255, 255, 0.85) !important;
 }
 
@@ -503,7 +503,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 
 .dark .ant-checkbox-inner {
   background-color: #22252c;
-  border-color: #3b3f4b;
+  border-color: #353943;
 }
 
 .dark .ant-checkbox-checked .ant-checkbox-inner {
@@ -512,7 +512,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .ant-avatar {
-  background-color: #3b3f4b;
+  background-color: #353943;
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -535,7 +535,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .task-subtasks {
-  border-left-color: #2b2e38;
+  border-left-color: #272a32;
 }
 
 .dark .task-subtasks .task-row {
@@ -551,7 +551,7 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .task-groups-container::-webkit-scrollbar-thumb {
-  background-color: #3b3f4b;
+  background-color: #353943;
 }
 
 .dark .task-groups-container::-webkit-scrollbar-thumb:hover {
@@ -583,11 +583,11 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
 }
 
 .dark .border-gray-200 {
-  border-color: #2b2e38 !important;
+  border-color: #272a32 !important;
 }
 
 .dark .border-gray-300 {
-  border-color: #3b3f4b !important;
+  border-color: #353943 !important;
 }
 
 .dark .bg-gray-50 {
@@ -627,11 +627,11 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
   .task-row.dark:not(.light) {
     background-color: #191b21;
     color: rgba(255, 255, 255, 0.85);
-    border-color: #2b2e38;
+    border-color: #272a32;
   }
 
   .task-row.dark:not(.light):hover {
     background-color: #22252c !important;
-    border-left-color: #555b69;
+    border-left-color: #5a5e69;
   }
 }

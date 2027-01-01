@@ -424,7 +424,7 @@ const HolidayCalendar: React.FC<HolidayCalendarProps> = ({ themeMode, workingDay
                   color={holiday.color_code || (isOfficial ? '#1890ff' : '#52c41a')}
                   className={`holiday-tag ${isOfficial ? 'official-holiday' : 'custom-holiday'}`}
                   style={{
-                    fontSize: '10px',
+                    fontSize: '11px',
                     padding: '2px 6px',
                     margin: '1px 0',
                     borderRadius: '4px',
@@ -518,7 +518,7 @@ const HolidayCalendar: React.FC<HolidayCalendarProps> = ({ themeMode, workingDay
         />
         {type.name}
         {isTempId(type.id) && (
-          <span style={{ marginLeft: 6, fontSize: 10, color: '#e09a17' }}>(loading…)</span>
+          <span style={{ marginLeft: 6, fontSize: 11, color: '#e09a17' }}>(loading…)</span>
         )}
       </div>
     </Option>

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flex, Input, Modal, Spin, Typography } from '@/shared/antd-imports';
-import { SearchOutlined, UserOutlined } from '@ant-design/icons';
+import { SearchOutlined, UserOutlined } from '@/shared/icons';
 import { useGetProjectsByTeamQuery } from '@/api/home-page/home-page.api.service';
 import { useGetClientsQuery } from '@/api/client-portal/client-portal-api';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -41,7 +41,7 @@ const NewChatModal: React.FC<NewChatModalProps> = ({
     { skip: mode !== 'client' }
   );
 
-  const border = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
+  const border = themeWiseColor('#ebecef', '#272a32', themeMode);
   const hoverBg = themeWiseColor('rgba(0,0,0,.04)', 'rgba(255,255,255,.06)', themeMode);
   const iconColor = themeWiseColor('#7c8392', '#7c8392', themeMode);
 
@@ -106,7 +106,7 @@ const NewChatModal: React.FC<NewChatModalProps> = ({
             : t('searchClients', { defaultValue: 'Search clients' })
         }
         prefix={
-          <SearchOutlined style={{ color: themeWiseColor('#b5bac5', '#636873', themeMode) }} />
+          <SearchOutlined style={{ color: themeWiseColor('#c1c4cc', '#636873', themeMode) }} />
         }
         value={search}
         onChange={e => setSearch(e.target.value)}

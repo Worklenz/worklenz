@@ -13,7 +13,7 @@ import {
   message,
   theme,
 } from '@/shared/antd-imports';
-import { CaretDownFilled, CheckOutlined, LockOutlined } from '@ant-design/icons';
+import { CaretDownFilled, CheckOutlined, LockOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {

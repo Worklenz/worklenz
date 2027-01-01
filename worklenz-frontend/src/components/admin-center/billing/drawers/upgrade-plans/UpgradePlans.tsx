@@ -897,7 +897,7 @@ const UpgradePlans = () => {
                     <div style={{ textAlign: 'center', marginBottom: 12 }}>
                       <Typography.Title
                         level={2}
-                        style={{ fontSize: '28px', margin: 0, lineHeight: 1.2 }}
+                        style={{ fontSize: '24px', margin: 0, lineHeight: 1.2 }}
                       >
                         {t('pricing-modal:plans.enterprise.customPricing', 'Custom')}
                       </Typography.Title>
@@ -936,7 +936,7 @@ const UpgradePlans = () => {
             {upgradeModalVariant === 'customFields' && (
               <Flex vertical gap={16} style={{ marginBottom: 24 }}>
                 <Flex align="center" gap={12}>
-                  <TableOutlined style={{ fontSize: 28 }} />
+                  <TableOutlined style={{ fontSize: 24 }} />
                   <Typography.Title level={3} style={{ margin: 0 }}>
                     {t('pricing-modal:customFields.upgradeModalHeadline', {
                       defaultValue: 'Capture every detail with unlimited custom fields',
@@ -976,7 +976,7 @@ const UpgradePlans = () => {
             {upgradeModalVariant === 'customOrganizationLogo' && (
               <Flex vertical gap={16} style={{ marginBottom: 24 }}>
                 <Flex align="center" gap={12}>
-                  <PictureOutlined style={{ fontSize: 28 }} />
+                  <PictureOutlined style={{ fontSize: 24 }} />
                   <Typography.Title level={3} style={{ margin: 0 }}>
                     {t('admin-center/overview:customLogoUpgradeModalHeadline', {
                       defaultValue: 'Make Worklenz yours',
@@ -1015,7 +1015,7 @@ const UpgradePlans = () => {
             {upgradeModalVariant === 'fileSizeLimit' && (
               <Flex vertical gap={16} style={{ marginBottom: 24 }}>
                 <Flex align="center" gap={12}>
-                  <FileOutlined style={{ fontSize: 28 }} />
+                  <FileOutlined style={{ fontSize: 24 }} />
                   <Typography.Title level={3} style={{ margin: 0 }}>
                     {t('admin-center/overview:fileSizeUpgradeModalHeadline', {
                       defaultValue: 'Upload files of any size',

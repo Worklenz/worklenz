@@ -304,14 +304,14 @@ export const SprintSectionHeader = ({
                     startEditName();
                   }
                 }}
-                className="text-[13.5px] font-bold whitespace-nowrap cursor-text hover:underline"
+                className="text-[13px] font-bold whitespace-nowrap cursor-text hover:underline"
               >
                 {title}
               </span>
             </Tooltip>
           )
         ) : (
-          <span className="text-[13.5px] font-bold whitespace-nowrap">{title}</span>
+          <span className="text-[13px] font-bold whitespace-nowrap">{title}</span>
         )}
         {sprint?.sprint_status && sprint.sprint_status !== 'completed' && (
           <SprintStatusChip status={sprint.sprint_status} />

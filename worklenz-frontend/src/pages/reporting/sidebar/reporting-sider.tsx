@@ -150,8 +150,8 @@ const ReportingSider = () => {
       className={`analytics-sider${collapsed ? ' is-collapsed' : ''}`}
       aria-label={t('classicNavAria', { defaultValue: 'Classic reports navigation' })}
       style={{
-        background: isDark ? '#111318' : '#f9fafb',
-        borderRightColor: isDark ? '#2b2e38' : '#eceef2',
+        background: isDark ? '#111318' : '#fafafb',
+        borderRightColor: isDark ? '#272a32' : '#eff0f2',
         color: token.colorText,
       }}
     >

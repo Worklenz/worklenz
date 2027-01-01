@@ -162,7 +162,6 @@ const ProjectManagerDropdown: React.FC<ProjectManagerDropdownProps> = ({
         ) : (
           <Button
             type="dashed"
-            shape="circle"
             icon={<PlusCircleOutlined />}
             disabled={disabled}
             aria-label={t('projectManager', { defaultValue: 'Project Manager' })}

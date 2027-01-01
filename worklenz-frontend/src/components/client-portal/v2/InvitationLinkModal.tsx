@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Modal, Typography, message, theme } from '@/shared/antd-imports';
-import { CopyOutlined } from '@ant-design/icons';
+import { CopyOutlined } from '@/shared/icons';
 
 interface InvitationLinkModalProps {
   open: boolean;

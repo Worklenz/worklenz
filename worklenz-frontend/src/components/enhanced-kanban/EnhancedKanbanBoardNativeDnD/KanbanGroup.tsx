@@ -43,7 +43,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
 } from '@heroicons/react/24/outline';
-import { getContrastColor } from '@/utils/colorUtils';
+import { softColorVars } from '@/utils/soft-color';
 import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
 import { UNASSIGNED_GROUP_ID } from '@/utils/assign-task-to-member';
 import { openCreateIssueModal } from '@/features/projects/singleProject/create-issue/create-issue-modal.slice';
@@ -116,13 +116,13 @@ const ExampleKanbanCards = ({
               transition: 'opacity 0.25s ease-in',
             }}
           >
-            <div style={{ fontSize: 10, color: isDarkMode ? '#6c7382' : '#a2a7b2' }}>—</div>
+            <div style={{ fontSize: 11, color: isDarkMode ? '#6c7382' : '#a2a7b2' }}>—</div>
             <div
               style={{
                 width: 24,
                 height: 24,
                 borderRadius: '50%',
-                backgroundColor: isDarkMode ? '#2f333d' : '#e6e8ec',
+                backgroundColor: isDarkMode ? '#2f333d' : '#ebecef',
               }}
             />
           </div>
@@ -251,10 +251,8 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
       }
       return group.color_code || '#f5f5f5';
     }, [themeMode, group.color_code, group.color_code_dark]);
-    const headerTextColor = useMemo(
-      () => getContrastColor(headerBackgroundColor),
-      [headerBackgroundColor]
-    );
+    // Column headers stay neutral; the saved color shows on the dot.
+    const headerTextColor = 'var(--wl-text)';
 
     const updateStatus = async (category = group.category_id ?? null) => {
       if (!category || !projectId || !group.id) return;
@@ -673,8 +671,8 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
               left: 0,
               width: '100%',
               height: '100%',
-              border: `0.1px solid ${themeMode === 'dark' ? '#3b3f4b' : '#dddfe3'}`,
-              borderRadius: '8px',
+              background: 'var(--wl-column-bg)',
+              borderRadius: 8,
               zIndex: 0,
             }}
             onDragOver={e => {
@@ -692,9 +690,6 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
         <div style={{ position: 'relative', zIndex: 1 }}>
           <div
             className="enhanced-kanban-group-header"
-            style={{
-              backgroundColor: headerBackgroundColor,
-            }}
             draggable={true} // Always draggable for group reordering
             onDragStart={handleHeaderDragStart}
             onDragOver={onGroupDragOver}
@@ -713,7 +708,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                 {/* Collapse/Expand Icon */}
                 <button
                   type="button"
-                  className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/10 transition-colors flex-shrink-0"
+                  className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex-shrink-0"
                   onClick={handleToggleCollapse}
                   title={isCollapsed ? t('expand', { defaultValue: 'Expand' }) : t('collapse', { defaultValue: 'Collapse' })}
                 >
@@ -723,6 +718,12 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                     <ChevronDownIcon className="w-4 h-4" style={{ color: headerTextColor }} />
                   )}
                 </button>
+
+                <span
+                  aria-hidden="true"
+                  className="wl-dot"
+                  style={softColorVars(headerBackgroundColor)}
+                />
 
                 {isEditable && !isCollapsed ? (
                   <Input
@@ -748,7 +749,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                 ) : (
                   <Tooltip title={displayName} placement="top">
                     <div
-                      className="text-sm font-semibold"
+                      className="text-[13px] font-semibold"
                       style={{
                         color: headerTextColor,
                         overflow: 'hidden',
@@ -768,7 +769,10 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                         e.stopPropagation();
                       }}
                     >
-                      {displayName} ({group.tasks.length})
+                      {displayName}
+                      <span className="ml-2 text-xs font-normal tabular-nums text-[var(--wl-text-3)]">
+                        {group.tasks.length}
+                      </span>
                     </div>
                   </Tooltip>
                 )}
@@ -779,7 +783,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-black/10 transition-colors"
+                    className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
                     onClick={() => handleOpenCreateCard('top')}
                     aria-label={
                       isSoftwareProject
@@ -814,7 +818,7 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
                     >
                       <button
                         type="button"
-                        className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-black/10 transition-colors"
+                        className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
                         onClick={e => {
                           e.stopPropagation();
                           setDropdownVisible(!dropdownVisible);

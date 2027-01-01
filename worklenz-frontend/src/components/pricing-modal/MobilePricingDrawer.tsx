@@ -222,7 +222,7 @@ const MobilePricingDrawer: React.FC<MobilePricingDrawerProps> = ({
                         : plan.badge === 'recommended'
                           ? '#2b9a66'
                           : '#e97a1f',
-                    fontSize: '10px',
+                    fontSize: '11px',
                   }}
                 />
               )}
@@ -388,7 +388,6 @@ const MobilePricingDrawer: React.FC<MobilePricingDrawerProps> = ({
           <Affix style={{ position: 'fixed', bottom: 20, right: 20 }}>
             <Button
               type="primary"
-              shape="circle"
               icon={<ArrowUpOutlined />}
               onClick={scrollToTop}
               size="large"

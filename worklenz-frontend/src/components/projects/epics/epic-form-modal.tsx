@@ -181,7 +181,7 @@ export const EpicFormModal = ({ open, projectId, epic, onClose }: EpicFormModalP
 export const EpicTypeBadge = () => (
   <span
     aria-hidden="true"
-    className="inline-grid place-items-center w-5 h-5 rounded text-[10px] font-extrabold text-white flex-none"
+    className="inline-grid place-items-center w-5 h-5 rounded text-[11px] font-extrabold text-white flex-none"
     style={{ backgroundColor: EPIC_COLORS[0] }}
   >
     E

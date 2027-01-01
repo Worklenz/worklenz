@@ -32,7 +32,7 @@ import {
   SwapOutlined,
   MessageOutlined,
   HistoryOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import type { NavSurface, SurfaceKey } from './nav-registry.types';
 import type { RootState } from '@/app/store';
 import { portalCountsApi } from '@/api/client-portal/portal-counts-api';

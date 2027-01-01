@@ -314,7 +314,7 @@ function getDefaultTaskColor(status: GanttTask['status']): string {
     case 'on-hold':
       return '#e09a17';
     default:
-      return '#d9dce3';
+      return '#dfe1e6';
   }
 }
 

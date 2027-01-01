@@ -245,7 +245,7 @@ const TaskDrawerLabels = ({ task, t, isGuest = false }: TaskDrawerLabelsProps) =
                 <CloseOutlined
                   style={{
                     color: getContrastColor(label.color_code || '#000000'),
-                    fontSize: 10,
+                    fontSize: 11,
                   }}
                 />
               )

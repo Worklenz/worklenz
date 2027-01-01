@@ -19,7 +19,7 @@ import {
   BankOutlined,
   CaretDownFilled,
   CheckCircleFilled,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { ISUBSCRIPTION_TYPE } from '@/shared/constants';
 import { supportApiService } from '@/api/support/support.api.service';
 import { useAuthService } from '@/hooks/useAuth';
@@ -139,7 +139,7 @@ export const LicenseExpiredModal = ({
               color: isActiveTeam(team.id)
                 ? colors.limeGreen
                 : themeMode === 'dark'
-                  ? '#3b3f4b'
+                  ? '#353943'
                   : colors.lightGray,
             }}
           />
@@ -148,7 +148,7 @@ export const LicenseExpiredModal = ({
           <Divider
             style={{
               margin: 0,
-              borderColor: themeMode === 'dark' ? '#2b2e38' : '#eceef2',
+              borderColor: themeMode === 'dark' ? '#272a32' : '#eff0f2',
             }}
           />
         )}

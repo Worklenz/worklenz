@@ -23,7 +23,7 @@
   border: 2px solid #ffffff;
   background: #ffffff;
   color: #15171c;
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1;
   cursor: pointer;
   display: grid;
@@ -92,7 +92,7 @@
   gap: 10px;
   align-items: flex-start;
   padding: 10px 12px;
-  border: 1px solid #e6e8ec;
+  border: 1px solid #ebecef;
   border-radius: 10px;
   background: #fff;
   transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
@@ -181,7 +181,7 @@
 
 .wl-badge small {
   display: block;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.08em;
   margin-top: 3px;
@@ -222,7 +222,7 @@
 }
 
 .wl-old {
-  font-size: 15px;
+  font-size: 14px;
   opacity: 0.8;
 }
 

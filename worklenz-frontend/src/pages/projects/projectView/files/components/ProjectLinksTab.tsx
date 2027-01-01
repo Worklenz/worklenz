@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Button, Flex, Form, Input, Modal, Popconfirm, Table, Tag, theme, Tooltip, Typography } from 'antd';
-import { DeleteOutlined, EditOutlined, LinkOutlined, ArrowRightOutlined } from '@ant-design/icons';
+import { Button, Flex, Form, Input, Modal, Popconfirm, Table, theme, Tooltip, Typography } from 'antd';
+import { Tag } from '@/shared/ui/tag';
+import { DeleteOutlined, EditOutlined, LinkOutlined, ArrowRightOutlined } from '@/shared/icons';
 import type { TableProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';

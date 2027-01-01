@@ -100,7 +100,7 @@ const ChangeCategoryDropdown: React.FC<ChangeCategoryDropdownProps> = ({ id }) =
           }}
         >
           <RetweetOutlined /> <span>{t('changeCategory')}</span>{' '}
-          <RightOutlined style={{ color: '#00000073', fontSize: '10px' }} />
+          <RightOutlined style={{ color: '#00000073', fontSize: '11px' }} />
         </div>
       </Dropdown>
     </>

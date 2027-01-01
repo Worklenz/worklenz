@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { EyeOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { EyeOutlined, PlusOutlined, SearchOutlined } from '@/shared/icons';
 import { Button, Flex, Input, Typography, theme } from '@/shared/antd-imports';
 import PillToggle from '@/pages/home/PillToggle';
 import { useGetClientBoardQuery } from '@/api/client-portal/portal-board-api';
@@ -162,7 +162,7 @@ const ClientsBoard = () => {
     <Flex vertical gap={16}>
       <Flex justify="space-between" align="flex-end" wrap="wrap" gap={16}>
         <div>
-          <Typography.Title level={1} style={{ margin: 0, fontSize: 22, lineHeight: '30px' }}>
+          <Typography.Title level={1} style={{ margin: 0, fontSize: 20, lineHeight: '30px' }}>
             {t('title', { defaultValue: 'Clients' })}
           </Typography.Title>
           <Typography.Text type="secondary">

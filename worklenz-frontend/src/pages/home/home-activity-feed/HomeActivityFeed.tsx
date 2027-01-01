@@ -66,7 +66,7 @@ const HomeActivityFeed: React.FC = () => {
                     borderRadius: '50%',
                     background: color,
                     color: '#fff',
-                    fontSize: 9,
+                    fontSize: 10,
                     fontWeight: 600,
                     display: 'flex',
                     alignItems: 'center',

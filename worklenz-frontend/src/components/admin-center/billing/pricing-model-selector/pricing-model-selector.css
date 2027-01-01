@@ -13,7 +13,7 @@
 .pricing-model-card:hover {
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
   transform: translateY(-2px);
-  border-color: #d9dce3;
+  border-color: #dfe1e6;
 }
 
 .pricing-model-card.selected {
@@ -36,7 +36,7 @@
 .pricing-header {
   margin-bottom: 20px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #eceef2;
+  border-bottom: 1px solid #eff0f2;
 }
 
 .pricing-details {
@@ -101,7 +101,7 @@
 
 @media (max-width: 576px) {
   .pricing-details .price {
-    font-size: 28px;
+    font-size: 24px;
   }
 
   .features li {
@@ -117,7 +117,7 @@
 /* Dark mode support */
 [data-theme="dark"] .pricing-model-card {
   background: #191b21;
-  border-color: #3b3f4b;
+  border-color: #353943;
 }
 
 [data-theme="dark"] .pricing-model-card:hover {
@@ -131,7 +131,7 @@
 }
 
 [data-theme="dark"] .pricing-header {
-  border-bottom-color: #3b3f4b;
+  border-bottom-color: #353943;
 }
 
 [data-theme="dark"] .pricing-details .price-label {
@@ -143,7 +143,7 @@
 }
 
 [data-theme="dark"] .features li {
-  color: #d9dce3;
+  color: #dfe1e6;
 }
 
 /* Animation for selection state */

@@ -94,7 +94,6 @@ const NotificationTemplate: React.FC<NotificationTemplateProps> = ({
           {isUnreadNotifications && (
             <Button
               type="link"
-              shape="round"
               size="small"
               loading={loadersMap[item.id]}
               onClick={handleMarkAsRead}

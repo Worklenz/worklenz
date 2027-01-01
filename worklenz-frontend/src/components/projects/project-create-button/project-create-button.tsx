@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/shared/antd-imports';
-import { EditOutlined } from '@ant-design/icons';
+import { EditOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 
 import { CreateProjectModal } from '@/components/projects/create-project-modal/create-project-modal';

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ShareAltOutlined, UserAddOutlined } from '@ant-design/icons';
+import { ShareAltOutlined, UserAddOutlined } from '@/shared/icons';
 import { Button, Flex, Typography } from '@/shared/antd-imports';
 import { ClientUsersPanel } from '../users/ClientUsersPanel';
 import { SHARE_NS } from '../../share/ClientAccessControl';
@@ -26,7 +26,7 @@ export const PeopleTab = ({ organizationId, organizationName, onShare, onInvite 
         gap={12}
         style={{ marginBottom: 12 }}
       >
-        <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+        <Typography.Text type="secondary" style={{ fontSize: 13 }}>
           {t('people.description', {
             name: organizationName,
             defaultValue:

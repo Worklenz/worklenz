@@ -13,7 +13,7 @@ import {
   Typography,
   message,
 } from '@/shared/antd-imports';
-import { CheckCircleFilled, CopyOutlined } from '@ant-design/icons';
+import { CheckCircleFilled, CopyOutlined } from '@/shared/icons';
 import {
   githubApiService,
   IGithubCreatedBranch,

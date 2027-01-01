@@ -96,7 +96,7 @@ const ActionButton = React.memo<{
     const buttonStyle = useMemo(
       () => ({
         background: 'transparent',
-        color: isDarkMode ? '#e6e8ec' : '#2f333d',
+        color: isDarkMode ? '#ebecef' : '#2f333d',
         border: 'none',
         display: 'flex',
         alignItems: 'center',
@@ -693,7 +693,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
     const makeButtonStyle = useCallback(
       (colorOverride?: string): React.CSSProperties => ({
         background: 'transparent',
-        color: colorOverride ?? (isDarkMode ? '#e6e8ec' : '#2f333d'),
+        color: colorOverride ?? (isDarkMode ? '#ebecef' : '#2f333d'),
         border: 'none',
         display: 'flex',
         alignItems: 'center',
@@ -741,7 +741,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
 
     const textStyle = useMemo(
       () => ({
-        color: isDarkMode ? '#f2f3f6' : '#2f333d',
+        color: isDarkMode ? '#f3f4f6' : '#2f333d',
         fontSize: '14px',
         fontWeight: 500,
         marginRight: '12px',
@@ -753,7 +753,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
     const datePickerDropdownStyle = useMemo(
       () => ({
         padding: '8px',
-        background: isDarkMode ? '#1e2027' : '#ffffff',
+        background: isDarkMode ? '#1c1d21' : '#ffffff',
         borderRadius: '8px',
         boxShadow: isDarkMode
           ? '0 4px 12px rgba(0, 0, 0, 0.3)'

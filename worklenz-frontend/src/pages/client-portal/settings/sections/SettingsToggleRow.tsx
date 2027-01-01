@@ -37,7 +37,7 @@ export const SettingsToggleRow: React.FC<SettingsToggleRowProps> = ({
       <div>
         <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
         {description && (
-          <div style={{ fontSize: 11.5, color: token.colorTextSecondary, marginTop: 2 }}>
+          <div style={{ fontSize: 12, color: token.colorTextSecondary, marginTop: 2 }}>
             {description}
           </div>
         )}

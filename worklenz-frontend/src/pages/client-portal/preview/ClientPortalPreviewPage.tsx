@@ -10,7 +10,7 @@ import {
   MobileOutlined,
   PlusOutlined,
   UserAddOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import {
   Alert,
   Button,

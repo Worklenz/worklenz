@@ -323,7 +323,7 @@ export const useTaskRowColumns = ({
           case 'dueTime':
             return (
               <div
-                className="flex items-center justify-center px-2 border-r border-gray-200 dark:border-gray-700"
+                className="flex items-center px-2"
                 style={{ width }}
               >
                 <TaskListDueTimeCell task={task} disabled={!canCreateTask || isReadOnly} />
@@ -446,7 +446,7 @@ export const useTaskRowColumns = ({
               ...wrapperStyle,
               width: `var(--col-width-${columnId})`,
             }}
-            className="border-r border-gray-200 dark:border-gray-700 overflow-hidden sticky-column-hover"
+            className=" overflow-hidden sticky-column-hover"
           >
             {content}
           </div>

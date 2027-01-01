@@ -140,7 +140,7 @@ const HomeProgressDonut: React.FC<HomeProgressDonutProps> = ({ period }) => {
               cy={cy}
               r={r}
               fill="none"
-              stroke="var(--colorBorder, #eceef2)"
+              stroke="var(--colorBorder, #eff0f2)"
               strokeWidth={STROKE_WIDTH}
             />
             {total > 0 &&
@@ -178,7 +178,7 @@ const HomeProgressDonut: React.FC<HomeProgressDonutProps> = ({ period }) => {
             <div style={{ fontSize: 20, fontWeight: 800, lineHeight: 1 }}>
               {total > 0 ? `${donePercentage}%` : 0}
             </div>
-            <div style={{ fontSize: 9, opacity: 0.5, marginTop: 2 }}>
+            <div style={{ fontSize: 10, opacity: 0.5, marginTop: 2 }}>
               {total > 0 ? t('progressDonut.doneShort', { defaultValue: 'done' }) : t('progressDonut.tasks', { defaultValue: 'tasks' })}
             </div>
           </div>

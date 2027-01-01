@@ -536,7 +536,7 @@ export const DirectIntegrationStepContent: React.FC<DirectIntegrationStepContent
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: 22,
+                        fontSize: 20,
                       }}
                     >
                       {card.icon}
@@ -735,7 +735,7 @@ export const DirectIntegrationStepContent: React.FC<DirectIntegrationStepContent
                     border: `1px solid ${subtleBorder}`,
                   }}
                 >
-                  <div style={{ color: themeToken.colorText, fontWeight: 600, fontSize: 15 }}>
+                  <div style={{ color: themeToken.colorText, fontWeight: 600, fontSize: 14 }}>
                     {row.source_level}
                   </div>
                   <RightOutlined
@@ -1083,7 +1083,7 @@ export const DirectIntegrationStepContent: React.FC<DirectIntegrationStepContent
                               style={{
                                 background: themeToken.colorInfoBg,
                                 color: themeToken.colorInfoText,
-                                fontSize: 10,
+                                fontSize: 11,
                                 borderRadius: 6,
                                 padding: '2px 6px',
                                 letterSpacing: 0.4,

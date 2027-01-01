@@ -1,5 +1,5 @@
 import React, { memo, useCallback } from 'react';
-import { SettingOutlined } from '@ant-design/icons';
+import { SettingOutlined } from '@/shared/icons';
 import { Checkbox, Dropdown } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import Avatar from '@/components/Avatar';

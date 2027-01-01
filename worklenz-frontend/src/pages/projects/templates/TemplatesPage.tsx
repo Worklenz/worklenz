@@ -227,7 +227,7 @@ const ProjectTemplateCard: React.FC<ProjectTemplateCardProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 17,
+              fontSize: 18,
               background: color ? `${color}22` : token.colorPrimaryBg,
               border: `1px solid ${color || token.colorBorderSecondary}`,
             }}
@@ -312,7 +312,7 @@ const BuiltInTemplateCard: React.FC<BuiltInTemplateCardProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 17,
+              fontSize: 18,
               background: token.colorPrimaryBg,
               border: `1px solid ${token.colorBorderSecondary}`,
               overflow: 'hidden',
@@ -490,7 +490,7 @@ const EmptyStateSteps: React.FC<{ title: string; steps: string[] }> = ({ title, 
   const { token } = theme.useToken();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '48px 24px', textAlign: 'center' }}>
-      <Typography.Text strong style={{ fontSize: 15, marginBottom: 24 }}>
+      <Typography.Text strong style={{ fontSize: 14, marginBottom: 24 }}>
         {title}
       </Typography.Text>
       <div style={{ display: 'flex', flexDirection: 'column', width: '100%', maxWidth: 360, textAlign: 'left' }}>

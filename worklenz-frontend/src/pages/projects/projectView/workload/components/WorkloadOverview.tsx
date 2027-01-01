@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Row, Col, Skeleton, Typography, theme, Tooltip } from '@/shared/antd-imports';
-import { InfoCircleOutlined } from '@ant-design/icons';
+import { InfoCircleOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { IWorkloadData } from '@/types/workload/workload.types';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -309,7 +309,7 @@ const CompactStatCard = ({ label, tooltip, value, valueColor, caption, split }: 
           </div>
         </div>
       ) : (
-        <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2, color: valueColor ?? token.colorText }}>
+        <div style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2, color: valueColor ?? token.colorText }}>
           {value}
         </div>
       )}

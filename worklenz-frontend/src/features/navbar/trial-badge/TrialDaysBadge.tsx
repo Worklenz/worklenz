@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Tooltip } from '@/shared/antd-imports';
-import { ClockCircleOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { useAuthService } from '@/hooks/useAuth';
 import { ISUBSCRIPTION_TYPE } from '@/shared/constants';

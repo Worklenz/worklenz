@@ -16,7 +16,7 @@ import {
   Flex,
   Empty,
 } from '@/shared/antd-imports';
-import { PlusOutlined, DeleteOutlined, EditOutlined, CalendarOutlined } from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined, EditOutlined, CalendarOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
@@ -428,7 +428,7 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
           style={{
             padding: 16,
             marginBottom: 16,
-            backgroundColor: themeWiseColor('#f9fafb', '#191b21', themeMode),
+            backgroundColor: themeWiseColor('#fafafb', '#191b21', themeMode),
             borderRadius: 8,
           }}
         >

@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({ getLabels: vi.fn(), deleteById: vi.fn(), track
 
 vi.mock('@/shared/antd-imports', async () => ({
   ...(await import('antd')),
-  ...(await import('@ant-design/icons')),
+  ...(await import('@/shared/icons')),
 }));
 vi.mock('@/api/taskAttributes/labels/labels.api.service', () => ({
   labelsApiService: { getLabels: mocks.getLabels, deleteById: mocks.deleteById },

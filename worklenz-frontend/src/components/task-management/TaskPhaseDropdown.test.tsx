@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { softColorVars } from '@/utils/soft-color';
 import { describe, expect, it, vi } from 'vitest';
 import type { Task } from '@/types/task-management.types';
 
@@ -65,37 +66,30 @@ import TaskPhaseDropdown from './task-phase-dropdown';
 
 describe('TaskPhaseDropdown', () => {
   it.each([
-    ['phase-light', 'Design', '#70A6F3', '#000000'],
-    ['phase-dark', 'Launch', '#154C9B', '#FFFFFF'],
+    ['phase-light', 'Design', '#70A6F3'],
+    ['phase-dark', 'Launch', '#154C9B'],
   ])(
-    'uses the higher-contrast label color for phase %s',
-    (phaseId, phaseName, backgroundColor, color) => {
+    'tints the pill from the saved color of phase %s',
+    (phaseId, phaseName, backgroundColor) => {
       const task = { id: 'task-1', phase: phaseId } as Task;
       render(<TaskPhaseDropdown task={task} projectId="project-1" />);
 
-      expect(screen.getByRole('button', { name: phaseName })).toHaveStyle({
-        backgroundColor,
-        color,
-      });
+      expect(screen.getByRole('button', { name: phaseName })).toHaveStyle(
+        softColorVars(backgroundColor) as Record<string, string>
+      );
     }
   );
 
-  it('uses adaptive contrast for the empty phase pill', () => {
+  it('uses a neutral tint for the empty phase pill', () => {
     const task = { id: 'task-2' } as Task;
     const { rerender } = render(
       <TaskPhaseDropdown task={task} projectId="project-1" isDarkMode={false} />
     );
 
-    expect(screen.getByRole('button', { name: 'Select' })).toHaveStyle({
-      backgroundColor: '#9ba2b0',
-      color: '#000000',
-    });
+    expect(screen.getByRole('button', { name: 'Select' })).toHaveStyle(softColorVars('#9ba2b0') as Record<string, string>);
 
     rerender(<TaskPhaseDropdown task={task} projectId="project-1" isDarkMode />);
 
-    expect(screen.getByRole('button', { name: 'Select' })).toHaveStyle({
-      backgroundColor: '#4b5160',
-      color: '#FFFFFF',
-    });
+    expect(screen.getByRole('button', { name: 'Select' })).toHaveStyle(softColorVars('#4b5160') as Record<string, string>);
   });
 });

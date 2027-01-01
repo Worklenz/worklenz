@@ -38,7 +38,7 @@ export const PointsColumn: React.FC<PointsColumnProps> = memo(
 
     return (
       <div
-        className="flex items-center justify-center px-1 border-r border-gray-200 dark:border-gray-700"
+        className="flex items-center justify-center px-1"
         style={{ width }}
         onClick={event => event.stopPropagation()}
       >

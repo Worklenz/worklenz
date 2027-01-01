@@ -187,7 +187,7 @@ const TaskDrawerAssigneeSelector = ({ task }: TaskDrawerAssigneeSelectorProps) =
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                     {member.email}&nbsp;
                     {member.pending_invitation && (
-                      <Typography.Text type="danger" style={{ fontSize: 10 }}>
+                      <Typography.Text type="danger" style={{ fontSize: 11 }}>
                         ({t('pendingInvitation')})
                       </Typography.Text>
                     )}
@@ -213,7 +213,6 @@ const TaskDrawerAssigneeSelector = ({ task }: TaskDrawerAssigneeSelectorProps) =
     >
       <Button
         type="dashed"
-        shape="circle"
         size="small"
         style={{ display: canCreateTask ? undefined : 'none' }}
         icon={

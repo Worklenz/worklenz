@@ -10,7 +10,7 @@ import {
   Popconfirm,
   Flex,
 } from '@/shared/antd-imports';
-import { ExpandAltOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { ExpandAltOutlined, EditOutlined, DeleteOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';

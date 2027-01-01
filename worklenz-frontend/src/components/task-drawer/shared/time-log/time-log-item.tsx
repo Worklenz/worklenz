@@ -54,7 +54,7 @@ const TimeLogItem = ({ log, onDelete, isGuest = false }: TimeLogItemProps) => {
     return (
       <>
         via Timer about{' '}
-        <Typography.Text strong style={{ fontSize: 15 }}>
+        <Typography.Text strong style={{ fontSize: 14 }}>
           {logged_by_timer}
         </Typography.Text>
       </>

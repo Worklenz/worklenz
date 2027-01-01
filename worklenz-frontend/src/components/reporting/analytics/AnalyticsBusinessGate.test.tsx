@@ -34,7 +34,7 @@ vi.mock('react-router-dom', async () => {
 vi.mock('./ReportPageShell', () => ({ ReportPageShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
 vi.mock('@/shared/antd-imports', async () => {
   const antd = await import('antd');
-  const icons = await import('@ant-design/icons');
+  const icons = await import('@/shared/icons');
   return { ...antd, ...icons };
 });
 vi.mock('@/layouts/ReportingLayout', () => ({ default: () => null }));

@@ -93,7 +93,7 @@ const GranttMembersTable = React.memo(
         case 'overallocated':
           return '#dc3e42'; // Red
         default:
-          return '#d9dce3'; // Gray
+          return '#dfe1e6'; // Gray
       }
     };
 
@@ -122,7 +122,7 @@ const GranttMembersTable = React.memo(
         style={{
           width: 370,
           marginBlockStart: 60,
-          borderTop: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #e6e8ec',
+          borderTop: themeMode === 'dark' ? '1px solid #272a32' : '1px solid #ebecef',
         }}
       >
         {/* right side of the table */}
@@ -177,7 +177,7 @@ const GranttMembersTable = React.memo(
                           return (
                             <Tag
                               color={getStatusColor(workload.status)}
-                              style={{ fontSize: '10px', margin: 0 }}
+                              style={{ fontSize: '11px', margin: 0 }}
                             >
                               {workload.utilizationPercent.toFixed(0)}%
                             </Tag>

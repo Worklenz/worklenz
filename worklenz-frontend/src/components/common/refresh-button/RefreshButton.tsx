@@ -14,7 +14,6 @@ const RefreshButton = ({ label, isRefreshing = false, ...buttonProps }: RefreshB
   <Tooltip title={label}>
     <Button
       {...buttonProps}
-      shape="circle"
       icon={<SyncOutlined spin={isRefreshing} />}
       aria-label={label}
     />

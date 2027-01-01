@@ -1,6 +1,6 @@
 import { Editor, getMarkRange } from '@tiptap/core';
 import { SelectionBookmark, TextSelection } from '@tiptap/pm/state';
-import { LinkOutlined } from '@ant-design/icons';
+import { LinkOutlined } from '@/shared/icons';
 import { Button, Flex, Input, Popover, Typography } from '@/shared/antd-imports';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';

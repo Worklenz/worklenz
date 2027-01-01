@@ -131,7 +131,7 @@ const TimeLoggedTaskList: React.FC<TimeLoggedTaskListProps> = React.memo(({ task
                   color="processing"
                   style={{
                     margin: 0,
-                    fontSize: 10,
+                    fontSize: 11,
                     padding: '0 4px',
                     height: 16,
                     lineHeight: '14px',
@@ -151,7 +151,7 @@ const TimeLoggedTaskList: React.FC<TimeLoggedTaskListProps> = React.memo(({ task
               <Text
                 type="secondary"
                 style={{
-                  fontSize: 10,
+                  fontSize: 11,
                   lineHeight: 1,
                   color: token.colorTextTertiary,
                 }}

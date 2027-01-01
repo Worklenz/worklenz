@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flex, Typography, TeamOutlined, theme, message } from '@/shared/antd-imports';
-import { GithubOutlined } from '@ant-design/icons';
+import { GithubOutlined } from '@/shared/icons';
 import { GithubProjectRepositories } from '@/components/github/GithubProjectRepositories';
 import { useProjectPermissions } from '@/hooks/useProjectPermissions';
 import { isSoftwareProjectType } from '@/lib/project/software-project';

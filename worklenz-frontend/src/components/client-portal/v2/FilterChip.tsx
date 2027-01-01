@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CaretDownFilled, SearchOutlined } from '@ant-design/icons';
+import { CaretDownFilled, SearchOutlined } from '@/shared/icons';
 import { Button, Card, Checkbox, Dropdown, Flex, Input, Typography } from '@/shared/antd-imports';
 
 interface FilterChipProps {

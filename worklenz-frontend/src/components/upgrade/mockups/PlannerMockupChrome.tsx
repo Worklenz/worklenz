@@ -35,7 +35,7 @@ export const FilterPill: React.FC<{ label: string }> = ({ label }) => {
         whiteSpace: 'nowrap',
       }}
     >
-      {label} <DownOutlined style={{ fontSize: 8 }} />
+      {label} <DownOutlined style={{ fontSize: 10 }} />
     </div>
   );
 };

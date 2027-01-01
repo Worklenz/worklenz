@@ -1,6 +1,6 @@
 import HomeCalendar from '../../../components/calendars/homeCalendar/HomeCalendar';
 import { Tag, Typography, Button } from '@/shared/antd-imports';
-import { ClockCircleOutlined, CalendarOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, CalendarOutlined } from '@/shared/icons';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import AddTaskInlineForm from './add-task-inline-form';
 import { useTranslation } from 'react-i18next';

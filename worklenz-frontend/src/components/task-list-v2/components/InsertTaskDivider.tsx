@@ -21,7 +21,7 @@ export const InsertTaskDivider: React.FC<{
             e.stopPropagation();
             onInsert();
           }}
-          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-4 w-4 rounded-full border border-blue-500 dark:border-blue-400 bg-blue-50 dark:bg-blue-900 text-[10px] text-blue-600 dark:text-blue-300 opacity-0 group-hover:opacity-100 focus:opacity-100 flex items-center justify-center shadow-sm"
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-4 w-4 rounded-full border border-blue-500 dark:border-blue-400 bg-blue-50 dark:bg-blue-900 text-[11px] text-blue-600 dark:text-blue-300 opacity-0 group-hover:opacity-100 focus:opacity-100 flex items-center justify-center shadow-sm"
           style={{ left: 32 }}
           title={title}
           aria-label={title}

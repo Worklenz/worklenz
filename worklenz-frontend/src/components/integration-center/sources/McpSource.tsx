@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Alert, Button, Flex, Typography } from 'antd';
-import { RobotOutlined } from '@ant-design/icons';
+import { RobotOutlined } from '@/shared/icons';
 import { mcpConnectionsApiService } from '@/api/mcp/mcp-connections.api.service';
 import type { IMcpConnectionsPayload } from '@/types/mcp/mcp-oauth.types';
 import logger from '@/utils/errorLogger';

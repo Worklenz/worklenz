@@ -1,5 +1,5 @@
 import { Popover } from 'antd';
-import { SmileOutlined } from '@ant-design/icons';
+import { SmileOutlined } from '@/shared/icons';
 
 const EMOJIS = ['👍', '❤️', '😄', '😮', '😢', '🎉', '🚀', '👀', '🔥', '💯'];
 
@@ -32,7 +32,7 @@ const EmojiPicker = ({ onSelect }: EmojiPickerProps) => {
                 transition: 'background-color 0.2s',
               }}
               onMouseEnter={e => {
-                e.currentTarget.style.backgroundColor = '#eceef2';
+                e.currentTarget.style.backgroundColor = '#eff0f2';
               }}
               onMouseLeave={e => {
                 e.currentTarget.style.backgroundColor = 'transparent';

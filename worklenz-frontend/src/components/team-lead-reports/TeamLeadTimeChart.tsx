@@ -76,7 +76,7 @@ const TeamLeadTimeChart = forwardRef<TeamLeadTimeChartRef, TeamLeadTimeChartProp
 
           // Color based on activity level
           if (hours === 0 || logsCount === 0) {
-            return '#d9dce3'; // Gray for no activity
+            return '#dfe1e6'; // Gray for no activity
           } else if (hours < 8) {
             return '#e09a17'; // Orange for low activity
           } else if (hours <= 40) {

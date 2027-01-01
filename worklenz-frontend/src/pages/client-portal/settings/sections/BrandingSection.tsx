@@ -6,7 +6,7 @@ import {
   DeleteOutlined,
   PictureOutlined,
   CheckCircleOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { colors } from '@/styles/colors';
 import {
   CLIENT_PORTAL_BRAND_COLORS,
@@ -74,7 +74,7 @@ export const BrandingSection: React.FC<BrandingSectionProps> = ({
                 <Typography.Text strong style={{ fontSize: 13 }}>
                   {t('logoWillBeRemovedText', { defaultValue: 'This logo will be removed' })}
                 </Typography.Text>
-                <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                   {organizationLogo
                     ? t('afterRemovalOrgLogoText', { defaultValue: 'The organization logo will be used instead.' })
                     : t('noLogoWillBeDisplayedText', { defaultValue: 'No logo will be displayed.' })}
@@ -104,7 +104,7 @@ export const BrandingSection: React.FC<BrandingSectionProps> = ({
                 <Typography.Text style={{ fontSize: 13, fontWeight: 600 }}>
                   {t('noLogoUploadedText', { defaultValue: 'No logo uploaded' })}
                 </Typography.Text>
-                <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                   {t('clickToUploadLogoText', { defaultValue: 'Click to upload a logo for your client portal' })}
                 </Typography.Text>
               </Flex>
@@ -154,7 +154,7 @@ export const BrandingSection: React.FC<BrandingSectionProps> = ({
             <summary style={{ cursor: 'pointer', fontSize: 12, color: token.colorPrimary, userSelect: 'none' }}>
               {t('logoGuidelinesSummaryText', { defaultValue: 'Logo guidelines' })}
             </summary>
-            <ul style={{ fontSize: 11.5, color: token.colorTextSecondary, margin: '6px 0 0', paddingLeft: 18 }}>
+            <ul style={{ fontSize: 12, color: token.colorTextSecondary, margin: '6px 0 0', paddingLeft: 18 }}>
               <li>{t('recommendedSizeText', { defaultValue: 'Recommended size: 250x100 pixels' })}</li>
               <li>{t('maxFileSizeText', { defaultValue: 'Maximum file size: 2MB' })}</li>
               <li>{t('supportedFormatsText', { defaultValue: 'Supported formats: PNG, JPG, WEBP' })}</li>
@@ -274,7 +274,7 @@ export const BrandingSection: React.FC<BrandingSectionProps> = ({
             />
           )}
           <div>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>
+            <div style={{ fontWeight: 700, fontSize: 14 }}>
               {settings.portal_title || t('defaultPortalTitlePreview', { defaultValue: 'Client Portal' })}
             </div>
             <div style={{ opacity: 0.85, fontSize: 12 }}>

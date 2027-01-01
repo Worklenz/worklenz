@@ -9,7 +9,7 @@ import {
   FolderOutlined,
   MessageOutlined,
   SwapOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { Alert, Button, Flex, Result, Typography, theme } from '@/shared/antd-imports';
 import {
   useGetClientThreadOptionsQuery,

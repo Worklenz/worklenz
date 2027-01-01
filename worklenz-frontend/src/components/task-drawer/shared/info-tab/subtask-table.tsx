@@ -121,7 +121,7 @@ const SortableSubtaskRow = ({ subtask, themeMode, onEdit, onDelete, t, isGuest =
     background: isDragging
       ? themeMode === 'dark'
         ? '#262932'
-        : '#eceef2'
+        : '#eff0f2'
       : 'transparent',
   };
 
@@ -231,9 +231,9 @@ const SortableSubtaskRow = ({ subtask, themeMode, onEdit, onDelete, t, isGuest =
           <Tag
             style={{ 
               margin: 0,
-              color: themeMode === 'dark' ? '#7c8392' : '#b5bac5',
-              background: themeMode === 'dark' ? '#22252c' : '#f5f6f8',
-              border: `1px solid ${themeMode === 'dark' ? '#3b3f4b' : '#d9dce3'}`,
+              color: themeMode === 'dark' ? '#7c8392' : '#c1c4cc',
+              background: themeMode === 'dark' ? '#22252c' : '#f7f7f8',
+              border: `1px solid ${themeMode === 'dark' ? '#353943' : '#dfe1e6'}`,
             }}
           >
             —
@@ -597,8 +597,8 @@ const SubTaskTable = ({
                     padding: '4px 8px',
                     borderRadius: 4,
                     minHeight: 36,
-                    background: themeMode === 'dark' ? '#262932' : '#f5f6f8',
-                    border: `1px solid ${themeMode === 'dark' ? '#3c414c' : '#d9dce3'}`,
+                    background: themeMode === 'dark' ? '#262932' : '#f7f7f8',
+                    border: `1px solid ${themeMode === 'dark' ? '#3c414c' : '#dfe1e6'}`,
                     boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
                     opacity: 0.95,
                   }}

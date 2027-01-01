@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FilterOutlined } from '@ant-design/icons';
+import { FilterOutlined } from '@/shared/icons';
 import { Badge, Button, Flex, Popover, Typography } from '@/shared/antd-imports';
 import { FilterChip } from './FilterChip';
 import { PORTAL_TOOLBAR_BUTTON_STYLE } from './toolbar-style';

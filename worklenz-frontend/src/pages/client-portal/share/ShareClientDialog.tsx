@@ -6,7 +6,7 @@ import {
   MailOutlined,
   UserAddOutlined,
   WhatsAppOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import {
   Alert,
   Button,
@@ -552,7 +552,7 @@ export const ShareClientDialog = ({
                 defaultValue: 'Share with {{client}}',
               })}
             </div>
-            <Typography.Text type="secondary" style={{ fontSize: 12.5, fontWeight: 400 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 400 }}>
               {t('share.subtitle', {
                 defaultValue: 'Manage who has access, add people, and send a link.',
               })}

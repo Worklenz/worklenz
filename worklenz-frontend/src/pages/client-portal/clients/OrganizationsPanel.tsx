@@ -14,7 +14,7 @@ import {
   StopOutlined,
   TeamOutlined,
   UndoOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import { Alert, Button, Dropdown, Flex, message, theme } from '@/shared/antd-imports';
 import type { MenuProps } from '@/shared/antd-imports';
@@ -228,7 +228,7 @@ export const OrganizationsPanel = ({ toolbarLead }: OrganizationsPanelProps) => 
       key: 'contact_name',
       title: t('organizations.columns.contactName', { defaultValue: 'Primary contact' }),
       render: (_value, organization) => (
-        <span style={{ fontSize: 12.5 }}>{organization.primary_contact_name ?? '—'}</span>
+        <span style={{ fontSize: 13 }}>{organization.primary_contact_name ?? '—'}</span>
       ),
     },
     {
@@ -293,7 +293,7 @@ export const OrganizationsPanel = ({ toolbarLead }: OrganizationsPanelProps) => 
         />
       ),
       render: (_value, organization) => (
-        <span style={{ fontSize: 12.5 }}>{organization.primary_contact_name ?? '—'}</span>
+        <span style={{ fontSize: 13 }}>{organization.primary_contact_name ?? '—'}</span>
       ),
     },
     {
@@ -306,7 +306,7 @@ export const OrganizationsPanel = ({ toolbarLead }: OrganizationsPanelProps) => 
         />
       ),
       render: (_value, organization) => (
-        <span style={{ fontSize: 12.5, color: token.colorTextSecondary }}>
+        <span style={{ fontSize: 13, color: token.colorTextSecondary }}>
           {organization.primary_contact_email ?? '—'}
         </span>
       ),

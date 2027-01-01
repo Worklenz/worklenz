@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, Checkbox, Dropdown, Input, List } from '@/shared/antd-imports';
-import { CaretDownFilled, SearchOutlined } from '@ant-design/icons';
+import { CaretDownFilled, SearchOutlined } from '@/shared/icons';
 import { InputRef } from 'antd/es/input';
 
 export interface PlannerFilterOption {
@@ -89,7 +89,7 @@ const PlannerMultiFilterDropdown: React.FC<PlannerMultiFilterDropdownProps> = ({
       <Button size="small" style={{ fontSize: 12, borderRadius: 7 }}>
         {label}
         {selected.length > 0 && <span style={{ opacity: 0.55 }}> ({selected.length})</span>}
-        <CaretDownFilled style={{ fontSize: 10, marginLeft: 4 }} />
+        <CaretDownFilled style={{ fontSize: 11, marginLeft: 4 }} />
       </Button>
     </Dropdown>
   );

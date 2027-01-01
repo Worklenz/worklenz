@@ -79,7 +79,7 @@ const getDefaultDates = (
  * Adjust color brightness for dark/light mode
  */
 const adjustColorForTheme = (color: string, isDarkMode: boolean): string => {
-  if (!color) return isDarkMode ? '#4a5568' : '#e6e8ec';
+  if (!color) return isDarkMode ? '#4a5568' : '#ebecef';
 
   // Add alpha for background
   if (color.startsWith('#') && color.length === 7) {

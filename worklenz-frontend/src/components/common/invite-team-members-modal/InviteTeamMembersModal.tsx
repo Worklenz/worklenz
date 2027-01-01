@@ -19,7 +19,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import { ITeamMemberCreateRequest } from '@/types/teamMembers/team-member-create-request';
-import { DeleteOutlined, UserOutlined } from '@ant-design/icons';
+import { DeleteOutlined, UserOutlined } from '@/shared/icons';
 import { teamMembersApiService } from '@/api/team-members/teamMembers.api.service';
 import { ROLE_NAMES } from '@/types/roles/role.types';
 

@@ -20,7 +20,7 @@ import {
   DownloadOutlined,
   EyeOutlined,
   MoreOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { downloadPortalPdf } from '@/utils/download-portal-pdf';

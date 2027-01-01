@@ -1,5 +1,5 @@
 import { Alert, Button, Flex, Result, Spin, Tooltip, Typography, theme } from '@/shared/antd-imports';
-import { MoonOutlined, SunOutlined } from '@ant-design/icons';
+import { MoonOutlined, SunOutlined } from '@/shared/icons';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';

@@ -7,7 +7,7 @@ import {
 } from '@/features/projects/singleProject/members/projectMembersSlice';
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState, useEffect } from 'react';
-import { CopyOutlined, CheckOutlined } from '@ant-design/icons';
+import { CopyOutlined, CheckOutlined } from '@/shared/icons';
 import { ROLE_NAMES } from '@/types/roles/role.types';
 import { projectMembersApiService } from '@/api/project-members/project-members.api.service';
 import { teamMembersApiService } from '@/api/team-members/teamMembers.api.service';

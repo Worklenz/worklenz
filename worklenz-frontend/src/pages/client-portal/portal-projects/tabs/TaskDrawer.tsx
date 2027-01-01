@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LockOutlined, PaperClipOutlined } from '@ant-design/icons';
+import { LockOutlined, PaperClipOutlined } from '@/shared/icons';
 import { Alert, Button, Card, Checkbox, Descriptions, Drawer, Flex, Form, Input, Typography, message, theme } from '@/shared/antd-imports';
 import PillToggle from '@/pages/home/PillToggle';
 import { getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';
@@ -165,7 +165,7 @@ export const TaskDrawer = ({ project, task, onClose }: TaskDrawerProps) => {
             }}
           >
             {files.map(file => (
-              <Flex key={file.id} align="center" gap={8} style={{ padding: '3px 0', fontSize: 12.5 }}>
+              <Flex key={file.id} align="center" gap={8} style={{ padding: '3px 0', fontSize: 13 }}>
                 <Checkbox
                   checked={fileIds.includes(file.id)}
                   onChange={() =>
@@ -204,7 +204,7 @@ export const TaskDrawer = ({ project, task, onClose }: TaskDrawerProps) => {
                 })}`
               : ''}
           </div>
-          <div style={{ fontSize: 12.5 }}>
+          <div style={{ fontSize: 13 }}>
             {clientDescription.trim() || (
               <Typography.Text type="secondary">{t('tasks.drawer.noDescription', { defaultValue: 'No description' })}</Typography.Text>
             )}

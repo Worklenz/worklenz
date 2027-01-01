@@ -57,7 +57,7 @@ const CustomMentionsInput = ({
     maxHeight: style?.maxHeight ?? 200,
     overflowY: 'auto',
     padding: style?.padding ?? '8px 12px',
-    border: `1px solid ${themeWiseColor('#d9dce3', '#3b3f4b', themeMode)}`,
+    border: `1px solid ${themeWiseColor('#dfe1e6', '#353943', themeMode)}`,
     borderRadius: style?.borderRadius ?? 8,
     backgroundColor: themeWiseColor('#fff', '#191b21', themeMode),
     color: themeWiseColor('rgba(0, 0, 0, 0.85)', 'rgba(255, 255, 255, 0.85)', themeMode),
@@ -73,7 +73,7 @@ const CustomMentionsInput = ({
 
   const dropdownStyle: React.CSSProperties = {
     backgroundColor: themeWiseColor('#fff', '#191b21', themeMode),
-    border: `1px solid ${themeWiseColor('#d9dce3', '#3b3f4b', themeMode)}`,
+    border: `1px solid ${themeWiseColor('#dfe1e6', '#353943', themeMode)}`,
     color: themeWiseColor('rgba(0, 0, 0, 0.85)', 'rgba(255, 255, 255, 0.85)', themeMode),
     position: 'absolute',
     bottom: '100%',

@@ -64,7 +64,7 @@ const TasksProgressCell = ({ tasksStat }: TasksProgressCellProps) => {
                 ellipsis
                 style={{
                   textAlign: 'center',
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: 500,
                   color: colors.darkGray,
                   padding: '2px 4px',

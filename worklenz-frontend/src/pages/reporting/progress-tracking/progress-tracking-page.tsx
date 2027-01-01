@@ -703,7 +703,7 @@ const ProgressTrackingPage = () => {
                 )}
                 <CaretDownFilled
                   style={{
-                    fontSize: 10,
+                    fontSize: 11,
                     color: dropdownOpen || Boolean(percentRange) ? token.colorPrimary : undefined,
                     transition: 'transform 0.2s ease',
                     transform: dropdownOpen ? 'rotate(180deg)' : undefined,

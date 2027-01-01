@@ -11,7 +11,7 @@ import { IDependencyType } from '@/types/tasks/task-dependency.types';
 
 vi.mock('@/shared/antd-imports', async () => ({
   ...(await import('antd')),
-  ...(await import('@ant-design/icons')),
+  ...(await import('@/shared/icons')),
 }));
 vi.mock('@/hooks/useAppSelector', () => ({
   useAppSelector: () => ({ projectId: 'project-1' }),

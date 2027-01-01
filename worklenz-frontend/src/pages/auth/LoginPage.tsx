@@ -345,10 +345,10 @@ const LoginPage: React.FC = () => {
         ) : (
           <>
             <Flex justify="space-between" align="center" style={{ marginBottom: 14 }}>
-              <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+              <Typography.Text type="secondary" style={{ fontSize: 13 }}>
                 {confirmedEmail}
               </Typography.Text>
-              <Typography.Link onClick={changeEmail} style={{ fontSize: 12.5, fontWeight: 600 }}>
+              <Typography.Link onClick={changeEmail} style={{ fontSize: 13, fontWeight: 600 }}>
                 {t('changeEmailLink')}
               </Typography.Link>
             </Flex>
@@ -381,7 +381,7 @@ const LoginPage: React.FC = () => {
 
             <Typography.Paragraph
               type="secondary"
-              style={{ fontSize: 11.5, textAlign: 'center', marginTop: 12, marginBottom: 0 }}
+              style={{ fontSize: 12, textAlign: 'center', marginTop: 12, marginBottom: 0 }}
             >
               {t('bySigningInText')}{' '}
               <a
@@ -407,7 +407,7 @@ const LoginPage: React.FC = () => {
         )}
       </Form>
 
-      <Flex justify="center" gap={4} style={{ marginTop: 26, fontSize: 12.5 }}>
+      <Flex justify="center" gap={4} style={{ marginTop: 26, fontSize: 13 }}>
         <Typography.Text type="secondary">{t('dontHaveAccountText')}</Typography.Text>
         <Link to="/auth/signup" className="blue-link" style={{ fontWeight: 600 }}>
           {t('signupButton')}

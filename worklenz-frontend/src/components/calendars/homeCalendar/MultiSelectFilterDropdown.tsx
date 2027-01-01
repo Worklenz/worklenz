@@ -117,7 +117,7 @@ const MultiSelectFilterDropdown = ({
           {selected.length > 0 && (
             <Typography.Text type="secondary">({selected.length})</Typography.Text>
           )}
-          <CaretDownFilled style={{ fontSize: 10 }} />
+          <CaretDownFilled style={{ fontSize: 11 }} />
         </Flex>
       </Button>
     </Dropdown>

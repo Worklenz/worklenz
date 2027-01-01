@@ -1,3 +1,4 @@
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import {
   Badge,
   Button,
@@ -344,14 +345,17 @@ const TasksList: React.FC<TasksListProps> = React.memo(({ cardTitle }) => {
           if (!record.priority_name) return <span style={{ color: 'var(--ant-color-text-quaternary)' }}>—</span>;
           return (
             <span
+              className={SOFT_COLOR_CLASS}
               style={{
                 display: 'inline-block',
-                padding: '2px 10px',
-                borderRadius: 4,
+                padding: '1px 8px',
+                borderRadius: 5,
                 fontSize: 12,
-                fontWeight: 400,
-                background: (themeMode === 'dark' ? record.priority_color_dark : record.priority_color) ?? record.priority_color ?? 'transparent',
-                color: '#fff',
+                fontWeight: 500,
+                ...softColorVars(
+                  (themeMode === 'dark' ? record.priority_color_dark : record.priority_color) ??
+                    record.priority_color
+                ),
               }}
             >
               {record.priority_name}

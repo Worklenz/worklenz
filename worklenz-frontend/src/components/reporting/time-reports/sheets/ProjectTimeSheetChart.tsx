@@ -32,9 +32,9 @@ const ChartLoadingFallback = () => (
       justifyContent: 'center',
       alignItems: 'center',
       height: '400px',
-      background: '#f9fafb',
+      background: '#fafafb',
       borderRadius: '8px',
-      border: '1px solid #eceef2',
+      border: '1px solid #eff0f2',
     }}
   >
     <Spin size="large" />
@@ -164,7 +164,7 @@ const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef>((_, ref) => {
           },
         },
         grid: {
-          color: themeMode === 'dark' ? '#2b2e38' : '#e2e4e8',
+          color: themeMode === 'dark' ? '#272a32' : '#e7e8eb',
           lineWidth: 1,
         },
       },
@@ -178,7 +178,7 @@ const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef>((_, ref) => {
           },
         },
         grid: {
-          color: themeMode === 'dark' ? '#2b2e38' : '#e2e4e8',
+          color: themeMode === 'dark' ? '#272a32' : '#e7e8eb',
           lineWidth: 1,
         },
       },

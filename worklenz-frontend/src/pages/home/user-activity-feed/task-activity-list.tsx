@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
 import { Table, Typography, Tooltip, theme } from '@/shared/antd-imports';
-import { FileTextOutlined } from '@ant-design/icons';
+import { FileTextOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { fromNow, formatDate } from '@/utils/dateUtils';

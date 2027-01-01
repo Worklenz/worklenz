@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { DownloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined } from '@/shared/icons';
 import type { Dayjs } from 'dayjs';
 import type { ColumnsType } from 'antd/es/table';
 import { Button, DatePicker, Tooltip, Dropdown, Flex, Typography, dayjs, theme } from '@/shared/antd-imports';
@@ -60,7 +60,7 @@ const TARGET_CELL_STYLE = {
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
-  fontSize: 12.5,
+  fontSize: 13,
 } as const;
 
 const AuditLogPage = () => {
@@ -242,7 +242,7 @@ const AuditLogPage = () => {
     <div>
       <Flex justify="space-between" align="flex-start" gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
         <div>
-          <Typography.Title level={4} style={{ margin: 0, fontSize: 22 }}>
+          <Typography.Title level={4} style={{ margin: 0, fontSize: 20 }}>
             {t('title', { defaultValue: 'Audit Log' })}
           </Typography.Title>
           <Typography.Text type="secondary">
@@ -308,7 +308,7 @@ const AuditLogPage = () => {
         }
       />
 
-      <Typography.Paragraph type="secondary" style={{ fontSize: 11.5, marginTop: 10 }}>
+      <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 10 }}>
         <span style={{ color: token.colorTextTertiary }}>
           {t('footnote', {
             defaultValue:

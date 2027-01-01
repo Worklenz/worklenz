@@ -6,7 +6,7 @@ import {
   PlusOutlined,
   ProjectOutlined,
   UserAddOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import { Button, Dropdown, theme } from '@/shared/antd-imports';
 import type { MenuProps } from '@/shared/antd-imports';

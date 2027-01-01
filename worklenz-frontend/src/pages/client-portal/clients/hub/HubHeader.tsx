@@ -8,7 +8,7 @@ import {
   MoreOutlined,
   ShareAltOutlined,
   StopOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { Button, Card, Dropdown, Flex, Tooltip, Typography, theme } from '@/shared/antd-imports';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { toggleClientDetailsDrawer } from '@/features/clients-portal/clients/clients-slice';
@@ -75,7 +75,7 @@ export const HubHeader = ({
             <Flex
               gap={12}
               wrap="wrap"
-              style={{ fontSize: 12.5, color: token.colorTextSecondary, marginTop: 4 }}
+              style={{ fontSize: 13, color: token.colorTextSecondary, marginTop: 4 }}
             >
               <span>
                 {contactName

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ExportOutlined } from '@ant-design/icons';
+import { ExportOutlined } from '@/shared/icons';
 import { Button, Card, Flex, theme } from '@/shared/antd-imports';
 import { useGetPortalProjectsQuery } from '@/api/client-portal/portal-projects-api';
 import {

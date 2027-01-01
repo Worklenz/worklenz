@@ -178,7 +178,7 @@ const UpgradePlansLKR: React.FC = () => {
   const getCardStyle = (isSelected: boolean) => ({
     height: '100%',
     cursor: 'pointer',
-    border: isSelected ? '2px solid #1f65e0' : '1px solid #d9dce3',
+    border: isSelected ? '2px solid #1f65e0' : '1px solid #dfe1e6',
     boxShadow: isSelected
       ? '0 4px 12px rgba(31, 101, 224, 0.15)'
       : '0 1px 2px 0 rgba(0,0,0,0.03)',

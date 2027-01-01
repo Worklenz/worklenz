@@ -1,6 +1,6 @@
 import React from 'react';
 import { Select, DatePicker, Button, Space, Flex } from '@/shared/antd-imports';
-import { FilterOutlined, ClearOutlined } from '@ant-design/icons';
+import { FilterOutlined, ClearOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { themeWiseColor } from '@/utils/themeWiseColor';
@@ -87,7 +87,7 @@ const TaskTimelineFilters: React.FC<TaskTimelineFiltersProps> = ({
       wrap="wrap"
       style={{
         padding: '12px 16px',
-        backgroundColor: themeWiseColor('#f9fafb', '#191b21', themeMode),
+        backgroundColor: themeWiseColor('#fafafb', '#191b21', themeMode),
         borderRadius: '8px',
         marginBottom: '16px',
       }}

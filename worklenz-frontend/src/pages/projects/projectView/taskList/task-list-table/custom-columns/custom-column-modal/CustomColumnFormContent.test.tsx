@@ -22,7 +22,7 @@ vi.mock('@/hooks/useCustomColumnVisibility', () => ({
 }));
 vi.mock('@/shared/antd-imports', async () => ({
   ...(await import('antd')),
-  ...(await import('@ant-design/icons')),
+  ...(await import('@/shared/icons')),
 }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({

@@ -1,7 +1,7 @@
 import { billingApiService, ILkrPayment } from '@/api/admin-center/billing.api.service';
 import logger from '@/utils/errorLogger';
 import { Button, Table, TableProps, Tag, notification } from '@/shared/antd-imports';
-import { DownloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined } from '@/shared/icons';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { LockOutlined, PaperClipOutlined, SafetyOutlined, UserOutlined } from '@ant-design/icons';
+import { LockOutlined, PaperClipOutlined, SafetyOutlined, UserOutlined } from '@/shared/icons';
 import {
   Alert,
   Button,
@@ -165,7 +165,7 @@ export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: Chan
     <Flex vertical gap={10}>
       {item.status === 'more_info' && (
         <Flex vertical gap={8}>
-          <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
             {t('actions.waitingOn', {
               name: item.requester_name,
               defaultValue: 'Waiting on {{name}}. The request returns to Under Review when they reply.',
@@ -280,7 +280,7 @@ export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: Chan
       )}
 
       {terminal && (
-        <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+        <Typography.Text type="secondary" style={{ fontSize: 13 }}>
           {t('actions.closed', { defaultValue: 'This request is closed. Its history is preserved.' })}
         </Typography.Text>
       )}
@@ -319,7 +319,7 @@ export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: Chan
               ) : (
                 <ChangeRequestStepper status={item.status} />
               )}
-              <Typography.Paragraph type="secondary" style={{ fontSize: 11.5, margin: '10px 0 0' }}>
+              <Typography.Paragraph type="secondary" style={{ fontSize: 12, margin: '10px 0 0' }}>
                 {t('detail.noAutoTask', {
                   defaultValue: 'Submitting a change request never creates a task by itself. Approve it, then convert it to work.',
                 })}
@@ -334,7 +334,7 @@ export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: Chan
                 <RichTextView value={item.description} />
               </div>
               {item.notes && (
-                <div style={{ fontSize: 12.5, marginTop: 10, color: token.colorTextSecondary }}>
+                <div style={{ fontSize: 13, marginTop: 10, color: token.colorTextSecondary }}>
                   <strong>{t('detail.notes', { defaultValue: 'Notes:' })}</strong> <RichTextView value={item.notes} />
                 </div>
               )}
@@ -352,7 +352,7 @@ export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: Chan
                           <Typography.Text type="secondary">{attachment.name}</Typography.Text>
                         </Tooltip>
                       )}
-                      <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                         {formatFileSize(attachment.size)}
                       </Typography.Text>
                     </Flex>
@@ -405,7 +405,7 @@ export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: Chan
                   />
                 </Form.Item>
               </Flex>
-              <Typography.Paragraph type="secondary" style={{ fontSize: 11.5 }}>
+              <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
                 {t('detail.estimateHint', {
                   defaultValue: 'Leave blank if not applicable. The client never sees “0” unless you enter zero on purpose.',
                 })}
@@ -430,7 +430,7 @@ export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: Chan
               <Flex key={entry.id} gap={10} style={{ marginBottom: 14 }}>
                 <PortalAvatar name={entry.author} />
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 600 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600 }}>
                     {entry.author}{' '}
                     <StatusTag tone={entry.from === 'client' ? 'purple' : 'blue'}>
                       {entry.from === 'client'
@@ -448,7 +448,7 @@ export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: Chan
               </Flex>
             ))}
             {item.messages.length === 0 && (
-              <Typography.Paragraph type="secondary" style={{ fontSize: 12.5 }}>
+              <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
                 {t('detail.noMessages', { defaultValue: 'No response sent to the client yet.' })}
               </Typography.Paragraph>
             )}
@@ -518,7 +518,7 @@ export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: Chan
               <Flex justify="space-between" align="center" gap={8}>
                 <div>
                   <div style={{ fontWeight: 600, fontSize: 13 }}>{item.linked_work.task_key}</div>
-                  <div style={{ fontSize: 11.5, color: token.colorTextSecondary }}>
+                  <div style={{ fontSize: 12, color: token.colorTextSecondary }}>
                     {item.linked_work.mode === 'linked'
                       ? t('detail.linkedTo', { ref: item.cr_no, defaultValue: 'Linked to {{ref}}' })
                       : t('detail.createdFrom', { ref: item.cr_no, defaultValue: 'Created from {{ref}}' })}
@@ -529,7 +529,7 @@ export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: Chan
                 </Button>
               </Flex>
             ) : (
-              <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+              <Typography.Text type="secondary" style={{ fontSize: 13 }}>
                 {item.status === 'approved'
                   ? t('detail.notConverted', { defaultValue: 'Approved but not converted yet.' })
                   : t('detail.noTaskYet', {
@@ -576,7 +576,7 @@ export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: Chan
               dot: entry.side === 'client' ? <UserOutlined /> : <SafetyOutlined />,
               children: (
                 <div>
-                  <div style={{ fontSize: 12.5 }}>
+                  <div style={{ fontSize: 13 }}>
                     <strong>{entry.actor}</strong> {entry.text}
                   </div>
                   <div style={{ fontSize: 11, color: token.colorTextTertiary }}>

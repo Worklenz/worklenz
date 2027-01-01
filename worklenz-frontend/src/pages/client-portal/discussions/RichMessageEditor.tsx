@@ -8,7 +8,7 @@ import {
   OrderedListOutlined,
   UnderlineOutlined,
   UnorderedListOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import type { Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';

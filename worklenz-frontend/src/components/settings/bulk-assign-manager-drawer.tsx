@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Drawer, Select, Button, message, Spin, List, Avatar, Typography, Flex, Tag, theme } from 'antd';
+import { Drawer, Select, Button, message, Spin, List, Avatar, Typography, Flex, theme } from 'antd';
+import { Tag } from '@/shared/ui/tag';
 import { useTranslation } from 'react-i18next';
 import { teamMembersApiService } from '@/api/team-members/teamMembers.api.service';
 import { teamManagementApiService } from '@/api/team-management/team-management.api.service';

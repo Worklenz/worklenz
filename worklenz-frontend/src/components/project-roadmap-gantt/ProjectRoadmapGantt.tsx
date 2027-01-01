@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Gantt, Task, ViewMode } from 'gantt-task-react';
 import { Button, Space, Badge } from '@/shared/antd-imports';
-import { CalendarOutlined, TeamOutlined, CheckCircleOutlined } from '@ant-design/icons';
+import { CalendarOutlined, TeamOutlined, CheckCircleOutlined } from '@/shared/icons';
 import {
   ProjectPhase,
   ProjectRoadmap,
@@ -48,9 +48,9 @@ const ProjectRoadmapGantt: React.FC<ProjectRoadmapGanttProps> = ({
   // Theme-aware colors
   const ganttColors = useMemo(() => {
     return {
-      background: themeWiseColor('#ffffff', '#1e2027', themeMode),
+      background: themeWiseColor('#ffffff', '#1c1d21', themeMode),
       surface: themeWiseColor('#f8f9fb', '#2f333d', themeMode),
-      border: themeWiseColor('#e6e8ec', '#4b5160', themeMode),
+      border: themeWiseColor('#ebecef', '#4b5160', themeMode),
       taskBar: themeWiseColor('#3a7eee', '#629cf6', themeMode),
       taskBarHover: themeWiseColor('#1f65e0', '#98c0fd', themeMode),
       progressBar: themeWiseColor('#2b9a66', '#5bbf90', themeMode),
@@ -60,7 +60,7 @@ const ProjectRoadmapGantt: React.FC<ProjectRoadmapGanttProps> = ({
         primary: themeWiseColor('#15171c', '#f8f9fb', themeMode),
         secondary: themeWiseColor('#6c7382', '#d3d7de', themeMode),
       },
-      grid: themeWiseColor('#f2f3f6', '#4b5160', themeMode),
+      grid: themeWiseColor('#f3f4f6', '#4b5160', themeMode),
       today: themeWiseColor('rgba(31, 101, 224, 0.1)', 'rgba(98, 156, 246, 0.2)', themeMode),
     };
   }, [themeMode]);
@@ -213,7 +213,7 @@ const ProjectRoadmapGantt: React.FC<ProjectRoadmapGanttProps> = ({
       case 'on-hold':
         return '#e09a17';
       default:
-        return '#d9dce3';
+        return '#dfe1e6';
     }
   };
 

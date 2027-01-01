@@ -208,7 +208,7 @@ const TimeWiseFilter = () => {
               margin: '2px 4px',
               backgroundColor:
                 selectedTimeFrame === item.label && themeMode === 'dark'
-                  ? '#3b3f4b'
+                  ? '#353943'
                   : selectedTimeFrame === item.label && themeMode === 'light'
                     ? '#ebf3ff'
                     : 'transparent',
@@ -223,7 +223,7 @@ const TimeWiseFilter = () => {
             onMouseEnter={e => {
               if (selectedTimeFrame !== item.label) {
                 e.currentTarget.style.backgroundColor =
-                  themeMode === 'dark' ? '#262932' : '#f5f6f8';
+                  themeMode === 'dark' ? '#262932' : '#f7f7f8';
               }
             }}
             onMouseLeave={e => {
@@ -356,7 +356,7 @@ const TimeWiseFilter = () => {
           height: 36,
           borderRadius: 6,
           fontWeight: 500,
-          border: isDropdownOpen ? '1px solid #1f65e0' : '1px solid #d9dce3',
+          border: isDropdownOpen ? '1px solid #1f65e0' : '1px solid #dfe1e6',
           color: isDropdownOpen ? '#1f65e0' : 'inherit',
           boxShadow: isDropdownOpen ? '0 0 0 2px rgba(31, 101, 224, 0.1)' : 'none',
           transition: 'all 0.2s ease',

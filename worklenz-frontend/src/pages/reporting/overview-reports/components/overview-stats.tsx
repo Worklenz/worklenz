@@ -190,14 +190,13 @@ const OverviewStats = () => {
     [stats?.members?.unassigned, stats?.members?.overdue, renderStatText]
   );
 
-  // Memoize icons with enhanced styling for better visibility
+  // Memoize icons so the cards do not re-render
   const teamIcon = useMemo(
     () => (
       <BankOutlined
         style={{
           color: colors.skyBlue,
-          fontSize: 42,
-          filter: 'drop-shadow(0 2px 4px rgba(31, 101, 224, 0.3))',
+          fontSize: 18,
         }}
       />
     ),
@@ -209,8 +208,7 @@ const OverviewStats = () => {
       <FileOutlined
         style={{
           color: colors.limeGreen,
-          fontSize: 42,
-          filter: 'drop-shadow(0 2px 4px rgba(43, 154, 102, 0.3))',
+          fontSize: 18,
         }}
       />
     ),
@@ -222,8 +220,7 @@ const OverviewStats = () => {
       <UsergroupAddOutlined
         style={{
           color: colors.lightGray,
-          fontSize: 42,
-          filter: 'drop-shadow(0 2px 4px rgba(112, 112, 112, 0.3))',
+          fontSize: 18,
         }}
       />
     ),

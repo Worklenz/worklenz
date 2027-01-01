@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { softColorVars } from '@/utils/soft-color';
 import { describe, expect, it, vi } from 'vitest';
 import type { Task } from '@/types/task-management.types';
 
@@ -69,33 +70,24 @@ vi.mock('@/services/alerts/alertService', () => ({
 import TaskStatusDropdown from './task-status-dropdown';
 
 describe('TaskStatusDropdown', () => {
-  it('uses a readable label color on light status backgrounds in both themes', () => {
+  it('tints the pill from the saved status color of each theme', () => {
     const task = { id: 'task-1', status: 'todo-status' } as Task;
     const { rerender } = render(
       <TaskStatusDropdown task={task} projectId="project-1" isDarkMode={false} />
     );
 
-    expect(screen.getByRole('button', { name: 'To Do' })).toHaveStyle({
-      backgroundColor: '#A9A9A9',
-      color: '#000000',
-    });
+    expect(screen.getByRole('button', { name: 'To Do' })).toHaveStyle(softColorVars('#A9A9A9') as Record<string, string>);
 
     rerender(<TaskStatusDropdown task={task} projectId="project-1" isDarkMode />);
 
-    expect(screen.getByRole('button', { name: 'To Do' })).toHaveStyle({
-      backgroundColor: '#989898',
-      color: '#000000',
-    });
+    expect(screen.getByRole('button', { name: 'To Do' })).toHaveStyle(softColorVars('#989898') as Record<string, string>);
   });
 
-  it('uses white text on a dark status background', () => {
+  it('tints the pill for a dark status color', () => {
     const task = { id: 'task-2', status: 'blocked-status' } as Task;
     render(<TaskStatusDropdown task={task} projectId="project-1" isDarkMode />);
 
-    expect(screen.getByRole('button', { name: 'Blocked' })).toHaveStyle({
-      backgroundColor: '#B22222',
-      color: '#FFFFFF',
-    });
+    expect(screen.getByRole('button', { name: 'Blocked' })).toHaveStyle(softColorVars('#B22222') as Record<string, string>);
   });
 
   it('keeps the inline status variant theme-driven instead of overriding its text color', () => {

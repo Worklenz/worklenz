@@ -447,7 +447,7 @@ export const SoftwareSprintsSection = ({
                   style={{ borderStartStartRadius: 0, borderEndStartRadius: 0, marginInlineStart: -1 }}
                 >
                   {t('softwareSettings.moreOptions', { defaultValue: 'More options' })}
-                  <DownOutlined style={{ fontSize: 10 }} />
+                  <DownOutlined style={{ fontSize: 11 }} />
                 </Button>
               </Popover>
             </Flex>

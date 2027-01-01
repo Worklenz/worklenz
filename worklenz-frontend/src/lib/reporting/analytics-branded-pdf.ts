@@ -420,7 +420,7 @@ function drawTable(
       colW,
       {
         fontStyle: 'bold',
-        fontSize: 10,
+        fontSize: 11,
         lineHeight: headerLineH,
         paddingY: headerPadY,
         minHeight: minHeaderRowH,
@@ -453,7 +453,7 @@ function drawTable(
     const cells = header.map((_, i) => String(row[i] ?? ''));
     const { height: rowH, linesPerCell } = measureTableRowHeight(doc, cells, colW, {
       fontStyle: 'normal',
-      fontSize: 8,
+      fontSize: 10,
       lineHeight: bodyLineH,
       paddingY: bodyPadY,
       minHeight: minBodyRowH,

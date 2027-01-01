@@ -7,7 +7,7 @@ import Input from 'antd/es/input';
 import Checkbox from 'antd/es/checkbox';
 import Button from 'antd/es/button';
 import Empty from 'antd/es/empty';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@/shared/icons';
 import SingleAvatar from '@/components/common/single-avatar/single-avatar';
 import { IProjectMemberViewModel } from '@/types/projectMember.types';
 
@@ -98,7 +98,6 @@ const RateCardAssigneeSelector = ({
     >
       <Button
         type="dashed"
-        shape="circle"
         size="small"
         icon={<PlusOutlined style={{ fontSize: 12 }} />}
       />

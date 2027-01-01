@@ -23,7 +23,7 @@ import {
   FilePdfOutlined,
   FileTextOutlined,
   SendOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import {
   useDeleteInvoiceMutation,
   useGetInvoiceDetailsQuery,

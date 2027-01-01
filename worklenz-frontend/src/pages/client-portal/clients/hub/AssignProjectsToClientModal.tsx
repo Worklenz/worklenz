@@ -101,7 +101,7 @@ export const AssignProjectsToClientModal = ({
         </Button>,
       ]}
     >
-      <Typography.Paragraph type="secondary" style={{ fontSize: 12.5 }}>
+      <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
         {tHub('assign.description', {
           defaultValue:
             'Choose workspace projects that do not belong to a client yet. They stay hidden from the client until you set them to View.',

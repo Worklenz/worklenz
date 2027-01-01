@@ -6,7 +6,7 @@ import {
   HolderOutlined,
   CalendarOutlined,
   FolderOpenOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { Button, Input, Space, message, theme } from '@/shared/antd-imports';
 import dayjs from 'dayjs';
 import {
@@ -196,7 +196,7 @@ const TaskRow: React.FC<
           <div className="flex-shrink-0 ml-2 max-w-full min-w-0">
             {dateRangeLabel ? (
               <span
-                className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 cursor-pointer transition-colors"
+                className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 cursor-pointer transition-colors"
                 title={t('list.clickToEditDates', { defaultValue: 'Click to edit dates' })}
                 onClick={e => {
                   e.stopPropagation();
@@ -212,9 +212,9 @@ const TaskRow: React.FC<
                   e.stopPropagation();
                   handlePhaseClick();
                 }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border border-dashed border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-gray-400 dark:hover:border-gray-500 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-dashed border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-gray-400 dark:hover:border-gray-500 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
               >
-                <CalendarOutlined className="text-[10px]" />
+                <CalendarOutlined className="text-[11px]" />
                 {t('list.setDates', { defaultValue: 'Set dates' })}
               </button>
             )}

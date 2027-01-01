@@ -13,7 +13,7 @@ import {
   MoonOutlined,
   SunOutlined,
 } from '@/shared/antd-imports';
-import { ToolOutlined, MobileOutlined, ReadOutlined, MailOutlined, MessageOutlined } from '@ant-design/icons';
+import { ToolOutlined, MobileOutlined, ReadOutlined, MailOutlined, MessageOutlined } from '@/shared/icons';
 import { useAuthService } from '@/hooks/useAuth';
 import { ISUBSCRIPTION_TYPE } from '@/shared/constants';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -194,10 +194,10 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
                 background: 'transparent', cursor: 'pointer', border: 'none', gap: 0,
               }}
             >
-              <span style={{ fontSize: 9, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
+              <span style={{ fontSize: 10, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
                 {tCommon('sidebarTrialDays', { count: trialDaysLeft, defaultValue: '{{count}} days' })}
               </span>
-              <span style={{ fontSize: 9, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
+              <span style={{ fontSize: 10, fontWeight: 400, lineHeight: 1.4, color: '#e2612f', textAlign: 'center' }}>
                 {tCommon('sidebarTrialLabel', { defaultValue: 'Trial' })}
               </span>
             </button>
@@ -216,7 +216,7 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
                 gap: 2, width: '100%', padding: '8px 4px',
                 borderRadius: 7, cursor: 'pointer', border: 'none',
                 background: 'linear-gradient(135deg,#e5484d,#ee7c80)',
-                color: '#fff', fontSize: 9, fontWeight: 700, letterSpacing: .2,
+                color: '#fff', fontSize: 10, fontWeight: 700, letterSpacing: .2,
                 textAlign: 'center', overflowWrap: 'anywhere', lineHeight: 1.2,
               }}
               onMouseEnter={e => {
@@ -275,7 +275,7 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
                   <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
                 </span>
                 <span style={{
-                  fontSize: 10, fontWeight: 500, padding: '2px 8px', borderRadius: 10,
+                  fontSize: 11, fontWeight: 500, padding: '2px 8px', borderRadius: 10,
                   background: isDark ? '#1f65e0' : 'rgba(0,0,0,.08)',
                   color: isDark ? '#fff' : 'rgba(0,0,0,.55)',
                 }}>
@@ -308,7 +308,7 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
               }}
             >
               <SettingOutlined style={{ fontSize: 16 }} />
-              <span style={{ fontSize: 9, fontWeight: 500, lineHeight: 1 }}>Settings</span>
+              <span style={{ fontSize: 10, fontWeight: 500, lineHeight: 1 }}>Settings</span>
             </button>
           </Tooltip>
         </Popover>
@@ -338,7 +338,7 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
               }}
             >
               <MobileOutlined style={{ fontSize: 16 }} />
-              <span style={{ fontSize: 9, fontWeight: 500, lineHeight: 1 }}>Mobile</span>
+              <span style={{ fontSize: 10, fontWeight: 500, lineHeight: 1 }}>Mobile</span>
             </button>
           </Tooltip>
         )}
@@ -401,7 +401,7 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
               }}
             >
               <QuestionCircleOutlined style={{ fontSize: 16 }} />
-              <span style={{ fontSize: 9, fontWeight: 500, lineHeight: 1 }}>Help</span>
+              <span style={{ fontSize: 10, fontWeight: 500, lineHeight: 1 }}>Help</span>
             </button>
           </Tooltip>
         </Popover>

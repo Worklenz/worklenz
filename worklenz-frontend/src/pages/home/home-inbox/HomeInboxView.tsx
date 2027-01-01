@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Drawer, Flex, Tooltip, Typography } from '@/shared/antd-imports';
-import { LockOutlined } from '@ant-design/icons';
+import { LockOutlined } from '@/shared/icons';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { themeWiseColor } from '@utils/themeWiseColor';
@@ -63,7 +63,7 @@ const HomeInboxView: React.FC = () => {
   // Server scopes discussion targets to what Owners, Admins, account owners and project members may message.
   const canMessageClients = hasBusinessAccess && hasDiscussionTargets;
 
-  const border = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
+  const border = themeWiseColor('#ebecef', '#272a32', themeMode);
 
   // The pinned panel renders as a persistent third column on desktop and a
   // full-screen Drawer on mobile — closing it on breakpoint changes prevents
@@ -246,21 +246,21 @@ const HomeInboxView: React.FC = () => {
           cursor: 'pointer',
           fontSize: 12,
           fontWeight: 500,
-          background: isActive ? '#1f65e0' : 'transparent',
-          color: isActive ? '#fff' : undefined,
+          background: isActive ? 'var(--wl-active)' : 'transparent',
+          color: isActive ? 'var(--wl-text)' : undefined,
           transition: 'all .15s',
           whiteSpace: 'nowrap',
         }}
       >
         {tab.label}
-        {isLocked && <LockOutlined style={{ fontSize: 10 }} />}
+        {isLocked && <LockOutlined style={{ fontSize: 11 }} />}
         {tab.badge > 0 && (
           <span
             style={{
               background: isActive ? 'rgba(255,255,255,.25)' : '#1f65e0',
               color: '#fff',
               borderRadius: 10,
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: 700,
               padding: '1px 6px',
               lineHeight: '16px',
@@ -297,7 +297,7 @@ const HomeInboxView: React.FC = () => {
       {hasBusinessAccess && <ClientDiscussionsRealtimeSync />}
 
       <div style={{ marginBottom: 20, flexShrink: 0 }}>
-        <Typography.Title level={3} style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>
+        <Typography.Title level={3} style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>
           {t('title', { defaultValue: 'Inbox' })}
         </Typography.Title>
         <Typography.Text type="secondary" style={{ fontSize: 13 }}>
@@ -353,7 +353,7 @@ const HomeInboxView: React.FC = () => {
                 gap={8}
                 style={{ flex: 1, padding: 24, textAlign: 'center' }}
               >
-                <LockOutlined style={{ fontSize: 20, color: '#b5bac5' }} />
+                <LockOutlined style={{ fontSize: 20, color: '#c1c4cc' }} />
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                   {t('clientChatLockedBody', {
                     defaultValue:
@@ -422,7 +422,7 @@ const HomeInboxView: React.FC = () => {
                 gap={12}
                 style={{ flex: 1, padding: 32, textAlign: 'center' }}
               >
-                <LockOutlined style={{ fontSize: 32, color: '#b5bac5' }} />
+                <LockOutlined style={{ fontSize: 32, color: '#c1c4cc' }} />
                 <Typography.Text strong style={{ fontSize: 16 }}>
                   {t('clientChatLockedTitle', { defaultValue: 'Client Chat Locked' })}
                 </Typography.Text>

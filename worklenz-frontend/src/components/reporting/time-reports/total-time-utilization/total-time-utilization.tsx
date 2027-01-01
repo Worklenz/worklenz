@@ -107,15 +107,15 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
     () => ({
       card: {
         bg: isDark ? '#191b21' : '#fff',
-        border: isDark ? '#2b2e38' : '#eceef2',
+        border: isDark ? '#272a32' : '#eff0f2',
         shadow: isDark ? '0 2px 8px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.06)',
       },
       text: {
         primary: isDark ? '#fff' : '#22252c',
-        secondary: isDark ? '#b5bac5' : '#7c8392',
-        tertiary: isDark ? '#7c8392' : '#555b69',
+        secondary: isDark ? '#c1c4cc' : '#7c8392',
+        tertiary: isDark ? '#7c8392' : '#5a5e69',
       },
-      progress: isDark ? '#22252c' : '#f5f6f8',
+      progress: isDark ? '#22252c' : '#f7f7f8',
       variance: {
         bgPos: isDark ? '#0f1b0f' : '#edf8f2',
         bgNeg: isDark ? '#1f0f0f' : '#fff0f0',
@@ -162,7 +162,7 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
       </Flex>
       <div
         style={{
-          fontSize: 28,
+          fontSize: 24,
           fontWeight: 700,
           color: valueColor || colors.text.primary,
           lineHeight: 1,
@@ -251,7 +251,7 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
               <Tooltip title={`${utilizationData.statusText} (${t('targetRange')})`}>
                 <div
                   style={{
-                    fontSize: 10,
+                    fontSize: 11,
                     color: utilizationData.statusColor,
                     fontWeight: 600,
                     backgroundColor: `${utilizationData.statusColor}${isDark ? '20' : '15'}`,
@@ -267,7 +267,7 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
             <Flex align="center" gap={16} wrap="wrap">
               <div
                 style={{
-                  fontSize: 28,
+                  fontSize: 24,
                   fontWeight: 700,
                   color: utilizationData.statusColor,
                   lineHeight: 1,
@@ -292,7 +292,7 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
                 />
                 <Flex
                   justify="space-between"
-                  style={{ fontSize: 10, color: colors.text.secondary }}
+                  style={{ fontSize: 11, color: colors.text.secondary }}
                 >
                   <span>0%</span>
                   <span style={{ color: '#2b9a66' }}>
@@ -315,7 +315,7 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
                   padding: '4px 8px',
                   borderRadius: '4px',
                   backgroundColor: `${utilizationData.statusColor}${isDark ? '20' : '15'}`,
-                  fontSize: 10,
+                  fontSize: 11,
                   color: utilizationData.statusColor,
                   fontWeight: 500,
                   whiteSpace: 'normal',

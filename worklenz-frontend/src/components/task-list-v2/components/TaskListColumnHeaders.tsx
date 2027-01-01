@@ -125,7 +125,7 @@ export const TaskListColumnHeaders = React.memo((props: TaskListColumnHeadersPro
               }) => (
                 <div
                   data-column-id={column.id}
-                  className={`text-sm font-semibold text-gray-600 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700 column-header-cell h-full w-full ${
+                  className={`text-xs font-medium text-[var(--wl-text-3)] column-header-cell h-full w-full ${
                     column.id === 'dragHandle'
                       ? 'flex items-center justify-center pl-1'
                       : column.id === 'checkbox'
@@ -140,7 +140,7 @@ export const TaskListColumnHeaders = React.memo((props: TaskListColumnHeadersPro
                                 ? 'flex items-center min-w-0 px-2'
                                 : column.id === 'assignees'
                                   ? 'flex items-center px-2'
-                                  : 'flex items-center justify-center px-2'
+                                  : 'flex items-center px-2'
                   } ${isDropTarget ? 'column-drop-target' : ''}`}
                   style={{
                     // For sticky columns, apply the full columnStyle here
@@ -227,7 +227,7 @@ export const TaskListColumnHeaders = React.memo((props: TaskListColumnHeadersPro
             {/* Add Custom Column Button - positioned at the end and scrolls with content */}
             {canAddCustomColumn && (
               <div
-                className="flex items-center justify-center px-1 border-r border-gray-200 dark:border-gray-700"
+                className="flex items-center justify-center px-1"
                 style={{
                   width: isBacklogMode ? '40px' : '50px',
                   flexShrink: 0,

@@ -226,7 +226,7 @@ export const ProjectHealthDonutChart = forwardRef<
               pointerEvents: 'none',
             }}
           >
-            <Text strong style={{ fontSize: 22, lineHeight: 1.1 }}>
+            <Text strong style={{ fontSize: 20, lineHeight: 1.1 }}>
               {total}
             </Text>
             <Text type="secondary" style={{ fontSize: 12 }}>

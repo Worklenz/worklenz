@@ -147,7 +147,7 @@ const BoardAssigneeSelector = ({ task, groupId = null }: BoardAssigneeSelectorPr
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                     {member.email}&nbsp;
                     {member.pending_invitation && (
-                      <Typography.Text type="danger" style={{ fontSize: 10 }}>
+                      <Typography.Text type="danger" style={{ fontSize: 11 }}>
                         ({t('pendingInvitation')})
                       </Typography.Text>
                     )}
@@ -199,7 +199,6 @@ const BoardAssigneeSelector = ({ task, groupId = null }: BoardAssigneeSelectorPr
     >
       <Button
         type="dashed"
-        shape="circle"
         size="small"
         onClick={e => e.stopPropagation()}
         icon={

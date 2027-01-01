@@ -89,7 +89,6 @@ export const TitleColumn: React.FC<TitleColumnProps> = memo(
       isSoftwareProjectType(state.projectReducer.project?.project_type)
     );
 
-    const hideIssueRightBorder = isSoftwareProject && listMode === 'backlog';
     const showTaskDrawer = useAppSelector(state => state.taskDrawerReducer.showTaskDrawer);
     const isThisTaskDrawerOpen = useAppSelector(
       state => state.taskDrawerReducer.showTaskDrawer && state.taskDrawerReducer.selectedTaskId === task.id
@@ -198,8 +197,7 @@ export const TitleColumn: React.FC<TitleColumnProps> = memo(
 
     return (
       <div
-        className={`flex items-center group/row pl-1 ${hideIssueRightBorder ? '' : 'border-r'
-          } border-b border-t border-gray-200 dark:border-gray-700 overflow-hidden transition-colors hover:bg-black/5 dark:hover:bg-white/5`}
+        className={`flex items-center group/row pl-1 border-b border-gray-200 dark:border-gray-700 overflow-hidden`}
         style={{ width, height: '40px', minHeight: '40px' }}
         onClick={() => {
           if (showTaskDrawer && !editTaskName && !task.is_parent_container) {
@@ -233,7 +231,7 @@ export const TitleColumn: React.FC<TitleColumnProps> = memo(
                 border: '1px solid #1f65e0',
                 backgroundColor: 'rgba(31, 101, 224, 0.02)',
                 borderRadius: '3px',
-                fontSize: '14px',
+                fontSize: '13px',
                 lineHeight: '22px',
                 boxSizing: 'border-box',
                 outline: 'none',
@@ -302,7 +300,7 @@ export const TitleColumn: React.FC<TitleColumnProps> = memo(
                       ))}
 
                     <span
-                      className={`text-sm text-gray-700 dark:text-gray-300 truncate ${canCreateTask ? 'cursor-text' : 'cursor-default'} flex-shrink min-w-0`}
+                      className={`text-[13px] text-[var(--wl-text)] truncate ${canCreateTask ? 'cursor-text' : 'cursor-default'} flex-shrink min-w-0`}
                       style={{
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
@@ -345,7 +343,7 @@ export const TitleColumn: React.FC<TitleColumnProps> = memo(
                           </span>
                           <DoubleRightOutlined
                             className="text-blue-600 dark:text-blue-400"
-                            style={{ fontSize: 10 }}
+                            style={{ fontSize: 11 }}
                           />
                         </div>
                       </Tooltip>
@@ -424,7 +422,7 @@ export const TitleColumn: React.FC<TitleColumnProps> = memo(
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <div className="flex-1 min-w-0" ref={wrapperRef}>
                     <span
-                      className={`text-sm text-gray-700 dark:text-gray-300 truncate block ${canCreateTask ? 'cursor-text' : 'cursor-default'}`}
+                      className={`text-[13px] text-[var(--wl-text)] truncate block ${canCreateTask ? 'cursor-text' : 'cursor-default'}`}
                       style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
                       title={taskDisplayName}
                     >

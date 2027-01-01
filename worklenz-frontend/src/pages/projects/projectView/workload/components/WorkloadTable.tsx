@@ -13,7 +13,7 @@ import {
   Modal,
   theme,
 } from '@/shared/antd-imports';
-import { MoreOutlined, EditOutlined, ExportOutlined, RightOutlined, DownOutlined } from '@ant-design/icons';
+import { MoreOutlined, EditOutlined, ExportOutlined, RightOutlined, DownOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { IWorkloadData, IWorkloadMember, ITaskAllocation } from '@/types/workload/workload.types';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -332,7 +332,7 @@ const WorkloadTable = ({ data }: WorkloadTableProps) => {
             <Tag
               color="red"
               style={{
-                fontSize: 10,
+                fontSize: 11,
                 backgroundColor: token.colorErrorBg,
                 borderColor: token.colorError,
               }}

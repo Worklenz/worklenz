@@ -151,7 +151,7 @@ const HomeAddClient: React.FC = () => {
   return (
     <div style={{ padding: 24 }}>
       <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>
+        <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
           {t('addClient.pageTitle', { defaultValue: 'Add New Client' })}
         </h1>
         <p style={{ opacity: 0.5, fontSize: 13, margin: '4px 0 0' }}>

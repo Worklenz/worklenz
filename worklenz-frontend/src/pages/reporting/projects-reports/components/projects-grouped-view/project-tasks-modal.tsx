@@ -24,7 +24,7 @@ import {
   ExclamationCircleOutlined,
   ProjectOutlined,
   UserOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { IRPTProject } from '@/types/reporting/reporting.types';
 import { IProjectTask } from '@/types/project/projectTasksViewModel.types';
@@ -447,7 +447,7 @@ const ProjectTasksModal = ({ open, project, onClose }: ProjectTasksModalProps) =
       <Flex gap={12} style={{ marginBottom: 16 }} wrap="wrap" align="center">
         <Input
           placeholder={t('searchTasksPlaceholder')}
-          prefix={<SearchOutlined style={{ color: '#b5bac5' }} />}
+          prefix={<SearchOutlined style={{ color: '#c1c4cc' }} />}
           value={searchQuery}
           onChange={e => handleSearchChange(e.target.value)}
           style={{ width: 280 }}

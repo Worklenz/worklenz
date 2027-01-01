@@ -6,7 +6,7 @@ import {
   ClockCircleOutlined,
   DeleteOutlined,
   InboxOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { colors } from '@/styles/colors';
 import { formatFileSize } from '../utils';

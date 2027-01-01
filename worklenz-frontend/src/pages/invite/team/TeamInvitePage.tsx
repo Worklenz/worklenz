@@ -12,7 +12,7 @@ import {
   Tooltip,
   theme,
 } from '@/shared/antd-imports';
-import { CheckCircleOutlined, LoadingOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, LoadingOutlined } from '@/shared/icons';
 import { teamMembersApiService } from '@/api/team-members/teamMembers.api.service';
 import { useAuthService } from '@/hooks/useAuth';
 import { useAppSelector } from '@/hooks/useAppSelector';

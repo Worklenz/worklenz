@@ -11,7 +11,7 @@ import {
   Typography,
   theme,
 } from '@/shared/antd-imports';
-import { CrownOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { CrownOutlined, InfoCircleOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';

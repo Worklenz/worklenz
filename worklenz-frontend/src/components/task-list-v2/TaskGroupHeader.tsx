@@ -9,7 +9,7 @@ import {
 import { Checkbox, Dropdown, Input, Badge, Modal } from '@/shared/antd-imports';
 import GroupProgressBar from './GroupProgressBar';
 import { useTranslation } from 'react-i18next';
-import { getContrastColor } from '@/utils/colorUtils';
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -119,8 +119,9 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
       : group.name
   );
 
-  const headerBackgroundColor = group.color || '#eceef2';
-  const headerTextColor = getContrastColor(headerBackgroundColor);
+  // The saved color shows on the name pill; the row stays on the list surface.
+  const groupColorVars = softColorVars(group.color);
+  const headerTextColor = 'var(--wl-text)';
 
   const currentGroup = useMemo(() => {
     return groups.find(g => g.id === group.id);
@@ -521,7 +522,7 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
               style={{
                 width: '28px',
                 height: '28px',
-                backgroundColor: 'rgba(255, 255, 255, 0.3)',
+                backgroundColor: 'var(--wl-active)',
                 color: headerTextColor,
               }}
             >
@@ -578,9 +579,9 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
   return (
     <div className="relative flex items-center" style={{ width: '100%', minWidth: 'max-content' }}>
       <div
-        className="inline-flex w-max items-center px-1 cursor-pointer hover:opacity-80 transition-opacity duration-200 ease-in-out border-t border-b border-gray-200 dark:border-gray-700 rounded-t-md pr-2"
+        className="inline-flex w-max items-center px-1 cursor-pointer pr-2"
         style={{
-          backgroundColor: headerBackgroundColor,
+          backgroundColor: 'var(--tl-group-header-bg)',
           color: headerTextColor,
           position: 'sticky',
           left: 0,
@@ -594,7 +595,7 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
         {/* Chevron button */}
         <div style={{ width: '20px' }} className="flex items-center justify-center">
           <button
-            className="p-0 rounded-sm hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out"
+            className="p-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors duration-150"
             style={{ backgroundColor: 'transparent', color: headerTextColor }}
             onClick={e => {
               e.stopPropagation();
@@ -608,7 +609,7 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
                 transformOrigin: 'center',
               }}
             >
-              <ChevronRightIcon className="h-3 w-3" style={{ color: headerTextColor }} />
+              <ChevronRightIcon className="h-3.5 w-3.5" style={{ color: 'var(--wl-text-3)' }} />
             </div>
           </button>
         </div>
@@ -659,9 +660,9 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
                   style={{
                     width: 'auto',
                     minWidth: '150px',
-                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                    backgroundColor: 'transparent',
                     color: headerTextColor,
-                    border: '1px solid rgba(255, 255, 255, 0.3)',
+                    border: '1px solid var(--wl-border)',
                   }}
                   suffix={
                     currentGrouping === 'phase' || currentGrouping === 'status' ? (
@@ -689,19 +690,20 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
               </div>
             ) : (
               <span
-                className={`text-sm font-semibold pr-2 ${isUnmappedPhase || isAssigneeGrouping ? '' : 'cursor-pointer hover:underline'}`}
-                style={{ color: headerTextColor }}
+                className={`${SOFT_COLOR_CLASS} inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-xs font-semibold ${isUnmappedPhase || isAssigneeGrouping ? '' : 'cursor-pointer hover:underline'}`}
+                style={groupColorVars}
                 onClick={handleNameClick}
               >
+                <span aria-hidden="true" className="wl-dot" />
                 {groupDisplayName}
               </span>
             )}
-            <span className="text-sm font-semibold ml-1" style={{ color: headerTextColor }}>
-              ({group.count})
+            <span className="ml-2 text-xs tabular-nums" style={{ color: 'var(--wl-text-3)' }}>
+              {group.count}
             </span>
             {isSoftwareProject && currentGrouping === 'phase' && currentPhaseData?.sprint_status && (
               <span
-                className="ml-2 text-[10px] font-semibold uppercase tracking-wide opacity-80"
+                className="ml-2 text-[11px] font-semibold uppercase tracking-wide opacity-80"
                 style={{ color: headerTextColor }}
               >
                 {currentPhaseData.sprint_status === 'active'
@@ -728,7 +730,7 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
               overlayStyle={{ zIndex: 1000 }}
             >
               <button
-                className="p-1 rounded-sm hover:bg-black hover:bg-opacity-10 transition-colors duration-200"
+                className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors duration-150"
                 style={{ color: headerTextColor }}
                 onClick={e => {
                   e.stopPropagation();

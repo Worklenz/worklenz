@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { formatDate } from '@/utils/dateUtils';
-import { LockOutlined, PushpinFilled, PushpinOutlined } from '@ant-design/icons';
+import { LockOutlined, PushpinFilled, PushpinOutlined } from '@/shared/icons';
 import { theme } from '@/shared/antd-imports';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { themeWiseColor } from '@utils/themeWiseColor';
@@ -40,7 +40,7 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const [hovered, setHovered] = useState(false);
 
-  const border = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
+  const border = themeWiseColor('#ebecef', '#272a32', themeMode);
   const hoverBg = themeWiseColor('rgba(0,0,0,.04)', 'rgba(255,255,255,.06)', themeMode);
   const textSec = themeWiseColor('rgba(0,0,0,.45)', 'rgba(255,255,255,.45)', themeMode);
   const tagBg = themeWiseColor('rgba(0,0,0,.06)', 'rgba(255,255,255,.1)', themeMode);
@@ -139,7 +139,7 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
                 background: tagBg,
                 color: textSec,
                 borderRadius: 4,
-                fontSize: 10,
+                fontSize: 11,
                 fontWeight: 600,
                 padding: '1px 6px',
                 lineHeight: '16px',
@@ -180,7 +180,7 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
                 background: '#1f65e0',
                 color: '#fff',
                 borderRadius: 10,
-                fontSize: 10,
+                fontSize: 11,
                 fontWeight: 700,
                 padding: '1px 6px',
                 lineHeight: '16px',

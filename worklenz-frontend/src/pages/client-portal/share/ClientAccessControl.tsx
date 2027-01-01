@@ -165,7 +165,7 @@ export const ClientAccessControl = ({
               <span
                 style={{
                   display: 'block',
-                  fontSize: 11.5,
+                  fontSize: 12,
                   color: token.colorTextSecondary,
                   marginTop: 2,
                 }}
@@ -185,14 +185,14 @@ export const ClientAccessControl = ({
           background: token.colorFillQuaternary,
         }}
       >
-        <Typography.Text strong style={{ display: 'block', fontSize: 12.5, marginBottom: 6 }}>
+        <Typography.Text strong style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>
           {t('access.extrasLabel', { defaultValue: 'Permissions' })}
         </Typography.Text>
         {checkboxes}
         {(isAdmin || isViewer) && (
           <Typography.Text
             type="secondary"
-            style={{ display: 'block', fontSize: 11.5, marginTop: 6 }}
+            style={{ display: 'block', fontSize: 12, marginTop: 6 }}
           >
             {isAdmin
               ? t('access.adminLockedNote', {

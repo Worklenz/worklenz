@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Button, Divider, Flex, Modal, theme, Typography, Steps } from '@/shared/antd-imports';
-import { TeamOutlined, RightOutlined, UserDeleteOutlined } from '@ant-design/icons';
+import { TeamOutlined, RightOutlined, UserDeleteOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppSumoTracking } from '@/hooks/useAppSumoTracking';
 import { AppSumoUpsellEvents } from '@/types/mixpanel-events.types';
@@ -70,7 +70,7 @@ export const SeatLimitModal: React.FC<SeatLimitModalProps> = ({
 
         {/* Description Section */}
         <Flex vertical gap={16} style={{ textAlign: 'center' }}>
-          <Typography.Paragraph style={{ fontSize: 15, margin: 0, lineHeight: 1.6 }}>
+          <Typography.Paragraph style={{ fontSize: 14, margin: 0, lineHeight: 1.6 }}>
             {isAppSumoUser
               ? t('seatLimitLifetimeDealMessage', {
                   defaultValue: 'Your lifetime deal includes {{planLimit}} members. Deactivate a member to invite someone new, or upgrade to Business for {{businessLimit}} members.',

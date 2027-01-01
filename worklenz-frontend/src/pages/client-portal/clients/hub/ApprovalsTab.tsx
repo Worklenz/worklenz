@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@/shared/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { Button, Flex, Typography } from '@/shared/antd-imports';
 import { useGetApprovalsQuery } from '@/api/client-portal/portal-workflow-api';

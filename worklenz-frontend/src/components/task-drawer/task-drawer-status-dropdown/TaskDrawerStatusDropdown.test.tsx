@@ -69,6 +69,7 @@ vi.mock('@/services/alerts/alertService', () => ({
   },
 }));
 
+import { getSoftColor } from '@/utils/soft-color';
 import TaskDrawerStatusDropdown from './task-drawer-status-dropdown';
 
 const statuses: ITaskStatus[] = [
@@ -97,15 +98,15 @@ const renderDropdown = (statusId: string) => {
 };
 
 describe('TaskDrawerStatusDropdown', () => {
-  it('uses readable text on the selected status in light and dark themes', () => {
+  it('tints the selected status in light and dark themes', () => {
     mocks.themeMode = 'light';
     const { container, rerender } = renderDropdown('todo-status');
 
     expect(container.querySelector('.task-drawer-status-select')).toHaveStyle({
-      '--task-drawer-status-bg': '#A9A9A9',
-      '--task-drawer-status-fg': '#000000',
+      '--task-drawer-status-bg': getSoftColor('#A9A9A9', false).background,
+      '--task-drawer-status-fg': getSoftColor('#A9A9A9', false).color,
     });
-    expect(screen.getByText('To Do')).toHaveStyle({ color: '#000000' });
+    expect(screen.getByText('To Do')).toHaveStyle({ color: getSoftColor('#A9A9A9', false).color });
 
     mocks.themeMode = 'dark';
     rerender(
@@ -117,30 +118,30 @@ describe('TaskDrawerStatusDropdown', () => {
     );
 
     expect(container.querySelector('.task-drawer-status-select')).toHaveStyle({
-      '--task-drawer-status-bg': '#989898',
-      '--task-drawer-status-fg': '#000000',
+      '--task-drawer-status-bg': getSoftColor('#989898', true).background,
+      '--task-drawer-status-fg': getSoftColor('#989898', true).color,
     });
-    expect(screen.getByText('To Do')).toHaveStyle({ color: '#000000' });
+    expect(screen.getByText('To Do')).toHaveStyle({ color: getSoftColor('#989898', true).color });
   });
 
-  it('uses white text for a dark selected status background', () => {
+  it('tints a dark selected status', () => {
     mocks.themeMode = 'dark';
     const { container } = renderDropdown('blocked-status');
 
     expect(container.querySelector('.task-drawer-status-select')).toHaveStyle({
-      '--task-drawer-status-bg': '#B22222',
-      '--task-drawer-status-fg': '#FFFFFF',
+      '--task-drawer-status-bg': getSoftColor('#B22222', true).background,
+      '--task-drawer-status-fg': getSoftColor('#B22222', true).color,
     });
-    expect(screen.getByText('Blocked')).toHaveStyle({ color: '#FFFFFF' });
+    expect(screen.getByText('Blocked')).toHaveStyle({ color: getSoftColor('#B22222', true).color });
   });
 
-  it('composites translucent status colors over the drawer surface', () => {
+  it('ignores the alpha suffix of a saved status color', () => {
     mocks.themeMode = 'light';
     const { container, rerender } = renderDropdown('translucent-status');
 
     expect(container.querySelector('.task-drawer-status-select')).toHaveStyle({
-      '--task-drawer-status-bg': '#00000080',
-      '--task-drawer-status-fg': '#000000',
+      '--task-drawer-status-bg': getSoftColor('#00000080', false).background,
+      '--task-drawer-status-fg': getSoftColor('#00000080', false).color,
     });
 
     mocks.themeMode = 'dark';
@@ -153,8 +154,8 @@ describe('TaskDrawerStatusDropdown', () => {
     );
 
     expect(container.querySelector('.task-drawer-status-select')).toHaveStyle({
-      '--task-drawer-status-bg': '#00000080',
-      '--task-drawer-status-fg': '#FFFFFF',
+      '--task-drawer-status-bg': getSoftColor('#00000080', true).background,
+      '--task-drawer-status-fg': getSoftColor('#00000080', true).color,
     });
   });
 });

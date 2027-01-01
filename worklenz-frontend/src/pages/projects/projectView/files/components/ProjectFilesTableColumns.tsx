@@ -1,5 +1,5 @@
 import { Button, Flex, Popconfirm, Tooltip, Typography } from '@/shared/antd-imports';
-import { CloudDownloadOutlined, DeleteOutlined } from '@ant-design/icons';
+import { CloudDownloadOutlined, DeleteOutlined } from '@/shared/icons';
 import type { TFunction } from 'i18next';
 import { colors } from '@/styles/colors';
 import { durationDateFormat } from '@utils/durationDateFormat';

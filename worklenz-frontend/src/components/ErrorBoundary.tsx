@@ -157,10 +157,10 @@ const ErrorFallback: React.FC<{ error?: Error; onReset?: () => void }> = ({ erro
   const errorStack = error?.stack;
 
   // Theme-aware colors
-  const backgroundColor = themeMode === 'dark' ? '#111318' : '#f9fafb';
-  const borderColor = themeMode === 'dark' ? '#3b3f4b' : '#d9dce3';
+  const backgroundColor = themeMode === 'dark' ? '#111318' : '#fafafb';
+  const borderColor = themeMode === 'dark' ? '#353943' : '#dfe1e6';
   const textColor = themeMode === 'dark' ? '#ffffff' : 'rgba(0, 0, 0, 0.85)';
-  const secondaryTextColor = themeMode === 'dark' ? '#b5bac5' : 'rgba(0, 0, 0, 0.45)';
+  const secondaryTextColor = themeMode === 'dark' ? '#c1c4cc' : 'rgba(0, 0, 0, 0.45)';
 
   return (
     <div
@@ -290,7 +290,7 @@ const ErrorFallback: React.FC<{ error?: Error; onReset?: () => void }> = ({ erro
                           style={{
                             marginTop: '16px',
                             padding: '16px',
-                            backgroundColor: themeMode === 'dark' ? '#191b21' : '#f5f6f8',
+                            backgroundColor: themeMode === 'dark' ? '#191b21' : '#f7f7f8',
                             borderRadius: '6px',
                             border: `1px solid ${borderColor}`,
                           }}

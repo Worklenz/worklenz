@@ -1,18 +1,15 @@
 import { render, screen } from '@testing-library/react';
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import { describe, expect, it } from 'vitest';
 import CustomColordLabel from './CustomColordLabel';
 
 describe('CustomColordLabel', () => {
-  it.each([
-    ['#70A6F3', '#000000'],
-    ['#154C9B', '#FFFFFF'],
-  ])('uses readable text on a %s label background', (color, textColor) => {
+  it.each(['#70A6F3', '#154C9B'])('tints a %s label for both themes', color => {
     render(<CustomColordLabel label={{ name: 'Launch', color }} />);
 
     const labelText = screen.getByText('Launch');
-    expect(labelText.parentElement).toHaveStyle({
-      backgroundColor: color,
-      color: textColor,
-    });
+    const chip = labelText.parentElement;
+    expect(chip).toHaveClass(SOFT_COLOR_CLASS);
+    expect(chip).toHaveStyle(softColorVars(color) as Record<string, string>);
   });
 });

@@ -14,8 +14,8 @@ const AnalyticsReportingLayout = () => {
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const isDark = themeMode === 'dark';
   const location = useLocation();
-  const shellBg = isDark ? '#111318' : '#f5f6f8';
-  const borderColor = isDark ? '#2b2e38' : '#eceef2';
+  const shellBg = isDark ? '#111318' : '#f7f7f8';
+  const borderColor = isDark ? '#272a32' : '#eff0f2';
   const isHubIndex =
     location.pathname === ANALYTICS_BASE_PATH ||
     location.pathname === `${ANALYTICS_BASE_PATH}/`;

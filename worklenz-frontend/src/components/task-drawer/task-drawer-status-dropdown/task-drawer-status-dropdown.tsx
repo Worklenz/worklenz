@@ -12,7 +12,7 @@ import { ITaskListStatusChangeResponse } from '@/types/tasks/task-list-status.ty
 import { ITaskViewModel } from '@/types/tasks/task.types';
 import { ITaskStatus } from '@/types/tasks/taskStatus.types';
 import { checkTaskDependencyStatus } from '@/utils/check-task-dependency-status';
-import { getContrastColor } from '@/utils/colorUtils';
+import { getSoftColor } from '@/utils/soft-color';
 import { Select } from '@/shared/antd-imports';
 import { CSSProperties, useMemo } from 'react';
 import './task-drawer-status-dropdown.css';
@@ -143,10 +143,7 @@ const TaskDrawerStatusDropdown = ({ statuses, task, teamId, disabled = false }: 
     task.status_color_dark,
     themeMode,
   ]);
-  const resolvedStatusTextColor = getContrastColor(
-    resolvedStatusBackground,
-    themeMode === 'dark' ? '#191b21' : '#ffffff'
-  );
+  const softStatus = getSoftColor(resolvedStatusBackground, themeMode === 'dark');
 
   return (
     <>
@@ -164,10 +161,10 @@ const TaskDrawerStatusDropdown = ({ statuses, task, teamId, disabled = false }: 
               width: 'fit-content',
               minWidth: 90,
               maxWidth: 160,
-              backgroundColor: resolvedStatusBackground,
-              borderRadius: 16,
-              '--task-drawer-status-bg': resolvedStatusBackground,
-              '--task-drawer-status-fg': resolvedStatusTextColor,
+              backgroundColor: softStatus.background,
+              borderRadius: 6,
+              '--task-drawer-status-bg': softStatus.background,
+              '--task-drawer-status-fg': softStatus.color,
               opacity: disabled ? 0.6 : 1,
               cursor: disabled ? 'not-allowed' : 'pointer',
             } as CSSProperties
@@ -183,7 +180,7 @@ const TaskDrawerStatusDropdown = ({ statuses, task, teamId, disabled = false }: 
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
                   fontSize: 13,
-                  color: resolvedStatusTextColor,
+                  color: softStatus.color,
                 }}
               >
                 {status.label}

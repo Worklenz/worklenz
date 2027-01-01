@@ -9,18 +9,18 @@
 
 .projects-grouped-view .ant-collapse-item {
   margin-bottom: 8px;
-  border: 1px solid var(--border-color, #d9dce3);
+  border: 1px solid var(--border-color, #dfe1e6);
   border-radius: 8px !important;
   overflow: hidden;
 }
 
 .projects-grouped-view .ant-collapse-header {
   padding: 12px 16px !important;
-  background: var(--card-bg, #f9fafb);
+  background: var(--card-bg, #fafafb);
 }
 
 .projects-grouped-view .ant-collapse-content {
-  border-top: 1px solid var(--border-color, #d9dce3);
+  border-top: 1px solid var(--border-color, #dfe1e6);
 }
 
 .projects-grouped-view .ant-collapse-content-box {
@@ -34,7 +34,7 @@
 
 .grouped-project-item {
   padding: 12px 16px;
-  border-bottom: 1px solid var(--border-color, #eceef2);
+  border-bottom: 1px solid var(--border-color, #eff0f2);
   transition: background-color 0.2s ease;
   cursor: pointer;
 }
@@ -44,7 +44,7 @@
 }
 
 .grouped-project-item:hover {
-  background-color: var(--hover-bg, #f5f6f8);
+  background-color: var(--hover-bg, #f7f7f8);
 }
 
 .grouped-project-item:hover .project-name-text {
@@ -73,7 +73,7 @@
 
 /* Dark theme support */
 [data-theme="dark"] .projects-grouped-view .ant-collapse-item {
-  border-color: #2b2e38;
+  border-color: #272a32;
 }
 
 [data-theme="dark"] .projects-grouped-view .ant-collapse-header {
@@ -81,11 +81,11 @@
 }
 
 [data-theme="dark"] .projects-grouped-view .ant-collapse-content {
-  border-top-color: #2b2e38;
+  border-top-color: #272a32;
 }
 
 [data-theme="dark"] .grouped-project-item {
-  border-bottom-color: #2b2e38;
+  border-bottom-color: #272a32;
 }
 
 [data-theme="dark"] .grouped-project-item:hover {

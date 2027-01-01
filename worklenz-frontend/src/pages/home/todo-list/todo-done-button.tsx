@@ -29,7 +29,6 @@ const TodoDoneButton = ({ record }: TodoDoneButtonProps) => {
           type="text"
           className="borderless-icon-btn"
           style={{ backgroundColor: colors.transparent }}
-          shape="circle"
           icon={<CheckCircleOutlined style={{ color: checkIconColor }} />}
           onClick={handleCompleteTodo}
         />

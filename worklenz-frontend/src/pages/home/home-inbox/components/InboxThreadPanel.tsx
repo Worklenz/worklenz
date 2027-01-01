@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flex, Tooltip, Typography } from '@/shared/antd-imports';
-import { ArrowLeftOutlined, PushpinFilled, PushpinOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, PushpinFilled, PushpinOutlined } from '@/shared/icons';
 import ChatBox from '@/pages/client-portal/chats/chat-container/chat-box/chat-box';
 import { ThreadView } from '@/pages/client-portal/discussions/ThreadView';
 import ProjectViewUpdates from '@/pages/projects/project-view-1/updates/project-view-updates';
@@ -29,7 +29,7 @@ const InboxThreadPanel: React.FC<InboxThreadPanelProps> = ({
 }) => {
   const { t } = useTranslation('home-inbox');
   const themeMode = useAppSelector(state => state.themeReducer.mode);
-  const border = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
+  const border = themeWiseColor('#ebecef', '#272a32', themeMode);
 
   const backButton = onBack && (
     <button
@@ -121,7 +121,7 @@ const InboxThreadPanel: React.FC<InboxThreadPanelProps> = ({
               border: 'none',
               background: 'transparent',
               cursor: 'pointer',
-              fontSize: 15,
+              fontSize: 14,
               color: pinnedPanelOpen ? '#1f65e0' : undefined,
             }}
           >

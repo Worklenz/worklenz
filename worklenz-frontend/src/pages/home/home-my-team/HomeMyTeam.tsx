@@ -280,7 +280,7 @@ const HomeMyTeam: React.FC = () => {
                       textAlign: 'center',
                     }}
                   >
-                    <div style={{ fontSize: 15, fontWeight: 600 }}>{t('myTeam.emptyTitle', { defaultValue: 'No team members yet' })}</div>
+                    <div style={{ fontSize: 14, fontWeight: 600 }}>{t('myTeam.emptyTitle', { defaultValue: 'No team members yet' })}</div>
                     <p style={{ opacity: 0.6, fontSize: 13, margin: 0, maxWidth: 360 }}>
                       {t('myTeam.emptySubtitle', { defaultValue: 'Get started by inviting your first team member.' })}
                     </p>
@@ -396,7 +396,7 @@ const HomeMyTeam: React.FC = () => {
     <div style={{ padding: 24 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 20 }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>{t('myTeam.pageTitle', { defaultValue: 'My Team' })}</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>{t('myTeam.pageTitle', { defaultValue: 'My Team' })}</h1>
           <p style={{ opacity: 0.5, fontSize: 13, margin: '4px 0 0' }}>{t('myTeam.pageSubtitle', { defaultValue: 'Manage your team members and their roles.' })}</p>
         </div>
         {!showTimeOff && (

@@ -73,7 +73,7 @@ export const ReportingModePaddle: React.FC<ReportingModePaddleProps> = ({
         label: (
           <span
             style={{
-              color: mode === 'custom' ? '#ffffff' : token.colorTextSecondary,
+              color: mode === 'custom' ? token.colorText : token.colorTextSecondary,
             }}
           >
             {advancedLabel}
@@ -85,7 +85,7 @@ export const ReportingModePaddle: React.FC<ReportingModePaddleProps> = ({
         label: (
           <span
             style={{
-              color: mode === 'classic' ? '#ffffff' : token.colorTextSecondary,
+              color: mode === 'classic' ? token.colorText : token.colorTextSecondary,
             }}
           >
             {classicLabel}
@@ -94,7 +94,7 @@ export const ReportingModePaddle: React.FC<ReportingModePaddleProps> = ({
         value: 'classic' as const,
       },
     ],
-    [advancedLabel, classicLabel, mode, token.colorTextSecondary]
+    [advancedLabel, classicLabel, mode, token.colorText, token.colorTextSecondary]
   );
 
   const goToMode = useCallback(
@@ -169,7 +169,6 @@ export const ReportingModePaddle: React.FC<ReportingModePaddleProps> = ({
         block
         style={{
           ...FILTER_PILL_CONTROL_STYLE,
-          '--reporting-mode-primary': token.colorPrimary,
         } as React.CSSProperties}
         value={mode}
         options={options}

@@ -240,22 +240,22 @@ export const FieldsDropdown: React.FC<FieldsDropdownProps> = ({
   }, [visibleCount, t]);
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative flex items-center" ref={dropdownRef}>
       <button
         onClick={() => setOpen(!open)}
         title={fieldsTitle}
         aria-label={fieldsTitle}
         className={`
-          inline-flex h-[30px] box-border items-center ${isSoftwareProject ? 'justify-center gap-1 px-2' : 'gap-1.5 px-2.5'} py-0 text-xs font-medium rounded-md
+          inline-flex h-7 box-border items-center ${isSoftwareProject ? 'justify-center gap-1 px-2' : 'gap-1.5 px-2.5'} py-0 text-xs font-medium rounded-md
           border transition-all duration-200 ease-in-out
           ${
             visibleCount > 0
               ? isDarkMode
-                ? 'bg-gray-600 text-white border-gray-500'
-                : 'bg-gray-200 text-gray-800 border-gray-300 font-semibold'
+                ? 'bg-[#191b21] hover:bg-[#22252c] text-[#dfe1e6] border-[#353943]'
+                : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-300'
               : `${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`
           }
-          hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2
+          focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2
           ${isDarkMode ? 'focus:ring-offset-gray-900' : 'focus:ring-offset-white'}
         `}
         aria-expanded={open}
@@ -276,7 +276,7 @@ export const FieldsDropdown: React.FC<FieldsDropdownProps> = ({
 
       {open && (
         <div
-          className={`absolute top-full right-[-8px] z-50 mt-1 w-56 max-w-[calc(100vw-16px)] ${themeClasses.dropdownBg} rounded-md shadow-sm border ${themeClasses.dropdownBorder}`}
+          className={`absolute top-full right-[-8px] z-50 mt-1 w-56 max-w-[calc(100vw-16px)] ${themeClasses.dropdownBg} rounded-lg [box-shadow:var(--wl-shadow-lg)] border ${themeClasses.dropdownBorder}`}
         >
           <div className="max-h-48 overflow-y-auto">
             {sortedFields.length === 0 ? (

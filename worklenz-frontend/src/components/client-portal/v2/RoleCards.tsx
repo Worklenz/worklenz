@@ -68,7 +68,7 @@ export const RoleCards = ({ value, onChange, disabledRoles = [], disabled, ariaL
             <span style={{ display: 'block', fontWeight: 600, fontSize: 13 }}>
               {t(copy.labelKey, { defaultValue: copy.label })}
             </span>
-            <span style={{ display: 'block', fontSize: 11.5, color: token.colorTextSecondary, marginTop: 2 }}>
+            <span style={{ display: 'block', fontSize: 12, color: token.colorTextSecondary, marginTop: 2 }}>
               {t(copy.descKey, { defaultValue: copy.desc })}
             </span>
           </Radio>

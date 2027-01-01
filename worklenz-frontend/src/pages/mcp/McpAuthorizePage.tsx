@@ -13,7 +13,7 @@ import {
   Typography,
   theme,
 } from '@/shared/antd-imports';
-import { CheckCircleOutlined, LoadingOutlined, LockOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, LoadingOutlined, LockOutlined } from '@/shared/icons';
 
 import { mcpOAuthApiService } from '@/api/mcp/mcp-oauth.api.service';
 import { verifyAuthentication } from '@/features/auth/authSlice';

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AuditOutlined, CheckCircleOutlined, FileDoneOutlined, FlagOutlined, MessageOutlined, RightOutlined, SwapOutlined } from '@ant-design/icons';
+import { AuditOutlined, CheckCircleOutlined, FileDoneOutlined, FlagOutlined, MessageOutlined, RightOutlined, SwapOutlined } from '@/shared/icons';
 import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip as ChartTooltip } from 'chart.js';
 import { Bar, Doughnut } from 'react-chartjs-2';
 import { Button, Card, Empty, Flex, Progress, Tag, Typography, theme } from '@/shared/antd-imports';

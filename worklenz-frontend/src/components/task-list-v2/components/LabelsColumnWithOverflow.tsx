@@ -113,7 +113,7 @@ export const LabelsColumnWithOverflow: React.FC<LabelsColumnWithOverflowProps> =
 
       return (
         <div
-          className="flex items-center px-1 border-r border-gray-200 dark:border-gray-700"
+          className="flex items-center px-1"
           style={{ width, flexShrink: 0 }}
         >
           <div className="flex items-center gap-1" style={{ flexShrink: 0 }}>
@@ -121,7 +121,7 @@ export const LabelsColumnWithOverflow: React.FC<LabelsColumnWithOverflowProps> =
               <div
                 className="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-xs font-medium cursor-default transition-colors duration-200"
                 style={{
-                  backgroundColor: isDarkMode ? '#2f333d' : '#f2f3f6',
+                  backgroundColor: isDarkMode ? '#2f333d' : '#f3f4f6',
                   color: isDarkMode ? '#d3d7de' : '#4b5160',
                   minWidth: '28px',
                   height: '20px',
@@ -139,7 +139,7 @@ export const LabelsColumnWithOverflow: React.FC<LabelsColumnWithOverflowProps> =
 
     return (
       <div
-        className="flex items-center px-1 border-r border-gray-200 dark:border-gray-700"
+        className="flex items-center px-1"
         style={{ width, flexShrink: 0, overflow: 'hidden' }}
       >
         <div className="flex items-center gap-1" style={{ flexShrink: 0 }}>

@@ -12,7 +12,7 @@ import {
   ClockCircleOutlined,
   ThunderboltOutlined,
   RocketOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 // Removed PricingModal types as we now use the global UpgradePlans modal
 import { fetchBillingInfo } from '@/features/admin-center/admin-center.slice';
 import { useAppDispatch } from '@/hooks/useAppDispatch';

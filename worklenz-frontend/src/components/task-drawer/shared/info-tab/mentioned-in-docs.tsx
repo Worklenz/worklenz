@@ -1,5 +1,5 @@
 import { Flex, Typography, theme } from '@/shared/antd-imports';
-import { FileTextOutlined } from '@ant-design/icons';
+import { FileTextOutlined } from '@/shared/icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';

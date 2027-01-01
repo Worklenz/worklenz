@@ -8,7 +8,7 @@ import {
   FlagOutlined,
   SafetyOutlined,
   UserOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { Alert, Button, Card, Col, Descriptions, Flex, Form, Modal, Result, Row, Timeline, Typography, message, theme } from '@/shared/antd-imports';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';
@@ -168,7 +168,7 @@ export const ApprovalDetailModal = ({ embeddedId, hideNudge = false }: ApprovalD
                 <span style={{ fontSize: 18, color: token.colorTextSecondary }}>{LINK_ICONS[linked.type]}</span>
                 <div>
                   <div style={{ fontWeight: 600, fontSize: 13 }}>{decodeHtmlEntities(linked.name)}</div>
-                  <div style={{ fontSize: 11.5, color: token.colorTextSecondary }}>{subline}</div>
+                  <div style={{ fontSize: 12, color: token.colorTextSecondary }}>{subline}</div>
                 </div>
               </Flex>
               {linked.type !== 'freeform' && (
@@ -190,11 +190,11 @@ export const ApprovalDetailModal = ({ embeddedId, hideNudge = false }: ApprovalD
                 )}
                 {item.earlier_revisions.length > 0 && (
                   <div style={{ marginTop: 10, paddingTop: 8, borderTop: `1px solid ${token.colorBorderSecondary}` }}>
-                    <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11.5, marginBottom: 4 }}>
+                    <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginBottom: 4 }}>
                       {t('detail.earlierRevisions', { defaultValue: 'Earlier revisions' })}
                     </Typography.Text>
                     {item.earlier_revisions.map(revision => (
-                      <div key={revision.revision} style={{ fontSize: 12.5, marginBottom: 4, color: token.colorTextSecondary }}>
+                      <div key={revision.revision} style={{ fontSize: 13, marginBottom: 4, color: token.colorTextSecondary }}>
                         <strong>
                           {t('detail.revisionLabel', { revision: revision.revision, defaultValue: 'Revision {{revision}}:' })}
                         </strong>{' '}
@@ -284,7 +284,7 @@ export const ApprovalDetailModal = ({ embeddedId, hideNudge = false }: ApprovalD
               dot: entry.side === 'client' ? <UserOutlined /> : <SafetyOutlined />,
               children: (
                 <div>
-                  <div style={{ fontSize: 12.5 }}>
+                  <div style={{ fontSize: 13 }}>
                     <strong>{entry.actor}</strong>{' '}
                     <StatusTag tone={entry.side === 'client' ? 'purple' : 'gray'}>
                       {entry.side === 'client'

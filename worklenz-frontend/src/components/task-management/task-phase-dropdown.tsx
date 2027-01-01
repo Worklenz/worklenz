@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
@@ -7,7 +8,6 @@ import { Task } from '@/types/task-management.types';
 import { ClearOutlined, Tooltip } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
-import { getContrastColor } from '@/utils/colorUtils';
 
 interface TaskPhaseDropdownProps {
   task: Task;
@@ -273,7 +273,6 @@ const TaskPhaseDropdown: React.FC<TaskPhaseDropdownProps> = ({
       : isDarkMode
         ? '#4b5160'
         : '#9ba2b0';
-  const phaseTextColor = getContrastColor(phaseBackgroundColor);
 
   const phaseButton = (
     <button
@@ -285,14 +284,13 @@ const TaskPhaseDropdown: React.FC<TaskPhaseDropdownProps> = ({
         setIsOpen(!isOpen);
       }}
       disabled={disabled}
-      className={`
-        inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium
-        transition-all duration-200 hover:opacity-80 border-0 min-w-[70px] justify-center
+      className={`${SOFT_COLOR_CLASS}
+        group/pill inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-xs font-medium
+          transition-[filter] duration-150 hover:brightness-95 dark:hover:brightness-110 border-0
         ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}
       `}
       style={{
-        backgroundColor: phaseBackgroundColor,
-        color: phaseTextColor,
+        ...softColorVars(phaseBackgroundColor),
         maxWidth: '100%',
       }}
     >
@@ -335,11 +333,11 @@ const TaskPhaseDropdown: React.FC<TaskPhaseDropdownProps> = ({
             ref={dropdownRef}
             className={`
             fixed min-w-[160px] max-w-[280px] 
-            rounded border backdrop-blur-xs z-9999
+            rounded-lg z-9999
             ${
               isDarkMode
-                ? 'bg-gray-900/95 border-gray-600 shadow-2xl shadow-black/50'
-                : 'bg-white/95 border-gray-200 shadow-2xl shadow-gray-500/20'
+                ? 'bg-[var(--wl-raised)] [box-shadow:var(--wl-shadow-lg)]'
+                : 'bg-[var(--wl-raised)] [box-shadow:var(--wl-shadow-lg)]'
             }
           `}
             style={{
@@ -351,13 +349,13 @@ const TaskPhaseDropdown: React.FC<TaskPhaseDropdownProps> = ({
             }}
           >
             {/* Phase Options */}
-            <div className="py-1 max-h-64 overflow-y-auto">
+            <div className="p-1 max-h-64 overflow-y-auto">
               {/* No Phase Option */}
               <button
                 onClick={handlePhaseClear}
                 className={`
-                w-full px-3 py-2.5 text-left text-xs font-medium flex items-center gap-3
-                transition-all duration-150 hover:scale-[1.02] active:scale-[0.98]
+                w-full px-2 h-8 rounded-md text-left text-[13px] flex items-center gap-2
+                transition-colors duration-150
                 ${
                   isDarkMode
                     ? 'hover:bg-gray-700/80 text-gray-100'
@@ -366,8 +364,8 @@ const TaskPhaseDropdown: React.FC<TaskPhaseDropdownProps> = ({
                 ${
                   !hasPhase
                     ? isDarkMode
-                      ? 'bg-gray-700/60 ring-1 ring-blue-400/40'
-                      : 'bg-blue-50/50 ring-1 ring-blue-200'
+                      ? 'bg-gray-700/60'
+                      : 'bg-[var(--wl-hover)]'
                     : ''
                 }
               `}
@@ -380,8 +378,8 @@ const TaskPhaseDropdown: React.FC<TaskPhaseDropdownProps> = ({
                 </div>
 
                 <div
-                  className={`w-3 h-3 rounded-full shadow-sm border-2 ${
-                    isDarkMode ? 'border-gray-800/30' : 'border-white/20'
+                  className={`w-2 h-2 flex-none rounded-full ${
+                    ''
                   }`}
                   style={{ backgroundColor: isDarkMode ? '#4b5160' : '#9ba2b0' }}
                 />
@@ -411,8 +409,8 @@ const TaskPhaseDropdown: React.FC<TaskPhaseDropdownProps> = ({
                     key={phase.id}
                     onClick={() => handlePhaseChange(phase.id!, phase.name!)}
                     className={`
-                    w-full px-3 py-2.5 text-left text-xs font-medium flex items-center gap-3
-                    transition-all duration-150 hover:scale-[1.02] active:scale-[0.98]
+                    w-full px-2 h-8 rounded-md text-left text-[13px] flex items-center gap-2
+                    transition-colors duration-150
                     ${
                       isDarkMode
                         ? 'hover:bg-gray-700/80 text-gray-100'
@@ -421,8 +419,8 @@ const TaskPhaseDropdown: React.FC<TaskPhaseDropdownProps> = ({
                     ${
                       isSelected
                         ? isDarkMode
-                          ? 'bg-gray-700/60 ring-1 ring-blue-400/40'
-                          : 'bg-blue-50/50 ring-1 ring-blue-200'
+                          ? 'bg-gray-700/60'
+                          : 'bg-[var(--wl-hover)]'
                         : ''
                     }
                   `}
@@ -432,8 +430,8 @@ const TaskPhaseDropdown: React.FC<TaskPhaseDropdownProps> = ({
                     }}
                   >
                     <div
-                      className={`w-3 h-3 rounded-full shadow-sm border-2 ${
-                        isDarkMode ? 'border-gray-800/30' : 'border-white/20'
+                      className={`w-2 h-2 flex-none rounded-full ${
+                        ''
                       }`}
                       style={{ backgroundColor: getPhaseColor(phase) }}
                     />
@@ -442,7 +440,7 @@ const TaskPhaseDropdown: React.FC<TaskPhaseDropdownProps> = ({
 
                     {isSoftwareProject && !isSelected && (
                       <span
-                        className={`text-[10px] uppercase tracking-wide ${
+                        className={`text-[11px] uppercase tracking-wide ${
                           phase.sprint_status === 'active'
                             ? isDarkMode
                               ? 'text-green-400'

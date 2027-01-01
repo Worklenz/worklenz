@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, Flex, Typography } from 'antd';
-import { GithubOutlined, LockOutlined } from '@ant-design/icons';
+import { GithubOutlined, LockOutlined } from '@/shared/icons';
 import { githubApiService, type IGithubProjectRepositories } from '@/api/github/github.api.service';
 import {
   GithubIntegrationCard,

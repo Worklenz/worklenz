@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, Spin, Result, Button, Typography, Space } from '@/shared/antd-imports';
-import { CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined } from '@/shared/icons';
 import { useHandleOrganizationInviteMutation } from '@/api/client-portal/client-portal-api';
 
 const { Title, Paragraph } = Typography;
@@ -116,7 +116,7 @@ const OrganizationInvitePage: React.FC = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#f5f6f8',
+        backgroundColor: '#f7f7f8',
         padding: '20px',
       }}
     >

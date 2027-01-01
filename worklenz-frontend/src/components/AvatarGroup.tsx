@@ -82,7 +82,7 @@ const AvatarGroup: React.FC<AvatarGroupProps> = ({
     }
 
     const sizeMap = {
-      small: { width: 24, height: 24, fontSize: '10px' },
+      small: { width: 24, height: 24, fontSize: '11px' },
       default: { width: 32, height: 32, fontSize: '14px' },
       large: { width: 48, height: 48, fontSize: '18px' },
     };

@@ -35,7 +35,7 @@ export const EpicColumn: React.FC<EpicColumnProps> = memo(
 
     return (
       <div
-        className="flex items-center px-2 border-r border-gray-200 dark:border-gray-700"
+        className="flex items-center px-2"
         style={{ width, minWidth: 0, overflow: 'hidden' }}
         onClick={event => event.stopPropagation()}
       >

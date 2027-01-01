@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { UploadOutlined } from '@ant-design/icons';
+import { UploadOutlined } from '@/shared/icons';
 import { Alert, Button, Form, Modal, Progress, Select, Typography, message, theme } from '@/shared/antd-imports';
 import PillToggle from '@/pages/home/PillToggle';
 import projectFilesApiService from '@/api/projects/project-files.api.service';
@@ -143,7 +143,7 @@ export const UploadFileModal = ({ project, replacing, onClose }: UploadFileModal
         <Button icon={<UploadOutlined />} onClick={() => inputRef.current?.click()} disabled={isUploading}>
           {t('upload.chooseFile', { defaultValue: 'Choose file' })}
         </Button>
-        <div style={{ fontSize: 12.5, marginTop: 8, fontWeight: 600, wordBreak: 'break-word' }}>
+        <div style={{ fontSize: 13, marginTop: 8, fontWeight: 600, wordBreak: 'break-word' }}>
           {file ? `${file.name} (${formatFileSize(file.size)})` : t('upload.noFile', { defaultValue: 'No file chosen' })}
         </div>
         {problemText && <Alert type="error" showIcon message={problemText} style={{ marginTop: 10, textAlign: 'left' }} />}
@@ -189,7 +189,7 @@ export const UploadFileModal = ({ project, replacing, onClose }: UploadFileModal
           </Form.Item>
         </Form>
       )}
-      <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
+      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
         {t('upload.limits', { defaultValue: 'Up to 250 MB. Executable and script files are not allowed.' })}
       </Typography.Text>
     </Modal>

@@ -21,11 +21,11 @@ const SortArrows: React.FC<SortArrowsProps> = ({ active }) => {
       }}
     >
       <CaretUpOutlined
-        style={{ fontSize: 9, color: active === 'asc' ? token.colorPrimary : token.colorTextQuaternary }}
+        style={{ fontSize: 10, color: active === 'asc' ? token.colorPrimary : token.colorTextQuaternary }}
       />
       <CaretDownOutlined
         style={{
-          fontSize: 9,
+          fontSize: 10,
           marginTop: -2,
           color: active === 'desc' ? token.colorPrimary : token.colorTextQuaternary,
         }}

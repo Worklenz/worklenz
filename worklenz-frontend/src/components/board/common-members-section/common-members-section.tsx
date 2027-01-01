@@ -199,7 +199,6 @@ const CommonMembersSection: React.FC<CommonMembersSectionProps> = ({
                 <Button
                   type="text"
                   size="small"
-                  shape="circle"
                   style={{
                     backgroundColor: themeMode === 'dark' ? '#333742' : 'white',
                   }}
@@ -234,7 +233,6 @@ const CommonMembersSection: React.FC<CommonMembersSectionProps> = ({
               <Button
                 type="text"
                 size="small"
-                shape="circle"
                 onClick={handleTopAddTaskClick}
                 style={{ color: themeMode === 'dark' ? '#333742' : '' }}
               >
@@ -246,7 +244,7 @@ const CommonMembersSection: React.FC<CommonMembersSectionProps> = ({
                 menu={{ items }}
                 placement="bottomLeft"
               >
-                <Button type="text" size="small" shape="circle">
+                <Button type="text" size="small">
                   <MoreOutlined
                     style={{
                       rotate: '90deg',

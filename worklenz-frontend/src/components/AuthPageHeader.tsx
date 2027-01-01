@@ -17,7 +17,7 @@ const AuthPageHeader = ({ title, description }: AuthPageHeaderProp) => {
           {title}
         </Typography.Title>
       )}
-      <Typography.Text type="secondary" style={{ fontSize: 13.5, display: 'block' }}>
+      <Typography.Text type="secondary" style={{ fontSize: 13, display: 'block' }}>
         {description}
       </Typography.Text>
     </div>

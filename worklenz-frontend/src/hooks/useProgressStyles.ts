@@ -22,7 +22,7 @@ export const useProgressStyles = ({
       case 'normal': return '#1f65e0'; // Blue  
       case 'fully-allocated': return '#e09a17'; // Orange
       case 'overallocated': return '#dc3e42'; // Red
-      default: return '#d9dce3'; // Gray
+      default: return '#dfe1e6'; // Gray
     }
   }, [status]);
 
@@ -65,6 +65,6 @@ export const getThemeAwareProgressColors = (isDarkMode: boolean) => {
     normal: isDarkMode ? '#5693f5' : '#1f65e0',
     'fully-allocated': isDarkMode ? '#ffec3d' : '#e09a17',
     overallocated: isDarkMode ? '#ee7c80' : '#dc3e42',
-    default: isDarkMode ? '#3b3f4b' : '#d9dce3',
+    default: isDarkMode ? '#353943' : '#dfe1e6',
   };
 };

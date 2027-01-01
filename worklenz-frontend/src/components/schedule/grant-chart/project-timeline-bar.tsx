@@ -213,14 +213,14 @@ const ProjectTimelineBar = ({
             </Typography.Text>
           )}
           {currentDuration > 1 && (project?.hours_per_day || 0) > 0 && (
-            <Typography.Text style={{ fontSize: '10px' }} ellipsis={{ expanded: false }}>
+            <Typography.Text style={{ fontSize: '11px' }} ellipsis={{ expanded: false }}>
               {t('perDay', { defaultValue: 'Per Day' })} {(project?.hours_per_day || 0).toFixed(1)}h
             </Typography.Text>
           )}
           {(project?.task_count || 0) > 0 && (
             <Typography.Text
               style={{
-                fontSize: '10px',
+                fontSize: '11px',
                 textDecoration: 'underline',
                 width: 'fit-content',
               }}

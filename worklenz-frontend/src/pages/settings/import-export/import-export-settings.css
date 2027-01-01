@@ -172,7 +172,7 @@
 body.dark .import-export-modal-content-wrapper,
 .ant-modal-root .dark .import-export-modal-content-wrapper {
   background: #111214;
-  color: #f5f6f8;
+  color: #f7f7f8;
 }
 
 body.dark .import-source-card,
@@ -183,7 +183,7 @@ body.dark .import-source-card,
 
 body.dark .import-source-label,
 .ant-modal-root .dark .import-source-label {
-  color: #f5f6f8;
+  color: #f7f7f8;
 }
 
 body.dark .import-header-subtitle,
@@ -195,7 +195,7 @@ body.dark .cant-find-app-card,
 .ant-modal-root .dark .cant-find-app-card {
   background: #1b1c1f;
   border-color: #2a2c30;
-  color: #f5f6f8;
+  color: #f7f7f8;
 }
 
 body.dark .csv-dropzone,

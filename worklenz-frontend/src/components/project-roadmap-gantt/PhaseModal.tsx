@@ -29,7 +29,7 @@ import {
   EditOutlined,
   SaveOutlined,
   CloseOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import {
   PhaseModalData,
   ProjectPhase,
@@ -128,7 +128,7 @@ const PhaseModal: React.FC<PhaseModalProps> = ({ visible, phase, onClose, onUpda
       case 'in-progress':
         return <ClockCircleOutlined style={{ color: '#1f65e0' }} />;
       default:
-        return <ExclamationCircleOutlined style={{ color: '#d9dce3' }} />;
+        return <ExclamationCircleOutlined style={{ color: '#dfe1e6' }} />;
     }
   };
 
@@ -215,7 +215,7 @@ const PhaseModal: React.FC<PhaseModalProps> = ({ visible, phase, onClose, onUpda
                 showInfo={false}
                 size="small"
                 strokeColor={themeWiseColor('#1f65e0', '#5693f5', themeMode)}
-                trailColor={themeWiseColor('#eceef2', '#4b5160', themeMode)}
+                trailColor={themeWiseColor('#eff0f2', '#4b5160', themeMode)}
               />
             </div>
           </Col>
@@ -317,7 +317,7 @@ const PhaseModal: React.FC<PhaseModalProps> = ({ visible, phase, onClose, onUpda
           defaultActiveKey="tasks"
           className="dark:bg-gray-800"
           tabBarStyle={{
-            borderBottom: `1px solid ${themeWiseColor('#eceef2', '#4b5160', themeMode)}`,
+            borderBottom: `1px solid ${themeWiseColor('#eff0f2', '#4b5160', themeMode)}`,
           }}
         >
           <TabPane tab={`Tasks (${phase.taskCount})`} key="tasks">

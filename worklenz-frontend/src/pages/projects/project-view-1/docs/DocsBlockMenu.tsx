@@ -7,7 +7,7 @@ import {
   MinusOutlined,
   OrderedListOutlined,
   UnorderedListOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 
 const headingIcon = (level: string) => <span className="docs-menu-glyph">{level}</span>;
 export const COMMAND_ICONS: Record<string, ReactNode> = {

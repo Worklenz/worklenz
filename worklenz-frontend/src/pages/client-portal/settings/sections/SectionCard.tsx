@@ -22,10 +22,10 @@ export const SectionCard: React.FC<SectionCardProps> = ({ title, description, ch
       }}
     >
       {title && (
-        <div style={{ fontSize: 15, fontWeight: 600, marginBottom: description ? 4 : 14 }}>{title}</div>
+        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: description ? 4 : 14 }}>{title}</div>
       )}
       {description && (
-        <div style={{ fontSize: 12.5, color: token.colorTextSecondary, marginBottom: 14 }}>
+        <div style={{ fontSize: 13, color: token.colorTextSecondary, marginBottom: 14 }}>
           {description}
         </div>
       )}

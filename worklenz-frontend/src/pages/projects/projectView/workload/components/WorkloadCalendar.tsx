@@ -757,13 +757,13 @@ const WorkloadCalendar = ({ data }: WorkloadCalendarProps) => {
                               <Badge
                                 color={task.statusColor || 'blue'}
                                 text={task.status}
-                                style={{ fontSize: 10 }}
+                                style={{ fontSize: 11 }}
                               />
                               {task.priority && (
                                 <Badge
                                   color={task.priorityColor || 'default'}
                                   text={task.priority}
-                                  style={{ fontSize: 10 }}
+                                  style={{ fontSize: 11 }}
                                 />
                               )}
                             </Flex>

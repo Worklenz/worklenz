@@ -11,7 +11,7 @@ import {
   UnorderedListOutlined,
   CheckSquareOutlined,
   FontColorsOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import type { Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -379,8 +379,8 @@ export const RichCommentEditor = ({
     '--rce-text': isDark ? token.colorText : 'rgba(0, 0, 0, 0.88)',
     '--rce-text-secondary': isDark ? token.colorTextSecondary : 'rgba(0, 0, 0, 0.65)',
     '--rce-text-tertiary': token.colorTextTertiary,
-    '--rce-border': isDark ? token.colorBorder : '#d9dce3',
-    '--rce-border-secondary': isDark ? token.colorBorderSecondary : '#eceef2',
+    '--rce-border': isDark ? token.colorBorder : '#dfe1e6',
+    '--rce-border-secondary': isDark ? token.colorBorderSecondary : '#eff0f2',
     '--rce-focus-border': token.colorPrimary,
     '--rce-focus-ring': token.controlOutline,
     '--rce-primary': token.colorPrimary,
@@ -390,7 +390,7 @@ export const RichCommentEditor = ({
     '--rce-code-bg': isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.06)',
     '--rce-code-text': isDark ? '#ee7c80' : '#d8468f',
     '--rce-pre-bg': isDark ? '#111318' : '#282c34',
-    '--rce-pre-text': isDark ? '#d9dce3' : '#abb2bf',
+    '--rce-pre-text': isDark ? '#dfe1e6' : '#abb2bf',
     '--rce-menu-bg': token.colorBgElevated,
     '--rce-menu-border': token.colorBorderSecondary,
     '--rce-menu-hover-bg': token.colorFillTertiary,
@@ -713,7 +713,7 @@ const ColorControl = ({
               title={t(`color${item.key}`, { defaultValue: item.label })}
               style={{
                 backgroundColor: item.value || 'transparent',
-                borderColor: item.value ? 'transparent' : '#b5bac5',
+                borderColor: item.value ? 'transparent' : '#c1c4cc',
               }}
               onClick={() => {
                 if (item.value) {
@@ -724,7 +724,7 @@ const ColorControl = ({
                 setOpen(false);
               }}
             >
-              {!item.value && <span style={{ fontSize: 10, color: '#7c8392' }}>✕</span>}
+              {!item.value && <span style={{ fontSize: 11, color: '#7c8392' }}>✕</span>}
             </button>
           ))}
         </div>

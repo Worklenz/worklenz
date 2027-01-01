@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CloseOutlined, ExclamationCircleOutlined, LoadingOutlined, PaperClipOutlined } from '@ant-design/icons';
+import { CloseOutlined, ExclamationCircleOutlined, LoadingOutlined, PaperClipOutlined } from '@/shared/icons';
 import { Button, Flex, Tooltip, theme } from '@/shared/antd-imports';
 import { formatFileSize } from '@/components/client-portal/v2/file-rules';
 import type { MessageAttachmentsController } from './useMessageAttachments';

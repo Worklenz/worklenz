@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, Checkbox, Flex, Input, Popover, Statistic, Tag, Typography, theme } from '@/shared/antd-imports';
-import { EyeOutlined, FilterOutlined, SearchOutlined } from '@ant-design/icons';
+import { EyeOutlined, FilterOutlined, SearchOutlined } from '@/shared/icons';
 
 /** Width of the simulated phone. */
 export const PREVIEW_PHONE_WIDTH = 375;

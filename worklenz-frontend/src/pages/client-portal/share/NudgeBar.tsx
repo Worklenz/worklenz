@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LinkOutlined, WhatsAppOutlined } from '@ant-design/icons';
+import { LinkOutlined, WhatsAppOutlined } from '@/shared/icons';
 import { Button, Flex, Modal, Select, Typography, message } from '@/shared/antd-imports';
 import { useGetPortalSettingsQuery } from '@/api/client-portal/portal-access-api';
 import { getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';

@@ -19,7 +19,7 @@ const McpCapabilities: React.FC = () => {
             key: 'actions',
             label: (
               <Flex align="center" gap={8} wrap="wrap">
-                <Typography.Text strong style={{ fontSize: 15 }}>
+                <Typography.Text strong style={{ fontSize: 14 }}>
                   {t('capabilities.title', { defaultValue: 'What can your AI assistant do?' })}
                 </Typography.Text>
                 <Tag style={{ marginInlineEnd: 0 }}>

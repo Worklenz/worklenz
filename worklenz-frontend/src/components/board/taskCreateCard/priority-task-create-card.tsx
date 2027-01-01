@@ -136,7 +136,7 @@ const PriorityTaskCreateCard = forwardRef<InputRef, PriorityProps>(({ status, po
             right: '15px',
             top: '43px',
             color: themeMode === 'dark' ? '#ffffffd9' : '#00000073',
-            fontSize: '10px',
+            fontSize: '11px',
           }}
         >
           <span>{characterLength}/100</span>

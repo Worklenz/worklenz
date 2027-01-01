@@ -11,7 +11,7 @@ import {
   LinkOutlined,
   MessageOutlined,
   MoreOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import { Button, Col, Dropdown, Row, Tooltip, Typography, message } from '@/shared/antd-imports';
 import type { MenuProps } from '@/shared/antd-imports';
@@ -324,7 +324,7 @@ const ChangeRequestsPage = () => {
         />
       ),
       render: (_value, request) => (
-        <span style={{ fontSize: 12.5 }}>{decodeHtmlEntities(request.organization_name) || '—'}</span>
+        <span style={{ fontSize: 13 }}>{decodeHtmlEntities(request.organization_name) || '—'}</span>
       ),
     },
     {
@@ -459,7 +459,7 @@ const ChangeRequestsPage = () => {
   return (
     <div>
       <div style={{ marginBottom: 16 }}>
-        <Typography.Title level={4} style={{ margin: 0, fontSize: 22 }}>
+        <Typography.Title level={4} style={{ margin: 0, fontSize: 20 }}>
           {t('list.title', { defaultValue: 'Change Requests' })}
         </Typography.Title>
         <Typography.Text type="secondary">

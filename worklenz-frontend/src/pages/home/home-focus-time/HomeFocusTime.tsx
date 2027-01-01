@@ -66,7 +66,7 @@ const HomeFocusTime: React.FC = () => {
                   cy={RING_SIZE / 2}
                   r={RING_R}
                   fill="none"
-                  stroke="var(--colorBorder, #eceef2)"
+                  stroke="var(--colorBorder, #eff0f2)"
                   strokeWidth={6}
                 />
                 <circle
@@ -92,13 +92,13 @@ const HomeFocusTime: React.FC = () => {
                 }}
               >
                 <div style={{ fontSize: 13, fontWeight: 700 }}>{billablePct}%</div>
-                <div style={{ fontSize: 8, opacity: 0.5 }}>{t('focusTime.billable', { defaultValue: 'billable' })}</div>
+                <div style={{ fontSize: 10, opacity: 0.5 }}>{t('focusTime.billable', { defaultValue: 'billable' })}</div>
               </div>
             </div>
 
             <div>
               <div style={{ fontSize: 11, opacity: 0.5 }}>{t('focusTime.loggedToday', { defaultValue: 'Logged today' })}</div>
-              <div style={{ fontSize: 22, fontWeight: 700, marginTop: 2 }}>
+              <div style={{ fontSize: 20, fontWeight: 700, marginTop: 2 }}>
                 {totalMinutes > 0 ? formatMinutes(totalMinutes) : '0h'}
               </div>
             </div>
@@ -119,7 +119,7 @@ const HomeFocusTime: React.FC = () => {
             justifyContent: 'center',
             gap: 6,
           }}>
-            <span style={{ fontSize: 10 }}>▶</span> {t('focusTime.startTimer', { defaultValue: 'Start timer' })}
+            <span style={{ fontSize: 11 }}>▶</span> {t('focusTime.startTimer', { defaultValue: 'Start timer' })}
           </button>
         </>
       )}

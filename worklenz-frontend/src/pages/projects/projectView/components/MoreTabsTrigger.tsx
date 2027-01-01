@@ -21,7 +21,7 @@ export const MoreTabsTrigger: React.FC<MoreTabsTriggerProps> = ({ menu, isSoftwa
             <span style={{ fontWeight: 500, fontSize: '13px' }}>
               {t('moreTabs', { defaultValue: 'More' })}
             </span>
-            <DownOutlined style={{ fontSize: 10 }} />
+            <DownOutlined style={{ fontSize: 11 }} />
           </Flex>
         </Button>
       </Dropdown>

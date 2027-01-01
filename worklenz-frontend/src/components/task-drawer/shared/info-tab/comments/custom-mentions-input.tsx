@@ -795,7 +795,7 @@ const CustomMentionsInput = ({
           maxHeight: style?.maxHeight || 200,
           overflowY: 'auto',
           padding: '4px 11px',
-          border: `1px solid ${themeWiseColor('#d9dce3', '#3b3f4b', themeMode)}`,
+          border: `1px solid ${themeWiseColor('#dfe1e6', '#353943', themeMode)}`,
           borderRadius: style?.borderRadius || 4,
           backgroundColor: themeWiseColor('#fff', '#111318', themeMode),
           color: themeWiseColor('rgba(0, 0, 0, 0.85)', 'rgba(255, 255, 255, 0.85)', themeMode),
@@ -826,7 +826,7 @@ const CustomMentionsInput = ({
               marginBottom: 0,
               backgroundColor: themeWiseColor('#fff', '#191b21', themeMode),
               color: themeWiseColor('rgba(0, 0, 0, 0.85)', 'rgba(255, 255, 255, 0.85)', themeMode),
-              borderColor: themeWiseColor('#d9dce3', '#3b3f4b', themeMode),
+              borderColor: themeWiseColor('#dfe1e6', '#353943', themeMode),
             }}
           >
             {filteredOptions.map((option, index) => (

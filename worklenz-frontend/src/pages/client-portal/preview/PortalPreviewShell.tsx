@@ -7,7 +7,7 @@ import {
   MessageOutlined,
   ProjectOutlined,
   SwapOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { Avatar, Flex, Tooltip, theme } from '@/shared/antd-imports';
 
 export type PreviewTab = 'dashboard' | 'projects' | 'discussions' | 'approvals' | 'change-requests';

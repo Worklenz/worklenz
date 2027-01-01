@@ -12,7 +12,7 @@ import {
   message,
   theme,
 } from '@/shared/antd-imports';
-import { CopyOutlined, GlobalOutlined, LockOutlined } from '@ant-design/icons';
+import { CopyOutlined, GlobalOutlined, LockOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';

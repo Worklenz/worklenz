@@ -1,6 +1,6 @@
 import React, { memo, useState } from 'react';
 import { Button, Dropdown, Space, theme } from '@/shared/antd-imports';
-import { ZoomInOutlined, ZoomOutOutlined, ExpandOutlined, ExportOutlined } from '@ant-design/icons';
+import { ZoomInOutlined, ZoomOutOutlined, ExpandOutlined, ExportOutlined } from '@/shared/icons';
 import { GanttViewMode, GanttGroupingMode, PhaseSortMode } from '../../types/gantt-types';
 import { RoadmapExportFormat } from '../../utils/roadmap-export';
 import { useTranslation } from 'react-i18next';
@@ -61,8 +61,8 @@ function PillToggleGroup<T extends string>({ value, options, onChange }: PillTog
             fontSize: 12,
             fontWeight: 500,
             borderRight: idx < options.length - 1 ? `1px solid ${token.colorBorderSecondary}` : 'none',
-            background: value === opt.value ? token.colorPrimary : 'transparent',
-            color: value === opt.value ? token.colorTextLightSolid : token.colorText,
+            background: value === opt.value ? 'var(--wl-active)' : 'transparent',
+            color: value === opt.value ? 'var(--wl-text)' : 'var(--wl-text-2)',
             transition: 'all .15s',
             whiteSpace: 'nowrap',
           }}
@@ -117,7 +117,7 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
     };
 
     return (
-      <div className="p-1.5 bg-white dark:bg-[#191b21] border border-gray-200 dark:border-[#2b2e38] rounded-md shadow-sm flex flex-wrap justify-between items-center gap-2">
+      <div className="p-1.5 bg-white dark:bg-[#191b21] border border-gray-200 dark:border-[#272a32] rounded-md shadow-sm flex flex-wrap justify-between items-center gap-2">
         <div className="flex items-center gap-2">
           <AssigneeScopeIndicator />
           {/* Grouping Mode Selector */}
@@ -192,7 +192,6 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
           <Space size={4}>
             <Button
               size="small"
-              shape="circle"
               icon={<ZoomInOutlined />}
               onClick={handleZoomIn}
               disabled={zoomIndex === 0}
@@ -200,7 +199,6 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
             />
             <Button
               size="small"
-              shape="circle"
               icon={<ZoomOutOutlined />}
               onClick={handleZoomOut}
               disabled={zoomIndex === ZOOM_ORDER.length - 1}
@@ -208,7 +206,6 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
             />
             <Button
               size="small"
-              shape="circle"
               icon={<ExpandOutlined />}
               onClick={onToggleFullscreen}
               title={t('toolbar.fullscreen', { defaultValue: 'Fullscreen' })}
@@ -232,8 +229,8 @@ const GanttToolbar: React.FC<GanttToolbarProps> = memo(
                 cursor: 'pointer',
                 fontSize: 12,
                 fontWeight: 500,
-                background: isTodaySelected ? token.colorPrimary : 'transparent',
-                color: isTodaySelected ? token.colorTextLightSolid : token.colorText,
+                background: isTodaySelected ? 'var(--wl-active)' : 'transparent',
+                color: isTodaySelected ? 'var(--wl-text)' : 'var(--wl-text-2)',
                 transition: 'all .15s',
                 whiteSpace: 'nowrap',
               }}

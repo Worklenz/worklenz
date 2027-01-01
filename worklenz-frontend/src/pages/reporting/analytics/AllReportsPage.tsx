@@ -425,11 +425,11 @@ const AllReportsPage: React.FC = () => {
     isFinancePermissionLoading,
   ]);
 
-  const borderColor = isDark ? '#2b2e38' : '#eceef2';
+  const borderColor = isDark ? '#272a32' : '#eff0f2';
   const cardBg = token.colorBgContainer;
   const muted = token.colorTextSecondary;
   const pageMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)';
-  const tabsBg = isDark ? 'rgba(255,255,255,0.04)' : '#f5f6f8';
+  const tabsBg = isDark ? 'rgba(255,255,255,0.04)' : '#f7f7f8';
 
   const getMetrics = (card: HubCardDef): CardMetrics =>
     metricsByKey[card.key] ?? {

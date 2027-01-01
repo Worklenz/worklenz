@@ -65,7 +65,7 @@
 /* Responsive ribbon adjustments */
 @media (max-width: 600px) {
   .plan-ribbon {
-    font-size: 10px;
+    font-size: 11px;
     padding: 3px 8px;
     min-width: 60px;
     transform: translate(4px, -4px);

@@ -6,42 +6,48 @@
 html[data-theme="light"] {
   --wl-primary: #1f65e0;
   --wl-primary-hover: #3274ea;
+  --wl-solid: #1f65e0;
+  --wl-solid-hover: #3274ea;
   --wl-primary-bg: #ebf3ff;
   --wl-primary-text: #1a51b8;
-  --wl-canvas: #f5f6f8;
+  --wl-canvas: #f7f7f8;
   --wl-surface: #ffffff;
   --wl-raised: #ffffff;
-  --wl-subtle: #f9fafb;
-  --wl-line: #e6e8ec;
-  --wl-border: #d9dce3;
-  --wl-border-strong: #b5bac5;
-  --wl-text: #1e2027;
-  --wl-text-2: #555b69;
-  --wl-text-3: #6b7281;
-  --wl-hover: rgba(30, 36, 54, 0.05);
-  --wl-active: rgba(30, 36, 54, 0.08);
+  --wl-subtle: #fafafb;
+  --wl-line: #ebecef;
+  --wl-column-bg: #f3f4f6;
+  --wl-border: #dfe1e6;
+  --wl-border-strong: #c1c4cc;
+  --wl-text: #1c1d21;
+  --wl-text-2: #5a5e69;
+  --wl-text-3: #6b6f7a;
+  --wl-hover: rgba(28, 29, 33, 0.04);
+  --wl-active: rgba(28, 29, 33, 0.07);
   --wl-ring: rgba(31, 101, 224, 0.45);
-  --wl-scroll: rgba(30, 36, 54, 0.18);
-  --wl-scroll-hover: rgba(30, 36, 54, 0.34);
-  --wl-shadow-sm: 0 1px 2px rgba(23, 28, 44, 0.06);
-  --wl-shadow-md: 0 1px 2px rgba(23, 28, 44, 0.05), 0 6px 16px -4px rgba(23, 28, 44, 0.1);
+  --wl-scroll: rgba(28, 29, 33, 0.18);
+  --wl-scroll-hover: rgba(28, 29, 33, 0.34);
+  --wl-shadow-sm: 0 1px 2px rgba(28, 29, 33, 0.05);
+  --wl-shadow-md: 0 1px 2px rgba(28, 29, 33, 0.04), 0 4px 12px -2px rgba(28, 29, 33, 0.07);
   --wl-shadow-lg:
-    0 0 0 1px rgba(23, 28, 44, 0.05), 0 4px 10px -2px rgba(23, 28, 44, 0.08),
-    0 18px 40px -12px rgba(23, 28, 44, 0.2);
+    0 0 0 1px rgba(28, 29, 33, 0.06), 0 2px 6px -1px rgba(28, 29, 33, 0.06),
+    0 12px 28px -8px rgba(28, 29, 33, 0.14);
 }
 
 html[data-theme="dark"] {
   --wl-primary: #3f80f0;
   --wl-primary-hover: #5a93f5;
+  --wl-solid: #2a6ae0;
+  --wl-solid-hover: #3f80f0;
   --wl-primary-bg: #162a4d;
   --wl-primary-text: #8fbaff;
   --wl-canvas: #111318;
   --wl-surface: #191b21;
   --wl-raised: #20232a;
   --wl-subtle: #15171c;
-  --wl-line: #2b2e38;
-  --wl-border: #3b3f4b;
-  --wl-border-strong: #555b69;
+  --wl-line: #272a32;
+  --wl-column-bg: #15171c;
+  --wl-border: #353943;
+  --wl-border-strong: #5a5e69;
   --wl-text: #e8eaee;
   --wl-text-2: #a7adba;
   --wl-text-3: #7f8695;
@@ -120,6 +126,61 @@ html .ant-pagination {
   background: rgba(58, 126, 238, 0.24);
 }
 
+/* ── Icons ────────────────────────────────────────────────────────────────
+   One outline family at one stroke weight. Glyphs snap to whole pixels. */
+.anticon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  vertical-align: -0.16em;
+  text-align: center;
+  text-transform: none;
+}
+
+.anticon > svg.lucide {
+  width: round(1.13em, 1px);
+  height: round(1.13em, 1px);
+  flex: none;
+}
+
+.anticon-spin > svg.lucide {
+  animation: wl-spin 0.8s linear infinite;
+}
+
+@keyframes wl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Saved colors shown as tints ──────────────────────────────────────── */
+.wl-soft,
+html .ant-tag.wl-soft {
+  background-color: var(--soft-bg);
+  color: var(--soft-ink);
+  border-color: transparent;
+}
+
+html[data-theme="dark"] .wl-soft,
+html[data-theme="dark"] .ant-tag.wl-soft {
+  background-color: var(--soft-bg-dark);
+  color: var(--soft-ink-dark);
+}
+
+/* Callers often set a contrast color meant for a solid fill. */
+.ant-tag.wl-soft :is(span, .ant-typography, .anticon) {
+  color: inherit !important;
+}
+
+.wl-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--soft-solid);
+}
+
 /* ── Focus ────────────────────────────────────────────────────────────── */
 a:focus-visible,
 button:focus-visible,
@@ -167,12 +228,37 @@ html .ant-table-wrapper .ant-table-thead > tr > th,
 html .ant-table-wrapper .ant-table-thead > tr > td {
   font-size: 12px;
   font-weight: 500;
-  padding-block: 9px;
+  padding-block: 8px;
   white-space: nowrap;
 }
 
 html .ant-table-wrapper .ant-table-tbody > tr:last-child > td {
   border-bottom-color: transparent;
+}
+
+/* Sort and filter marks stay faint until the column is in use. */
+html .ant-table-wrapper .ant-table-column-sorter,
+html .ant-table-wrapper .ant-table-filter-trigger:not(.active) {
+  color: var(--wl-border-strong);
+}
+
+html .ant-table-wrapper .ant-table-filter-trigger {
+  font-size: 11px;
+}
+
+html .ant-table-wrapper .ant-table-column-sorter-up,
+html .ant-table-wrapper .ant-table-column-sorter-down {
+  font-size: 9px;
+}
+
+html .ant-progress.ant-progress-line:not(.ant-progress-small) {
+  margin: 0;
+}
+
+html .ant-progress-line .ant-progress-text {
+  font-size: 12px;
+  color: var(--wl-text-2);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── Overlays ─────────────────────────────────────────────────────────── */
@@ -183,8 +269,8 @@ html .ant-dropdown .ant-dropdown-menu-submenu-title {
 }
 
 html .ant-select-dropdown {
-  padding: 6px;
-  border-radius: 10px;
+  padding: 5px;
+  border-radius: 8px;
 }
 
 html .ant-select-item {
@@ -216,7 +302,7 @@ html .ant-form-item .ant-form-item-label > label {
 }
 
 html .ant-checkbox-inner {
-  border-radius: 5px;
+  border-radius: 4px;
 }
 
 html .ant-checkbox:not(.ant-checkbox-checked) .ant-checkbox-inner {

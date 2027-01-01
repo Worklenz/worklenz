@@ -4,14 +4,14 @@
 }
 
 .rich-text-editor .ql-toolbar.ql-snow {
-  border: 1px solid #d9dce3;
+  border: 1px solid #dfe1e6;
   border-bottom: 0;
   border-radius: 6px 6px 0 0;
   background: #f8f9fb;
 }
 
 .rich-text-editor .ql-container.ql-snow {
-  border: 1px solid #d9dce3;
+  border: 1px solid #dfe1e6;
   border-radius: 0 0 6px 6px;
 }
 
@@ -51,7 +51,7 @@
 .rich-text-editor.dark .ql-container.ql-snow {
   border-color: #353944;
   background: #191b21;
-  color: #eceef2;
+  color: #eff0f2;
 }
 
 .rich-text-editor.dark .ql-editor.ql-blank::before {

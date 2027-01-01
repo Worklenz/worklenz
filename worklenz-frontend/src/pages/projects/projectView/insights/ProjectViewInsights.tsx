@@ -207,7 +207,7 @@ const ProjectViewInsights = () => {
             gap={8}
             align="center"
             style={{
-              backgroundColor: themeMode === 'dark' ? '#111318' : '#f5f6f8',
+              backgroundColor: themeMode === 'dark' ? '#111318' : '#f7f7f8',
               padding: '6px 15px',
               borderRadius: 4,
             }}

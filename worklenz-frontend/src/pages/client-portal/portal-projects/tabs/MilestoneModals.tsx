@@ -201,7 +201,7 @@ export const MilestoneModal = ({ project, editing, onClose }: MilestoneModalProp
             }}
           >
             {tasks.map(task => (
-              <Flex key={`task-${task.id}`} align="center" gap={8} style={{ padding: '3px 0', fontSize: 12.5 }}>
+              <Flex key={`task-${task.id}`} align="center" gap={8} style={{ padding: '3px 0', fontSize: 13 }}>
                 <Checkbox
                   checked={form.task_ids.includes(task.id)}
                   onChange={() => setForm({ ...form, task_ids: flip(form.task_ids, task.id) })}
@@ -216,7 +216,7 @@ export const MilestoneModal = ({ project, editing, onClose }: MilestoneModalProp
               </Flex>
             ))}
             {files.map(file => (
-              <Flex key={`file-${file.id}`} align="center" gap={8} style={{ padding: '3px 0', fontSize: 12.5 }}>
+              <Flex key={`file-${file.id}`} align="center" gap={8} style={{ padding: '3px 0', fontSize: 13 }}>
                 <Checkbox
                   checked={form.file_ids.includes(file.id)}
                   onChange={() => setForm({ ...form, file_ids: flip(form.file_ids, file.id) })}

@@ -671,7 +671,7 @@ const ProjectViewFinance = ({
                           precision={2}
                           prefix={projectCurrency.toUpperCase()}
                           valueStyle={{
-                            color: budgetStatistics.hasManualBudget ? '#1f65e0' : '#d9dce3',
+                            color: budgetStatistics.hasManualBudget ? '#1f65e0' : '#dfe1e6',
                             fontSize: '16px',
                           }}
                         />

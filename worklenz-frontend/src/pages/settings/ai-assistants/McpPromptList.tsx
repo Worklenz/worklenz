@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { CopyOutlined } from '@ant-design/icons';
+import { CopyOutlined } from '@/shared/icons';
 import { Button, Flex, Tag, Typography, theme } from '@/shared/antd-imports';
 import { IMcpCapability } from './mcp-capabilities';
 

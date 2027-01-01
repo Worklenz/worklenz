@@ -26,7 +26,7 @@ import {
   UserOutlined,
   UserSwitchOutlined,
   UsergroupAddOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 import { teamManagementApiService } from '@/api/team-management/team-management.api.service';
@@ -349,7 +349,7 @@ const TeamHierarchy = () => {
           <Text type="secondary" style={{ fontSize: 12 }}>
             {label}
           </Text>
-          <Text strong style={{ fontSize: 22, lineHeight: 1.1 }}>
+          <Text strong style={{ fontSize: 20, lineHeight: 1.1 }}>
             {value}
           </Text>
         </Flex>

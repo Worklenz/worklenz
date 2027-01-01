@@ -456,14 +456,14 @@ const SignupPage = () => {
                       : '#218358'
                     : themeMode === 'dark'
                       ? '#b0b3b8'
-                      : '#b5bac5';
+                      : '#c1c4cc';
                   return (
                     <Flex key={item.key} align="center" gap={8} style={{ color, fontSize: 13 }}>
                       {passed ? (
                         <CheckCircleTwoTone twoToneColor="#2b9a66" />
                       ) : (
                         <CloseCircleTwoTone
-                          twoToneColor={themeMode === 'dark' ? '#b0b3b8' : '#b5bac5'}
+                          twoToneColor={themeMode === 'dark' ? '#b0b3b8' : '#c1c4cc'}
                         />
                       )}
                       <span>{item.label}</span>
@@ -488,7 +488,7 @@ const SignupPage = () => {
 
         <Typography.Paragraph
           type="secondary"
-          style={{ fontSize: 11.5, textAlign: 'center', marginTop: 12, marginBottom: 0 }}
+          style={{ fontSize: 12, textAlign: 'center', marginTop: 12, marginBottom: 0 }}
         >
           {t('bySigningUpText')}{' '}
           <a
@@ -512,7 +512,7 @@ const SignupPage = () => {
         </Typography.Paragraph>
       </Form>
 
-      <Flex justify="center" gap={4} style={{ marginTop: 26, fontSize: 12.5 }}>
+      <Flex justify="center" gap={4} style={{ marginTop: 26, fontSize: 13 }}>
         <Typography.Text type="secondary">{t('alreadyHaveAccountText')}</Typography.Text>
         <Link to="/auth/login" className="blue-link" style={{ fontWeight: 600 }}>
           {t('loginButton')}

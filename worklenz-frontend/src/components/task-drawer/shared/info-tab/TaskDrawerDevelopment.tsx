@@ -20,8 +20,8 @@ import {
   DeleteOutlined,
   GithubOutlined,
   PullRequestOutlined,
-} from '@ant-design/icons';
-import { PlusOutlined } from '@ant-design/icons';
+} from '@/shared/icons';
+import { PlusOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import {

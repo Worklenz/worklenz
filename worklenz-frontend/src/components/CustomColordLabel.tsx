@@ -2,7 +2,7 @@ import React from 'react';
 import { Tooltip } from '@/shared/antd-imports';
 import { Label } from '@/types/task-management.types';
 import { ITaskLabel } from '@/types/tasks/taskLabel.types';
-import { getContrastColor } from '@/utils/colorUtils';
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
 interface CustomColordLabelProps {
@@ -15,18 +15,15 @@ const CustomColordLabel = React.forwardRef<HTMLSpanElement, CustomColordLabelPro
     // Handle different color property names for different types
     const backgroundColor = (label as Label).color || (label as ITaskLabel).color_code || '#6b7280'; // Default to gray-500 if no color
 
-    const textColor = getContrastColor(backgroundColor);
     const decodedName = decodeHtmlEntities(label.name);
 
     return (
       <Tooltip title={decodedName}>
         <span
           ref={ref}
-          className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium shrink-0"
+          className={`${SOFT_COLOR_CLASS} inline-flex items-center h-5 px-1.5 rounded text-xs font-medium shrink-0`}
           style={{
-            backgroundColor,
-            color: textColor,
-            border: `1px solid ${backgroundColor}`,
+            ...softColorVars(backgroundColor),
             maxWidth: '120px', // Asana-style max-width to prevent long labels from consuming too much space
           }}
         >

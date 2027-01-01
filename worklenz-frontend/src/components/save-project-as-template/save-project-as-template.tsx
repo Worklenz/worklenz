@@ -58,7 +58,7 @@ import {
   RetweetOutlined,
   LinkOutlined,
   AccountBookOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 
 const { Panel } = Collapse;
 

@@ -110,8 +110,8 @@ const LabelsSettings = () => {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    background: active ? token.colorPrimary : 'transparent',
-    color: active ? token.colorTextLightSolid : token.colorText,
+    background: active ? 'var(--wl-active)' : 'transparent',
+    color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
     transition: 'all .1s',
     padding: '0 4px',
   });
@@ -240,8 +240,8 @@ const LabelsSettings = () => {
     const isInUse = usageCount > 0;
 
     const isDark = themeMode === 'dark';
-    const textColor = isDark ? '#d9dce3' : '#22252c';
-    const secondaryTextColor = isDark ? '#7c8392' : '#555b69';
+    const textColor = isDark ? '#dfe1e6' : '#22252c';
+    const secondaryTextColor = isDark ? '#7c8392' : '#5a5e69';
 
     const plural = !i18n.resolvedLanguage?.startsWith('it') && usageCount > 1 ? 's' : '';
 

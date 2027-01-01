@@ -69,7 +69,7 @@ const PushNotificationTemplate = ({
       </div>
       <div
         style={{
-          color: '#555b69',
+          color: '#5a5e69',
           fontSize: '13px',
           lineHeight: '1.5',
           marginTop: '4px',

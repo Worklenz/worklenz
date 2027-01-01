@@ -36,21 +36,21 @@
 
 /* Disabled "Continue" - AntD's default disabled-button fill is a very faint
    tint of black/white, which reads fine against a pure white/near-black
-   surface but nearly disappears against this page's #f5f6f8 (light) /
+   surface but nearly disappears against this page's #f7f7f8 (light) /
    #111318 (dark) layout background. Give it an explicit, visibly distinct
    fill in both themes instead. */
 .wiz-footer .ant-btn-primary[disabled],
 .wiz-footer .ant-btn-primary.ant-btn-disabled {
-  background-color: #d9dce3 !important;
-  border-color: #d9dce3 !important;
+  background-color: #dfe1e6 !important;
+  border-color: #dfe1e6 !important;
   color: rgba(0, 0, 0, 0.35) !important;
   opacity: 1 !important;
 }
 
 [data-theme='dark'] .wiz-footer .ant-btn-primary[disabled],
 [data-theme='dark'] .wiz-footer .ant-btn-primary.ant-btn-disabled {
-  background-color: #3b3f4b !important;
-  border-color: #3b3f4b !important;
+  background-color: #353943 !important;
+  border-color: #353943 !important;
   color: rgba(255, 255, 255, 0.45) !important;
 }
 
@@ -249,7 +249,7 @@
 
 .wiz-field-label {
   display: block;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   margin-bottom: 8px;
   text-transform: uppercase;
@@ -271,13 +271,13 @@
 }
 
 .wiz-char-count {
-  font-size: 11.5px;
+  font-size: 12px;
   text-align: right;
   margin-top: 4px;
 }
 
 .wiz-smart-note {
-  font-size: 11.5px;
+  font-size: 12px;
   margin-top: 6px;
 }
 
@@ -301,7 +301,7 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--wiz-divider-color, #e6e8ec);
+  background: var(--wiz-divider-color, #ebecef);
 }
 
 /* ── Chips (popular starting points) ─────────────── */
@@ -319,7 +319,7 @@
   border-style: solid;
   border-radius: 16px;
   padding: 6px 13px;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   transition: all 0.15s;
   font-family: inherit;
@@ -328,7 +328,7 @@
 
 /* ── Template picker ──────────────────────────────── */
 .wiz-browse-all {
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   text-decoration: none;
   display: inline-block;
@@ -388,7 +388,7 @@
 }
 
 .wiz-add-row-btn {
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   background: none;
   border: none;

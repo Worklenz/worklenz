@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { UndoOutlined } from '@ant-design/icons';
+import { UndoOutlined } from '@/shared/icons';
 import { Button, Dropdown, EditOutlined, Flex, PlusOutlined, Popconfirm } from '@/shared/antd-imports';
 import { WIDGET_META } from './overview-layout';
 import { useIsDesktop } from './useIsDesktop';

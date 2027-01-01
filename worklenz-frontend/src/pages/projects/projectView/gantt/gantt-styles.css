@@ -528,7 +528,7 @@
 
 .gantt-task-no-dates-hint {
   background: white;
-  border: 1px solid #e6e8ec;
+  border: 1px solid #ebecef;
   border-radius: 4px;
   padding: 4px 8px;
   font-size: 11px;
@@ -538,7 +538,7 @@
 }
 
 .dark .gantt-task-no-dates-hint {
-  background: #1e2027;
+  background: #1c1d21;
   border-color: #2f333d;
   color: #9ba2b0;
 }
@@ -589,7 +589,7 @@ body.gantt-dragging * {
 }
 
 .dark .gantt-dependency-popover {
-  background: #1e2027;
+  background: #1c1d21;
   color: #f8f9fb;
   border-color: #2f333d;
 }

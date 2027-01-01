@@ -20,7 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
 import { teamMembersApiService } from '@/api/team-members/teamMembers.api.service';
 import { ITeamMemberCreateRequest } from '@/types/teamMembers/team-member-create-request';
-import { CopyOutlined, CheckOutlined } from '@ant-design/icons';
+import { CopyOutlined, CheckOutlined } from '@/shared/icons';
 import { copyToClipboard } from '@/utils/copy-to-clipboard';
 import { ROLE_DEFINITIONS, ROLE_NAMES } from '@/types/roles/role.types';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';

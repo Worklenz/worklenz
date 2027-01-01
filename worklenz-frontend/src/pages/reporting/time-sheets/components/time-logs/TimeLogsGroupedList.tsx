@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Button, Flex, Skeleton, Typography, theme } from '@/shared/antd-imports';
-import { DownOutlined, RightOutlined } from '@ant-design/icons';
+import { DownOutlined, RightOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import TablePagination from '@/components/TablePagination';
 import { formatLoggedDuration } from '@/components/time-entries/time-entries-format';
@@ -208,9 +208,9 @@ export const TimeLogsGroupedList: React.FC<TimeLogsGroupedListProps> = ({
             }
             icon={
               isOpen ? (
-                <DownOutlined style={{ fontSize: 10 }} />
+                <DownOutlined style={{ fontSize: 11 }} />
               ) : (
-                <RightOutlined style={{ fontSize: 10 }} />
+                <RightOutlined style={{ fontSize: 11 }} />
               )
             }
             style={{ padding: 0, width: 20, height: 20 }}

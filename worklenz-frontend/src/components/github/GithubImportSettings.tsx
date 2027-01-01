@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Flex, Select, Switch, Typography, theme } from '@/shared/antd-imports';
-import { DownloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined } from '@/shared/icons';
 import type { IGithubImportSettings, IGithubSprint } from '@/api/github/github.api.service';
 import { ImportGithubIssuesModal } from './ImportGithubIssuesModal';
 

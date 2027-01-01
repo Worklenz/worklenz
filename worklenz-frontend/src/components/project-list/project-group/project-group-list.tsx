@@ -1,3 +1,4 @@
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import React, { useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -28,7 +29,6 @@ import { projectsApi } from '@/api/projects/projects.v1.api.service';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { themeWiseColor } from '@/utils/themeWiseColor';
-import { getContrastColor } from '@/utils/colorUtils';
 
 import {
   fetchProjectData,
@@ -392,14 +392,14 @@ const ProjectGroupList: React.FC<ProjectGroupListProps> = ({
             'transparent';
           return (
             <span
+              className={SOFT_COLOR_CLASS}
               style={{
                 display: 'inline-block',
-                padding: '2px 10px',
+                padding: '1px 8px',
                 borderRadius: 4,
                 fontSize: 12,
-                fontWeight: 400,
-                background,
-                color: '#fff',
+                fontWeight: 500,
+                ...softColorVars(background),
               }}
             >
               {record.priority_name}
@@ -457,15 +457,8 @@ const ProjectGroupList: React.FC<ProjectGroupListProps> = ({
         render: (text: string, record: IProjectViewModel) => {
           if (!text || text === '-') return <>-</>;
           const bgColor = record.category_color || '#ff9c3c';
-          const textColor = getContrastColor(bgColor);
           return (
-            <Tag
-              style={{
-                backgroundColor: bgColor,
-                color: textColor,
-                border: 'none',
-              }}
-            >
+            <Tag color={bgColor}>
               {text}
             </Tag>
           );

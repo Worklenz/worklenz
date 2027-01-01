@@ -1,5 +1,5 @@
 import { Segmented } from '@/shared/antd-imports';
-import { TableOutlined, AppstoreOutlined } from '@ant-design/icons';
+import { TableOutlined, AppstoreOutlined } from '@/shared/icons';
 import { useCallback, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch } from '@/hooks/useAppDispatch';

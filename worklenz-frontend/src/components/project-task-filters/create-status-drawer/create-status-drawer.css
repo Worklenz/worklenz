@@ -1,6 +1,6 @@
 .custom-input-status {
   padding: 4px 11px;
-  border: 1px solid #d9dce3;
+  border: 1px solid #dfe1e6;
   border-radius: 4px;
   display: flex;
   align-items: center;
@@ -13,7 +13,7 @@
 
 .custom-input-status.dark-mode {
   background-color: #111318;
-  border: 1px solid #3b3f4b;
+  border: 1px solid #353943;
 }
 
 .custom-input-status:hover,

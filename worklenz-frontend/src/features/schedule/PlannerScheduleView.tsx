@@ -5,7 +5,7 @@ import isoWeek from 'dayjs/plugin/isoWeek';
 dayjs.extend(isoWeek);
 import { useTranslation } from 'react-i18next';
 import { Button, Flex, Space, theme, Tooltip, Popover, message } from '@/shared/antd-imports';
-import { SettingOutlined, BranchesOutlined } from '@ant-design/icons';
+import { SettingOutlined, BranchesOutlined } from '@/shared/icons';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { themeWiseColor } from '@/utils/themeWiseColor';
@@ -1292,7 +1292,7 @@ const PlannerScheduleView: React.FC = () => {
 
   const bg = themeWiseColor('#fff', '#111318', themeMode);
   const cardBg = themeWiseColor('#fff', '#191b21', themeMode);
-  const borderColor = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
+  const borderColor = themeWiseColor('#ebecef', '#272a32', themeMode);
   const todayStr = dayjs().format('YYYY-MM-DD');
 
   // Matches src/pages/home/home-continue-card/HomeContinueCard.tsx's tab-pill group
@@ -1305,8 +1305,8 @@ const PlannerScheduleView: React.FC = () => {
     fontSize: 12,
     fontWeight: 500,
     borderRight: isLast ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-    background: active ? token.colorPrimary : 'transparent',
-    color: active ? token.colorWhite ?? '#fff' : token.colorText,
+    background: active ? 'var(--wl-active)' : 'transparent',
+    color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
     transition: 'all .15s',
     whiteSpace: 'nowrap',
   });
@@ -1497,7 +1497,6 @@ const PlannerScheduleView: React.FC = () => {
           />
           <Button
             size="small"
-            shape="circle"
             disabled={!canEditSchedule}
             onClick={handleOpenSettings}
             title={t('settings', { defaultValue: 'Settings' })}
@@ -1733,7 +1732,7 @@ const PlannerScheduleView: React.FC = () => {
                       {cfg.dense === 'bar' ? d.date.date() : `${weekdayShort[(d.date.day() + 6) % 7]} ${d.date.date()}`}
                       {isOrgHoliday.has(dateStr) && (
                         <Tooltip title={t('holiday', { defaultValue: 'Holiday' })}>
-                          <span style={{ fontSize: 10 }}>🎉</span>
+                          <span style={{ fontSize: 11 }}>🎉</span>
                         </Tooltip>
                       )}
                     </div>
@@ -2163,7 +2162,7 @@ const PlannerScheduleView: React.FC = () => {
                             </div>
                           )}
                           {isPartialTimeOff && (
-                            <div style={{ fontSize: 10, color: '#e97a1f', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
+                            <div style={{ fontSize: 11, color: '#e97a1f', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
                               {capInfo.time_off_hours}h {t('timeOff', { defaultValue: 'Time Off' })}
                             </div>
                           )}

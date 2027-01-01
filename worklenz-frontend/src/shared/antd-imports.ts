@@ -29,7 +29,6 @@ import {
   Dropdown,
   Menu,
   Modal,
-  Tag,
   Avatar,
   List,
   Table,
@@ -76,6 +75,7 @@ import {
 } from 'antd/es';
 
 import TextArea from 'antd/es/input/TextArea';
+export { Tag } from '@/shared/ui/tag';
 
 // Icons - Import commonly used ones
 export {
@@ -243,7 +243,7 @@ export {
   LinkedinOutlined,
   XOutlined,
   YoutubeOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 
 // Re-export all components with React
 export {
@@ -265,7 +265,6 @@ export {
   Dropdown,
   Menu,
   Modal,
-  Tag,
   Avatar,
   List,
   Table,

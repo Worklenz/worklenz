@@ -18,7 +18,7 @@ import {
   StarFilled,
   StarOutlined,
   SyncOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import type { MenuProps } from 'antd';
 import { ComponentRef, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';

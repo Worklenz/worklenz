@@ -45,7 +45,7 @@ const UpgradePromptModal: React.FC = () => {
             background: 'rgba(224, 154, 23, 0.15)',
           }}
         >
-          <CrownOutlined style={{ fontSize: 22, color: '#e09a17' }} />
+          <CrownOutlined style={{ fontSize: 20, color: '#e09a17' }} />
         </Flex>
 
         <div>

@@ -15,7 +15,7 @@ import {
   Typography,
   message,
 } from '@/shared/antd-imports';
-import { CheckCircleFilled, LockOutlined, MinusOutlined, PlusOutlined } from '@ant-design/icons';
+import { CheckCircleFilled, LockOutlined, MinusOutlined, PlusOutlined } from '@/shared/icons';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import {
@@ -471,7 +471,7 @@ const PerUserUpgradePlans: React.FC<PerUserUpgradePlansProps> = ({ data }) => {
 
               <Flex vertical gap={12}>
                 {/* Reserved even when empty, so the buttons line up across cards */}
-                <Typography.Text strong style={{ fontSize: 15, minHeight: 22 }}>
+                <Typography.Text strong style={{ fontSize: 14, minHeight: 22 }}>
                   {plan &&
                     cardSeats > 1 &&
                     t(plan.billing_type === 'year' ? 'totalAnnual' : 'totalMonthly', {

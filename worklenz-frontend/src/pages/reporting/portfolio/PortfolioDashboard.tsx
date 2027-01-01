@@ -17,7 +17,7 @@ import {
   theme,
 } from '@/shared/antd-imports';
 import type { TableColumnsType } from '@/shared/antd-imports';
-import { DownOutlined, EyeOutlined, InfoCircleOutlined, RightOutlined } from '@ant-design/icons';
+import { DownOutlined, EyeOutlined, InfoCircleOutlined, RightOutlined } from '@/shared/icons';
 import CustomPageHeader from '@/components/reporting/common/CustomPageHeader';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
@@ -504,7 +504,7 @@ const PortfolioCategoryTable = memo(
                 icon={
                   <RightOutlined
                     style={{
-                      fontSize: 10,
+                      fontSize: 11,
                       transition: 'transform 200ms',
                       transform: isExpanded ? 'rotate(90deg)' : 'none',
                     }}

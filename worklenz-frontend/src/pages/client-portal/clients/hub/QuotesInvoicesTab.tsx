@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@/shared/icons';
 import { Alert, Button, Flex, Typography } from '@/shared/antd-imports';
 import type { OrganizationPortalAccess } from '@/types/client-portal/v2';
 import { InvoicesTable } from '../../invoices/Invoices-table/invoices-table';

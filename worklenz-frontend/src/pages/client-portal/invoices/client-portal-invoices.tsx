@@ -1,5 +1,5 @@
 import { Button, Flex, Typography } from '@/shared/antd-imports';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { InvoicesTable } from './Invoices-table/invoices-table';

@@ -37,7 +37,7 @@ const Progress: React.FC<ProgressProps> = ({
             cx={size / 2}
             cy={size / 2}
             r={radius}
-            stroke={isDarkMode ? '#4b5160' : '#e6e8ec'}
+            stroke={isDarkMode ? '#4b5160' : '#ebecef'}
             strokeWidth={strokeWidth}
             fill="none"
           />

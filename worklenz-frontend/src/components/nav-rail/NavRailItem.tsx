@@ -63,9 +63,7 @@ const NavRailItem: React.FC<NavRailItemProps> = ({
   const tooltipTitle = isPinned ? `${label} (Pinned)` : label;
   const iconColor = active
     ? token.colorPrimary
-    : isDark
-      ? 'rgba(255,255,255,.45)'
-      : 'rgba(0,0,0,.45)';
+    : 'var(--wl-text-2)';
 
   // ─── Memoized styles ────────────────────────────────────────────────────────
 
@@ -77,7 +75,6 @@ const NavRailItem: React.FC<NavRailItemProps> = ({
       transition,
       opacity: isDragging ? 0.5 : 1,
       zIndex: isDragging ? 1 : undefined,
-      borderLeft: active ? `3px solid ${token.colorPrimary}` : '3px solid transparent',
       // Pass token colors to CSS for pure-CSS hover glow (zero JS re-renders on hover)
       '--nav-rail-color-primary': token.colorPrimary,
       '--nav-rail-glow': token.colorPrimary,
@@ -91,9 +88,9 @@ const NavRailItem: React.FC<NavRailItemProps> = ({
       flexDirection: 'column' as const,
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 3,
+      gap: 2,
       width: '100%',
-      padding: collapsed ? '3px 2px' : '6px 4px 6px',
+      padding: collapsed ? '2px' : '4px 2px',
       cursor: clickDisabled ? 'default' : 'pointer',
       opacity: item.soon ? 0.45 : 1,
       position: 'relative' as const,
@@ -111,7 +108,7 @@ const NavRailItem: React.FC<NavRailItemProps> = ({
 
   const pinIconStyle = useMemo(
     () => ({
-      fontSize: 10,
+      fontSize: 11,
       color: pinIconColor,
       transition: 'color .15s',
     }),
@@ -238,7 +235,7 @@ const NavRailItem: React.FC<NavRailItemProps> = ({
             padding: 0,
             background: 'transparent',
             color: isDark ? 'rgba(255,255,255,.40)' : 'rgba(0,0,0,.35)',
-            fontSize: 10,
+            fontSize: 11,
             cursor: 'grab',
           }}
         />
@@ -273,7 +270,7 @@ const NavRailItem: React.FC<NavRailItemProps> = ({
                 borderRadius: 8,
                 background: '#e5484d',
                 color: '#fff',
-                fontSize: 9,
+                fontSize: 10,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -294,7 +291,7 @@ const NavRailItem: React.FC<NavRailItemProps> = ({
                 position: 'absolute',
                 top: 22,
                 right: 4,
-                fontSize: 8,
+                fontSize: 10,
                 background: 'rgba(224,154,23,.15)',
                 color: '#c7620f',
                 borderRadius: token.borderRadiusSM,
@@ -313,7 +310,7 @@ const NavRailItem: React.FC<NavRailItemProps> = ({
                 position: 'absolute',
                 top: 22,
                 right: 4,
-                fontSize: 8,
+                fontSize: 10,
                 background: 'rgba(31,101,224,.15)',
                 color: token.colorPrimary,
                 borderRadius: token.borderRadiusSM,
@@ -330,7 +327,7 @@ const NavRailItem: React.FC<NavRailItemProps> = ({
 
           {/* ── Nav icon (glows on hover via CSS drop-shadow, no background box) ── */}
           <span
-            className="nav-rail-item-icon"
+            className={`nav-rail-item-icon ${active ? 'nav-rail-item-icon-active' : ''}`}
             style={{
               color: iconColor,
             }}

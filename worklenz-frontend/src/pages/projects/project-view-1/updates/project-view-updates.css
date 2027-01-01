@@ -21,7 +21,7 @@
 }
 
 .ant-mentions-dropdown-menu-item:hover {
-  background-color: #f5f6f8;
+  background-color: #f7f7f8;
 }
 
 .theme-dark .ant-mentions-dropdown-menu-item:hover {
@@ -141,13 +141,13 @@
 /* Placeholder styling */
 .custom-mentions-editable:empty:before {
   content: attr(data-placeholder);
-  color: #b5bac5;
+  color: #c1c4cc;
   pointer-events: none;
   position: absolute;
 }
 
 .theme-dark .custom-mentions-editable:empty:before {
-  color: #555b69;
+  color: #5a5e69;
 }
 
 /* Mention highlights in the contenteditable - Light theme */
@@ -196,7 +196,7 @@
 
 .theme-light .mentions-option:hover,
 .theme-light .mentions-option.selected {
-  background-color: #f5f6f8 !important;
+  background-color: #f7f7f8 !important;
 }
 
 .theme-dark .mentions-option:hover,
@@ -238,7 +238,7 @@
 }
 
 .theme-light .ant-comment-content-detail {
-  background-color: #f2f3f6;
+  background-color: #f3f4f6;
   border: 1px solid #e3e5e9;
 }
 
@@ -422,14 +422,14 @@
 }
 
 .theme-light .reaction {
-  background-color: #f5f6f8;
-  border: 1px solid #d9dce3;
-  color: #555b69;
+  background-color: #f7f7f8;
+  border: 1px solid #dfe1e6;
+  color: #5a5e69;
 }
 
 .theme-dark .reaction {
   background-color: #22252c;
-  border: 1px solid #3b3f4b;
+  border: 1px solid #353943;
   color: #d1d0d3;
 }
 
@@ -579,7 +579,7 @@
 }
 
 .theme-light .quick-emoji:hover {
-  background-color: #f5f6f8;
+  background-color: #f7f7f8;
 }
 
 .theme-dark .quick-emoji:hover {
@@ -596,7 +596,7 @@
 }
 
 .theme-light .more-emoji-btn:hover {
-  background-color: #f5f6f8;
+  background-color: #f7f7f8;
 }
 
 .theme-dark .more-emoji-btn:hover {
@@ -626,7 +626,7 @@
 }
 
 .theme-light .hover-action-btn:hover {
-  background-color: #f5f6f8 !important;
+  background-color: #f7f7f8 !important;
 }
 
 .theme-dark .hover-action-btn:hover {
@@ -650,7 +650,7 @@
 .rich-comment-rendered {
   word-break: break-word;
   line-height: 1.5;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .rich-comment-rendered p {
@@ -681,12 +681,12 @@
   margin: 6px 0;
   overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .theme-dark .rich-comment-rendered pre {
   background-color: #111318;
-  color: #d9dce3;
+  color: #dfe1e6;
 }
 
 .rich-comment-rendered code {

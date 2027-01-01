@@ -38,7 +38,7 @@ export const ImportCompletionContent: React.FC<ImportCompletionContentProps> = (
               "Take a quick break and we'll do the rest. We'll take you to the project once it's ready.",
           })}
         </Typography.Paragraph>
-        <ul style={{ textAlign: 'left', margin: '0 auto 18px', maxWidth: 360, fontSize: 15 }}>
+        <ul style={{ textAlign: 'left', margin: '0 auto 18px', maxWidth: 360, fontSize: 14 }}>
           <li>{t('importStep.importingTask1', { defaultValue: 'Importing project data' })}</li>
           <li>{t('importStep.importingTask2', { defaultValue: 'Setting up user profiles' })}</li>
           <li>{t('importStep.importingTask3', { defaultValue: 'Creating a new project' })}</li>

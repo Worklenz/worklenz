@@ -8,7 +8,7 @@ import {
   EyeOutlined,
   MoreOutlined,
   PlusOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import { Button, Col, Dropdown, Flex, Row, Typography, message } from '@/shared/antd-imports';
 import type { MenuProps } from '@/shared/antd-imports';
@@ -258,7 +258,7 @@ const ApprovalsPage = () => {
         />
       ),
       render: (_value, approval) => (
-        <span style={{ fontSize: 12.5 }}>{decodeHtmlEntities(approval.organization_name)}</span>
+        <span style={{ fontSize: 13 }}>{decodeHtmlEntities(approval.organization_name)}</span>
       ),
     },
     {
@@ -282,7 +282,7 @@ const ApprovalsPage = () => {
         />
       ),
       render: (_value, approval) => (
-        <div style={{ fontSize: 12.5 }}>
+        <div style={{ fontSize: 13 }}>
           {decodeHtmlEntities(approval.linked_item.name)}
           {approval.linked_item.file_version ? ` \u00b7 v${approval.linked_item.file_version}` : ''}
           {approval.revision > 1 && (
@@ -304,7 +304,7 @@ const ApprovalsPage = () => {
           help={t('list.columnHelp.type', { defaultValue: 'Whether it covers a file, milestone, task or free-form item.' })}
         />
       ),
-      render: (_value, approval) => <span style={{ fontSize: 12.5 }}>{typeLabel(approval.linked_item.type)}</span>,
+      render: (_value, approval) => <span style={{ fontSize: 13 }}>{typeLabel(approval.linked_item.type)}</span>,
     },
     {
       key: 'approver',
@@ -387,7 +387,7 @@ const ApprovalsPage = () => {
   return (
     <div>
       <div style={{ marginBottom: 16 }}>
-        <Typography.Title level={4} style={{ margin: 0, fontSize: 22 }}>
+        <Typography.Title level={4} style={{ margin: 0, fontSize: 20 }}>
           {t('list.title', { defaultValue: 'Approvals' })}
         </Typography.Title>
         <Typography.Text type="secondary">

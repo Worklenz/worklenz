@@ -157,12 +157,12 @@ const ColumnConfigurationModal: React.FC<ColumnConfigurationModalProps> = ({
               style={{
                 padding: '8px 12px',
                 margin: '4px 0',
-                border: '1px solid #eceef2',
+                border: '1px solid #eff0f2',
                 borderRadius: '6px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '12px',
-                background: '#f9fafb',
+                background: '#fafafb',
               }}
             >
               <Checkbox

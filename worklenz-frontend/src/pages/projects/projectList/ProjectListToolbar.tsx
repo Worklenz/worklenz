@@ -144,7 +144,6 @@ const ProjectListToolbarComponent: React.FC<ProjectListToolbarProps> = ({
       {/* Refresh button hidden per request — commented out, not removed.
       <Tooltip title={refreshLabel}>
         <Button
-          shape="circle"
           icon={<SyncOutlined spin={isRefreshing} />}
           onClick={onRefresh}
           aria-label={refreshLabel}

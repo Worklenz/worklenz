@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@/shared/icons';
 import { Alert, Button, Checkbox, Descriptions, Empty, Input, Typography, theme } from '@/shared/antd-imports';
 import { useGetPortalProjectsQuery } from '@/api/client-portal/portal-projects-api';
 import { ClientProjectStatusTag, ROLE_LABEL_COPY, StatusTag, useDebouncedValue } from '@/components/client-portal/v2';
@@ -172,7 +172,7 @@ export const AccessStep = ({ state, role, onToggleProject, onSendInvitation }: A
           <span style={{ display: 'block', fontWeight: 600, fontSize: 13 }}>
             {t('review.sendInvitation', { defaultValue: 'Send the invitation now' })}
           </span>
-          <span style={{ display: 'block', fontSize: 11.5, color: token.colorTextSecondary }}>
+          <span style={{ display: 'block', fontSize: 12, color: token.colorTextSecondary }}>
             {t('review.sendInvitationHint', {
               defaultValue:
                 'The link carries their email address; opening it sends them a 6-digit code, so there is no password to set. The link expires after 7 days. If it expires, resend it from the Users list, or they can sign in by entering their email.',

@@ -267,7 +267,7 @@ export const AttachmentsColumn: React.FC<AttachmentsColumnProps> = ({
         {isImageAttachment(attachment) ? (
           <img src={attachment.url} alt="" className="h-8 w-8 object-cover" loading="lazy" />
         ) : (
-          <span className="text-[10px] font-semibold text-gray-600 dark:text-gray-300">
+          <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">
             {getTypeLabel(attachment)}
           </span>
         )}
@@ -320,7 +320,7 @@ export const AttachmentsColumn: React.FC<AttachmentsColumnProps> = ({
         </button>
 
         {uploadError && (
-          <span className="max-w-full truncate text-[10px] text-red-500">{uploadError}</span>
+          <span className="max-w-full truncate text-[11px] text-red-500">{uploadError}</span>
         )}
       </div>
     ) : (
@@ -373,7 +373,7 @@ export const AttachmentsColumn: React.FC<AttachmentsColumnProps> = ({
         {addAttachmentButton}
 
         {uploadError && (
-          <span className="ml-2 max-w-[140px] truncate text-[10px] text-red-500">
+          <span className="ml-2 max-w-[140px] truncate text-[11px] text-red-500">
             {uploadError}
           </span>
         )}

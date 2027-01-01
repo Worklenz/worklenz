@@ -56,11 +56,11 @@ export const AccountOwnerPicker = ({ organizationId, boardQuery }: AccountOwnerP
   const failed = (boardQuery.isError && !row) || staffQuery.isError;
 
   return (
-    <Flex align="center" gap={8} wrap="wrap" style={{ fontSize: 12.5 }}>
+    <Flex align="center" gap={8} wrap="wrap" style={{ fontSize: 13 }}>
       <span style={{ color: token.colorTextSecondary }}>{label}:</span>
       {failed ? (
         <>
-          <Typography.Text type="danger" style={{ fontSize: 12.5 }}>
+          <Typography.Text type="danger" style={{ fontSize: 13 }}>
             {t('owner.loadFailed', { defaultValue: 'Could not be loaded.' })}
           </Typography.Text>
           <Button

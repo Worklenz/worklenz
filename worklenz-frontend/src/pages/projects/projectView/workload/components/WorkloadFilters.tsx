@@ -15,7 +15,7 @@ import {
   Checkbox,
   InputNumber,
 } from '@/shared/antd-imports';
-import { FilterOutlined, FilterFilled, DownOutlined } from '@ant-design/icons';
+import { FilterOutlined, FilterFilled, DownOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';

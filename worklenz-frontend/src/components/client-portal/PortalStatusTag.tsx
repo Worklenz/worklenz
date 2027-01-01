@@ -44,13 +44,13 @@ const PORTAL_STATUS_COLORS: Record<
   },
   not_invited: {
     light: {
-      backgroundColor: '#f9fafb',
-      borderColor: '#d9dce3',
+      backgroundColor: '#fafafb',
+      borderColor: '#dfe1e6',
       color: 'rgba(0, 0, 0, 0.65)',
     },
     dark: {
       backgroundColor: 'rgba(255, 255, 255, 0.08)',
-      borderColor: '#3b3f4b',
+      borderColor: '#353943',
       color: 'rgba(255, 255, 255, 0.65)',
     },
   },

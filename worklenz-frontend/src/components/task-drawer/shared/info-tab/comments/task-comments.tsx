@@ -9,7 +9,7 @@ import {
   message,
   Typography,
 } from '@/shared/antd-imports';
-import { EditOutlined, DeleteOutlined, LinkOutlined } from '@ant-design/icons';
+import { EditOutlined, DeleteOutlined, LinkOutlined } from '@/shared/icons';
 import { Comment } from '@ant-design/compatible';
 import dayjs from 'dayjs';
 
@@ -748,7 +748,7 @@ const TaskComments = ({ taskId, t, isGuest = false }: { taskId?: string; t: TFun
                           <span
                             style={{
                               marginLeft: 6,
-                              fontSize: '10px',
+                              fontSize: '11px',
                               color: themeWiseColor(colors.lightGray, colors.deepLightGray, themeMode),
                               fontStyle: 'italic',
                             }}

@@ -56,9 +56,6 @@
 }
 
 .reporting-mode-paddle-segmented .ant-segmented-item-selected {
-  color: #ffffff;
-  background: var(--reporting-mode-primary, #1f65e0);
   font-weight: 500;
   border-radius: 5px;
-  box-shadow: none;
 }

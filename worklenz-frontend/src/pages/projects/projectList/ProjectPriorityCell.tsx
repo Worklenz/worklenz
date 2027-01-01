@@ -1,16 +1,16 @@
 import React from 'react';
 
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import { IProjectViewModel } from '@/types/project/projectViewModel.types';
 
 const EMPTY_STYLE: React.CSSProperties = { color: 'var(--ant-color-text-quaternary)' };
 
 const BADGE_STYLE: React.CSSProperties = {
   display: 'inline-block',
-  padding: '2px 10px',
-  borderRadius: 4,
+  padding: '1px 8px',
+  borderRadius: 5,
   fontSize: 12,
-  fontWeight: 400,
-  color: '#fff',
+  fontWeight: 500,
 };
 
 interface ProjectPriorityCellProps {
@@ -31,10 +31,13 @@ const ProjectPriorityCellComponent: React.FC<ProjectPriorityCellProps> = ({
 
   const background =
     (isDarkMode ? record.priority_color_dark : record.priority_color) ??
-    record.priority_color ??
-    'transparent';
+    record.priority_color;
 
-  return <span style={{ ...BADGE_STYLE, background }}>{record.priority_name}</span>;
+  return (
+    <span className={SOFT_COLOR_CLASS} style={{ ...BADGE_STYLE, ...softColorVars(background) }}>
+      {record.priority_name}
+    </span>
+  );
 };
 
 export const ProjectPriorityCell = React.memo(ProjectPriorityCellComponent);

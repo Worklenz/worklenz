@@ -112,7 +112,7 @@ const buildColumns = (t: TFunction): TableColumnsType<IAuditLogEvent> => [
       <Flex align="center" gap={6} wrap="wrap">
         <Typography.Text strong>{getEventLabel(t, eventType)}</Typography.Text>
         {eventType === AUDIT_EVENT_TYPE.LOGIN_FAILED.id && (
-          <Tag color="error" bordered={false} style={{ fontSize: 10, lineHeight: '16px', marginInlineEnd: 0 }}>
+          <Tag color="error" bordered={false} style={{ fontSize: 11, lineHeight: '16px', marginInlineEnd: 0 }}>
             {t('failedTag', { defaultValue: 'FAILED' })}
           </Tag>
         )}
@@ -146,7 +146,7 @@ const ActorCell: React.FC<{ t: TFunction; event: IAuditLogEvent }> = ({ t, event
   const isRemoved = !!event.actor_user_id && !event.actor_in_workspace;
   return (
     <Flex align="center" gap={8}>
-      <Avatar size={24} style={{ flexShrink: 0, fontSize: 10 }}>
+      <Avatar size={24} style={{ flexShrink: 0, fontSize: 11 }}>
         {getInitials(event.actor_name)}
       </Avatar>
       <div style={{ minWidth: 0 }}>

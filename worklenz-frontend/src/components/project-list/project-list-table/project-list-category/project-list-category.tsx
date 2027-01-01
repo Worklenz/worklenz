@@ -5,7 +5,6 @@ import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { setFilteredCategories, setRequestParams } from '@/features/projects/projectsSlice';
 import '../../TableColumns.css';
 import { useAppSelector } from '@/hooks/useAppSelector';
-import { getContrastColor } from '@/utils/colorUtils';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
 export const CategoryCell: React.FC<{
@@ -25,14 +24,12 @@ export const CategoryCell: React.FC<{
   };
 
   const bgColor = record.category_color || '#a1a6b1';
-  const textColor = getContrastColor(bgColor);
   const decodedCategoryName = decodeHtmlEntities(record.category_name);
 
   return (
     <Tag
+      color={bgColor}
       style={{
-        backgroundColor: bgColor,
-        border: 'none',
         cursor: 'pointer',
         maxWidth: 150,          // ← cap the tag width
         display: 'inline-flex',
@@ -47,7 +44,6 @@ export const CategoryCell: React.FC<{
       <span
         style={{
           fontSize: 12,
-          color: textColor,
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',

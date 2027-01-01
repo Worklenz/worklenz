@@ -121,7 +121,6 @@ const NotificationItem = ({
               loading={loading}
               type="link"
               size="small"
-              shape="round"
               className="p-0"
               onClick={e => handleMarkAsRead(e)}
             >

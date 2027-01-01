@@ -11,7 +11,7 @@ import {
 } from '@/shared/antd-imports';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { ArrowLeftOutlined, CheckSquareOutlined, PaperClipOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, CheckSquareOutlined, PaperClipOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { TempChatsType } from '../../chat-types';
 import { MessageClientModal } from '../../../discussions/MessageClientModal';
@@ -69,7 +69,7 @@ const ChatBox = ({ openedChat, onBack, subtitle, onDiscussionCreated }: ChatBoxP
   const isOwnerOrAdmin = authService.isOwnerOrAdmin();
   const currentUser = useAppSelector(state => (state as any).userReducer);
 
-  const border = themeWiseColor('#eceef2', '#2b2e38', themeMode);
+  const border = themeWiseColor('#eff0f2', '#272a32', themeMode);
 
   // Get clientId from chat object or extract from chatId
   const clientId = React.useMemo(() => {
@@ -249,14 +249,13 @@ const ChatBox = ({ openedChat, onBack, subtitle, onDiscussionCreated }: ChatBoxP
         gap={12}
         style={{
           padding: '12px 20px',
-          borderBottom: `1px solid ${themeWiseColor('#eceef2', '#2b2e38', themeMode)}`,
+          borderBottom: `1px solid ${themeWiseColor('#eff0f2', '#272a32', themeMode)}`,
           backgroundColor: token.colorBgContainer,
         }}
       >
         {onBack && (
           <Button
             type="text"
-            shape="circle"
             icon={<ArrowLeftOutlined />}
             onClick={onBack}
             style={{ flexShrink: 0 }}
@@ -267,7 +266,7 @@ const ChatBox = ({ openedChat, onBack, subtitle, onDiscussionCreated }: ChatBoxP
           <Typography.Text
             strong
             style={{
-              fontSize: 15,
+              fontSize: 14,
               textTransform: 'capitalize',
             }}
           >

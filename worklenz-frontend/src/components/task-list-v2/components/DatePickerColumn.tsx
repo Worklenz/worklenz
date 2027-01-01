@@ -125,7 +125,7 @@ export const DatePickerColumn: React.FC<DatePickerColumnProps> = memo(
 
     return (
       <div
-        className="flex items-center justify-center px-2 relative group border-r border-gray-200 dark:border-gray-700"
+        className="flex items-center justify-center px-2 relative group"
         style={{ width }}
       >
         {isActive ? (
@@ -161,7 +161,7 @@ export const DatePickerColumn: React.FC<DatePickerColumnProps> = memo(
                 }`}
                 title={clearTitle}
               >
-                <CloseOutlined style={{ fontSize: '10px' }} />
+                <CloseOutlined style={{ fontSize: '11px' }} />
               </button>
             )}
           </div>

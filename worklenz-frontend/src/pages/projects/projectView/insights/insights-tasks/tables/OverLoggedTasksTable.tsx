@@ -1,3 +1,4 @@
+import { SOFT_COLOR_CLASS, softColorVars } from '@/utils/soft-color';
 import { Avatar, Button, Flex, Table, Typography, TableProps } from '@/shared/antd-imports';
 import { useState, useEffect } from 'react';
 import { colors } from '@/styles/colors';
@@ -55,20 +56,20 @@ const OverLoggedTasksTable = ({
       title: t('common.status', { defaultValue: 'Status' }),
       render: (record: IInsightTasks) => (
         <Flex
+          className={SOFT_COLOR_CLASS}
           gap={4}
           style={{
             width: 'fit-content',
-            borderRadius: 24,
+            borderRadius: 6,
             paddingInline: 6,
-            backgroundColor: record.status_color,
-            color: colors.darkGray,
+            ...softColorVars(record.status_color),
             cursor: 'pointer',
           }}
         >
           <Typography.Text
             ellipsis={{ expanded: false }}
             style={{
-              color: colors.darkGray,
+              color: 'inherit',
               fontSize: 13,
             }}
           >
@@ -91,7 +92,6 @@ const OverLoggedTasksTable = ({
           <Button
             disabled
             type="dashed"
-            shape="circle"
             size="small"
             icon={
               <PlusOutlined

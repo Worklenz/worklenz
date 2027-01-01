@@ -10,7 +10,7 @@ import {
   CalculatorOutlined,
   ArrowUpOutlined,
 } from '@/shared/antd-imports';
-import { RiseOutlined } from '@ant-design/icons';
+import { RiseOutlined } from '@/shared/icons';
 import MockBarChart from './MockBarChart';
 
 // Fake per-project labels below stand in for real (untranslated) user data,

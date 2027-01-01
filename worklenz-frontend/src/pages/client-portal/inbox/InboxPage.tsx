@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeftOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, InboxOutlined, PlusOutlined } from '@/shared/icons';
 import { Alert, Button, Empty, Flex, Typography, theme } from '@/shared/antd-imports';
 import { useGetPortalInboxQuery } from '@/api/client-portal/portal-board-api';
 import { PortalLoader } from '@/components/client-portal/v2/PortalLoader';
@@ -150,7 +150,7 @@ const InboxPage = () => {
     <Flex vertical gap={16}>
       <Flex justify="space-between" align="flex-end" gap={16} wrap="wrap">
         <div>
-          <Typography.Title level={4} style={{ margin: 0, fontSize: 22 }}>
+          <Typography.Title level={4} style={{ margin: 0, fontSize: 20 }}>
             {t('page.title', { defaultValue: 'Inbox' })}
           </Typography.Title>
           <Typography.Text type="secondary">
@@ -200,7 +200,6 @@ const InboxPage = () => {
             return (
               <Button
                 key={key}
-                shape="round"
                 aria-pressed={isActive}
                 type={isActive ? 'primary' : 'default'}
                 ghost={isActive}

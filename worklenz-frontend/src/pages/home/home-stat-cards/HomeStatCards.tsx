@@ -153,7 +153,7 @@ const HomeStatCards: React.FC<HomeStatCardsProps> = ({ period }) => {
               </div>
             </div>
           ) : (
-            <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2, color: card.color ?? token.colorText }}>
+            <div style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2, color: card.color ?? token.colorText }}>
               {card.value}
             </div>
           )}

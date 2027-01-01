@@ -11,7 +11,7 @@ import {
   FileOutlined,
   RiseOutlined,
 } from '@/shared/antd-imports';
-import { PieChartOutlined } from '@ant-design/icons';
+import { PieChartOutlined } from '@/shared/icons';
 
 const OverviewReports = lazy(() => import('@/pages/reporting/overview-reports/overview-reports'));
 const ProjectsReports = lazy(() => import('@/pages/reporting/projects-reports/projects-reports'));

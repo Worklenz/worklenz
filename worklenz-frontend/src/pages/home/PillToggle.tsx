@@ -107,8 +107,8 @@ function PillToggle<T extends string>({
               flex: equalWidth ? 1 : undefined,
               textAlign: equalWidth ? 'center' : undefined,
               borderRight: idx < options.length - 1 ? `1px solid ${token.colorBorderSecondary}` : 'none',
-              background: selected ? token.colorPrimary : 'transparent',
-              color: selected ? token.colorTextLightSolid : token.colorText,
+              background: selected ? 'var(--wl-active)' : 'transparent',
+              color: selected ? 'var(--wl-text)' : 'var(--wl-text-2)',
               transition: 'all .15s',
               whiteSpace: 'nowrap',
             }}

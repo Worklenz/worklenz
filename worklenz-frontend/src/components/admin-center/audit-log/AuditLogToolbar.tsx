@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Flex, Input, theme } from '@/shared/antd-imports';
-import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { DownloadOutlined, SearchOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { TimeLogsDatePresetPill } from '@/pages/reporting/time-sheets/components/time-logs/TimeLogsDatePresetPill';
 import type { TimeLogsDatePreset } from '@/pages/reporting/time-sheets/components/time-logs/time-logs-filters';
@@ -218,7 +218,6 @@ const AuditLogCategoryChips: React.FC<AuditLogCategoryChipsProps> = ({ value, su
         <Button
           key={chip.key}
           size="small"
-          shape="round"
           aria-pressed={chip.active}
           onClick={chip.onClick}
           style={

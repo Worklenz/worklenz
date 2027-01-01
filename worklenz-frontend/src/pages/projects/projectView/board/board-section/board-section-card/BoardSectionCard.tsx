@@ -51,7 +51,7 @@ const ExampleBoardTaskCards = ({
           onClick={onClick}
           style={{
             background: isDarkMode ? '#181a20' : '#ffffff',
-            border: `1px solid ${isDarkMode ? '#3b3f4b' : '#e1e4e8'}`,
+            border: `1px solid ${isDarkMode ? '#353943' : '#e1e4e8'}`,
             borderRadius: 6,
             padding: '10px 12px',
             fontSize: 13,
@@ -186,7 +186,7 @@ const BoardSectionCard = ({ taskGroup }: IBoardSectionCardProps) => {
         ...style,
         minWidth: 375,
         outline: isHover
-          ? `1px solid ${themeWiseColor('#e6e8ec', '#ffffff12', themeMode)}`
+          ? `1px solid ${themeWiseColor('#ebecef', '#ffffff12', themeMode)}`
           : 'none',
         padding: 8,
         borderRadius: 12,

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, Button, Spin } from '@/shared/antd-imports';
-import { DownloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { AUDIT_LOG_I18N_NAMESPACE } from '@/shared/audit-log-constants';

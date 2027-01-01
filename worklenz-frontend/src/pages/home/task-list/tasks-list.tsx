@@ -1,4 +1,4 @@
-import { ExpandAltOutlined } from '@ant-design/icons';
+import { ExpandAltOutlined } from '@/shared/icons';
 import {
   Badge,
   Button,

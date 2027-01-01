@@ -12,7 +12,7 @@
 //   Typography,
 // } from '@/shared/antd-imports';
 // import { avatarNamesMap } from '../../../shared/constants';
-// import { CaretDownOutlined, CaretRightFilled } from '@ant-design/icons';
+// import { CaretDownOutlined, CaretRightFilled } from '@/shared/icons';
 // import { useAppSelector } from '@/hooks/useAppSelector';
 // import './Team.css';
 // import { useDispatch } from 'react-redux';
@@ -81,7 +81,7 @@
 //       style={{
 //         border:
 //           themeMode === 'dark'
-//             ? '1px solid #2b2e38'
+//             ? '1px solid #272a32'
 //             : '1px solid rgba(0, 0, 0, 0.2)',
 //         padding: '0 0 10px 0px',
 //         borderRadius: '4px',
@@ -96,7 +96,7 @@
 //             height: '60px',
 //             borderBottom:
 //               themeMode === 'dark'
-//                 ? '1px solid #2b2e38'
+//                 ? '1px solid #272a32'
 //                 : '1px solid rgba(0, 0, 0, 0.2)',
 //           }}
 //         ></div>
@@ -197,7 +197,7 @@
 //             height: '60px',
 //             borderBottom:
 //               themeMode === 'dark'
-//                 ? '1px solid #2b2e38'
+//                 ? '1px solid #272a32'
 //                 : '1px solid rgba(0, 0, 0, 0.2)',
 //           }}
 //         >
@@ -490,7 +490,7 @@
 //                                     </Typography.Text>
 
 //                                     <Typography.Text
-//                                       style={{ fontSize: '10px' }}
+//                                       style={{ fontSize: '11px' }}
 //                                       ellipsis={{ expanded: false }}
 //                                     >
 //                                       {t('perDay')} {project.perDayHours}h
@@ -498,7 +498,7 @@
 
 //                                     <Typography.Text
 //                                       style={{
-//                                         fontSize: '10px',
+//                                         fontSize: '11px',
 //                                         textDecoration: 'underline',
 //                                       }}
 //                                       ellipsis={{ expanded: false }}
@@ -676,7 +676,7 @@ export default Grant;
 //         overflow: 'hidden',
 //         height: 'calc(100vh - 206px)',
 //         border:
-//           themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #e6e8ec',
+//           themeMode === 'dark' ? '1px solid #272a32' : '1px solid #ebecef',
 //         borderRadius: '4px',
 //         backgroundColor: themeMode === 'dark' ? '#111318' : '',
 //       }}
@@ -715,7 +715,7 @@ export default Grant;
 //             backgroundColor: themeWiseColor('#fff', '#111318', themeMode),
 //             scrollbarWidth: 'none',
 //             borderBottom:
-//               themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #e6e8ec',
+//               themeMode === 'dark' ? '1px solid #272a32' : '1px solid #ebecef',
 //           }}
 //           onScroll={() => syncHorizontalScroll('header')}
 //         >
@@ -745,8 +745,8 @@ export default Grant;
 //                     padding: '8px',
 //                     borderBottom:
 //                       themeMode === 'dark'
-//                         ? '1px solid #2b2e38'
-//                         : '1px solid #e6e8ec',
+//                         ? '1px solid #272a32'
+//                         : '1px solid #ebecef',
 //                     color:
 //                       today &&
 //                       date &&

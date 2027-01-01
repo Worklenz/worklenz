@@ -1,6 +1,6 @@
 import React from 'react';
 import { Badge, Button, Divider, Flex, Popover, Typography, theme } from '@/shared/antd-imports';
-import { FilterOutlined } from '@ant-design/icons';
+import { FilterOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import {
   FILTER_PILL_BUTTON_STYLE,

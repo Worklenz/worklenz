@@ -5,7 +5,7 @@ import {
   LinkOutlined,
   PhoneOutlined,
   WhatsAppOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import {
   Alert,
   Button,
@@ -404,7 +404,7 @@ export const SendWhatsAppDialog = ({
         <div>
           <div>{t('whatsapp.title', { defaultValue: 'Send on WhatsApp' })}</div>
           {clientName && (
-            <Typography.Text type="secondary" style={{ fontSize: 12.5, fontWeight: 400 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 400 }}>
               {subtitle}
             </Typography.Text>
           )}
@@ -545,7 +545,7 @@ export const SendWhatsAppDialog = ({
                   </Flex>
                 ) : (
                   <Flex align="center" gap={8} wrap="wrap">
-                    <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+                    <Typography.Text type="secondary" style={{ fontSize: 13 }}>
                       <PhoneOutlined aria-hidden />{' '}
                       {effectivePhone
                         ? effectivePhone
@@ -643,7 +643,7 @@ export const SendWhatsAppDialog = ({
             {includeLink && (
               <Typography.Text
                 type="secondary"
-                style={{ display: 'block', fontSize: 11.5, marginTop: 4 }}
+                style={{ display: 'block', fontSize: 12, marginTop: 4 }}
               >
                 {t('whatsapp.markerNote', {
                   marker: linkMarker,

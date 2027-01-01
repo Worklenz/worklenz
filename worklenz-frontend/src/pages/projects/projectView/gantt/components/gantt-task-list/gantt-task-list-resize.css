@@ -25,7 +25,7 @@
   position: absolute;
   width: 3px;
   height: 40px;
-  background-color: #d9dce3;
+  background-color: #dfe1e6;
   border-radius: 1.5px;
   transition: background-color 0.2s ease;
   cursor: col-resize;
@@ -41,7 +41,7 @@
 
 /* Dark mode support */
 .dark .gantt-resize-handle::before {
-  background-color: #555b69;
+  background-color: #5a5e69;
 }
 
 .dark .gantt-resize-handle:hover::before,

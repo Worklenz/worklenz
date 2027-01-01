@@ -20,7 +20,7 @@ import {
   UsergroupAddOutlined,
   QuestionCircleOutlined,
 } from '@/shared/antd-imports';
-import { MobileOutlined, RobotOutlined, SwapOutlined } from '@ant-design/icons';
+import { MobileOutlined, RobotOutlined, SwapOutlined } from '@/shared/icons';
 import { getAddonSlotItems } from '@/addons/addon-slots';
 import React, { ReactNode, lazy } from 'react';
 import { ILocalSession } from '@/types/auth/local-session.types';

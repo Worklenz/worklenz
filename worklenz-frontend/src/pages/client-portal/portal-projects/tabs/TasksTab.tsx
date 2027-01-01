@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@/shared/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { Flex, Input, Tooltip, Typography, message, theme } from '@/shared/antd-imports';
 import PillToggle from '@/pages/home/PillToggle';
@@ -75,7 +75,7 @@ export const TasksTab = ({ project }: TasksTabProps) => {
       render: (_value, task) => (
         <div>
           <div style={{ fontWeight: 600, fontSize: 13 }}>{decodeHtmlEntities(task.title)}</div>
-          <div style={{ fontSize: 11.5, color: token.colorTextTertiary }}>{task.key}</div>
+          <div style={{ fontSize: 12, color: token.colorTextTertiary }}>{task.key}</div>
         </div>
       ),
     },
@@ -108,9 +108,9 @@ export const TasksTab = ({ project }: TasksTabProps) => {
       title: t('tasks.columns.clientSees', { defaultValue: 'Client sees' }),
       render: (_value, task) =>
         task.visibility === 'client' ? (
-          <div style={{ fontSize: 12.5 }}>
+          <div style={{ fontSize: 13 }}>
             {task.client_title || decodeHtmlEntities(task.title)}
-            <div style={{ fontSize: 11.5, color: token.colorTextSecondary }}>{labels.client[task.status]}</div>
+            <div style={{ fontSize: 12, color: token.colorTextSecondary }}>{labels.client[task.status]}</div>
           </div>
         ) : (
           <Typography.Text type="secondary">{t('tasks.hidden', { defaultValue: 'Hidden' })}</Typography.Text>
@@ -162,7 +162,7 @@ export const TasksTab = ({ project }: TasksTabProps) => {
           aria-label={t('tasks.search', { defaultValue: 'Search tasks…' })}
         />
       </Flex>
-      <Typography.Paragraph type="secondary" style={{ fontSize: 12.5 }}>
+      <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
         {t('tasks.intro', {
           defaultValue: 'Tasks are managed in WorkLenz as usual. Every task is Internal Only until you share it.',
         })}

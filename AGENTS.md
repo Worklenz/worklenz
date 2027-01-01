@@ -580,13 +580,17 @@ This file defines the UI design rules for this repository. Use it as the source 
 
 Use theme tokens from Ant Design `ConfigProvider` and `theme.useToken()`.
 
-Baseline repo tokens currently include:
-- `colorPrimary: #1890ff`
-- `borderRadius: 6`
-- `colorBgLayout`: `#f5f5f5` (light), `#141414` (dark)
-- `colorBgContainer`: `#ffffff` (light), `#1f1f1f` (dark)
-- `colorText`: `rgba(0,0,0,0.88)` (light), `rgba(255,255,255,0.85)` (dark)
-- `colorTextSecondary`: `rgba(0,0,0,0.65)` (light), `rgba(255,255,255,0.65)` (dark)
+Baseline tokens live in `worklenz-frontend/src/config/design-tokens.ts` and are mirrored as `--wl-*` variables in `src/styles/design-system.css`:
+- `colorPrimary`: `#1f65e0` (light), `#3f80f0` (dark)
+- `borderRadius`: `6` for controls, `8` for cards, tables and menus, `12` for modals
+- `colorBgLayout`: `#f7f7f8` (light), `#111318` (dark)
+- `colorBgContainer`: `#ffffff` (light), `#191b21` (dark)
+- `colorText`: `#1c1d21` (light), `#e8eaee` (dark)
+- `colorTextSecondary`: `#5a5e69` (light), `#a7adba` (dark)
+- Hairlines: `#ebecef` (light), `#272a32` (dark)
+- Control heights: `26 / 32 / 38`
+
+Icons come from `@/shared/icons` (one outline set, 1.75 stroke). Saved colors (status, priority, phase, label, category) are shown as tints through `Tag` from `@/shared/antd-imports` or `softColorVars`, never as solid blocks.
 
 ### Rules
 - Do not hardcode one-off hex colors inside components when an existing token can express the same intent.
@@ -597,10 +601,10 @@ Baseline repo tokens currently include:
 
 - Primary typeface is Inter/system stack configured in theme.
 - Maintain readable hierarchy:
-  - Page title: `20-28px`
-  - Section title: `16-20px`
-  - Body text: `13-15px`
-  - Meta/helper text: `12-13px`
+  - Page title: `20-24px`
+  - Section title: `14-18px`
+  - Body text, controls and tables: `13px`
+  - Meta/helper text: `11-12px`
 - Avoid ultra-light weights for core information.
 - Keep line-length practical for data-heavy screens.
 

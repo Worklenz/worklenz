@@ -14,7 +14,7 @@ import {
   theme,
   Button,
 } from '@/shared/antd-imports';
-import { CheckOutlined, SearchOutlined, UserAddOutlined, PlusOutlined } from '@ant-design/icons';
+import { CheckOutlined, SearchOutlined, UserAddOutlined, PlusOutlined } from '@/shared/icons';
 import InviteProjectMembers from '@/components/common/invite-project-members/InviteProjectMembers';
 import { toggleProjectMemberDrawer } from '@/features/projects/singleProject/members/projectMembersSlice';
 import { toggleInviteMemberDrawer, setInviteMemberPrefillEmail } from '@/features/settings/member/memberSlice';
@@ -430,8 +430,8 @@ const PlannerAddTaskModal = ({ open, defaultDate, defaultMemberId, onClose }: Pl
                   fontSize: 12,
                   fontWeight: 500,
                   borderRight: idx === arr.length - 1 ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-                  background: active ? token.colorPrimary : 'transparent',
-                  color: active ? (token.colorWhite ?? '#fff') : token.colorText,
+                  background: active ? 'var(--wl-active)' : 'transparent',
+                  color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
                   transition: 'all .15s',
                   whiteSpace: 'nowrap',
                 }}
@@ -642,7 +642,7 @@ const PlannerAddTaskModal = ({ open, defaultDate, defaultMemberId, onClose }: Pl
                       <Avatar
                         size={22}
                         src={member.avatar_url || undefined}
-                        style={{ backgroundColor: color, fontSize: 10 }}
+                        style={{ backgroundColor: color, fontSize: 11 }}
                       >
                         {member.name?.charAt(0)?.toUpperCase()}
                       </Avatar>

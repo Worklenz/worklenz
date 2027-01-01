@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EditOutlined, InfoCircleOutlined, UndoOutlined } from '@ant-design/icons';
+import { EditOutlined, InfoCircleOutlined, UndoOutlined } from '@/shared/icons';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
 import { Alert, Button, Flex, Input, Modal, Tag, Typography, theme } from '@/shared/antd-imports';
 import type { MessageTemplateKey, MessageTemplates, PortalSettingsV2 } from '@/types/client-portal/v2';

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { BankOutlined, UserAddOutlined } from '@ant-design/icons';
+import { BankOutlined, UserAddOutlined } from '@/shared/icons';
 import { Typography, theme } from '@/shared/antd-imports';
 import type { WizardMethod } from './wizard-state';
 
@@ -42,7 +42,7 @@ export const MethodStep = ({ method, canAddOrganization, onSelect }: MethodStepP
 
   return (
     <div role="radiogroup" aria-label={t('method.groupLabel', { defaultValue: 'How to add this client' })}>
-      <Typography.Paragraph type="secondary" style={{ fontSize: 12.5 }}>
+      <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
         {t('method.intro', {
           defaultValue: 'Every client user belongs to an organization, and sees only the projects you assign to them.',
         })}
@@ -77,7 +77,7 @@ export const MethodStep = ({ method, canAddOrganization, onSelect }: MethodStepP
               {item.icon}
             </span>
             <span>
-              <span style={{ display: 'block', fontWeight: 600, fontSize: 13.5 }}>
+              <span style={{ display: 'block', fontWeight: 600, fontSize: 13 }}>
                 {t(item.nameKey, { defaultValue: item.nameDefault })}
               </span>
               <span style={{ display: 'block', fontSize: 12, color: token.colorTextSecondary }}>

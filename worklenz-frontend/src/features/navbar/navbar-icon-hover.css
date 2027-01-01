@@ -12,7 +12,9 @@
   padding: 0;
   border: none;
   background: transparent;
-  border-radius: 8px;
+  color: var(--wl-text-2);
+  border-radius: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease;
   cursor: pointer;
   appearance: none;
   outline: none;
@@ -23,7 +25,11 @@
   opacity: 0.5;
 }
 
-.navbar-icon-hover:hover .anticon,
-.navbar-icon-hover:hover svg {
-  color: #1f65e0;
+.navbar-icon-hover:hover:not(:disabled) {
+  background: var(--wl-hover);
+  color: var(--wl-text);
+}
+
+.navbar-icon-hover:focus-visible {
+  outline: 2px solid var(--wl-ring);
 }

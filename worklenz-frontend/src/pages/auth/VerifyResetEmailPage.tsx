@@ -201,7 +201,7 @@ const VerifyResetEmailPage = () => {
       </Form>
 
       <Flex justify="center" style={{ marginTop: 18 }}>
-        <Link to="/auth/forgot-password" className="blue-link" style={{ fontSize: 12.5 }}>
+        <Link to="/auth/forgot-password" className="blue-link" style={{ fontSize: 13 }}>
           {t('resendResetEmail')}
         </Link>
       </Flex>

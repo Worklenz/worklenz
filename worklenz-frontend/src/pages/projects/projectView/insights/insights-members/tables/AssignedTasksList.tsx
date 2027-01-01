@@ -112,7 +112,7 @@ const AssignedTasksListTable: React.FC<AssignedTasksListTableProps> = ({
   return (
     <div
       className="min-h-0 max-w-full overflow-x-auto py-2 pl-12 pr-4"
-      style={{ backgroundColor: themeWiseColor('#f2f3f6', '#000', themeMode) }}
+      style={{ backgroundColor: themeWiseColor('#f3f4f6', '#000', themeMode) }}
     >
       <table className="w-full min-w-max border-collapse">
         <thead>

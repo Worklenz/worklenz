@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import RefreshButton from './RefreshButton';
 
 describe('RefreshButton', () => {
-  it('is a labelled circle button that refreshes on click', () => {
+  it('is a labelled icon button that refreshes on click', () => {
     const onClick = vi.fn();
     render(<RefreshButton label="Refresh members" onClick={onClick} />);
 
@@ -11,7 +11,7 @@ describe('RefreshButton', () => {
     fireEvent.click(button);
 
     expect(onClick).toHaveBeenCalled();
-    expect(button.className).toContain('ant-btn-circle');
+    expect(button.className).toContain('ant-btn-icon-only');
   });
 
   it('spins the icon only while refreshing', () => {

@@ -191,7 +191,7 @@ const ProjectTemplatesSettings = () => {
         <line x1="62" y1="52" x2="62" y2="64" stroke={svgColors.badgePlus} strokeWidth="2.2" strokeLinecap="round" />
         <line x1="56" y1="58" x2="68" y2="58" stroke={svgColors.badgePlus} strokeWidth="2.2" strokeLinecap="round" />
       </svg>
-      <p style={{ fontSize: 15, fontWeight: 600, color: isDark ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.85)', margin: '0 0 28px' }}>
+      <p style={{ fontSize: 14, fontWeight: 600, color: isDark ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.85)', margin: '0 0 28px' }}>
         {t('noProjectTemplatesYet')}
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', width: '100%', maxWidth: 360, textAlign: 'left' }}>

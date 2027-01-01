@@ -57,7 +57,7 @@
   align-items: center;
   gap: 12px;
   color: var(--ant-color-primary, #1f65e0);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   user-select: none;
 }

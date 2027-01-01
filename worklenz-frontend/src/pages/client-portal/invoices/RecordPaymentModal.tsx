@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Flex, InputNumber, Modal, Segmented, Typography, Upload, message } from 'antd';
-import { UploadOutlined } from '@ant-design/icons';
+import { UploadOutlined } from '@/shared/icons';
 import type { UploadFile } from 'antd';
 import { useRecordInvoicePaymentMutation } from '../../../api/client-portal/client-portal-api';
 import type { ClientPortalInvoice } from '../../../api/client-portal/client-portal-api';

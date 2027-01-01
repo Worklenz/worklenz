@@ -24,7 +24,7 @@ import {
   TeamOutlined,
   ThunderboltOutlined
 
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import CustomAvatar from '@/components/CustomAvatar';
 
 const { Title, Text, Paragraph } = Typography;
@@ -222,11 +222,11 @@ const iconCircleBorder = isDark ? 'rgba(31,101,224,0.4)'  : '#98c0fd';
               marginBottom: 16,
             }}
           >
-            <FieldTimeOutlined style={{ fontSize: 28, color: isDark ? '#85b4fb ':'#1f65e0'  }} />          </div>
+            <FieldTimeOutlined style={{ fontSize: 24, color: isDark ? '#85b4fb ':'#1f65e0'  }} />          </div>
 
           <Title
             level={3}
-            style={{ margin: '0 0 8px', fontWeight: 700, fontSize: 22, color: titleColor }}
+            style={{ margin: '0 0 8px', fontWeight: 700, fontSize: 20, color: titleColor }}
           >
             {getTitle()}
           </Title>
@@ -296,7 +296,7 @@ const iconCircleBorder = isDark ? 'rgba(31,101,224,0.4)'  : '#98c0fd';
                 background: '#1f65e0',
                 boxShadow: '0 4px 16px rgba(31,101,224,0.35)',
                 color: '#ffffff',
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: 600,
                 cursor: isContactingSupport ? 'not-allowed' : 'pointer',
                 display: 'flex',
@@ -310,7 +310,7 @@ const iconCircleBorder = isDark ? 'rgba(31,101,224,0.4)'  : '#98c0fd';
               onMouseEnter={e => { if (!isContactingSupport) (e.currentTarget as HTMLElement).style.opacity = '0.9'; }}
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.opacity = '1'; }}
             >
-              <span style={{ fontSize: 17, lineHeight: 1 }}>🚀</span>
+              <span style={{ fontSize: 18, lineHeight: 1 }}>🚀</span>
               <span>{getUpgradeText()}</span>
             </button>
           ) : (

@@ -15,7 +15,7 @@ import {
   message,
   theme,
 } from '@/shared/antd-imports';
-import { DeleteOutlined, GithubOutlined, LockOutlined, PlusOutlined } from '@ant-design/icons';
+import { DeleteOutlined, GithubOutlined, LockOutlined, PlusOutlined } from '@/shared/icons';
 import {
   githubApiService,
   GithubTransitionEvent,

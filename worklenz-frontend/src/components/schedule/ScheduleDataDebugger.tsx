@@ -49,7 +49,7 @@ const ScheduleDataDebugger: React.FC<ScheduleDataDebuggerProps> = ({ date, type 
             ) : (
               <div>
                 <Text>Count: {teamDataResponse?.body?.length || 0}</Text>
-                <pre style={{ fontSize: '10px', maxHeight: '200px', overflow: 'auto' }}>
+                <pre style={{ fontSize: '11px', maxHeight: '200px', overflow: 'auto' }}>
                   {JSON.stringify(teamDataResponse, null, 2)}
                 </pre>
               </div>
@@ -69,7 +69,7 @@ const ScheduleDataDebugger: React.FC<ScheduleDataDebuggerProps> = ({ date, type 
             ) : (
               <div>
                 <Text>Days: {dateListResponse?.body?.date_data?.[0]?.days?.length || 0}</Text>
-                <pre style={{ fontSize: '10px', maxHeight: '200px', overflow: 'auto' }}>
+                <pre style={{ fontSize: '11px', maxHeight: '200px', overflow: 'auto' }}>
                   {JSON.stringify(dateListResponse, null, 2)}
                 </pre>
               </div>
@@ -81,7 +81,7 @@ const ScheduleDataDebugger: React.FC<ScheduleDataDebuggerProps> = ({ date, type 
           <div style={{ marginBottom: 16 }}>
             <Title level={5}>Team Data (Old Redux)</Title>
             <Text>Count: {oldTeamData?.length || 0}</Text>
-            <pre style={{ fontSize: '10px', maxHeight: '200px', overflow: 'auto' }}>
+            <pre style={{ fontSize: '11px', maxHeight: '200px', overflow: 'auto' }}>
               {JSON.stringify(oldTeamData, null, 2)}
             </pre>
           </div>
@@ -89,7 +89,7 @@ const ScheduleDataDebugger: React.FC<ScheduleDataDebuggerProps> = ({ date, type 
           <div style={{ marginBottom: 16 }}>
             <Title level={5}>Date List (Old Redux)</Title>
             <Text>Days: {oldDateList?.date_data?.[0]?.days?.length || 0}</Text>
-            <pre style={{ fontSize: '10px', maxHeight: '200px', overflow: 'auto' }}>
+            <pre style={{ fontSize: '11px', maxHeight: '200px', overflow: 'auto' }}>
               {JSON.stringify(oldDateList, null, 2)}
             </pre>
           </div>

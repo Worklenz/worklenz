@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircleOutlined, LockOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, LockOutlined } from '@/shared/icons';
 import { Progress, Tag, theme } from '@/shared/antd-imports';
 import type { PortalSettingsV2, SharedCounts } from '@/types/client-portal/v2';
 import { SectionCard } from './SectionCard';
@@ -88,7 +88,7 @@ export const SharingVisibilitySection: React.FC<SharingVisibilitySectionProps> =
                 display: 'flex',
                 gap: 8,
                 padding: '8px 0',
-                fontSize: 12.5,
+                fontSize: 13,
                 borderBottom:
                   index === FIXED_RULES.length - 1 ? 'none' : `1px solid ${token.colorBorderSecondary}`,
               }}

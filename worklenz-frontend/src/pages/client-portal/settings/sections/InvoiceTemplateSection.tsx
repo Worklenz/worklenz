@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Input, theme } from '@/shared/antd-imports';
-import { InfoCircleOutlined } from '@ant-design/icons';
+import { InfoCircleOutlined } from '@/shared/icons';
 import { IClientPortalSettings } from '@/types/settings/client-portal-settings.types';
 import { SectionCard } from './SectionCard';
 import { SettingsToggleRow } from './SettingsToggleRow';

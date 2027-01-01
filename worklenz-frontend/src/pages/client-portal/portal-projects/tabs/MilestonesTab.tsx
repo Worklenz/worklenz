@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircleOutlined, DeleteOutlined, EditOutlined, LockOutlined, MoreOutlined, PlusOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, DeleteOutlined, EditOutlined, LockOutlined, MoreOutlined, PlusOutlined } from '@/shared/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { Alert, Button, Dropdown, Empty, Flex, Select, Table, Typography, message, theme } from '@/shared/antd-imports';
 import type { MenuProps } from '@/shared/antd-imports';
@@ -154,12 +154,12 @@ export const MilestonesTab = ({ project }: MilestonesTabProps) => {
               {decodeHtmlEntities(milestone.name)}
             </Flex>
             {milestone.description && (
-              <div style={{ fontSize: 11.5, color: token.colorTextSecondary }}>
+              <div style={{ fontSize: 12, color: token.colorTextSecondary }}>
                 <RichTextView value={milestone.description} />
               </div>
             )}
             {linkedTasks + linkedFiles > 0 && (
-              <div style={{ fontSize: 11.5, color: token.colorTextSecondary, marginTop: 3 }}>
+              <div style={{ fontSize: 12, color: token.colorTextSecondary, marginTop: 3 }}>
                 {t('milestones.linkedSummary', {
                   tasks: linkedTasks,
                   files: linkedFiles,
@@ -170,7 +170,7 @@ export const MilestonesTab = ({ project }: MilestonesTabProps) => {
               </div>
             )}
             {milestone.internal_note && (
-              <div style={{ fontSize: 11.5, color: token.colorWarning, marginTop: 3 }}>
+              <div style={{ fontSize: 12, color: token.colorWarning, marginTop: 3 }}>
                 {t('milestones.internalNoteLabel', { defaultValue: 'Internal:' })} <RichTextView value={milestone.internal_note} />
               </div>
             )}
@@ -278,7 +278,7 @@ export const MilestonesTab = ({ project }: MilestonesTabProps) => {
         {isSwitching && <Typography.Text type="secondary">…</Typography.Text>}
       </Flex>
       <Flex justify="space-between" align="center" gap={12} wrap="wrap" style={{ marginBottom: 12 }}>
-        <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+        <Typography.Text type="secondary" style={{ fontSize: 13 }}>
           {isPhases
             ? t('milestones.phasesHint', {
               defaultValue:

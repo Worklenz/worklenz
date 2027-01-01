@@ -151,19 +151,19 @@ const Members: React.FC = () => {
   // Theme-aware colors matching improved task filters
   const isDark = token.colorBgContainer !== '#ffffff';
   const colors = {
-    headerText: isDark ? '#7c8392' : '#555b69',
-    borderColor: isDark ? '#3b3f4b' : '#eceef2',
-    linkActive: isDark ? '#d9dce3' : '#1f65e0',
-    linkDisabled: isDark ? '#7c8392' : '#d9dce3',
+    headerText: isDark ? '#7c8392' : '#5a5e69',
+    borderColor: isDark ? '#353943' : '#eff0f2',
+    linkActive: isDark ? '#dfe1e6' : '#1f65e0',
+    linkDisabled: isDark ? '#7c8392' : '#dfe1e6',
     successColor: isDark ? '#2b9a66' : '#2b9a66',
     errorColor: isDark ? '#e5484d' : '#e5484d',
-    buttonBorder: isDark ? '#2b2e38' : '#d9dce3',
+    buttonBorder: isDark ? '#272a32' : '#dfe1e6',
     buttonText:
-      activeFiltersCount > 0 ? (isDark ? 'white' : '#22252c') : isDark ? '#d9dce3' : '#555b69',
+      activeFiltersCount > 0 ? (isDark ? 'white' : '#22252c') : isDark ? '#dfe1e6' : '#5a5e69',
     buttonBg:
-      activeFiltersCount > 0 ? (isDark ? '#3b3f4b' : '#f5f6f8') : isDark ? '#111318' : 'white',
+      activeFiltersCount > 0 ? (isDark ? '#353943' : '#f7f7f8') : isDark ? '#111318' : 'white',
     dropdownBg: isDark ? '#191b21' : 'white',
-    dropdownBorder: isDark ? '#2b2e38' : '#d9dce3',
+    dropdownBorder: isDark ? '#272a32' : '#dfe1e6',
   };
 
   // Handle checkbox change for individual members
@@ -306,7 +306,7 @@ const Members: React.FC = () => {
                 >
                   {t('filterByTeamLead')}
                 </Typography.Text>
-                {loadingTeamLeads && <Spin size="small" style={{ fontSize: '10px' }} />}
+                {loadingTeamLeads && <Spin size="small" style={{ fontSize: '11px' }} />}
                 {teamLeadError && (
                   <Tooltip title={t(teamLeadError, { defaultValue: teamLeadError })}>
                     <Button
@@ -314,7 +314,7 @@ const Members: React.FC = () => {
                       size="small"
                       onClick={handleRetryTeamLeads}
                       style={{
-                        fontSize: '10px',
+                        fontSize: '11px',
                         height: 'auto',
                         padding: '0 4px',
                         color: colors.errorColor,
@@ -378,13 +378,13 @@ const Members: React.FC = () => {
                         <Avatar
                           size={16}
                           icon={<FilterOutlined />}
-                          style={{ backgroundColor: '#eceef2', color: '#5e636e' }}
+                          style={{ backgroundColor: '#eff0f2', color: '#5e636e' }}
                         />
                       </Badge>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: '12px', fontWeight: 500 }}>{t('allMembers')}</div>
                         <div
-                          style={{ fontSize: '10px', color: colors.headerText, lineHeight: 1.2 }}
+                          style={{ fontSize: '11px', color: colors.headerText, lineHeight: 1.2 }}
                         >
                           {t('noFilter')}
                         </div>
@@ -415,7 +415,7 @@ const Members: React.FC = () => {
                             {tl.team_lead_name}
                           </div>
                           <div
-                            style={{ fontSize: '10px', color: colors.headerText, lineHeight: 1.2 }}
+                            style={{ fontSize: '11px', color: colors.headerText, lineHeight: 1.2 }}
                           >
                             {tl.managed_members.length} managed{' '}
                             {tl.managed_members.length === 1 ? 'member' : 'members'}
@@ -424,7 +424,7 @@ const Members: React.FC = () => {
                         <Tag
                           color="blue"
                           style={{
-                            fontSize: '8px',
+                            fontSize: '10px',
                             margin: 0,
                             padding: '0 4px',
                             lineHeight: '14px',
@@ -483,7 +483,7 @@ const Members: React.FC = () => {
                   </Typography.Text>
                   <div
                     style={{
-                      fontSize: '10px',
+                      fontSize: '11px',
                       color: isDark ? '#c5cae9' : '#5c6bc0',
                       marginTop: '1px',
                     }}
@@ -498,7 +498,7 @@ const Members: React.FC = () => {
                   size="small"
                   onClick={() => handleTeamLeadChange(null)}
                   style={{
-                    fontSize: '10px',
+                    fontSize: '11px',
                     height: '20px',
                     width: '20px',
                     padding: 0,
@@ -517,7 +517,7 @@ const Members: React.FC = () => {
                   type="warning"
                   showIcon
                   style={{
-                    fontSize: '10px',
+                    fontSize: '11px',
                     margin: '4px 0 0 0',
                     padding: '4px 8px',
                   }}
@@ -620,7 +620,7 @@ const Members: React.FC = () => {
                   </Checkbox>
                   {member.selected && (
                     <CheckCircleFilled
-                      style={{ color: colors.successColor, fontSize: '10px', marginLeft: 'auto' }}
+                      style={{ color: colors.successColor, fontSize: '11px', marginLeft: 'auto' }}
                     />
                   )}
                 </div>
@@ -641,7 +641,7 @@ const Members: React.FC = () => {
           {loadingTeamLeads && isAdmin && <Spin size="small" style={{ marginLeft: '4px' }} />}
           <CaretDownFilled
             style={{
-              fontSize: 10,
+              fontSize: 11,
               marginLeft: 4,
               transform: isDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
               transition: 'transform 0.2s ease-in-out',

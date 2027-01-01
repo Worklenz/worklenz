@@ -20,7 +20,7 @@ import {
   GithubOutlined,
   LockOutlined,
   ReloadOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { githubApiService, IGithubStatus } from '@/api/github/github.api.service';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import {

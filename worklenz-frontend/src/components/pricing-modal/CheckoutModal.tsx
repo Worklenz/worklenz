@@ -368,7 +368,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
         <Typography.Title level={3}>Processing Your Subscription</Typography.Title>
 
-        <Progress percent={checkoutState.progress} strokeColor="#1f65e0" trailColor="#eceef2" />
+        <Progress percent={checkoutState.progress} strokeColor="#1f65e0" trailColor="#eff0f2" />
 
         <Typography.Text type="secondary">
           Please wait while we set up your subscription...

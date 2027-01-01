@@ -21,7 +21,7 @@ import {
 } from '@/features/reporting/allTasksReports/all-tasks-reports-slice';
 
 const statusCategories = [
-  { key: 'todo', label: 'todoStatus', color: '#d9dce3' },
+  { key: 'todo', label: 'todoStatus', color: '#dfe1e6' },
   { key: 'doing', label: 'doingStatus', color: '#1f65e0' },
   { key: 'done', label: 'doneStatus', color: '#2b9a66' },
 ];

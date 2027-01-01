@@ -198,10 +198,8 @@ const SettingSidebar: React.FC = () => {
                         textDecoration: 'none',
                         color: item.isDangerous ? token.colorError : token.colorText,
                         background: isActive ? token.colorPrimaryBg : colors.transparent,
-                        borderLeft: isActive
-                          ? `3px solid ${token.colorPrimary}`
-                          : '3px solid transparent',
-                        padding: '8px 12px',
+                        borderRadius: token.borderRadius,
+                        padding: '6px 10px',
                       }}
                     >
                       <Flex gap={10} align="center">

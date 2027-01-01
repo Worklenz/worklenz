@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EyeInvisibleOutlined, LockOutlined, FilterOutlined, MessageOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { EyeInvisibleOutlined, LockOutlined, FilterOutlined, MessageOutlined, PlusOutlined, SearchOutlined } from '@/shared/icons';
 import { Alert, Button, Dropdown, Empty, Flex, Input, Tooltip, theme } from '@/shared/antd-imports';
 import PillToggle from '@/pages/home/PillToggle';
 import TablePagination from '@/components/TablePagination';
@@ -148,7 +148,7 @@ export const DiscussionsPanel = ({ projectId, organizationId, embedded = false, 
               </Tooltip>
             )}
           </Flex>
-          <span style={{ display: 'block', fontSize: 11.5, color: token.colorTextSecondary }}>
+          <span style={{ display: 'block', fontSize: 12, color: token.colorTextSecondary }}>
             {meta}
           </span>
           <span

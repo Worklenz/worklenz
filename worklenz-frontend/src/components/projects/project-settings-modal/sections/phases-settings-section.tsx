@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flex, Typography, Switch, Space, Tooltip, theme, Alert, Form } from '@/shared/antd-imports';
-import { InfoCircleOutlined } from '@ant-design/icons';
+import { InfoCircleOutlined } from '@/shared/icons';
 import ManagePhaseContent from '@/components/task-management/ManagePhaseContent';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import SettingsCard from '../components/settings-card';

@@ -20,7 +20,7 @@ import {
   StarFilled,
   StarOutlined,
 } from '@/shared/antd-imports';
-import { FileTextOutlined } from '@ant-design/icons';
+import { FileTextOutlined } from '@/shared/icons';
 
 const { useToken } = theme;
 const { Title, Paragraph, Text } = Typography;

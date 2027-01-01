@@ -247,7 +247,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           titleColor: themeMode === 'dark' ? '#ffffff' : '#000000',
           bodyColor: themeMode === 'dark' ? '#ffffff' : '#000000',
           footerColor: themeMode === 'dark' ? '#ffffff' : '#000000',
-          borderColor: themeMode === 'dark' ? '#4a5568' : '#e6e8ec',
+          borderColor: themeMode === 'dark' ? '#4a5568' : '#ebecef',
           cornerRadius: 8,
           padding: 12,
           displayColors: false,
@@ -326,7 +326,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             },
           },
           grid: {
-            color: themeMode === 'dark' ? '#2b2e38' : '#e2e4e8',
+            color: themeMode === 'dark' ? '#272a32' : '#e7e8eb',
             lineWidth: 1,
           },
         },
@@ -340,7 +340,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             },
           },
           grid: {
-            color: themeMode === 'dark' ? '#2b2e38' : '#e2e4e8',
+            color: themeMode === 'dark' ? '#272a32' : '#e7e8eb',
             lineWidth: 1,
           },
         },
@@ -712,11 +712,11 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           scales: {
             x: {
               title: { display: true, text: t('loggedTime') },
-              grid: { color: themeMode === 'dark' ? '#2b2e38' : '#e2e4e8' },
+              grid: { color: themeMode === 'dark' ? '#272a32' : '#e7e8eb' },
             },
             y: {
               title: { display: true, text: t('member') },
-              grid: { color: themeMode === 'dark' ? '#2b2e38' : '#e2e4e8' },
+              grid: { color: themeMode === 'dark' ? '#272a32' : '#e7e8eb' },
             },
           },
         },

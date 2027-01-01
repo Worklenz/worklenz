@@ -124,7 +124,7 @@ const ScheduleTaskRow: React.FC<ScheduleTaskRowProps> = ({ task, onClick }) => {
 
     return {
       name: task.priority,
-      color: task.priority_color || fallbackColors[priorityName] || '#d9dce3',
+      color: task.priority_color || fallbackColors[priorityName] || '#dfe1e6',
     };
   }, [task.priority, task.priority_color, priorityList, isDarkMode]);
 

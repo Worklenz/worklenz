@@ -146,7 +146,7 @@
 }
 
 .chat-msg-time {
-  font-size: 10px;
+  font-size: 11px;
   opacity: 0.45;
   margin-top: 3px;
 }
@@ -242,7 +242,7 @@
 }
 
 .theme-light .quick-emoji:hover {
-  background-color: #f5f6f8;
+  background-color: #f7f7f8;
 }
 
 .theme-dark .quick-emoji:hover {
@@ -356,7 +356,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: 11px;
   opacity: 0.75;
   margin-bottom: 4px;
 }
@@ -406,8 +406,8 @@
 .theme-light .updates-input-container .send-button.ant-btn-primary.ant-btn-disabled,
 .theme-light .updates-input-container button.send-button.ant-btn-primary[disabled],
 .theme-light .updates-input-container button.send-button.ant-btn-primary.ant-btn-disabled {
-  background-color: #d9dce3 !important;
-  border-color: #d9dce3 !important;
+  background-color: #dfe1e6 !important;
+  border-color: #dfe1e6 !important;
   color: rgba(0, 0, 0, 0.25) !important;
   opacity: 1 !important;
 }
@@ -416,8 +416,8 @@
 .theme-dark .updates-input-container .send-button.ant-btn-primary.ant-btn-disabled,
 .theme-dark .updates-input-container button.send-button.ant-btn-primary[disabled],
 .theme-dark .updates-input-container button.send-button.ant-btn-primary.ant-btn-disabled {
-  background-color: #3b3f4b !important;
-  border-color: #3b3f4b !important;
+  background-color: #353943 !important;
+  border-color: #353943 !important;
   color: #ffffff !important;
   opacity: 1 !important;
 }

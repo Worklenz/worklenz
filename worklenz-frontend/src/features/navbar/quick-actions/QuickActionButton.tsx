@@ -9,7 +9,7 @@ import {
   UserAddOutlined,
   UsergroupAddOutlined,
   CalendarOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { theme } from '@/shared/antd-imports';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAuthService } from '@/hooks/useAuth';
@@ -175,43 +175,28 @@ const QuickActionButton: React.FC<QuickActionButtonProps> = ({
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 8,
-          height: 34,
-          padding: '4px 16px 4px 4px',
-          borderRadius: 17,
+          gap: 6,
+          height: 30,
+          padding: '0 12px 0 10px',
+          borderRadius: 6,
           cursor: 'pointer',
-          border: `1px solid ${token.colorBorderSecondary}`,
-          background: 'transparent',
-          fontSize: 13.5,
+          border: 'none',
+          background: 'var(--wl-solid)',
+          fontSize: 13,
           fontWeight: 500,
-          color: token.colorText,
+          color: '#ffffff',
           transition: 'background .15s',
         }}
         onMouseEnter={e => {
           const el = e.currentTarget as HTMLButtonElement;
-          el.style.background = token.colorFillTertiary;
-          el.style.color = '#1f65e0';
+          el.style.background = 'var(--wl-solid-hover)';
         }}
         onMouseLeave={e => {
           const el = e.currentTarget as HTMLButtonElement;
-          el.style.background = 'transparent';
-          el.style.color = token.colorText;
+          el.style.background = 'var(--wl-solid)';
         }}
       >
-        <span
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 26,
-            height: 26,
-            borderRadius: '50%',
-            background: token.colorPrimary,
-            flexShrink: 0,
-          }}
-        >
-          <PlusOutlined style={{ fontSize: 12, color: token.colorWhite ?? '#fff' }} />
-        </span>
+        <PlusOutlined style={{ fontSize: 14 }} />
         {t('quickActions.new', { defaultValue: 'New' })}
       </button>
 

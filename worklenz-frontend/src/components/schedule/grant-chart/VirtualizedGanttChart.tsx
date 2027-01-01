@@ -143,8 +143,8 @@ const VirtualizedGanttChart: React.FC<VirtualizedGanttChartProps> = ({
               : isToday
                 ? 'rgba(31, 101, 224, 0.1)'
                 : themeWiseColor('#ffffff', '#191b21', themeMode),
-            borderRight: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #eceef2',
-            borderBottom: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #eceef2',
+            borderRight: themeMode === 'dark' ? '1px solid #272a32' : '1px solid #eff0f2',
+            borderBottom: themeMode === 'dark' ? '1px solid #272a32' : '1px solid #eff0f2',
             transition: 'all 0.2s ease',
           }}
         >
@@ -174,8 +174,8 @@ const VirtualizedGanttChart: React.FC<VirtualizedGanttChartProps> = ({
               : isToday
                 ? 'rgba(31, 101, 224, 0.05)'
                 : 'transparent',
-            borderRight: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #eceef2',
-            borderBottom: themeMode === 'dark' ? '1px solid #2b2e38' : '1px solid #eceef2',
+            borderRight: themeMode === 'dark' ? '1px solid #272a32' : '1px solid #eff0f2',
+            borderBottom: themeMode === 'dark' ? '1px solid #272a32' : '1px solid #eff0f2',
             position: 'relative',
             transition: 'all 0.2s ease',
           }}

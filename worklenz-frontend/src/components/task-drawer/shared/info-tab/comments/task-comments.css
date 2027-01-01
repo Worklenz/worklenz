@@ -19,7 +19,7 @@
 
 .theme-light .mentions,
 .comment-content-light .mentions {
-  background: #f2f3f6;
+  background: #f3f4f6;
   color: #1f65e0;
   border: 1px solid #e3e5e9;
 }
@@ -101,7 +101,7 @@
 
 .focused {
   border-color: #1f65e0;
-  background-color: #f9fafb;
+  background-color: #fafafb;
 }
 
 /* Conversation-like styles */
@@ -132,7 +132,7 @@
 }
 
 .theme-light .ant-comment-content-detail {
-  background-color: #f2f3f6;
+  background-color: #f3f4f6;
   border: 1px solid #e3e5e9;
 }
 
@@ -380,7 +380,7 @@
 }
 
 .quick-emoji {
-  font-size: 17px;
+  font-size: 18px;
   cursor: pointer;
   padding: 3px 5px;
   border-radius: 6px;
@@ -398,7 +398,7 @@
 }
 
 .theme-light .quick-emoji:hover {
-  background-color: #f2f3f6;
+  background-color: #f3f4f6;
 }
 
 .theme-dark .quick-emoji:hover {
@@ -439,7 +439,7 @@
 }
 
 .theme-light .hover-action-btn:hover {
-  background-color: #f2f3f6 !important;
+  background-color: #f3f4f6 !important;
 }
 
 .theme-dark .hover-action-btn:hover {
@@ -468,14 +468,14 @@
 }
 
 .reaction.theme-light {
-  background-color: #f5f6f8;
-  border: 1px solid #d9dce3;
-  color: #555b69;
+  background-color: #f7f7f8;
+  border: 1px solid #dfe1e6;
+  color: #5a5e69;
 }
 
 .reaction.theme-dark {
   background-color: #22252c;
-  border: 1px solid #3b3f4b;
+  border: 1px solid #353943;
   color: #d1d0d3;
 }
 
@@ -546,7 +546,7 @@
 .theme-light .comment-edit-input .ant-input {
   background: #ffffff;
   color: rgba(0, 0, 0, 0.88);
-  border: 1px solid #d9dce3;
+  border: 1px solid #dfe1e6;
 }
 
 /* Dark mode */
@@ -554,7 +554,7 @@
 .theme-dark .comment-edit-input .ant-input {
   background: #191b21;
   color: #d1d0d3;
-  border: 1px solid #3b3f4b;
+  border: 1px solid #353943;
 }
 
 /* Focus */
@@ -600,14 +600,14 @@
 
 /* Cancel button */
 .theme-light .comment-edit-actions .ant-btn:not(.ant-btn-primary) {
-  color: #555b69;
-  border-color: #d9dce3;
+  color: #5a5e69;
+  border-color: #dfe1e6;
   background: #ffffff;
 }
 
 .theme-dark .comment-edit-actions .ant-btn:not(.ant-btn-primary) {
   color: #d1d0d3;
-  border-color: #3b3f4b;
+  border-color: #353943;
   background: #191b21;
 }
 
@@ -616,7 +616,7 @@
 .rich-comment-rendered {
   word-break: break-word;
   line-height: 1.5;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .rich-comment-rendered p {
@@ -647,12 +647,12 @@
   margin: 6px 0;
   overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .theme-dark .rich-comment-rendered pre {
   background-color: #111318;
-  color: #d9dce3;
+  color: #dfe1e6;
 }
 
 .rich-comment-rendered code {

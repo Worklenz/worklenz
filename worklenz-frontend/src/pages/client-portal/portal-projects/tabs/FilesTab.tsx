@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DownloadOutlined, HistoryOutlined, LockOutlined, MoreOutlined, UploadOutlined } from '@ant-design/icons';
+import { DownloadOutlined, HistoryOutlined, LockOutlined, MoreOutlined, UploadOutlined } from '@/shared/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { Alert, Button, Dropdown, Empty, Flex, Select, Table, Typography, message, theme } from '@/shared/antd-imports';
 import type { MenuProps } from '@/shared/antd-imports';
@@ -105,7 +105,7 @@ export const FilesTab = ({ project }: FilesTabProps) => {
               <StatusTag tone="purple">{t('files.clientUpload', { defaultValue: 'Client upload' })}</StatusTag>
             )}
           </Flex>
-          <div style={{ fontSize: 11.5, color: token.colorTextTertiary }}>{file.size_label}</div>
+          <div style={{ fontSize: 12, color: token.colorTextTertiary }}>{file.size_label}</div>
         </div>
       ),
     },
@@ -233,7 +233,7 @@ export const FilesTab = ({ project }: FilesTabProps) => {
         />
       </div>
 
-      <Typography.Paragraph type="secondary" style={{ fontSize: 11.5, marginTop: 10 }}>
+      <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 10 }}>
         {t('files.footnote', {
           defaultValue:
             'Client-uploaded files are always visible to your team and are logged as client activity. Opening, previewing and downloading a file is logged too. Turning visibility off hides a file from the client without deleting it.',

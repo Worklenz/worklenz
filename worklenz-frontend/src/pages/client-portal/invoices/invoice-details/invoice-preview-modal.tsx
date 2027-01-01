@@ -18,7 +18,7 @@ import {
   DownloadOutlined,
   CloseOutlined,
   SettingOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { useNavigate } from 'react-router-dom';
 import { Tooltip } from 'antd';
 import { ClientPortalInvoiceDetails } from '@/api/client-portal/client-portal-api';

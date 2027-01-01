@@ -45,7 +45,7 @@ export const AccessTab = ({ project }: AccessTabProps) => {
   if (project.organization_id === null) {
     return (
       <Card size="small" title={t('access.linkTitle', { defaultValue: 'Link this project to a client' })}>
-        <Typography.Paragraph type="secondary" style={{ fontSize: 12.5 }}>
+        <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
           {t('access.linkDescription', {
             defaultValue:
               'A project must belong to a client organization before the Client Portal can be switched on and users can be assigned.',
@@ -160,7 +160,7 @@ export const AccessTab = ({ project }: AccessTabProps) => {
           <PortalAvatar name={user.name} />
           <div>
             <div style={{ fontWeight: 600, fontSize: 13 }}>{user.name}</div>
-            <div style={{ fontSize: 11.5, color: token.colorTextSecondary }}>{user.email}</div>
+            <div style={{ fontSize: 12, color: token.colorTextSecondary }}>{user.email}</div>
           </div>
         </Flex>
       ),
@@ -207,7 +207,7 @@ export const AccessTab = ({ project }: AccessTabProps) => {
         wrap="wrap"
         style={{ padding: '14px 16px', borderBottom: `1px solid ${token.colorBorderSecondary}` }}
       >
-        <Typography.Text type="secondary" style={{ flex: 1, minWidth: 200, fontSize: 12.5 }}>
+        <Typography.Text type="secondary" style={{ flex: 1, minWidth: 200, fontSize: 13 }}>
           {t('access.summary', {
             count: access.assigned.length,
             client: decodeHtmlEntities(project.organization_name ?? ''),

@@ -164,7 +164,6 @@ const TodoList = () => {
               type="text"
               className="borderless-icon-btn"
               style={{ backgroundColor: colors.transparent }}
-              shape="circle"
               icon={
                 record.done ? (
                   <CheckOutlined style={{ color: colors.skyBlue, fontSize: 20 }} />
@@ -307,7 +306,6 @@ const TodoList = () => {
                           type="text"
                           className="borderless-icon-btn"
                           style={{ backgroundColor: colors.transparent, flexShrink: 0 }}
-                          shape="circle"
                           icon={
                             task.done ? (
                               <CheckOutlined style={{ color: colors.skyBlue, fontSize: 20 }} />
@@ -398,7 +396,6 @@ const TodoList = () => {
                         type="text"
                         className="borderless-icon-btn"
                         style={{ backgroundColor: colors.transparent, flexShrink: 0 }}
-                        shape="circle"
                         icon={
                           task.done ? (
                             <CheckOutlined style={{ color: colors.skyBlue, fontSize: 20 }} />
@@ -482,7 +479,7 @@ const TodoList = () => {
       {/* ── Page header — spans the full width, above both columns below.
           Matches the Home > Log Time page's title/subtitle styling. ── */}
       <div style={{ padding: '24px 24px 12px', flexShrink: 0 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>
+        <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
           {t('home:todoList.myTodoListTitle')}
         </h1>
         <p style={{ opacity: 0.5, fontSize: 13, margin: '4px 0 0' }}>

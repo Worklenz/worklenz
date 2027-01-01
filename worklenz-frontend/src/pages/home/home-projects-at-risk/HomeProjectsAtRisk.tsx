@@ -35,7 +35,7 @@ const HomeProjectsAtRisk: React.FC = () => {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div style={{ fontSize: 14, fontWeight: 600 }}>{t('projectsAtRisk', 'Projects at Risk')}</div>
         {atRisk.length > 0 && (
-          <Tag color="red" style={{ borderRadius: 12, fontSize: 10, marginInlineEnd: 0 }}>
+          <Tag color="red" style={{ borderRadius: 12, fontSize: 11, marginInlineEnd: 0 }}>
             {atRisk.length} {t('flagged', 'flagged')}
           </Tag>
         )}
@@ -81,7 +81,7 @@ const HomeProjectsAtRisk: React.FC = () => {
               {p.health_name && (
                 <Tag
                   style={{
-                    fontSize: 10,
+                    fontSize: 11,
                     background: `${color}18`,
                     color,
                     borderColor: 'transparent',

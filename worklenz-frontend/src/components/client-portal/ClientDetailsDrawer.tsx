@@ -19,7 +19,7 @@ import {
   DeleteOutlined,
   MoreOutlined,
   StopOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '../../hooks/useAppSelector';
 import { useAppDispatch } from '../../hooks/useAppDispatch';

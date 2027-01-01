@@ -12,7 +12,7 @@ import {
   Typography,
   theme,
 } from '@/shared/antd-imports';
-import { CaretDownFilled, FilterOutlined } from '@ant-design/icons';
+import { CaretDownFilled, FilterOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';

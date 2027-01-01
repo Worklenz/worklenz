@@ -232,13 +232,13 @@ export const ProjectStep: React.FC<Props> = ({ onEnter, styles, token }) => {
                         <Tag
                           key={index}
                           color={phase.color_code || 'blue'}
-                          style={{ fontSize: 10, lineHeight: '16px', margin: 0, padding: '0 4px' }}
+                          style={{ fontSize: 11, lineHeight: '16px', margin: 0, padding: '0 4px' }}
                         >
                           {decodeHtmlEntities(phase.name)}
                         </Tag>
                       ))}
                       {(template.phases?.length || 0) > 3 && (
-                        <Tag style={{ fontSize: 10, lineHeight: '16px', margin: 0, padding: '0 4px' }}>
+                        <Tag style={{ fontSize: 11, lineHeight: '16px', margin: 0, padding: '0 4px' }}>
                           +{(template.phases?.length || 0) - 3}
                         </Tag>
                       )}

@@ -22,7 +22,7 @@ import {
   PushpinFilled,
   CloseOutlined,
   PaperClipOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import dayjs from 'dayjs';
@@ -1089,7 +1089,6 @@ const ProjectViewUpdates = ({ projectId: projectIdProp, fullHeight }: ProjectVie
 
           <Button
             type="primary"
-            shape="round"
             onClick={onFinish}
             loading={submitting}
             disabled={submitting || !commentValue.trim()}

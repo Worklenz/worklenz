@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useNavigate } from 'react-router-dom';
-import { EyeOutlined, MoreOutlined, TeamOutlined } from '@ant-design/icons';
+import { EyeOutlined, MoreOutlined, TeamOutlined } from '@/shared/icons';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import { Button, Col, Dropdown, Progress, Row, Select, Typography, message, theme } from '@/shared/antd-imports';
 import type { MenuProps } from '@/shared/antd-imports';
@@ -239,7 +239,7 @@ const PortalProjectsPage = () => {
       ),
       render: (_value, project) =>
         project.organization_name ? (
-          <span style={{ fontSize: 12.5 }}>{decodeHtmlEntities(project.organization_name)}</span>
+          <span style={{ fontSize: 13 }}>{decodeHtmlEntities(project.organization_name)}</span>
         ) : (
           <Typography.Text type="secondary">{t('list.noClient', { defaultValue: 'No client' })}</Typography.Text>
         ),
@@ -342,9 +342,9 @@ const PortalProjectsPage = () => {
       ),
       render: (_value, project) =>
         project.next_milestone ? (
-          <div style={{ fontSize: 12.5 }}>
+          <div style={{ fontSize: 13 }}>
             {decodeHtmlEntities(project.next_milestone.name)}
-            <div style={{ fontSize: 11.5, color: token.colorTextSecondary }}>
+            <div style={{ fontSize: 12, color: token.colorTextSecondary }}>
               {formatPortalDate(project.next_milestone.target_date, i18n.language)}
             </div>
           </div>
@@ -415,7 +415,7 @@ const PortalProjectsPage = () => {
   return (
     <div>
       <div style={{ marginBottom: 16 }}>
-        <Typography.Title level={4} style={{ margin: 0, fontSize: 22 }}>
+        <Typography.Title level={4} style={{ margin: 0, fontSize: 20 }}>
           {t('list.title', { defaultValue: 'Portal Projects' })}
         </Typography.Title>
         <Typography.Text type="secondary">

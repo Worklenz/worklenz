@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LockOutlined } from '@ant-design/icons';
+import { LockOutlined } from '@/shared/icons';
 import { Flex, theme } from '@/shared/antd-imports';
 import { PortalAvatar, StatusTag, formatPortalDateTime } from '@/components/client-portal/v2';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
@@ -97,7 +97,7 @@ export const ThreadMessages = ({ messages, threadId, canReact = true }: ThreadMe
                 gap={6}
                 wrap="wrap"
                 justify={isTeam ? 'flex-end' : 'flex-start'}
-                style={{ fontSize: 11.5, color: token.colorTextSecondary, marginBottom: 2 }}
+                style={{ fontSize: 12, color: token.colorTextSecondary, marginBottom: 2 }}
               >
                 <span>{message.author}</span>
                 {!isTeam && <StatusTag tone="purple">{t('thread.clientTag', { defaultValue: 'Client' })}</StatusTag>}

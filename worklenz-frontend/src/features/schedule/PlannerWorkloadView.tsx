@@ -21,7 +21,7 @@ import {
   message,
   theme,
 } from '@/shared/antd-imports';
-import { SettingOutlined, SearchOutlined, BranchesOutlined } from '@ant-design/icons';
+import { SettingOutlined, SearchOutlined, BranchesOutlined } from '@/shared/icons';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { themeWiseColor } from '@/utils/themeWiseColor';
@@ -86,8 +86,8 @@ const pillBtnStyle = (active: boolean, isLast: boolean, token: ReturnType<typeof
   fontSize: 12,
   fontWeight: 500,
   borderRight: isLast ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-  background: active ? token.colorPrimary : 'transparent',
-  color: active ? (token.colorWhite ?? '#fff') : token.colorText,
+  background: active ? 'var(--wl-active)' : 'transparent',
+  color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
   transition: 'all .15s',
   whiteSpace: 'nowrap',
 });
@@ -207,10 +207,10 @@ const PlannerWorkloadView: React.FC = () => {
 
   const bg = themeWiseColor('#fff', '#111318', themeMode);
   const cardBg = themeWiseColor('#fff', '#191b21', themeMode);
-  const borderColor = themeWiseColor('#e6e8ec', '#2b2e38', themeMode);
+  const borderColor = themeWiseColor('#ebecef', '#272a32', themeMode);
   // Opaque shade for the sticky "Team Total" row — colorFillTertiary is a translucent
   // token meant for overlays, so using it directly let scrolled-past rows show through.
-  const totalRowBg = themeWiseColor('#f9fafb', '#22252c', themeMode);
+  const totalRowBg = themeWiseColor('#fafafb', '#22252c', themeMode);
 
   // ── Shared workspace settings — same values Schedule/Resources use, not a second copy ──
   const workingHours = useAppSelector(state => state.scheduleReducer.workingHours) || 8;
@@ -1231,7 +1231,6 @@ const PlannerWorkloadView: React.FC = () => {
             </div>
             <Button
               size="small"
-              shape="circle"
               icon={<SettingOutlined />}
               onClick={() => dispatch(toggleSettingsDrawer())}
               title={t('workloadSettings', { defaultValue: 'Workload settings' })}
@@ -1456,7 +1455,7 @@ const PlannerWorkloadView: React.FC = () => {
                             </div>
                           )}
                           {isPartialTimeOff && (
-                            <div style={{ fontSize: 10, color: '#e97a1f', fontWeight: 600, textAlign: 'center' }}>
+                            <div style={{ fontSize: 11, color: '#e97a1f', fontWeight: 600, textAlign: 'center' }}>
                               {dayCapInfo.time_off_hours}h {t('timeOff', { defaultValue: 'Time Off' })}
                             </div>
                           )}
@@ -1873,8 +1872,8 @@ const WorkloadAddPopover: React.FC<{
                 fontSize: 12,
                 fontWeight: 500,
                 borderRight: idx === arr.length - 1 ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-                background: active ? token.colorPrimary : 'transparent',
-                color: active ? (token.colorWhite ?? '#fff') : token.colorText,
+                background: active ? 'var(--wl-active)' : 'transparent',
+                color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
                 transition: 'all .15s',
                 whiteSpace: 'nowrap',
               }}

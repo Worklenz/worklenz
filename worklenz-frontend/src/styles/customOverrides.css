@@ -60,7 +60,7 @@
 }
 
 .custom-list-item.dark:hover {
-  background-color: #3b3f4b !important;
+  background-color: #353943 !important;
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -79,62 +79,16 @@
   border: 1px solid #d0d2d6;
 }
 
-/* Enhanced overview stat card styles */
-.overview-stat-card {
-  border-radius: 0 !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-}
-
-.overview-stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-}
-
-/* Light mode stat cards */
-.overview-stat-card.light-mode {
-  background-color: #ffffff;
-  border: 1px solid #eceef2;
-}
-
-.overview-stat-card.light-mode:hover {
-  border-color: #1f65e0;
-  box-shadow: 0 4px 16px rgba(31, 101, 224, 0.15);
-}
-
-.overview-stat-card.light-mode .ant-card {
-  background-color: transparent !important;
-  border: none !important;
-}
-
-.overview-stat-card.light-mode .ant-card-body {
-  background-color: transparent !important;
-}
-
-/* Dark mode stat cards */
-.overview-stat-card.dark-mode {
-  background-color: #191b21;
-  border: 1px solid #2b2e38;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-.overview-stat-card.dark-mode:hover {
-  border-color: #1f65e0;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-}
-
-.overview-stat-card.dark-mode .ant-card {
-  background-color: transparent !important;
-  border: none !important;
-}
-
-.overview-stat-card.dark-mode .ant-card-body {
-  background-color: transparent !important;
-}
-
-/* Ensure no border radius on card components */
-.overview-stat-card .ant-card,
-.overview-stat-card .ant-card-body {
-  border-radius: 0 !important;
+/* Overview stat cards */
+.overview-stat-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--wl-hover);
 }
 
 /* reporting sidebar  */

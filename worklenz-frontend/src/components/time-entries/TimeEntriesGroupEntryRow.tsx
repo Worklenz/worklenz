@@ -1,6 +1,6 @@
 import React from 'react';
 import { Flex, Typography, Tooltip, Popconfirm, Button, Badge, Tag } from '@/shared/antd-imports';
-import { EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { EditOutlined, DeleteOutlined } from '@/shared/icons';
 import { useTranslation } from 'react-i18next';
 import { theme } from 'antd';
 import dayjs from 'dayjs';

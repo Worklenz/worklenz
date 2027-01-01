@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { EyeOutlined } from '@ant-design/icons';
+import { EyeOutlined } from '@/shared/icons';
 import { Alert, Button, Flex, Modal, Result, Tabs, Typography, theme } from '@/shared/antd-imports';
 import { useGetPortalProjectQuery } from '@/api/client-portal/portal-projects-api';
 import { ClientProjectStatusTag, PORTAL_TOOLBAR_BUTTON_STYLE, PortalSwitch } from '@/components/client-portal/v2';
@@ -137,7 +137,7 @@ const ProjectWorkspacePage = () => {
             <ClientProjectStatusTag status={project.status} />
           </Flex>
         </div>
-        <Flex align="center" gap={8} style={{ fontSize: 12.5 }}>
+        <Flex align="center" gap={8} style={{ fontSize: 13 }}>
           <span style={{ color: token.colorTextSecondary }}>
             {t('workspace.clientPortal', { defaultValue: 'Client Portal' })}
           </span>

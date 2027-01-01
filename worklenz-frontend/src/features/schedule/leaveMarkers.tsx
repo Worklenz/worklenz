@@ -67,7 +67,7 @@ export const LeaveCellMarkers: React.FC<{ pending: boolean; conflict: boolean }>
         <div
           data-testid="pending-leave-marker"
           style={{
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: 600,
             textAlign: 'center',
             margin: '2px 0',
@@ -82,7 +82,7 @@ export const LeaveCellMarkers: React.FC<{ pending: boolean; conflict: boolean }>
       {conflict && (
         <div
           data-testid="leave-conflict-marker"
-          style={{ fontSize: 10, fontWeight: 600, textAlign: 'center', margin: '2px 0', color: '#c62a2f' }}
+          style={{ fontSize: 11, fontWeight: 600, textAlign: 'center', margin: '2px 0', color: '#c62a2f' }}
         >
           ⚠ {t('leaveConflict', { defaultValue: 'Conflict' })}
         </div>

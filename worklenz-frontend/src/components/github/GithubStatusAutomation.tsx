@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Col, Flex, Row, Select, Typography, theme } from '@/shared/antd-imports';
-import { ThunderboltOutlined } from '@ant-design/icons';
+import { ThunderboltOutlined } from '@/shared/icons';
 import type {
   GithubTransitionEvent,
   IGithubProjectStatus,

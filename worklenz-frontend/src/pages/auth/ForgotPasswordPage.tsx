@@ -119,7 +119,7 @@ const ForgotPasswordPage = () => {
       </Form>
 
       <Flex justify="center" style={{ marginTop: 18 }}>
-        <Link to="/auth/login" className="blue-link" style={{ fontSize: 12.5 }}>
+        <Link to="/auth/login" className="blue-link" style={{ fontSize: 13 }}>
           {t('returnToLoginButton')}
         </Link>
       </Flex>

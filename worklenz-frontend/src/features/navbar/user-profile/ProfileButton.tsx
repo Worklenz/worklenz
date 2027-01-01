@@ -16,7 +16,7 @@ import {
   SunOutlined,
   theme,
 } from '@/shared/antd-imports';
-import { MobileOutlined } from '@ant-design/icons';
+import { MobileOutlined } from '@/shared/icons';
 
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -229,7 +229,7 @@ const ProfileButton = ({ isOwnerOrAdmin }: ProfileButtonProps) => {
             </Flex>
             <span
               style={{
-                fontSize: 10,
+                fontSize: 11,
                 fontWeight: 500,
                 padding: '2px 8px',
                 borderRadius: 10,

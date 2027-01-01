@@ -10,7 +10,7 @@ import {
   Spin,
   theme,
 } from '@/shared/antd-imports';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@/shared/icons';
 import { useEffect, useState, useCallback, useMemo, useRef, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogTimeModal } from '@/components/time-entries/LogTimeModal';
@@ -778,10 +778,10 @@ const TimerButton = () => {
                 <Spin size="small" />
               ) : hasRunningTimers() ? (
                 <Badge count={timerCount()}>
-                  <TimerIcon size={22} />
+                  <TimerIcon size={18} />
                 </Badge>
               ) : (
-                <TimerIcon size={22} />
+                <TimerIcon size={18} />
               )}
             </button>
           </Tooltip>
@@ -798,7 +798,7 @@ const TimerButton = () => {
     return (
       <Tooltip title={t('timerButton.timerError')} {...tooltipProps}>
         <button className="navbar-icon-hover" disabled>
-          <TimerIcon size={24} />
+          <TimerIcon size={18} />
         </button>
       </Tooltip>
     );

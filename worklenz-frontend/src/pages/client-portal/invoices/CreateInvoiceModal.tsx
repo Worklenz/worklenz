@@ -17,7 +17,7 @@ import {
   message,
   theme,
 } from '@/shared/antd-imports';
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined } from '@/shared/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import {

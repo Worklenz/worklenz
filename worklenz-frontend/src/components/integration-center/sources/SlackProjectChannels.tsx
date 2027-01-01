@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Flex, Popconfirm, Tag, Typography, theme } from 'antd';
+import { Button, Flex, Popconfirm, Typography, theme } from 'antd';
+import { Tag } from '@/shared/ui/tag';
 import type { MessageInstance } from 'antd/es/message/interface';
 import { slackApiService, type ISlackChannelConfig } from '@/api/slack/slack.api.service';
 import logger from '@/utils/errorLogger';

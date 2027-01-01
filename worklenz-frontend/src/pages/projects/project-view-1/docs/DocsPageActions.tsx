@@ -1,5 +1,5 @@
 import { Button, Tooltip, theme } from '@/shared/antd-imports';
-import { FolderOutlined, HistoryOutlined, ShareAltOutlined } from '@ant-design/icons';
+import { FolderOutlined, HistoryOutlined, ShareAltOutlined } from '@/shared/icons';
 import type { MenuProps } from 'antd';
 import { Fragment, lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';

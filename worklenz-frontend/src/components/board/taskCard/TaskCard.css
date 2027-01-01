@@ -1,7 +1,7 @@
 .task-card {
   transition: box-shadow 0.3s ease;
   box-shadow:
-    #e6e8ec 0 0 0 1px,
+    #ebecef 0 0 0 1px,
     #6d6e6f14 0 1px 4px;
 }
 

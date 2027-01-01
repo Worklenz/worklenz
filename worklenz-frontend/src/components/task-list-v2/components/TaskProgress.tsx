@@ -34,7 +34,7 @@ export const TaskProgress = memo(({ progress = 0, numberOfSubTasks = 0 }: TaskPr
           r="45.5"
           fill="none"
           stroke={token.colorFillSecondary}
-          strokeWidth="9"
+          strokeWidth="8"
         />
         <circle
           cx="50"
@@ -42,7 +42,7 @@ export const TaskProgress = memo(({ progress = 0, numberOfSubTasks = 0 }: TaskPr
           r="45.5"
           fill="none"
           stroke={isComplete ? token.colorSuccess : token.colorInfo}
-          strokeWidth="9"
+          strokeWidth="8"
           strokeLinecap="round"
           pathLength="100"
           strokeDasharray="100"
@@ -58,7 +58,7 @@ export const TaskProgress = memo(({ progress = 0, numberOfSubTasks = 0 }: TaskPr
             y="50"
             textAnchor="middle"
             dominantBaseline="central"
-            fontSize="38.5"
+            fontSize="33"
             fill={token.colorText}
           >
             {percent}%

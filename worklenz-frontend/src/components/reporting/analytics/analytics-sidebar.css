@@ -89,7 +89,7 @@
   padding: 7px 12px;
   border-radius: 6px;
   color: var(--analytics-sider-text);
-  font-size: 13.5px;
+  font-size: 13px;
   text-decoration: none;
   position: relative;
   border-left: 3px solid transparent;
@@ -168,7 +168,7 @@ button.analytics-sider-link {
 }
 
 .analytics-sider-coming-soon {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;

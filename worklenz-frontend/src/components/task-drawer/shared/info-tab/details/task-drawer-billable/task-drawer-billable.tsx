@@ -3,7 +3,7 @@ import { useSocket } from '@/socket/socketContext';
 import { ITaskViewModel } from '@/types/tasks/task.types';
 import logger from '@/utils/errorLogger';
 import { Switch, Tooltip, Button, Popover, Flex, Typography } from '@/shared/antd-imports';
-import { CrownOutlined } from '@ant-design/icons';
+import { CrownOutlined } from '@/shared/icons';
 import { useAuthService } from '@/hooks/useAuth';
 import { shouldRestrictBillableFeature } from '@/utils/subscription-utils';
 import { useTranslation } from 'react-i18next';

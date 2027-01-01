@@ -1,6 +1,6 @@
 import { Card, Flex, Typography, theme } from 'antd';
 import { useId, type ReactNode } from 'react';
-import { RightOutlined } from '@ant-design/icons';
+import { RightOutlined } from '@/shared/icons';
 import { useIsInIntegrationDetail } from '@/components/integration-center/integration-center-context';
 
 interface IntegrationTileProps {
@@ -65,13 +65,13 @@ export function IntegrationTile({
               height: 40,
               borderRadius: token.borderRadius,
               background: token.colorFillAlter,
-              fontSize: 28,
+              fontSize: 24,
               flexShrink: 0,
             }}
           >
             {icon}
           </span>
-          <Typography.Text id={titleId} strong style={{ fontSize: 15 }}>
+          <Typography.Text id={titleId} strong style={{ fontSize: 14 }}>
             {title}
           </Typography.Text>
         </Flex>

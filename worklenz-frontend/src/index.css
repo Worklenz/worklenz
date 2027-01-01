@@ -38,8 +38,8 @@ html.dark body {
 
 html.light,
 html.light body {
-  background-color: #f5f6f8;
-  color: #1e2027;
+  background-color: #f7f7f8;
+  color: #1c1d21;
 }
 
 /* --- Task list theme surfaces ---
@@ -53,10 +53,10 @@ html[data-theme="light"] {
   --tl-sticky-cell-bg: #ffffff;
   /* Composites of the row hover overlay over the base surface, so sticky
      cells match the scrolled row behind them exactly. */
-  --tl-sticky-cell-hover-bg: #f7f8fa;
-  --tl-sticky-cell-drag-bg: #f2f3f6;
+  --tl-sticky-cell-hover-bg: #f8f8f9;
+  --tl-sticky-cell-drag-bg: #f3f4f6;
   --tl-group-header-bg: #ffffff;
-  --tl-backlog-group-header-bg: #f5f6f8;
+  --tl-backlog-group-header-bg: #f7f7f8;
   --tl-theme-ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -277,7 +277,7 @@ tr:hover .action-buttons {
   background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  color: #1e2027 !important;
+  color: #1c1d21 !important;
 }
 
 .custom-column-number-input.light-mode .ant-input::placeholder {
@@ -299,7 +299,7 @@ tr:hover .action-buttons {
   background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  color: #e6e8ec !important;
+  color: #ebecef !important;
 }
 
 .custom-column-number-input.dark-mode .ant-input::placeholder {
@@ -319,8 +319,8 @@ tr:hover .action-buttons {
 
 /* Addon styles for light mode */
 .custom-column-number-input.light-mode .ant-input-group-addon {
-  background-color: #f2f3f6 !important;
-  border: 1px solid #e6e8ec !important;
+  background-color: #f3f4f6 !important;
+  border: 1px solid #ebecef !important;
   color: #6c7382 !important;
   padding: 2px 6px !important;
   font-size: 12px !important;
@@ -342,7 +342,7 @@ tr:hover .action-buttons {
 .theme-dark .ant-picker-input > input {
   background-color: transparent !important;
   border-color: transparent !important;
-  color: #e6e8ec !important;
+  color: #ebecef !important;
 }
 
 [data-theme="dark"] .ant-picker-input > input::placeholder,
@@ -379,7 +379,7 @@ tr:hover .action-buttons {
 
 [data-theme="dark"] .ant-dropdown-menu-item,
 .theme-dark .ant-dropdown-menu-item {
-  color: #e6e8ec !important;
+  color: #ebecef !important;
 }
 
 [data-theme="dark"] .ant-dropdown-menu-item:hover,
@@ -400,7 +400,7 @@ tr:hover .action-buttons {
 }
 
 .dark-date-picker .ant-picker-header button {
-  color: #e6e8ec !important;
+  color: #ebecef !important;
 }
 
 .dark-date-picker .ant-picker-header button:hover {
@@ -412,7 +412,7 @@ tr:hover .action-buttons {
 }
 
 .dark-date-picker .ant-picker-cell {
-  color: #e6e8ec !important;
+  color: #ebecef !important;
 }
 
 .dark-date-picker .ant-picker-cell:hover .ant-picker-cell-inner {
@@ -434,7 +434,7 @@ tr:hover .action-buttons {
 }
 
 .dark-date-picker .ant-picker-footer .ant-btn {
-  color: #e6e8ec !important;
+  color: #ebecef !important;
 }
 
 .dark-date-picker .ant-picker-footer .ant-btn:hover {
@@ -456,7 +456,7 @@ tr:hover .action-buttons {
 
 [data-theme="dark"] .ant-picker-dropdown .ant-picker-header button,
 .theme-dark .ant-picker-dropdown .ant-picker-header button {
-  color: #e6e8ec !important;
+  color: #ebecef !important;
 }
 
 [data-theme="dark"] .ant-picker-dropdown .ant-picker-header button:hover,
@@ -471,7 +471,7 @@ tr:hover .action-buttons {
 
 [data-theme="dark"] .ant-picker-dropdown .ant-picker-cell,
 .theme-dark .ant-picker-dropdown .ant-picker-cell {
-  color: #e6e8ec !important;
+  color: #ebecef !important;
 }
 
 [data-theme="dark"] .ant-picker-dropdown .ant-picker-cell:hover .ant-picker-cell-inner,
@@ -494,7 +494,7 @@ tr:hover .action-buttons {
 .custom-column-date-picker.light-mode .ant-picker-input > input {
   background-color: transparent !important;
   border: none !important;
-  color: #1e2027 !important;
+  color: #1c1d21 !important;
 }
 
 .custom-column-date-picker.light-mode .ant-picker-input > input::placeholder {
@@ -514,7 +514,7 @@ tr:hover .action-buttons {
 .custom-column-date-picker.dark-mode .ant-picker-input > input {
   background-color: transparent !important;
   border: none !important;
-  color: #e6e8ec !important;
+  color: #ebecef !important;
 }
 
 .custom-column-date-picker.dark-mode .ant-picker-input > input::placeholder {
@@ -540,7 +540,7 @@ tr:hover .action-buttons {
 
 .custom-selection-dropdown [data-theme="dark"] .ant-dropdown-menu-item,
 .custom-selection-dropdown .theme-dark .ant-dropdown-menu-item {
-  color: #e6e8ec !important;
+  color: #ebecef !important;
 }
 
 .custom-selection-dropdown [data-theme="dark"] .ant-dropdown-menu-item:hover,

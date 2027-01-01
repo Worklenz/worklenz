@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Select, Space, Typography, Tooltip, message, Button } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
-import { InfoCircleOutlined, CalculatorOutlined, SaveOutlined } from '@ant-design/icons';
+import { InfoCircleOutlined, CalculatorOutlined, SaveOutlined } from '@/shared/icons';
 import { adminCenterApiService } from '@/api/admin-center/admin-center.api.service';
 import { IOrganization } from '@/types/admin-center/admin-center.types';
 

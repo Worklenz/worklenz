@@ -51,7 +51,7 @@ export const ClientUserProfileModal = ({ user, onClose }: ClientUserProfileModal
         <PortalAvatar name={user.name} size={52} />
         <div style={{ minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: 16 }}>{user.name}</div>
-          <div style={{ fontSize: 12.5, color: token.colorTextSecondary, marginTop: 2 }}>
+          <div style={{ fontSize: 13, color: token.colorTextSecondary, marginTop: 2 }}>
             {user.job_title || t('profile.noJobTitle', { defaultValue: 'No job title on file' })} ·{' '}
             {decodeHtmlEntities(user.organization_name)}
           </div>
