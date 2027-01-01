@@ -352,7 +352,9 @@
       "milestones": "Milestones",
       "overview": "Overview",
       "tasks": "Tasks"
-    }
+    },
+    "sectionOffBanner": "{{section}}: this part is turned off for this client, so its items are not listed for them, even those marked Client Visible. An Owner or Admin can change this on the client's Overview tab.",
+    "sectionOffFiles": "They can still open files sent to them in a message or an approval, and files they uploaded."
   },
   "close": "Close",
   "retry": "Retry"

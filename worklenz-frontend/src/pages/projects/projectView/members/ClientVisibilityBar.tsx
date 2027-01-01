@@ -65,6 +65,7 @@ export const ClientVisibilityBar = ({ projectId }: ClientVisibilityBarProps) => 
       <ClientVisibilityModal
         projectId={projectId}
         isProjectVisible={project.portal_enabled}
+        sections={project.client_sections}
         open={isChoosing}
         onClose={() => setIsChoosing(false)}
         onShared={() => dispatch(clientSharingChanged({ projectId }))}

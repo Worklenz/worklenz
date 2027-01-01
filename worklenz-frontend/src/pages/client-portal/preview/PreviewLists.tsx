@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type Key, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FileTextOutlined } from '@ant-design/icons';
 import {
@@ -39,6 +39,7 @@ import type {
   ClientApprovalView,
   ClientChangeRequestView,
   ClientProjectView,
+  ProjectSections,
   ClientRole,
 } from '@/types/client-portal/v2';
 import {
@@ -69,19 +70,25 @@ const useProjectColors = (projects: ClientProjectView[]) =>
 
 // ─── Projects ─────────────────────────────────────────────────────────────────────────────────
 
+const ALL_SECTIONS: ProjectSections = { progress: true, tasks: true, files: true };
+
 interface PreviewProjectsProps {
   projects: ClientProjectView[];
+  /** The parts of a project this client gets. */
+  sections?: ProjectSections;
   contactId: string;
   openProjectId: string | null;
   onOpenProject: (projectId: string | null) => void;
   isPhone?: boolean;
 }
 
-export const PreviewProjects = ({ projects, contactId, openProjectId, onOpenProject, isPhone = false }: PreviewProjectsProps) => {
+export const PreviewProjects = ({ projects, sections = ALL_SECTIONS, contactId, openProjectId, onOpenProject, isPhone = false }: PreviewProjectsProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-preview');
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
-  const [phaseFilter, setPhaseFilter] = useState<string[]>([]);
+  const [chosenPhases, setPhaseFilter] = useState<string[]>([]);
+  // Without progress there is no phase to filter on, nor a control to clear it.
+  const phaseFilter = useMemo(() => (sections.progress ? chosenPhases : []), [sections.progress, chosenPhases]);
   const columnVisibility = useHiddenColumns();
   const open = projects.find(project => project.id === openProjectId);
 
@@ -126,6 +133,7 @@ export const PreviewProjects = ({ projects, contactId, openProjectId, onOpenProj
     { key: 'open', label: t('projects.openItems', { defaultValue: 'Open items' }) },
   ];
 
+  const isKeyShown = ({ key }: { key?: Key }) => sections.progress || (key !== 'phase' && key !== 'progress');
   const columns: TableColumnsType<ClientProjectView> = [
     {
       title: t('projects.project', { defaultValue: 'Project' }),
@@ -148,8 +156,8 @@ export const PreviewProjects = ({ projects, contactId, openProjectId, onOpenProj
       title: t('projects.progress', { defaultValue: 'Progress' }),
       key: 'progress',
       width: 170,
-      sorter: (a, b) => a.progress - b.progress,
-      render: (_: unknown, project) => <Progress percent={project.progress} size="small" strokeColor={project.color ?? undefined} />,
+      sorter: (a, b) => (a.progress ?? 0) - (b.progress ?? 0),
+      render: (_: unknown, project) => <Progress percent={project.progress ?? 0} size="small" strokeColor={project.color ?? undefined} />,
     },
     {
       title: t('projects.expectedCompletion', { defaultValue: 'Expected completion' }),
@@ -190,8 +198,8 @@ export const PreviewProjects = ({ projects, contactId, openProjectId, onOpenProj
             value={searchText}
             onChange={setSearchText}
             placeholder={t('projects.searchPlaceholder', { defaultValue: 'Search by project, phase or contact…' })}
-            filterGroups={filterGroups}
-            fields={fields}
+            filterGroups={filterGroups.filter(isKeyShown)}
+            fields={fields.filter(isKeyShown)}
             hiddenFields={columnVisibility.hidden}
             onToggleField={columnVisibility.toggle}
           />
@@ -217,7 +225,7 @@ export const PreviewProjects = ({ projects, contactId, openProjectId, onOpenProj
                       extra={showStatus ? <ClientProjectStatusTag status={project.status} /> : undefined}
                       onClick={() => onOpenProject(project.id)}
                     >
-                      {showProgress && (
+                      {showProgress && project.progress !== null && (
                         <Progress percent={project.progress} size="small" strokeColor={project.color ?? undefined} style={{ margin: 0 }} />
                       )}
                       {(footerMeta || showOpen) && (
@@ -241,7 +249,7 @@ export const PreviewProjects = ({ projects, contactId, openProjectId, onOpenProj
                 rowKey="id"
                 size="middle"
                 showSorterTooltip={false}
-                columns={columnVisibility.visible(columns)}
+                columns={columnVisibility.visible(columns.filter(isKeyShown))}
                 dataSource={rows}
                 pagination={rows.length > PAGE_SIZE ? { pageSize: PAGE_SIZE, size: 'small', showSizeChanger: false } : false}
                 scroll={{ x: 'max-content' }}
@@ -252,12 +260,12 @@ export const PreviewProjects = ({ projects, contactId, openProjectId, onOpenProj
           )}
         </>
       )}
-      <ProjectModal contactId={contactId} project={open ?? null} isPhone={isPhone} onClose={() => onOpenProject(null)} />
+      <ProjectModal contactId={contactId} sections={sections} project={open ?? null} isPhone={isPhone} onClose={() => onOpenProject(null)} />
     </div>
   );
 };
 
-const ProjectModal = ({ contactId, project, isPhone = false, onClose }: { contactId: string; project: ClientProjectView | null; isPhone?: boolean; onClose: () => void }) => {
+const ProjectModal = ({ contactId, sections, project, isPhone = false, onClose }: { contactId: string; sections: ProjectSections; project: ClientProjectView | null; isPhone?: boolean; onClose: () => void }) => {
   const { t, i18n } = useTranslation('client-portal-v2-preview');
   const { token } = theme.useToken();
   const query = useGetPreviewProjectQuery({ contactId, projectId: project?.id ?? '' }, { skip: !project });
@@ -318,8 +326,12 @@ const ProjectModal = ({ contactId, project, isPhone = false, onClose }: { contac
               children: (
                 <div>
                   <Typography.Paragraph type="secondary">{project.summary}</Typography.Paragraph>
-                  <Progress percent={project.progress} strokeColor={project.color ?? undefined} />
-                  {keyValue(t('project.phase', { defaultValue: 'Phase' }), project.phase ?? notSet)}
+                  {project.progress !== null && (
+                    <>
+                      <Progress percent={project.progress} strokeColor={project.color ?? undefined} />
+                      {keyValue(t('project.phase', { defaultValue: 'Phase' }), project.phase ?? notSet)}
+                    </>
+                  )}
                   {keyValue(t('project.start', { defaultValue: 'Start' }), formatPortalDate(project.start_date, i18n.language) ?? notSet)}
                   {keyValue(
                     t('project.expectedCompletion', { defaultValue: 'Expected completion' }),
@@ -489,7 +501,10 @@ const ProjectModal = ({ contactId, project, isPhone = false, onClose }: { contac
                 )
               ),
             },
-          ]}
+          ].filter(
+            ({ key }) =>
+              (key !== 'milestones' || sections.progress) && (key !== 'tasks' || sections.tasks) && (key !== 'files' || sections.files)
+          )}
         />
       )}
     </Modal>

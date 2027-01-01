@@ -39,6 +39,9 @@ import {
 } from './MessageTemplatesSection';
 
 const makeSettings = (overrides: Partial<PortalSettingsV2> = {}): PortalSettingsV2 => ({
+  show_progress: true,
+  show_tasks: true,
+  show_files: true,
   show_invoices: false,
   allow_client_uploads_default: true,
   admins_can_invite_users: false,
@@ -87,7 +90,7 @@ beforeEach(() => {
 });
 
 describe('SharingVisibilitySection', () => {
-  it('shows how much is shared and writes the two switches', async () => {
+  it('shows how much is shared and writes each switch', async () => {
     const onChange = vi.fn();
     render(
       <SharingVisibilitySection
@@ -105,6 +108,15 @@ describe('SharingVisibilitySection', () => {
     expect(screen.getByText('0 of 0 client visible')).toBeInTheDocument();
     expect(screen.getByText('2 of 2 client visible')).toBeInTheDocument();
     expect(screen.getByText('Fixed rules')).toBeInTheDocument();
+
+    for (const [name, key] of [
+      ['Show progress and milestones', 'show_progress'],
+      ['Show tasks', 'show_tasks'],
+      ['Show files', 'show_files'],
+    ]) {
+      await userEvent.click(screen.getByRole('switch', { name }));
+      expect(onChange).toHaveBeenLastCalledWith({ [key]: false });
+    }
 
     await userEvent.click(screen.getByRole('switch', { name: 'Show Invoices in the client portal' }));
     expect(onChange).toHaveBeenCalledWith({ show_invoices: true });

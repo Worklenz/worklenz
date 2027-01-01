@@ -120,6 +120,7 @@ const subjectOrNull = (): Subject | null => {
   return { user, projectIds };
 };
 
+const getsSection = (section: string): boolean => !getScenario().hiddenSections.includes(section);
 const isHidden = (id: string): boolean => getScenario().hiddenIds.includes(id);
 const visibleTask = (id: string): boolean => TASKS.some(t => t.id === id) && !isHidden(id);
 const visibleFile = (id: string): boolean => state.files.some(f => f.id === id) && !isHidden(id);
@@ -155,13 +156,13 @@ const projectDto = (s: Subject, id: string): ClientProjectV2 | null => {
   if (!p || !s.projectIds.includes(id)) return null;
   const latest = UPDATES.filter(u => u.projectId === id)[0];
   return {
-    id: p.id, name: p.name, status: p.status, phase: p.phase, progress: p.progress, start_date: p.start, expected_completion: p.due,
+    id: p.id, name: p.name, status: p.status, phase: getsSection('progress') ? p.phase : null, progress: getsSection('progress') ? p.progress : null, start_date: p.start, expected_completion: p.due,
     primary_contact: p.contact.name, summary: p.summary,
     latest_update: latest ? { body: latest.body, published_at: latest.at } : null,
     shared_counts: {
-      milestones: MILESTONES.filter(m => m.projectId === id && visibleMilestone(m.id)).length,
-      tasks: TASKS.filter(t => t.projectId === id && visibleTask(t.id)).length,
-      files: state.files.filter(f => f.projectId === id && visibleFile(f.id)).length,
+      milestones: MILESTONES.filter(m => getsSection('progress') && m.projectId === id && visibleMilestone(m.id)).length,
+      tasks: TASKS.filter(t => getsSection('tasks') && t.projectId === id && visibleTask(t.id)).length,
+      files: state.files.filter(f => getsSection('files') && f.projectId === id && visibleFile(f.id)).length,
     },
     allow_uploads: p.allowUploads && can(s.user.role).upload,
     open_approvals: state.approvals.filter(a => a.projectId === id && a.status === 'awaiting').length,
@@ -175,8 +176,8 @@ const milestoneDto = (id: string): ClientMilestoneV2 => {
   return {
     id: m.id, name: m.name, description: m.description, target_date: m.target, status: m.status, completed_at: m.completed,
     completion_note: m.status === 'completed' ? m.completionNote : '', date_moved: m.status === 'delayed',
-    linked_tasks: m.taskIds.filter(visibleTask).map(t => ({ id: t, title: TASKS.find(x => x.id === t)!.title })),
-    linked_files: m.fileIds.filter(visibleFile).map(f => ({ id: f, name: state.files.find(x => x.id === f)!.name })),
+    linked_tasks: m.taskIds.filter(t => getsSection('tasks') && visibleTask(t)).map(t => ({ id: t, title: TASKS.find(x => x.id === t)!.title })),
+    linked_files: m.fileIds.filter(f => getsSection('files') && visibleFile(f)).map(f => ({ id: f, name: state.files.find(x => x.id === f)!.name })),
   };
 };
 
@@ -184,7 +185,7 @@ const taskDto = (id: string): ClientTaskV2 => {
   const t = TASKS.find(x => x.id === id)!;
   return {
     id: t.id, key: t.key, title: t.title, description: t.desc, status: t.status, due_date: t.due,
-    attachments: t.fileIds.filter(visibleFile).map(f => {
+    attachments: t.fileIds.filter(f => getsSection('files') && visibleFile(f)).map(f => {
       const file = state.files.find(x => x.id === f)!;
       return { id: file.id, name: file.name, version: file.version };
     }),
@@ -274,9 +275,9 @@ const targetAvailable = (s: Subject, target: ClientTarget): boolean => {
     case 'approval': return state.approvals.some(a => a.id === target.id && s.projectIds.includes(a.projectId));
     case 'change_request': return state.crs.some(c => c.id === target.id && s.projectIds.includes(c.projectId));
     case 'project': return s.projectIds.includes(target.projectId);
-    case 'milestone': return s.projectIds.includes(target.projectId) && visibleMilestone(target.id);
+    case 'milestone': return getsSection('progress') && s.projectIds.includes(target.projectId) && visibleMilestone(target.id);
     case 'task': return s.projectIds.includes(target.projectId) && visibleTask(target.id);
-    case 'file': return s.projectIds.includes(target.projectId) && visibleFile(target.id);
+    case 'file': return getsSection('files') && s.projectIds.includes(target.projectId) && visibleFile(target.id);
     case 'thread': {
       const t = state.threads.find(x => x.id === target.id);
       if (!t || !threadVisible(t)) return false;
@@ -310,6 +311,7 @@ const meDto = (s: Subject): ClientMe => {
     operatorName: MOCK_TEAMS.find(team => team.id === sc.teamId)?.name ?? OPERATOR, language: s.user.language, timezone: s.user.timezone,
     capabilities,
     invoicesVisible: sc.invoicesVisible && capabilities.viewBilling,
+    sections: { progress: getsSection('progress'), tasks: getsSection('tasks'), files: getsSection('files') },
     adminsCanInvite: sc.adminsCanInvite, adminsCanRemove: sc.adminsCanRemove,
     emailedEventTypes: sc.emailedEventTypes as NotificationType[],
   };
@@ -322,7 +324,7 @@ const dashboardDto = (s: Subject): ClientDashboardV2 => {
   const decidable = approvals.filter(a => a.can_decide);
   const waiting = crs.filter(c => c.needs_your_reply);
   const upcoming = projects
-    .flatMap(p => MILESTONES.filter(m => m.projectId === p.id && m.status !== 'completed' && visibleMilestone(m.id)).map(m => ({ m, p })))
+    .flatMap(p => MILESTONES.filter(m => getsSection('progress') && m.projectId === p.id && m.status !== 'completed' && visibleMilestone(m.id)).map(m => ({ m, p })))
     .sort((a, b) => a.m.target.localeCompare(b.m.target))
     .slice(0, 5)
     .map(({ m, p }) => ({ id: m.id, name: m.name, project_id: p.id, project_name: p.name, target_date: m.target, status: m.status }));
@@ -569,12 +571,12 @@ route('GET', `/v2/projects/${ID}`, ({ s, params }) => {
 });
 route('GET', `/v2/projects/${ID}/milestones`, ({ s, params }) =>
   s.projectIds.includes(params[0])
-    ? ok(MILESTONES.filter(m => m.projectId === params[0] && visibleMilestone(m.id)).sort((a, b) => a.target.localeCompare(b.target)).map(m => milestoneDto(m.id)))
+    ? ok(MILESTONES.filter(m => getsSection('progress') && m.projectId === params[0] && visibleMilestone(m.id)).sort((a, b) => a.target.localeCompare(b.target)).map(m => milestoneDto(m.id)))
     : notFound('Project'));
 route('GET', `/v2/projects/${ID}/tasks`, ({ s, params }) =>
-  s.projectIds.includes(params[0]) ? ok(TASKS.filter(t => t.projectId === params[0] && visibleTask(t.id)).map(t => taskDto(t.id))) : notFound('Project'));
+  s.projectIds.includes(params[0]) ? ok(TASKS.filter(t => getsSection('tasks') && t.projectId === params[0] && visibleTask(t.id)).map(t => taskDto(t.id))) : notFound('Project'));
 route('GET', `/v2/projects/${ID}/files`, ({ s, params }) =>
-  s.projectIds.includes(params[0]) ? ok(state.files.filter(f => f.projectId === params[0] && visibleFile(f.id)).map(fileDto)) : notFound('Project'));
+  s.projectIds.includes(params[0]) ? ok(state.files.filter(f => getsSection('files') && f.projectId === params[0] && visibleFile(f.id)).map(fileDto)) : notFound('Project'));
 
 route('GET', `/v2/files/${ID}/access`, ({ s, params, query }) => {
   // Change request attachments are served by their own ids (cr…-attN).

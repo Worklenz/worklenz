@@ -85,7 +85,8 @@
       "hiddenNotice": "Este projeto está oculto para o cliente. O que você escolher aqui vale quando ele for alterado para “Visualizar”.",
       "phasesHint": "Estas são as fases do projeto. O cliente vê todas enquanto o projeto estiver visível.",
       "noMilestones": "Este projeto ainda não tem marcos para o cliente.",
-      "loadFailed": "Não foi possível carregar o acesso do cliente a este projeto."
+      "loadFailed": "Não foi possível carregar o acesso do cliente a este projeto.",
+      "sectionOff": "Esta parte está desativada para este cliente. O que você escolher aqui vale quando um proprietário ou administrador a ativar."
     }
   },
   "assigneeReadOnly": "Membros somente leitura não podem receber novas tarefas."

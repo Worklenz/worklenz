@@ -122,6 +122,9 @@ const hasInvalidTemplateLength = (settings: PortalSettingsV2): boolean => {
 /** Stable comparison for v2 settings so edits in templates or WhatsApp events always set dirty state. */
 const areSettingsV2Equal = (a: PortalSettingsV2, b: PortalSettingsV2): boolean => {
   if (
+    a.show_progress !== b.show_progress ||
+    a.show_tasks !== b.show_tasks ||
+    a.show_files !== b.show_files ||
     a.show_invoices !== b.show_invoices ||
     a.allow_client_uploads_default !== b.allow_client_uploads_default ||
     a.admins_can_invite_users !== b.admins_can_invite_users ||
@@ -161,6 +164,9 @@ const areSettingsV2Equal = (a: PortalSettingsV2, b: PortalSettingsV2): boolean =
 
 /** The permission switches whose change the server writes to the audit log. */
 const PERMISSION_SWITCHES: ((settings: PortalSettingsV2) => boolean)[] = [
+  settings => settings.show_progress,
+  settings => settings.show_tasks,
+  settings => settings.show_files,
   settings => settings.show_invoices,
   settings => settings.admins_can_invite_users,
   settings => settings.admins_can_remove_users,

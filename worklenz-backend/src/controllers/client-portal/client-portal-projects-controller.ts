@@ -5,6 +5,7 @@ import { ServerResponse } from "../../models/server-response";
 import db from "../../config/db";
 import { clientCan } from "../../shared/client-portal-permissions";
 import { getClientProject, listClientProjects } from "../../services/client-portal-v2/client-read.service";
+import { getClientSections } from "../../services/client-portal-v2/client-sections";
 import { assertSubjectProject, fileClientVisibleSql, taskClientVisibleSql } from "../../services/client-portal-v2/scope";
 import { ClientSubject, loadClientSubject } from "../../services/client-portal-v2/subject";
 import { handlePortalError } from "./v2/portal-http";
@@ -57,7 +58,10 @@ async function resolveSubject(
   return null;
 }
 
-/** A task the subject can open: in an assigned, portal-enabled project and itself Client Visible. */
+/**
+ * A task shared with the subject: in an assigned, portal-enabled project and itself Client Visible. Its comments stay
+ * when the client does not get the Tasks section; its details do not.
+ */
 async function findVisibleTask(
   subject: ClientSubject,
   taskId: string
@@ -75,8 +79,12 @@ async function findVisibleTask(
 }
 
 /** Counts, per project, the tasks the client can see and how many of those are done. */
-async function sharedTaskCounts(projectIds: string[]): Promise<Map<string, { total: number; done: number }>> {
+async function sharedTaskCounts(
+  subject: ClientSubject,
+  projectIds: string[]
+): Promise<Map<string, { total: number; done: number }>> {
   if (projectIds.length === 0) return new Map();
+  if (!(await getClientSections(db, subject.teamId, subject.clientId)).tasks) return new Map();
   const result = await db.query(
     `SELECT t.project_id, COUNT(*)::int AS total, COUNT(*) FILTER (WHERE stc.is_done)::int AS done
        FROM tasks t
@@ -109,7 +117,7 @@ export default class ClientPortalProjectsController extends ClientPortalControll
       });
 
       const pageItems = filtered.slice((page - 1) * limit, page * limit);
-      const counts = await sharedTaskCounts(pageItems.map(project => project.id));
+      const counts = await sharedTaskCounts(subject, pageItems.map(project => project.id));
       const client = await db.query(
         `SELECT COALESCE(NULLIF(TRIM(company_name), ''), name) AS name FROM clients WHERE id = $1`,
         [subject.clientId]
@@ -177,7 +185,7 @@ export default class ClientPortalProjectsController extends ClientPortalControll
 
       // 404, never 403, for a project the client is not assigned to or whose portal is off.
       const project = await getClientProject(db, subject, req.params.id);
-      const counts = await sharedTaskCounts([project.id]);
+      const counts = await sharedTaskCounts(subject, [project.id]);
       const shared = counts.get(project.id) ?? { total: 0, done: 0 };
 
       return res.json(
@@ -219,6 +227,9 @@ export default class ClientPortalProjectsController extends ClientPortalControll
       const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
 
       await assertSubjectProject(db, subject, id);
+      if (!(await getClientSections(db, subject.teamId, subject.clientId)).tasks) {
+        return res.json(new ServerResponse(true, { tasks: [], total: 0, page, limit }, "Project tasks retrieved successfully"));
+      }
 
       const params: unknown[] = [id, subject.clientId];
       const searchClause = search
@@ -287,7 +298,8 @@ export default class ClientPortalProjectsController extends ClientPortalControll
       if (!subject) return res;
 
       // A hidden task is indistinguishable from one that does not exist.
-      const task = await findVisibleTask(subject, req.params.id);
+      const sections = await getClientSections(db, subject.teamId, subject.clientId);
+      const task = sections.tasks ? await findVisibleTask(subject, req.params.id) : null;
       if (!task) {
         return res.status(404).json(new ServerResponse(false, null, "Task not found or not accessible"));
       }
@@ -310,6 +322,7 @@ export default class ClientPortalProjectsController extends ClientPortalControll
       );
       const row = result.rows[0];
       if (!row) return res.status(404).json(new ServerResponse(false, null, "Task not found"));
+      const { files: seesFiles } = await getClientSections(db, subject.teamId, subject.clientId);
 
       return res.json(
         new ServerResponse(
@@ -330,7 +343,7 @@ export default class ClientPortalProjectsController extends ClientPortalControll
             // themselves Client Visible, listed without a direct URL (files open through the
             // per-request authorized file endpoint).
             assignees: [],
-            attachments: row.attachments,
+            attachments: seesFiles ? row.attachments : [],
           },
           "Task details retrieved successfully"
         )

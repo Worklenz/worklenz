@@ -1,5 +1,6 @@
 import type { ClientRole, ClientRoleDefinition } from './access';
 import type { ThreadContextType } from './discussions';
+import type { ProjectSections } from './settings';
 
 /**
  * What a client user sees. These are the allow-listed payloads the backend's client read layer
@@ -13,7 +14,8 @@ export interface ClientProjectView {
   name: string;
   status: 'on_track' | 'at_risk' | 'on_hold' | 'completed';
   phase: string | null;
-  progress: number;
+  /** Null when this client does not get progress and milestones. */
+  progress: number | null;
   start_date: string | null;
   /** Null renders as "Not set": the portal never invents a date. */
   expected_completion: string | null;
@@ -242,6 +244,8 @@ export interface PreviewResponse {
   /** The user's own saved arrangement; null when they never customised it. */
   dashboard_layout: DashboardLayoutView | null;
   hidden: HiddenSummary;
+  /** The parts of a project this client gets. */
+  sections?: ProjectSections;
 }
 
 export interface PreviewProjectResponse {

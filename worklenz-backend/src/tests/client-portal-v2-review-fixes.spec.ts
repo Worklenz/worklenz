@@ -354,7 +354,7 @@ describe("file versions: sharing shares the current version and later ones, neve
     mockedQuery.mockImplementation(async (sql: string) => {
       const text = String(sql);
       if (GATE.test(text)) return createQueryResult([{ id: "project-1" }]);
-      if (/FROM project_files pf\s+WHERE pf\.id = \$1/.test(text)) {
+      if (/FROM project_files f\s+WHERE f\.id = \$1/.test(text)) {
         return createQueryResult([{ id: FILE, project_id: "project-1", current_version: current, first_shared_version: firstShared }]);
       }
       return createQueryResult([]);

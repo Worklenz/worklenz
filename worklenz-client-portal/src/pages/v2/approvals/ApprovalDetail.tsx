@@ -27,6 +27,7 @@ import {
 } from '@/store/api-v2';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useClientAccess } from '@/hooks/useClientAccess';
+import { useFileAccess } from '@/hooks/useFileActions';
 import { useFormatters } from '@/hooks/useFormatters';
 import { useResponsive } from '@/hooks/useResponsive';
 import {
@@ -105,7 +106,8 @@ const ApprovalBody: React.FC<{
   const message = useMessage();
   const { token } = theme.useToken();
   const navigate = useNavigate();
-  const { can, me, authMethod } = useClientAccess();
+  const { can, me, authMethod, sections } = useClientAccess();
+  const { openFile } = useFileAccess();
   const { isMobile } = useResponsive();
   const roleLabelOf = useRoleLabel();
   const { date, dateTime } = useFormatters();
@@ -260,10 +262,16 @@ const ApprovalBody: React.FC<{
 
   const openLinked = () => {
     if (!link.id) return;
-    if (link.type === 'file') navigate(`/projects/${approval.project_id}/files?file=${link.id}`);
+    if (link.type === 'file') {
+      // Without the Files tab the file they were sent still opens, on its own.
+      if (sections.files) navigate(`/projects/${approval.project_id}/files?file=${link.id}`);
+      else void openFile({ id: link.id, name: link.name }, 'preview', link.file_version ?? undefined);
+    }
     if (link.type === 'milestone') navigate(`/projects/${approval.project_id}/milestones?ms=${link.id}`);
     if (link.type === 'task') navigate(`/projects/${approval.project_id}/tasks?task=${link.id}`);
   };
+
+  const canOpenLinked = link.type === 'milestone' ? sections.progress : link.type === 'task' ? sections.tasks : true;
 
   const roleLabel = roleLabelOf(me?.role);
 
@@ -344,7 +352,7 @@ const ApprovalBody: React.FC<{
                 </div>
               </Flex>
               {link.type !== 'freeform' &&
-                (link.available ? (
+                (link.available ? canOpenLinked && (
                   <Button size="small" onClick={openLinked}>
                     {link.type === 'file'
                       ? t('approvals.openFile', { defaultValue: 'Open file' })

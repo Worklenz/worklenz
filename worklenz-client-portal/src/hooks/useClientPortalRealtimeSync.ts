@@ -9,6 +9,7 @@ import {
 import { useAppSelector } from '@/hooks/useAppSelector';
 
 type V2Tag =
+  | 'V2Me'
   | 'V2Dashboard'
   | 'V2Projects'
   | 'V2Approvals'
@@ -20,6 +21,7 @@ type V2Tag =
   | 'V2Tasks';
 
 const ALL_TAGS: V2Tag[] = [
+  'V2Me',
   'V2Dashboard',
   'V2Projects',
   'V2Approvals',

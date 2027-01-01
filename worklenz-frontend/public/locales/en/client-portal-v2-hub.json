@@ -189,5 +189,24 @@
       "declined": "Declined",
       "expired": "Expired"
     }
+  },
+  "sections": {
+    "title": "What this client sees",
+    "progress": "Progress and milestones",
+    "tasks": "Tasks",
+    "files": "Files",
+    "invoices": "Invoices",
+    "shown": "Shown",
+    "hidden": "Hidden",
+    "saved": "{{section}}: saved for this client.",
+    "saveFailed": "What this client sees could not be changed.",
+    "loadFailed": "What this client sees could not be loaded.",
+    "help": "Inside a shown part, the client still sees only the items marked Client Visible. Files you sent in a message or an approval always open.",
+    "defaultShown": "Workspace default (shown)",
+    "defaultHidden": "Workspace default (hidden)",
+    "show": "Show",
+    "hide": "Hide",
+    "editDefaults": "Change the workspace defaults",
+    "readOnly": "Only an Owner or Admin can change this."
   }
 }

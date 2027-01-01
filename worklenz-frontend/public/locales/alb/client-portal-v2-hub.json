@@ -189,5 +189,24 @@
       "declined": "Refuzuar",
       "expired": "Skaduar"
     }
+  },
+  "sections": {
+    "title": "Çfarë sheh ky klient",
+    "progress": "Përparimi dhe pikat kyçe",
+    "tasks": "Detyrat",
+    "files": "Skedarët",
+    "invoices": "Faturat",
+    "shown": "Shfaqet",
+    "hidden": "Fshehur",
+    "saved": "{{section}}: u ruajt për këtë klient.",
+    "saveFailed": "Nuk mund të ndryshohej çfarë sheh ky klient.",
+    "loadFailed": "Nuk mund të ngarkohej çfarë sheh ky klient.",
+    "help": "Brenda një pjese që shfaqet, klienti sheh ende vetëm artikujt e shënuar si “Klienti i dukshëm”. Skedarët që keni dërguar në një mesazh ose miratim hapen gjithmonë.",
+    "defaultShown": "Parazgjedhja e hapësirës së punës (shfaqet)",
+    "defaultHidden": "Parazgjedhja e hapësirës së punës (fshehur)",
+    "show": "Shfaq",
+    "hide": "Fshih",
+    "editDefaults": "Ndrysho parazgjedhjet e hapësirës së punës",
+    "readOnly": "Vetëm një pronar ose administrator mund ta ndryshojë këtë."
   }
 }

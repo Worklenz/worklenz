@@ -7,7 +7,7 @@ import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
 import { QueryState, StatusTag, useRoleLabel } from '@/components/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
-import { PROJECT_TABS, toProjectTab } from '@/utils/targets';
+import { PROJECT_TABS, isTabShown, toProjectTab } from '@/utils/targets';
 import { TAB_LABELS } from './project/tabLabels';
 import { OverviewTab } from './project/OverviewTab';
 import { MilestonesTab } from './project/MilestonesTab';
@@ -15,13 +15,14 @@ import { TasksTab } from './project/TasksTab';
 import { FilesTab } from './project/FilesTab';
 import { DiscussionsView } from './discussions/DiscussionsView';
 
-/** One project: header, role, and five tabs. An unknown tab opens Overview. */
+/** One project: header, role, and the tabs this client gets. An unknown or hidden tab opens Overview. */
 export const ProjectWorkspacePage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { projectId = '', tab: tabParam } = useParams();
-  const tab = toProjectTab(tabParam);
-  const { role } = useClientAccess();
+  const { role, sections } = useClientAccess();
+  const requestedTab = toProjectTab(tabParam);
+  const tab = isTabShown(requestedTab, sections) ? requestedTab : 'overview';
   const roleLabel = useRoleLabel();
   const { date } = useFormatters();
   const query = useGetProjectQuery(projectId);
@@ -70,7 +71,7 @@ export const ProjectWorkspacePage: React.FC = () => {
           <Tabs
             activeKey={tab}
             onChange={key => navigate(`/projects/${project.id}/${key}`)}
-            items={PROJECT_TABS.map(key => ({
+            items={PROJECT_TABS.filter(key => isTabShown(key, sections)).map(key => ({
               key,
               label:
                 key === 'discussions' && unread > 0 ? (

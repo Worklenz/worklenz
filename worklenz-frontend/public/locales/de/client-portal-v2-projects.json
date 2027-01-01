@@ -357,7 +357,9 @@
       "milestones": "Meilensteine",
       "overview": "Overview",
       "tasks": "Aufgaben"
-    }
+    },
+    "sectionOffBanner": "{{section}}: Dieser Bereich ist für diesen Kunden ausgeschaltet. Seine Elemente werden dem Kunden nicht angezeigt, auch nicht die als „Kunde sichtbar“ markierten. Ein Inhaber oder Administrator kann dies auf der Registerkarte „Übersicht“ des Kunden ändern.",
+    "sectionOffFiles": "Dateien, die dem Kunden in einer Nachricht oder Freigabe gesendet wurden, und selbst hochgeladene Dateien lassen sich weiterhin öffnen."
   },
   "close": "Schließen",
   "retry": "Erneut versuchen"

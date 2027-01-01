@@ -6,6 +6,7 @@ import { htmlToPlainText, log_error, sanitizePlainText } from "../../shared/util
 import {
   CLIENT_PORTAL_SOCKET,
   ClientPortalDataUpdatedPayload,
+  clientPortalClientRoomName,
   clientPortalContactRoomName,
   clientPortalTeamRoomName,
 } from "../../socket.io/client-portal-room";
@@ -20,6 +21,7 @@ import {
   discussionLinkForStaff,
   getDiscussionStaffRecipients,
 } from "./discussion-access";
+import { ClientSection, getClientSections } from "./client-sections";
 import { contactSeesBillingSql } from "../../shared/client-portal-permissions";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "./scope";
 import { Queryable } from "./types";
@@ -233,6 +235,31 @@ export async function emitPortalDataUpdated(
         );
       }
       await deliverIdentifiersToContacts(payload, options?.onlyContactIds);
+    }
+  } catch (error) {
+    log_error(error);
+  }
+}
+
+/**
+ * Tells open portals that what clients get has changed: one client's, or every client's for a workspace setting.
+ * Carries nothing but that; each portal asks again for what it may see. Call it after commit.
+ */
+export async function emitPortalSettingsUpdated(teamId: string, clientId: string | null): Promise<void> {
+  if (clientId) return emitPortalDataUpdated({ teamId, clientId, type: "settings", source: "staff" });
+  try {
+    await emitPortalDataUpdated({ teamId, type: "settings", source: "staff" });
+    const clients = await db.query(
+      `SELECT DISTINCT cc.client_id FROM client_contacts cc
+        WHERE cc.team_id = $1 AND cc.activated_at IS NOT NULL AND cc.disabled_at IS NULL`,
+      [teamId]
+    );
+    for (const { client_id } of clients.rows) {
+      IO.emitToRoom(
+        clientPortalClientRoomName(teamId, client_id),
+        CLIENT_PORTAL_SOCKET.DATA_UPDATED,
+        identifierFreePayload({ teamId, clientId: client_id, type: "settings", source: "staff" })
+      );
     }
   } catch (error) {
     log_error(error);
@@ -537,12 +564,29 @@ export interface ClientNotificationInput {
   portalPath?: string;
 }
 
+/** Notifications about an item of a section a client may not get. */
+const SECTION_OF_NOTIFICATION: Record<string, ClientSection | undefined> = { file: "files", milestone: "progress" };
+
 /**
  * Creates the in-app notification for a client organization and emails the active client users on
  * the project when the event is switched on. Never throws.
  */
 export async function notifyClientUsers(input: ClientNotificationInput): Promise<void> {
   try {
+    const section = SECTION_OF_NOTIFICATION[input.type];
+    if (section && !(await getClientSections(db, input.teamId, input.clientId))[section]) {
+      // The client does not get this section, so they are not told. Staff screens still refresh.
+      const team = await getStaffRecipients(db, input.teamId, input.clientId).catch((error): StaffRecipient[] => {
+        log_error(error);
+        return [];
+      });
+      await emitPortalDataUpdated(
+        { teamId: input.teamId, clientId: null, projectId: input.projectId ?? null, type: input.type, referenceId: input.referenceId ?? null, source: "staff" },
+        { staffSocketIds: team.map(recipient => recipient.socket_id) }
+      );
+      return;
+    }
+
     const plainMessage = htmlToPlainText(input.message);
     await db.query(
       `INSERT INTO client_portal_notifications

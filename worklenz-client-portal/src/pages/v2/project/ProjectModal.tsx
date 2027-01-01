@@ -7,7 +7,7 @@ import { useFormatters } from '@/hooks/useFormatters';
 import { useResponsive } from '@/hooks/useResponsive';
 import { ProjectName, QueryState, StatusTag, useRoleLabel } from '@/components/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
-import { MODAL_TABS, toModalTab, type ProjectModalIntent, type ProjectModalTab, type ProjectTab } from '@/utils/targets';
+import { MODAL_TABS, isTabShown, toModalTab, type ProjectModalIntent, type ProjectModalTab, type ProjectTab } from '@/utils/targets';
 import { TAB_LABELS } from './tabLabels';
 import { DiscussionsView } from '../discussions/DiscussionsView';
 import { FilesTab } from './FilesTab';
@@ -30,9 +30,10 @@ const tabLabel = (tab: ProjectModalTab, t: ReturnType<typeof useTranslation>['t'
     : t(TAB_LABELS[tab as ProjectTab].key, { defaultValue: TAB_LABELS[tab as ProjectTab].label });
 
 /** One project in a dialog: the same tabs as the project page, plus Members. Opened from the projects table. */
-export const ProjectModal: React.FC<ProjectModalProps> = ({ projectId, tab, intent, onTabChange, onClose }) => {
+export const ProjectModal: React.FC<ProjectModalProps> = ({ projectId, tab: requestedTab, intent, onTabChange, onClose }) => {
   const { t } = useTranslation();
-  const { role } = useClientAccess();
+  const { role, sections } = useClientAccess();
+  const tab = isTabShown(requestedTab, sections) ? requestedTab : 'overview';
   const roleLabel = useRoleLabel();
   const { date } = useFormatters();
   const { isMobile } = useResponsive();
@@ -74,7 +75,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ projectId, tab, inte
             <Tabs
               activeKey={tab}
               onChange={key => onTabChange(toModalTab(key))}
-              items={MODAL_TABS.map(key => ({
+              items={MODAL_TABS.filter(key => isTabShown(key, sections)).map(key => ({
                 key,
                 label:
                   key === 'discussions' && unread > 0 ? (

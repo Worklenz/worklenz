@@ -2,6 +2,7 @@ import { ClientTargetDto } from "./client-read.service";
 import { ClientNotificationType, NOTIFICATION_EVENT_BY_TYPE, getNotificationPrefs } from "./client-me.service";
 import { notFound } from "./errors";
 import { fileClientVisibleSql, getSubjectProjectIds, milestoneClientVisibleSql } from "./scope";
+import { getClientSections } from "./client-sections";
 import { getPortalSettingsV2 } from "./settings.service";
 import { ClientSubject } from "./subject";
 import { Queryable } from "./types";
@@ -49,7 +50,7 @@ export interface ClientNotificationsDto {
 
 const LIST_LIMIT = 100;
 
-// Parameters: $1 client id, $2 team id, $3 project ids, $4 contact id.
+// Parameters: see `params`.
 const VISIBLE_NOTIFICATIONS_SQL = `
   FROM client_portal_notifications n
  WHERE n.client_id = $1
@@ -79,9 +80,9 @@ const VISIBLE_NOTIFICATIONS_SQL = `
    )
    AND CASE n.type
          WHEN 'file' THEN EXISTS (
-           SELECT 1 FROM project_files pf WHERE pf.id = n.reference_id AND ${fileClientVisibleSql("pf")})
+           SELECT 1 FROM project_files pf WHERE pf.id = n.reference_id AND $6::boolean AND ${fileClientVisibleSql("pf")})
          WHEN 'milestone' THEN EXISTS (
-           SELECT 1 FROM client_portal_milestones m WHERE m.id = n.reference_id AND ${milestoneClientVisibleSql("m")})
+           SELECT 1 FROM client_portal_milestones m WHERE m.id = n.reference_id AND $7::boolean AND ${milestoneClientVisibleSql("m")})
          WHEN 'discussion' THEN EXISTS (
            SELECT 1 FROM client_portal_threads th
              LEFT JOIN client_portal_task_settings cts ON cts.task_id = th.context_task_id
@@ -102,13 +103,14 @@ const VISIBLE_NOTIFICATIONS_SQL = `
 
 const V2_TYPES = Object.keys(TYPE_LABEL);
 
-const params = (subject: ClientSubject, projectIds: string[]) => [
-  subject.clientId,
-  subject.teamId,
-  projectIds,
-  subject.contactId,
-  V2_TYPES,
-];
+/** $1 client, $2 team, $3 projects, $4 contact, $5 types, $6 and $7 whether the client gets files and milestones. */
+const loadParams = async (q: Queryable, subject: ClientSubject) => {
+  const [projectIds, sections] = await Promise.all([
+    getSubjectProjectIds(q, subject),
+    getClientSections(q, subject.teamId, subject.clientId),
+  ]);
+  return [subject.clientId, subject.teamId, projectIds, subject.contactId, V2_TYPES, sections.files, sections.progress];
+};
 
 const toTarget = (row: any): ClientTargetDto => {
   const projectId = (row.project_id as string | null) ?? null;
@@ -129,7 +131,7 @@ const toTarget = (row: any): ClientTargetDto => {
 };
 
 export async function listClientNotifications(q: Queryable, subject: ClientSubject): Promise<ClientNotificationsDto> {
-  const projectIds = await getSubjectProjectIds(q, subject);
+  const params = await loadParams(q, subject);
 
   const [rows, settings, prefs] = await Promise.all([
     q.query(
@@ -140,7 +142,7 @@ export async function listClientNotifications(q: Queryable, subject: ClientSubje
          ${VISIBLE_NOTIFICATIONS_SQL}
         ORDER BY n.created_at DESC
         LIMIT ${LIST_LIMIT}`,
-      params(subject, projectIds)
+      params
     ),
     getPortalSettingsV2(q, subject.teamId),
     getNotificationPrefs(q, subject),
@@ -165,7 +167,7 @@ export async function listClientNotifications(q: Queryable, subject: ClientSubje
     `SELECT COUNT(*)::int AS n ${VISIBLE_NOTIFICATIONS_SQL}
         AND NOT EXISTS (SELECT 1 FROM client_portal_notification_reads r
                          WHERE r.notification_id = n.id AND r.contact_id = $4::uuid)`,
-    params(subject, projectIds)
+    params
   );
   return { items, unread_count: unread.rows[0]?.n ?? items.filter(item => item.unread).length };
 }
@@ -177,11 +179,11 @@ export async function setClientNotificationRead(
   notificationId: string,
   read: boolean
 ): Promise<void> {
-  const projectIds = await getSubjectProjectIds(q, subject);
+  const params = await loadParams(q, subject);
 
   const visible = await q.query(
-    `SELECT n.id ${VISIBLE_NOTIFICATIONS_SQL} AND n.id = $6::uuid`,
-    [...params(subject, projectIds), notificationId]
+    `SELECT n.id ${VISIBLE_NOTIFICATIONS_SQL} AND n.id = $8::uuid`,
+    [...params, notificationId]
   );
   if (visible.rows.length === 0) throw notFound("Notification");
 
@@ -201,12 +203,12 @@ export async function setClientNotificationRead(
 
 /** Marks everything this person can currently see as read. Never touches anyone else's state. */
 export async function markAllClientNotificationsRead(q: Queryable, subject: ClientSubject): Promise<void> {
-  const projectIds = await getSubjectProjectIds(q, subject);
+  const params = await loadParams(q, subject);
 
   await q.query(
     `INSERT INTO client_portal_notification_reads (notification_id, contact_id)
      SELECT n.id, $4::uuid ${VISIBLE_NOTIFICATIONS_SQL}
      ON CONFLICT (notification_id, contact_id) DO NOTHING`,
-    params(subject, projectIds)
+    params
   );
 }

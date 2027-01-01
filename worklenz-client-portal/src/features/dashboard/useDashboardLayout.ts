@@ -58,11 +58,11 @@ export const useDashboardLayout = (userKey: string, ctx: LayoutContext): Dashboa
   const [resetLayout] = useResetDashboardLayoutMutation();
   const [draft, setDraft] = useState<DashboardLayoutV2 | null>(null);
   const [lastAdded, setLastAdded] = useState<DashboardLayoutApi['lastAdded']>(null);
-  const { invoicesVisible } = ctx;
+  const { invoicesVisible, progressVisible } = ctx;
 
   const saved = useMemo(
-    () => reconcileLayout(query.data ? query.data.layout : readCache(userKey), { invoicesVisible }),
-    [query.data, userKey, invoicesVisible],
+    () => reconcileLayout(query.data ? query.data.layout : readCache(userKey), { invoicesVisible, progressVisible }),
+    [query.data, userKey, invoicesVisible, progressVisible],
   );
   const current = draft ?? saved;
 

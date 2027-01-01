@@ -8,7 +8,7 @@ import { listClientThreads } from "./client-write.service";
 import { PortalError, badRequest, conflict, notFound } from "./errors";
 import { LINK_TARGET_TYPES, LinkTarget, LinkTargetType, createMagicLink } from "./magic-links.service";
 import { loadContactSubject } from "./preview.service";
-import { getPortalSettingsV2 } from "./settings.service";
+import { getClientSections } from "./client-sections";
 import { holdOrganizationAccess } from "./organization-lock";
 import { ClientSubject } from "./subject";
 import { Queryable } from "./types";
@@ -63,7 +63,7 @@ async function findVisibleItem(q: Queryable, subject: ClientSubject, target: Lin
     }
     case "invoice": {
       if (!clientCan(subject, "view_billing")) return null;
-      if (!(await getPortalSettingsV2(q, subject.teamId)).show_invoices) return null;
+      if (!(await getClientSections(q, subject.teamId, subject.clientId)).invoices) return null;
       const result = await q.query(
         `SELECT i.invoice_no FROM client_portal_invoices i
           WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3 AND ${CLIENT_VISIBLE_INVOICE_SQL}`,

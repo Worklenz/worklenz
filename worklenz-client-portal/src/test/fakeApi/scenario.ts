@@ -16,6 +16,8 @@ export interface MockScenario {
   /** When true, authenticated requests return 401 SESSION_ENDED. */
   sessionEnded?: boolean;
   invoicesVisible: boolean;
+  /** Parts of a project the operator turned off: 'progress', 'tasks', 'files'. */
+  hiddenSections: string[];
   /** Whether the operator set a Portal Title in Portal Settings > Branding (no logo is mocked either way). */
   brandingSet: boolean;
   adminsCanInvite: boolean;
@@ -42,6 +44,7 @@ export const DEFAULT_SCENARIO: MockScenario = {
   seesBilling: undefined,
   sessionEnded: false,
   invoicesVisible: false,
+  hiddenSections: [],
   brandingSet: true,
   adminsCanInvite: false,
   adminsCanRemove: false,

@@ -12,6 +12,7 @@ import {
 } from "./client-read.service";
 import { getDashboardLayout } from "./dashboard-layout.service";
 import { notFound } from "./errors";
+import { getClientSections } from "./client-sections";
 import { getPortalSettingsV2 } from "./settings.service";
 import { ClientSubject } from "./subject";
 import { listClientThreads } from "./client-write.service";
@@ -128,6 +129,7 @@ export async function loadContactSubject(q: Queryable, teamId: string, contactId
 export async function getPreview(q: Queryable, teamId: string, contactId: string) {
   const subject = await loadContactSubject(q, teamId, contactId);
   const settings = await getPortalSettingsV2(q, teamId);
+  const { progress, tasks, files } = await getClientSections(q, teamId, subject.clientId);
 
   const [dashboard, projects, approvals, changeRequests, hidden, threads, dashboardLayout] = await Promise.all([
     getClientDashboard(q, subject),
@@ -160,6 +162,7 @@ export async function getPreview(q: Queryable, teamId: string, contactId: string
     // The user's own saved dashboard arrangement; null means they never customised it.
     dashboard_layout: dashboardLayout.layout,
     hidden,
+    sections: { progress, tasks, files },
   };
 }
 

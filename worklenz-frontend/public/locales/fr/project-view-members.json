@@ -85,7 +85,8 @@
       "hiddenNotice": "Ce projet est masqué pour le client. Vos choix s’appliqueront dès que vous le passerez sur « Consultation ».",
       "phasesHint": "Ce sont les phases du projet. Le client les voit toutes tant que le projet est visible.",
       "noMilestones": "Ce projet n’a pas encore de jalons pour le client.",
-      "loadFailed": "L’accès du client à ce projet n’a pas pu être chargé."
+      "loadFailed": "L’accès du client à ce projet n’a pas pu être chargé.",
+      "sectionOff": "Cette partie est désactivée pour ce client. Vos choix s’appliqueront dès qu’un propriétaire ou un administrateur l’activera."
     }
   },
   "assigneeReadOnly": "Les membres en lecture seule ne peuvent pas recevoir de nouvelles tâches."

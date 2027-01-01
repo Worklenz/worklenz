@@ -12,24 +12,28 @@ export interface WidgetMeta {
   min: { w: number; h: number };
   /** Needs the operator's Invoices switch. */
   needsInvoices?: boolean;
+  /** Needs the operator's Progress and milestones switch. */
+  needsProgress?: boolean;
 }
 
 export interface LayoutContext {
   /** Invoices turned on by the operator and an amount present in the dashboard payload. */
   invoicesVisible: boolean;
+  /** The client gets progress and milestones. */
+  progressVisible: boolean;
 }
 
 export const WIDGETS: WidgetMeta[] = [
   { type: 'tile-active-projects', titleKey: 'dashboard.activeProjectsTile', defaultTitle: 'Active projects', size: { w: 3, h: 3 }, min: { w: 2, h: 3 } },
   { type: 'tile-pending-actions', titleKey: 'dashboard.pendingActions', defaultTitle: 'Pending actions', size: { w: 3, h: 3 }, min: { w: 2, h: 3 } },
-  { type: 'tile-upcoming-milestones', titleKey: 'dashboard.upcomingMilestonesTile', defaultTitle: 'Upcoming milestones (count)', size: { w: 3, h: 3 }, min: { w: 2, h: 3 } },
+  { type: 'tile-upcoming-milestones', titleKey: 'dashboard.upcomingMilestonesTile', defaultTitle: 'Upcoming milestones (count)', size: { w: 3, h: 3 }, min: { w: 2, h: 3 }, needsProgress: true },
   { type: 'tile-unpaid', titleKey: 'dashboard.unpaidTile', defaultTitle: 'Unpaid amount', size: { w: 3, h: 3 }, min: { w: 2, h: 3 }, needsInvoices: true },
   { type: 'needs-action', titleKey: 'dashboard.needsAction', defaultTitle: 'Needs your action', size: { w: 6, h: 9 }, min: { w: 3, h: 4 } },
-  { type: 'upcoming-milestones', titleKey: 'dashboard.upcomingMilestones', defaultTitle: 'Upcoming milestones', size: { w: 6, h: 9 }, min: { w: 3, h: 4 } },
+  { type: 'upcoming-milestones', titleKey: 'dashboard.upcomingMilestones', defaultTitle: 'Upcoming milestones', size: { w: 6, h: 9 }, min: { w: 3, h: 4 }, needsProgress: true },
   { type: 'projects', titleKey: 'dashboard.yourProjects', defaultTitle: 'Your projects', size: { w: 12, h: 11 }, min: { w: 3, h: 5 } },
   { type: 'recent-activity', titleKey: 'dashboard.recentActivity', defaultTitle: 'Recent activity', size: { w: 12, h: 8 }, min: { w: 3, h: 4 } },
   { type: 'chart-projects-by-status', titleKey: 'dashboard.widgets.projectsByStatus', defaultTitle: 'Projects by status', size: { w: 4, h: 8 }, min: { w: 3, h: 6 } },
-  { type: 'chart-project-progress', titleKey: 'dashboard.widgets.projectProgress', defaultTitle: 'Project progress', size: { w: 4, h: 8 }, min: { w: 3, h: 6 } },
+  { type: 'chart-project-progress', titleKey: 'dashboard.widgets.projectProgress', defaultTitle: 'Project progress', size: { w: 4, h: 8 }, min: { w: 3, h: 6 }, needsProgress: true },
   { type: 'chart-open-items', titleKey: 'dashboard.widgets.openItems', defaultTitle: 'Open items by project', size: { w: 4, h: 8 }, min: { w: 3, h: 6 } },
 ];
 
@@ -46,10 +50,14 @@ export const DEFAULT_PROJECTS_SETTINGS: ProjectsWidgetSettings = {
   view: 'cards',
 };
 
+/** The card fields that belong to progress and milestones. */
+export const PROGRESS_CARD_FIELDS: readonly ProjectCardField[] = ['progress', 'phase', 'nextMilestone'];
+
 /** Widths a user can pick for a widget (columns of the 12-column grid). */
 export const WIDTH_OPTIONS = [3, 4, 6, 8, 9, 12];
 
-export const isEligible = (type: DashboardWidgetType, ctx: LayoutContext): boolean => !WIDGET_META[type].needsInvoices || ctx.invoicesVisible;
+export const isEligible = (type: DashboardWidgetType, ctx: LayoutContext): boolean =>
+  (!WIDGET_META[type].needsInvoices || ctx.invoicesVisible) && (!WIDGET_META[type].needsProgress || ctx.progressVisible);
 
 const place = (type: DashboardWidgetType, x: number, y: number, override: Partial<{ w: number; h: number }> = {}): DashboardWidgetInstance => ({
   type,
@@ -62,18 +70,17 @@ const place = (type: DashboardWidgetType, x: number, y: number, override: Partia
 
 /** Today's dashboard: tiles, the two action cards, projects, then activity. Charts start hidden. */
 export const defaultLayout = (ctx: LayoutContext): DashboardLayoutV2 => {
-  const tiles: DashboardWidgetType[] = ['tile-active-projects', 'tile-pending-actions', 'tile-upcoming-milestones'];
-  if (ctx.invoicesVisible) tiles.push('tile-unpaid');
+  const allTiles: DashboardWidgetType[] = ['tile-active-projects', 'tile-pending-actions', 'tile-upcoming-milestones', 'tile-unpaid'];
+  const tiles = allTiles.filter(type => isEligible(type, ctx));
   const tileW = GRID_COLS / tiles.length;
   const widgets: DashboardWidgetInstance[] = [
     ...tiles.map((type, index) => place(type, index * tileW, 0, { w: tileW })),
-    place('needs-action', 0, 3),
-    place('upcoming-milestones', 6, 3),
+    ...(ctx.progressVisible ? [place('needs-action', 0, 3), place('upcoming-milestones', 6, 3)] : [place('needs-action', 0, 3, { w: GRID_COLS })]),
     { ...place('projects', 0, 12), settings: { ...DEFAULT_PROJECTS_SETTINGS } },
     place('recent-activity', 0, 23),
   ];
   const charts: DashboardWidgetType[] = ['chart-projects-by-status', 'chart-project-progress', 'chart-open-items'];
-  charts.forEach((type, index) => widgets.push({ ...place(type, index * 4, 31), hidden: true }));
+  charts.filter(type => isEligible(type, ctx)).forEach((type, index) => widgets.push({ ...place(type, index * 4, 31), hidden: true }));
   return { version: 1, widgets };
 };
 

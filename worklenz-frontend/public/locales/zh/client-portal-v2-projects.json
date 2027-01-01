@@ -357,7 +357,9 @@
       "milestones": "里程碑",
       "overview": "Overview",
       "tasks": "任务"
-    }
+    },
+    "sectionOffBanner": "{{section}}：此部分已对该客户关闭，因此客户看不到其中的内容，即使已标记为“客户端可见”。所有者或管理员可以在该客户的“概览”标签页中更改。",
+    "sectionOffFiles": "客户仍可打开在消息或审批中发送给他们的文件，以及他们自己上传的文件。"
   },
   "close": "关闭",
   "retry": "重试"

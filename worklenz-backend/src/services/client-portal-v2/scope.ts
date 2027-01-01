@@ -12,6 +12,7 @@ import { Queryable } from "./types";
  *   3. the project's Client Portal switch is on            (SUBJECT_PROJECTS_SQL)
  *   4. the project is not archived for the team            (projectOpenForPortalSql)
  *   5. the item itself is Client Visible                   (the *_CLIENT_VISIBLE_SQL fragments)
+ *   6. the client gets that section: progress, tasks, files (client-sections.ts)
  *
  * Controllers and services must build client payloads from these, never hand-write the checks, so
  * the admin Preview (which calls the same functions with the previewed user as subject) cannot

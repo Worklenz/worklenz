@@ -1,5 +1,6 @@
 import db from "../../config/db";
 import { withTransaction } from "../client-contacts-service";
+import { getClientSections } from "./client-sections";
 import { badRequest, conflict, notFound } from "./errors";
 import { htmlToPlainText } from "../../shared/utils";
 import { cleanPortalRichText } from "./rich-text";
@@ -283,10 +284,17 @@ export async function getPortalProjectStats(
   };
 }
 
-export async function getPortalProject(q: Queryable, teamId: string, projectId: string): Promise<PortalProjectRow> {
+export type PortalProjectDetail = PortalProjectRow & {
+  /** The sections its client gets. Items of the others stay hidden, whatever their own visibility. */
+  client_sections: { progress: boolean; tasks: boolean; files: boolean };
+};
+
+export async function getPortalProject(q: Queryable, teamId: string, projectId: string): Promise<PortalProjectDetail> {
   const result = await q.query(`${PROJECT_LIST_SQL} AND p.id = $2`, [teamId, projectId]);
   if (result.rows.length === 0) throw notFound("Project");
-  return mapProjectRow(result.rows[0]);
+  const project = mapProjectRow(result.rows[0]);
+  const { progress, tasks, files } = await getClientSections(q, teamId, project.organization_id);
+  return { ...project, client_sections: { progress, tasks, files } };
 }
 
 export interface ProjectUpdateView {

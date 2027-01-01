@@ -189,5 +189,24 @@
       "declined": "已拒绝",
       "expired": "已过期"
     }
+  },
+  "sections": {
+    "title": "该客户能看到什么",
+    "progress": "进度和里程碑",
+    "tasks": "任务",
+    "files": "文件",
+    "invoices": "发票",
+    "shown": "显示",
+    "hidden": "隐藏",
+    "saved": "{{section}}：已为该客户保存。",
+    "saveFailed": "无法更改该客户能看到的内容。",
+    "loadFailed": "无法加载该客户能看到的内容。",
+    "help": "在显示的部分中，客户仍只能看到标记为“客户端可见”的内容。您在消息或审批中发送的文件始终可以打开。",
+    "defaultShown": "工作区默认（显示）",
+    "defaultHidden": "工作区默认（隐藏）",
+    "show": "显示",
+    "hide": "隐藏",
+    "editDefaults": "更改工作区默认设置",
+    "readOnly": "只有所有者或管理员可以更改此项。"
   }
 }

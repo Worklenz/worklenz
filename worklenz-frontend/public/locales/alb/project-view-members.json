@@ -85,7 +85,8 @@
       "hiddenNotice": "Ky projekt është i fshehur nga klienti. Zgjedhjet tuaja vlejnë sapo ta vendosni në “Shiko”.",
       "phasesHint": "Këto janë fazat e projektit. Klienti i sheh të gjitha për sa kohë projekti është i dukshëm.",
       "noMilestones": "Ky projekt nuk ka ende pika kyçe për klientin.",
-      "loadFailed": "Qasja e klientit në këtë projekt nuk u ngarkua."
+      "loadFailed": "Qasja e klientit në këtë projekt nuk u ngarkua.",
+      "sectionOff": "Kjo pjesë është e fikur për këtë klient. Zgjedhjet tuaja këtu vlejnë sapo një pronar ose administrator ta aktivizojë."
     }
   },
   "assigneeReadOnly": "Anëtarët vetëm për lexim nuk mund të marrin detyra të reja."

@@ -9,6 +9,7 @@ import type {
   PortalFile,
   PortalFilesParams,
   PortalProject,
+  PortalProjectDetail,
   PortalProjectsList,
   PortalProjectsParams,
   PortalTask,
@@ -33,7 +34,7 @@ export const portalProjectsApi = clientPortalApi.injectEndpoints({
       providesTags: ['PortalProjects'],
     }),
 
-    getPortalProject: builder.query<ServerEnvelope<PortalProject>, string>({
+    getPortalProject: builder.query<ServerEnvelope<PortalProjectDetail>, string>({
       query: projectId => `${PORTAL_V2}/projects/${projectId}`,
       providesTags: (_result, _error, id) => [{ type: 'PortalProjects', id }],
     }),

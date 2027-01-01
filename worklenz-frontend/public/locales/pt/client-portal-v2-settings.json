@@ -120,7 +120,20 @@
         "description": "Adiciona uma página de faturas para clientes. Oculto por padrão.",
         "label": "Mostrar faturas no portal do cliente"
       },
-      "title": "Seções e padrões"
+      "title": "Seções e padrões",
+      "description": "O que cada cliente recebe. Você pode definir de outra forma para um cliente na aba Visão geral desse cliente.",
+      "showProgress": {
+        "label": "Mostrar progresso e marcos",
+        "description": "O progresso e a fase atual de um projeto, e seus marcos marcados como “Cliente visível”."
+      },
+      "showTasks": {
+        "label": "Mostrar tarefas",
+        "description": "As tarefas marcadas como “Cliente visível”. Se desativado, os clientes não veem nenhuma tarefa."
+      },
+      "showFiles": {
+        "label": "Mostrar arquivos",
+        "description": "Os arquivos marcados como “Cliente visível”. Se desativado, os clientes ainda podem abrir um arquivo que você enviou em uma mensagem ou aprovação."
+      }
     },
     "rules": {
       "defaultInternal": "Tarefas, arquivos, marcos e comentários são somente internos por padrão, para itens novos e existentes.",

@@ -49,6 +49,10 @@ export type MessageTemplates = Record<MessageTemplateKey, string | null>;
 export const MESSAGE_TEMPLATE_MAX_LENGTH = 1000;
 
 export interface PortalSettingsV2 {
+  /** What clients see of a shared project, unless a client has its own setting (client-sections.ts). */
+  show_progress: boolean;
+  show_tasks: boolean;
+  show_files: boolean;
   show_invoices: boolean;
   allow_client_uploads_default: boolean;
   admins_can_invite_users: boolean;
@@ -62,6 +66,9 @@ export interface PortalSettingsV2 {
 
 /** Spec defaults, used for a team that has never saved settings. */
 export const DEFAULT_PORTAL_SETTINGS_V2: PortalSettingsV2 = {
+  show_progress: true,
+  show_tasks: true,
+  show_files: true,
   show_invoices: false,
   allow_client_uploads_default: true,
   admins_can_invite_users: false,
@@ -95,6 +102,9 @@ export const DEFAULT_PORTAL_SETTINGS_V2: PortalSettingsV2 = {
 };
 
 export type PortalSettingsV2Patch = {
+  show_progress?: boolean;
+  show_tasks?: boolean;
+  show_files?: boolean;
   show_invoices?: boolean;
   allow_client_uploads_default?: boolean;
   admins_can_invite_users?: boolean;
@@ -160,6 +170,9 @@ function mergeFlags<K extends string>(
 }
 
 const rowToSettings = (row: any): PortalSettingsV2 => ({
+  show_progress: row.show_progress !== false,
+  show_tasks: row.show_tasks !== false,
+  show_files: row.show_files !== false,
   show_invoices: row.visible_invoices === true,
   allow_client_uploads_default: row.allow_client_uploads_default !== false,
   admins_can_invite_users: row.poc_can_add_users === true,
@@ -183,7 +196,7 @@ const rowToSettings = (row: any): PortalSettingsV2 => ({
 });
 
 const SETTINGS_COLUMNS = `
-  visible_invoices, allow_client_uploads_default, poc_can_add_users, poc_can_remove_users,
+  show_progress, show_tasks, show_files, visible_invoices, allow_client_uploads_default, poc_can_add_users, poc_can_remove_users,
   client_email_events, team_email_events, client_whatsapp_events, message_templates
 `;
 
@@ -204,6 +217,9 @@ export function applySettingsPatch(
   patch: PortalSettingsV2Patch
 ): PortalSettingsV2 {
   const next: PortalSettingsV2 = {
+    show_progress: asBool(patch.show_progress, current.show_progress),
+    show_tasks: asBool(patch.show_tasks, current.show_tasks),
+    show_files: asBool(patch.show_files, current.show_files),
     show_invoices: asBool(patch.show_invoices, current.show_invoices),
     allow_client_uploads_default: asBool(
       patch.allow_client_uploads_default,
@@ -237,13 +253,16 @@ const PERMISSION_SETTINGS: Array<{
   label: string;
   read: (settings: PortalSettingsV2) => boolean;
 }> = [
+  { label: "Show progress and milestones in the client portal", read: s => s.show_progress },
+  { label: "Show tasks in the client portal", read: s => s.show_tasks },
+  { label: "Show files in the client portal", read: s => s.show_files },
   { label: "Show Invoices in the client portal", read: s => s.show_invoices },
   { label: "Let Client Admins invite users", read: s => s.admins_can_invite_users },
   { label: "Let Client Admins remove users", read: s => s.admins_can_remove_users },
 ];
 
 /**
- * Saves a partial update and returns the full settings. Changing the Invoices switch or either
+ * Saves a partial update and returns the full settings. Changing what clients see or either
  * Client Admin switch writes `Permission setting changed` with the setting and its new value.
  * Run it in a transaction so the audit events commit with the change.
  */
@@ -259,8 +278,8 @@ export async function savePortalSettingsV2(
     `INSERT INTO client_portal_settings (
        team_id, organization_team_id, visible_invoices, allow_client_uploads_default,
        poc_can_add_users, poc_can_remove_users, client_email_events, team_email_events,
-       client_whatsapp_events, message_templates
-     ) VALUES ($1, $1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb)
+       client_whatsapp_events, message_templates, show_progress, show_tasks, show_files
+     ) VALUES ($1, $1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12)
      ON CONFLICT (organization_team_id) DO UPDATE SET
        visible_invoices = EXCLUDED.visible_invoices,
        allow_client_uploads_default = EXCLUDED.allow_client_uploads_default,
@@ -270,6 +289,9 @@ export async function savePortalSettingsV2(
        team_email_events = EXCLUDED.team_email_events,
        client_whatsapp_events = EXCLUDED.client_whatsapp_events,
        message_templates = EXCLUDED.message_templates,
+       show_progress = EXCLUDED.show_progress,
+       show_tasks = EXCLUDED.show_tasks,
+       show_files = EXCLUDED.show_files,
        updated_at = CURRENT_TIMESTAMP`,
     [
       input.teamId,
@@ -281,6 +303,9 @@ export async function savePortalSettingsV2(
       JSON.stringify(next.team_email_events),
       JSON.stringify(next.client_whatsapp_events),
       JSON.stringify(next.message_templates),
+      next.show_progress,
+      next.show_tasks,
+      next.show_files,
     ]
   );
 

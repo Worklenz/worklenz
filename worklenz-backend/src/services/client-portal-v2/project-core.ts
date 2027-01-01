@@ -64,13 +64,15 @@ export async function holdOwnProject(
 
 /**
  * Makes sure a project has a portal settings row. A project with no row is simply "portal off", so
- * rows are created lazily. The client-facing dates start from the project's own dates.
+ * rows are created lazily. The client-facing dates start from the project's own dates, and client uploads
+ * from the workspace's default.
  */
 export async function ensureProjectSettings(q: Queryable, teamId: string, projectId: string): Promise<void> {
   await q.query(
-    `INSERT INTO project_client_settings (project_id, team_id, start_date, expected_completion)
-     SELECT p.id, p.team_id, p.start_date::date, p.end_date::date
+    `INSERT INTO project_client_settings (project_id, team_id, start_date, expected_completion, allow_client_uploads)
+     SELECT p.id, p.team_id, p.start_date::date, p.end_date::date, COALESCE(s.allow_client_uploads_default, TRUE)
        FROM projects p
+       LEFT JOIN client_portal_settings s ON s.organization_team_id = p.team_id
       WHERE p.id = $1 AND p.team_id = $2
      ON CONFLICT (project_id) DO NOTHING`,
     [projectId, teamId]

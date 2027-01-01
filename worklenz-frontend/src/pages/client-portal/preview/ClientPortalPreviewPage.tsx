@@ -265,6 +265,7 @@ const ClientPortalPreview = () => {
         return (
           <PreviewProjects
             projects={preview.projects}
+            sections={preview.sections}
             contactId={selectedId}
             openProjectId={openProjectId}
             onOpenProject={setOpenProjectId}
@@ -297,6 +298,7 @@ const ClientPortalPreview = () => {
         return (
           <PreviewDashboard
             dashboard={preview.dashboard}
+            sections={preview.sections}
             layout={preview.dashboard_layout}
             approvals={preview.approvals}
             changeRequests={preview.change_requests}

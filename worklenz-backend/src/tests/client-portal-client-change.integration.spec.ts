@@ -14,21 +14,26 @@ jest.mock("../services/client-portal-v2/notify.service", () => ({
 jest.mock("../shared/storage", () => ({ ...jest.requireActual("../shared/storage"), finishDirectUpload: jest.fn(async () => 10), createPendingUploadUrl: jest.fn(async () => "https://storage.test/upload"), objectExists: jest.fn(async () => true), createPresignedUrlWithClient: jest.fn(async () => "https://storage.test/download") }));
 
 import pool from "../config/db";
+import ClientPortalProjectsController from "../controllers/client-portal/client-portal-projects-controller";
 import PortalProjectsController from "../controllers/client-portal/v2/portal-projects-controller";
 import PortalWorkflowController from "../controllers/client-portal/v2/portal-workflow-controller";
 import clientPortalStaffAccess from "../middlewares/client-portal-staff-access";
 
-import { listClientProjects, listRecentActivity } from "../services/client-portal-v2/client-read.service";
+import { listClientNotifications } from "../services/client-portal-v2/client-notifications.service";
+import { getClientDashboard, getHiddenSummary, listClientFiles, listClientMilestones, listClientProjects, listClientTasks, listRecentActivity } from "../services/client-portal-v2/client-read.service";
+import { getClientSections, saveClientSections } from "../services/client-portal-v2/client-sections";
+import { accessClientFile } from "../services/client-portal-v2/client-write.service";
 import type { DiscussionScope } from "../services/client-portal-v2/discussion-access";
 import { activeProjectContacts, ensureThread, getContextOptions, getMentionOptions } from "../services/client-portal-v2/discussions.service";
 import { confirmFileVersion, confirmPortalFile, presignPortalFile, updatePortalFile } from "../services/client-portal-v2/files.service";
-import { linkProjectToClient, PROJECT_HAS_SAVED_SHARING_SQL } from "../services/client-portal-v2/project-core";
+import { ensureProjectSettings, linkProjectToClient, PROJECT_HAS_SAVED_SHARING_SQL } from "../services/client-portal-v2/project-core";
 import { withTransaction } from "../services/client-contacts-service";
 import { createApproval, resubmitApproval, sendApproval } from "../services/client-portal-v2/approvals.service";
 import { convertChangeRequestToWork } from "../services/client-portal-v2/change-requests.service";
 import { notifyStaff } from "../services/client-portal-v2/notify.service";
 import { addClient } from "../services/client-portal-v2/onboard.service";
 import { getPortalProjectStats, getProjectOverview, publishProjectUpdate, setProjectPortal, updateProjectOverview } from "../services/client-portal-v2/projects.service";
+import { savePortalSettingsV2 } from "../services/client-portal-v2/settings.service";
 import { completeMilestone, createMilestone, deleteMilestone, updateMilestone } from "../services/client-portal-v2/milestones.service";
 import { updatePortalTask } from "../services/client-portal-v2/tasks.service";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "../services/client-portal-v2/scope";
@@ -224,9 +229,190 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     expect((await listClientProjects(db, subject(clientB, adminB)))[0].shared_counts.milestones).toBe(0);
   });
 
+  describe("what a client gets in the portal", () => {
+    const actor = { side: "internal" as const, name: "Sam Staff" };
+    const ann = () => subject(clientA, adminA);
+    const forEveryone = async (patch: Record<string, boolean>) =>
+      savePortalSettingsV2(db, { teamId: team, actor: { ...actor, userId: user }, patch });
+    const forAlpha = (body: Record<string, unknown>) =>
+      saveClientSections(db, { teamId: team, clientId: clientA, actor: { ...actor, userId: user }, body });
+    const seen = async () => {
+      const [row] = await listClientProjects(db, ann());
+      return {
+        progress: row.progress,
+        counts: row.shared_counts,
+        milestones: (await listClientMilestones(db, ann(), project)).map(item => item.name),
+        tasks: (await listClientTasks(db, ann(), project)).length,
+        files: (await listClientFiles(db, ann(), project)).length,
+        upcoming: (await getClientDashboard(db, ann())).upcoming_milestones.length,
+        activity: (await listRecentActivity(db, ann(), [project])).map(item => item.kind),
+      };
+    };
+    const ALL = {
+      progress: expect.any(Number), counts: { milestones: 1, tasks: 1, files: 1 }, milestones: ["Launch"], tasks: 1, files: 1, upcoming: 1, activity: ["project", "file"],
+    };
+    const NOTHING = {
+      progress: null, counts: { milestones: 0, tasks: 0, files: 0 }, milestones: [], tasks: 0, files: 0, upcoming: 0, activity: ["project"],
+    };
+    beforeEach(() => db.query("UPDATE project_client_settings SET milestone_source = 'manual' WHERE project_id = $1", [project]));
+    const sorted = <T extends { activity: string[] }>(value: T) => ({ ...value, activity: [...value.activity].sort() });
+
+    it("is every shared item until somebody turns a section off", async () => {
+      expect(sorted(await seen())).toEqual(sorted(ALL));
+    });
+
+    it("leaves out a section the workspace turned off, and brings it back for a client that has it on", async () => {
+      await forEveryone({ show_progress: false, show_tasks: false, show_files: false });
+      expect(await seen()).toEqual(NOTHING);
+      await forAlpha({ progress: true, tasks: true, files: true });
+      expect(sorted(await seen())).toEqual(sorted(ALL));
+      await forAlpha({ progress: null, tasks: null, files: null });
+      expect(await seen()).toEqual(NOTHING);
+    });
+
+    it("hides the phase names with progress, also when phases are the milestones", async () => {
+      await db.query("INSERT INTO project_phases (name, color_code, project_id, start_date, end_date) VALUES ('Build', '#70a6f3', $1, NOW(), NOW())", [project]);
+      await db.query("UPDATE project_client_settings SET milestone_source = 'worklenz', current_phase = 'Build' WHERE project_id = $1", [project]);
+      expect((await listClientProjects(db, ann()))[0]).toMatchObject({ phase: "Build", phases: ["Build"] });
+      await forAlpha({ progress: false });
+      expect((await listClientProjects(db, ann()))[0]).toMatchObject({ phase: null, phases: [], progress: null });
+      expect(await listClientMilestones(db, ann(), project)).toEqual([]);
+      expect((await getHiddenSummary(db, ann())).milestones).toBe(1);
+      await forAlpha({ progress: null });
+      expect((await getHiddenSummary(db, ann())).milestones).toBe(0);
+    });
+
+    it("turns a section off for one client only, and never shares an internal item by turning it on", async () => {
+      await forAlpha({ tasks: false });
+      expect(await seen()).toMatchObject({ tasks: 0, files: 1, counts: { tasks: 0 } });
+      expect(await getClientSections(db, team, clientB)).toMatchObject({ tasks: true });
+      await db.query("UPDATE client_portal_task_settings SET visibility = 'internal' WHERE task_id = $1", [task]);
+      await forAlpha({ tasks: true });
+      expect((await seen()).tasks).toBe(0);
+    });
+
+    it("keeps notifications about a hidden file or milestone out of the list", async () => {
+      const milestone = (await one("SELECT id FROM client_portal_milestones WHERE project_id = $1", [project])).id;
+      for (const [type, reference] of [["file", file], ["milestone", milestone]]) {
+        await db.query(
+          `INSERT INTO client_portal_notifications (client_id, organization_team_id, type, title, message, reference_id, metadata)
+           VALUES ($1, $2, $3, 'T', 'M', $4, jsonb_build_object('project_id', $5::text))`,
+          [clientA, team, type, reference, project]
+        );
+      }
+      const list = async () => {
+        const { items, unread_count } = await listClientNotifications(db, ann());
+        return [items.length, unread_count];
+      };
+      expect(await list()).toEqual([2, 2]);
+      await forAlpha({ files: false });
+      expect(await list()).toEqual([1, 1]);
+      await forAlpha({ progress: false });
+      expect(await list()).toEqual([0, 0]);
+    });
+
+    it("records each change of a client's setting, and refuses a wrong one or another team's client", async () => {
+      expect(await forAlpha({ files: false, tasks: null })).toMatchObject({
+        workspace: { progress: true, tasks: true, files: true, invoices: false },
+        overrides: { progress: null, tasks: null, files: false, invoices: null },
+      });
+      await forAlpha({ files: false });
+      const events = (await db.query("SELECT client_id, client_name, target_label, metadata FROM client_portal_audit_events WHERE event_key = 'Permission setting changed' AND team_id = $1", [team])).rows;
+      expect(events).toEqual([{ client_id: clientA, client_name: "Alpha Ltd", target_label: "Show files: Off", metadata: { setting: "Show files", from: null, to: false } }]);
+
+      await expect(forAlpha({ tickets: true })).rejects.toMatchObject({ status: 400 });
+      await expect(forAlpha({ files: "no" })).rejects.toMatchObject({ status: 400 });
+      await expect(
+        saveClientSections(db, { teamId: randomUUID(), clientId: clientA, actor: { ...actor, userId: user }, body: { files: true } })
+      ).rejects.toMatchObject({ status: 404 });
+    });
+
+    it("starts a new project's uploads from the workspace default", async () => {
+      const uploads = async (key: string) => {
+        const target = await anotherProject(clientA, key);
+        await ensureProjectSettings(db, team, target);
+        return (await one("SELECT allow_client_uploads, portal_enabled FROM project_client_settings WHERE project_id = $1", [target]));
+      };
+      expect(await uploads("UPA")).toEqual({ allow_client_uploads: true, portal_enabled: false });
+      await forEveryone({ allow_client_uploads_default: false });
+      expect(await uploads("UPB")).toEqual({ allow_client_uploads: false, portal_enabled: false });
+    });
+  });
+
   describe("with another request in progress", () => {
     beforeEach(() => db.query("COMMIT"));
     const actor = { side: "internal" as const, name: "Sam Staff" };
+
+    it("opens a hidden file only when it was sent to this client, or comes from this person", async () => {
+      await saveClientSections(db, { teamId: team, clientId: clientA, actor: { ...actor, userId: user }, body: { files: false } });
+      const open = () => accessClientFile(subject(clientA, adminA), { fileId: file, action: "preview" }).then(() => 200, error => error.status ?? error);
+      expect(await open()).toBe(404);
+
+      await db.query("UPDATE project_files SET uploaded_by_contact_id = $1 WHERE id = $2", [adminA, file]);
+      expect(await open()).toBe(200);
+      await db.query("UPDATE project_files SET uploaded_by_contact_id = NULL WHERE id = $1", [file]);
+
+      const approval = (await createApproval({
+        teamId: team, userId: user, actor: { ...actor, userId: user },
+        body: { project_id: project, title: "Contract", approver_ids: [adminA], linked_item: { type: "file", id: file } } as never,
+      })).id;
+      await db.query("UPDATE client_portal_approvals SET status = 'draft' WHERE id = $1", [approval]);
+      expect(await open()).toBe(404);
+      await db.query("UPDATE client_portal_approvals SET status = 'awaiting' WHERE id = $1", [approval]);
+      expect(await open()).toBe(200);
+      await db.query("UPDATE client_portal_approvals SET status = 'draft' WHERE id = $1", [approval]);
+
+      const thread = await ensureThread(db, { teamId: team, projectId: project, clientId: clientA, context: { type: "project", ref_id: null }, userId: user } as never);
+      const message = await id(
+        "INSERT INTO client_portal_thread_messages (thread_id, author_side, author_name, body, visibility) VALUES ($1, 'internal', 'Sam', 'See this', 'internal')",
+        [thread]
+      );
+      await db.query("INSERT INTO client_portal_thread_message_attachments (message_id, file_id, file_name) VALUES ($1, $2, 'contract.pdf')", [message, file]);
+      expect(await open()).toBe(404);
+      await db.query("UPDATE client_portal_thread_messages SET visibility = 'client' WHERE id = $1", [message]);
+      expect(await open()).toBe(200);
+    });
+
+    it("opens a file sent about a change request only for the people who see that request", async () => {
+      const login = await contact(clientA, "Mia");
+      await db.query("UPDATE client_contacts SET role = 'member' WHERE id = $1", [login]);
+      await db.query("INSERT INTO client_contact_project_access (client_contact_id, project_id) VALUES ($1, $2)", [login, project]);
+      const request = await id(
+        `INSERT INTO client_portal_change_requests (cr_no, organization_team_id, client_id, project_id, title, description, priority, requester_contact_id, requester_name)
+         VALUES ('CR-1', $1, $2, $3, 'Change', 'Please', 'medium', $4, 'Ann')`,
+        [team, clientA, project, adminA]
+      );
+      const thread = await ensureThread(db, { teamId: team, projectId: project, clientId: clientA, context: { type: "change_request", ref_id: request }, userId: user } as never);
+      const message = await id(
+        "INSERT INTO client_portal_thread_messages (thread_id, author_side, author_name, body, visibility) VALUES ($1, 'internal', 'Sam', 'See this', 'client')",
+        [thread]
+      );
+      await db.query("INSERT INTO client_portal_thread_message_attachments (message_id, file_id, file_name) VALUES ($1, $2, 'contract.pdf')", [message, file]);
+      await saveClientSections(db, { teamId: team, clientId: clientA, actor: { ...actor, userId: user }, body: { files: false } });
+
+      const open = (person: ClientSubject) => accessClientFile(person, { fileId: file, action: "preview" }).then(() => 200, error => error.status ?? error);
+      const mia: ClientSubject = { ...subject(clientA, login), role: "member" };
+      expect(await open(subject(clientA, adminA))).toBe(200);
+      expect(await open(mia)).toBe(404);
+      await db.query("UPDATE client_portal_change_requests SET requester_contact_id = $1 WHERE id = $2", [login, request]);
+      expect(await open(mia)).toBe(200);
+    });
+
+    it("keeps a task's comments, but not its details, when the client does not get tasks", async () => {
+      const login = (await one("SELECT client_user_id FROM client_contacts WHERE id = $1", [adminA])).client_user_id;
+      await db.query("INSERT INTO client_user_organizations (client_user_id, client_id, team_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING", [login, clientA, team]);
+      await saveClientSections(db, { teamId: team, clientId: clientA, actor: { ...actor, userId: user }, body: { tasks: false } });
+      const call = async (handler: (req: never, res: never) => Promise<unknown>) => {
+        const res = { code: 200, status(code: number) { this.code = code; return this; }, json() { return this; } };
+        await handler({ clientUserId: login, clientId: clientA, organizationId: team, params: { id: task }, body: { comment: "Hello" } } as never, res as never);
+        return res.code;
+      };
+      expect(await call(ClientPortalProjectsController.getTaskDetails as never)).toBe(404);
+      expect(await call(ClientPortalProjectsController.getTaskComments as never)).toBe(200);
+      expect(await call(ClientPortalProjectsController.addTaskComment as never)).toBe(200);
+      await db.query("UPDATE client_portal_task_settings SET visibility = 'internal' WHERE task_id = $1", [task]);
+      expect(await call(ClientPortalProjectsController.getTaskComments as never)).toBe(404);
+    });
 
     it("saves one of the project's own phases as the current phase, whatever its name", async () => {
       await db.query("INSERT INTO project_phases (name, color_code, project_id) VALUES ('Übergabe & Go-live', '#70a6f3', $1)", [project]);

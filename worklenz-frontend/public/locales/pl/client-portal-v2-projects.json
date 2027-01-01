@@ -357,7 +357,9 @@
       "milestones": "Kamienie milowe",
       "overview": "Overview",
       "tasks": "Zadania"
-    }
+    },
+    "sectionOffBanner": "{{section}}: ta część jest wyłączona dla tego klienta, więc jej elementy nie są mu pokazywane, nawet te oznaczone jako „Klient widoczny”. Właściciel lub administrator może to zmienić na karcie Przegląd klienta.",
+    "sectionOffFiles": "Klient nadal może otwierać pliki wysłane mu w wiadomości lub akceptacji oraz te, które sam przesłał."
   },
   "close": "Zamknij",
   "retry": "Spróbuj ponownie"

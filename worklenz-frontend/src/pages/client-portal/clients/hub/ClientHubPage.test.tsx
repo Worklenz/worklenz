@@ -84,6 +84,7 @@ vi.mock('@/api/client-portal/portal-workflow-api', () => ({
     data: { body: { users: [{ id: 'u-1', organization_id: 'org-1' }] } },
   }),
 }));
+vi.mock('./ClientSectionsPanel', () => ({ ClientSectionsPanel: () => null }));
 vi.mock('@/api/client-portal/portal-access-api', () => ({
   useGetOrganizationOverviewQuery: () => state.overview,
   useGetPortalStaffQuery: () => ({

@@ -120,7 +120,20 @@
         "description": "Dodaje stronę Faktury dla klientów. Domyślnie ukryte.",
         "label": "Pokaż faktury w portalu klienta"
       },
-      "title": "Sekcje i wartości domyślne"
+      "title": "Sekcje i wartości domyślne",
+      "description": "To, co otrzymuje każdy klient. Dla jednego klienta możesz ustawić to inaczej na jego karcie Przegląd.",
+      "showProgress": {
+        "label": "Pokaż postęp i kamienie milowe",
+        "description": "Postęp i bieżąca faza projektu oraz jego kamienie milowe oznaczone jako „Klient widoczny”."
+      },
+      "showTasks": {
+        "label": "Pokaż zadania",
+        "description": "Zadania oznaczone jako „Klient widoczny”. Po wyłączeniu klienci nie widzą żadnych zadań."
+      },
+      "showFiles": {
+        "label": "Pokaż pliki",
+        "description": "Pliki oznaczone jako „Klient widoczny”. Po wyłączeniu klienci nadal mogą otworzyć plik wysłany im w wiadomości lub akceptacji."
+      }
     },
     "rules": {
       "defaultInternal": "Zadania, pliki, kamienie milowe i komentarze są domyślnie przeznaczone wyłącznie do użytku wewnętrznego i dotyczą istniejących i nowych elementów.",

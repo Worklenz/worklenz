@@ -85,7 +85,8 @@
       "hiddenNotice": "Dieses Projekt ist für den Kunden ausgeblendet. Ihre Auswahl gilt, sobald Sie es auf „Ansehen“ stellen.",
       "phasesHint": "Das sind die Phasen des Projekts. Der Kunde sieht sie alle, solange das Projekt sichtbar ist.",
       "noMilestones": "Dieses Projekt hat noch keine Meilensteine für den Kunden.",
-      "loadFailed": "Der Kundenzugriff dieses Projekts konnte nicht geladen werden."
+      "loadFailed": "Der Kundenzugriff dieses Projekts konnte nicht geladen werden.",
+      "sectionOff": "Dieser Bereich ist für diesen Kunden ausgeschaltet. Ihre Auswahl gilt, sobald ein Inhaber oder Administrator ihn einschaltet."
     }
   },
   "assigneeReadOnly": "Mitgliedern mit Lesezugriff können keine neuen Aufgaben zugewiesen werden."

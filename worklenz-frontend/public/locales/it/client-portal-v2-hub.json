@@ -189,5 +189,24 @@
       "declined": "Rifiutato",
       "expired": "Scaduto"
     }
+  },
+  "sections": {
+    "title": "Cosa vede questo cliente",
+    "progress": "Avanzamento e traguardi",
+    "tasks": "Attività",
+    "files": "File",
+    "invoices": "Fatture",
+    "shown": "Visibile",
+    "hidden": "Nascosto",
+    "saved": "{{section}}: salvato per questo cliente.",
+    "saveFailed": "Impossibile modificare ciò che vede questo cliente.",
+    "loadFailed": "Impossibile caricare ciò che vede questo cliente.",
+    "help": "In una parte visibile, il cliente vede comunque solo gli elementi contrassegnati come “Cliente visibile”. I file inviati in un messaggio o in un’approvazione si aprono sempre.",
+    "defaultShown": "Predefinito dell’area di lavoro (visibile)",
+    "defaultHidden": "Predefinito dell’area di lavoro (nascosto)",
+    "show": "Mostra",
+    "hide": "Nascondi",
+    "editDefaults": "Modifica i valori predefiniti dell’area di lavoro",
+    "readOnly": "Solo un proprietario o un amministratore può modificarlo."
   }
 }

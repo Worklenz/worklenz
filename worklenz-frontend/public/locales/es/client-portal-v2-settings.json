@@ -120,7 +120,20 @@
         "description": "Agrega una página de Facturas para los clientes. Oculto por defecto.",
         "label": "Mostrar facturas en el portal del cliente"
       },
-      "title": "Secciones y valores predeterminados"
+      "title": "Secciones y valores predeterminados",
+      "description": "Lo que recibe cada cliente. Puede configurarlo de otra forma para un cliente en la pestaña Resumen de ese cliente.",
+      "showProgress": {
+        "label": "Mostrar progreso e hitos",
+        "description": "El progreso y la fase actual de un proyecto, y sus hitos marcados como «Cliente visible»."
+      },
+      "showTasks": {
+        "label": "Mostrar tareas",
+        "description": "Las tareas marcadas como «Cliente visible». Si se desactiva, los clientes no ven ninguna tarea."
+      },
+      "showFiles": {
+        "label": "Mostrar archivos",
+        "description": "Los archivos marcados como «Cliente visible». Si se desactiva, los clientes aún pueden abrir un archivo que les haya enviado en un mensaje o una aprobación."
+      }
     },
     "rules": {
       "defaultInternal": "Las tareas, archivos, hitos y comentarios son solo internos de forma predeterminada, para elementos nuevos y existentes.",

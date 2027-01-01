@@ -20,6 +20,7 @@ import type {
   DashboardLayoutView,
   DashboardWidgetInstance,
   DashboardWidgetType,
+  ProjectSections,
 } from '@/types/client-portal/v2';
 import { ActionRow, DueTag, PageHeader, PreviewListCard, StatTile, useContainerWidth } from './PreviewShared';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -35,16 +36,23 @@ const STACK_BELOW_WIDTH = 760;
 
 const DEFAULT_CARD_FIELDS = ['status', 'progress', 'phase', 'nextMilestone', 'expectedCompletion'];
 
+/** The widgets and card fields of a section the client may not get. */
+const PROGRESS_WIDGETS: readonly DashboardWidgetType[] = ['tile-upcoming-milestones', 'upcoming-milestones', 'chart-project-progress'];
+const PROGRESS_CARD_FIELDS = ['progress', 'phase', 'nextMilestone'];
+
+const ALL_SECTIONS: ProjectSections = { progress: true, tasks: true, files: true };
+
 const CARD_FILL: CSSProperties = { height: '100%', display: 'flex', flexDirection: 'column' };
 const CARD_BODY_SCROLL = { body: { flex: 1, minHeight: 0, overflow: 'auto' } } as const;
 
-const defaultLayout = (hasUnpaid: boolean): DashboardWidgetInstance[] => {
-  const tiles: DashboardWidgetType[] = ['tile-active-projects', 'tile-pending-actions', 'tile-upcoming-milestones'];
+const defaultLayout = (hasUnpaid: boolean, showsProgress: boolean): DashboardWidgetInstance[] => {
+  const tiles: DashboardWidgetType[] = ['tile-active-projects', 'tile-pending-actions'];
+  if (showsProgress) tiles.push('tile-upcoming-milestones');
   if (hasUnpaid) tiles.push('tile-unpaid');
   const tileWidth = GRID_COLS / tiles.length;
   const widgets: DashboardWidgetInstance[] = [
     ...tiles.map((type, index) => ({ type, x: index * tileWidth, y: 0, w: tileWidth, h: 3, hidden: false })),
-    { type: 'needs-action', x: 0, y: 3, w: 6, h: 9, hidden: false },
+    { type: 'needs-action', x: 0, y: 3, w: showsProgress ? 6 : GRID_COLS, h: 9, hidden: false },
     { type: 'upcoming-milestones', x: 6, y: 3, w: 6, h: 9, hidden: false },
     {
       type: 'projects',
@@ -64,6 +72,8 @@ const defaultLayout = (hasUnpaid: boolean): DashboardWidgetInstance[] => {
 
 interface DashboardViewProps {
   dashboard: ClientDashboardView;
+  /** The parts of a project the client gets. */
+  sections?: ProjectSections;
   layout: DashboardLayoutView | null;
   approvals?: ClientApprovalView[];
   changeRequests?: ClientChangeRequestView[];
@@ -81,6 +91,7 @@ interface DashboardViewProps {
 /** The home page: Needs your decision block plus the user's own widget arrangement, rendered read-only. */
 export const PreviewDashboard = ({
   dashboard,
+  sections = ALL_SECTIONS,
   layout,
   approvals = [],
   changeRequests = [],
@@ -98,7 +109,8 @@ export const PreviewDashboard = ({
   const { ref, width } = useContainerWidth<HTMLDivElement>();
 
   const hasUnpaid = seesBilling && dashboard.unpaid_by_currency !== undefined;
-  const widgets = (layout?.widgets ?? defaultLayout(hasUnpaid))
+  const widgets = (layout?.widgets ?? defaultLayout(hasUnpaid, sections.progress))
+    .filter(widget => sections.progress || !PROGRESS_WIDGETS.includes(widget.type))
     .filter(widget => widget.type !== 'tile-unpaid' || hasUnpaid)
     .filter(widget => !widget.hidden);
   const isStacked = width > 0 && width < STACK_BELOW_WIDTH;
@@ -139,6 +151,7 @@ export const PreviewDashboard = ({
 
   const body = (widget: DashboardWidgetInstance) => (
     <WidgetBody
+      sections={sections}
       widget={widget}
       dashboard={dashboard}
       canApprove={canApprove}
@@ -559,13 +572,14 @@ const NeedsYourDecisionBlock = ({
 };
 
 interface WidgetBodyProps {
+  sections: ProjectSections;
   widget: DashboardWidgetInstance;
   dashboard: ClientDashboardView;
   canApprove: boolean;
   approvalCanDecide: Map<string, boolean>;
 }
 
-const WidgetBody = ({ widget, dashboard, canApprove, approvalCanDecide }: WidgetBodyProps) => {
+const WidgetBody = ({ sections, widget, dashboard, canApprove, approvalCanDecide }: WidgetBodyProps) => {
   switch (widget.type) {
     case 'tile-active-projects':
       return <ActiveProjectsTile dashboard={dashboard} />;
@@ -586,7 +600,7 @@ const WidgetBody = ({ widget, dashboard, canApprove, approvalCanDecide }: Widget
     case 'upcoming-milestones':
       return <UpcomingMilestonesCard dashboard={dashboard} />;
     case 'projects':
-      return <ProjectsWidget dashboard={dashboard} settings={widget.settings} />;
+      return <ProjectsWidget sections={sections} dashboard={dashboard} settings={widget.settings} />;
     case 'recent-activity':
       return <RecentActivityCard dashboard={dashboard} />;
     case 'chart-projects-by-status':
@@ -819,20 +833,24 @@ const MobileProjectsSection = ({
                 }
                 onClick={onOpenProject ? () => onOpenProject(project.id) : undefined}
               >
-                <Progress
-                  percent={project.progress}
-                  size="small"
-                  strokeColor={project.color ?? undefined}
-                  showInfo={false}
-                  style={{ margin: 0 }}
-                />
+                {project.progress !== null && (
+                  <Progress
+                    percent={project.progress}
+                    size="small"
+                    strokeColor={project.color ?? undefined}
+                    showInfo={false}
+                    style={{ margin: 0 }}
+                  />
+                )}
                 <Flex justify="space-between" align="center" gap={8} wrap="wrap">
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    {t('dashboard.percentDone', {
-                      percent: project.progress,
-                      defaultValue: '{{percent}}% done',
-                    })}
-                  </Typography.Text>
+                  {project.progress !== null && (
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {t('dashboard.percentDone', {
+                        percent: project.progress,
+                        defaultValue: '{{percent}}% done',
+                      })}
+                    </Typography.Text>
+                  )}
                   {openItems > 0 && (
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       {t('dashboard.openItemsCount', {
@@ -854,11 +872,12 @@ const MobileProjectsSection = ({
 // ─── Your projects ────────────────────────────────────────────────────────────────────────────
 
 interface ProjectsWidgetProps {
+  sections: ProjectSections;
   dashboard: ClientDashboardView;
   settings?: DashboardWidgetInstance['settings'];
 }
 
-const ProjectsWidget = ({ dashboard, settings }: ProjectsWidgetProps) => {
+const ProjectsWidget = ({ sections, dashboard, settings }: ProjectsWidgetProps) => {
   const { t } = useTranslation('client-portal-v2-preview');
   const ids = settings?.projectIds ?? 'all';
   const projects = ids === 'all' ? dashboard.projects : dashboard.projects.filter(project => ids.includes(project.id));
@@ -884,6 +903,7 @@ const ProjectsWidget = ({ dashboard, settings }: ProjectsWidgetProps) => {
             <ProjectCard
               key={project.id}
               project={project}
+              sections={sections}
               fields={fields}
               isCompact={isCompact}
               nextMilestone={dashboard.upcoming_milestones.find(milestone => milestone.project_id === project.id)?.name}
@@ -896,16 +916,17 @@ const ProjectsWidget = ({ dashboard, settings }: ProjectsWidgetProps) => {
 };
 
 interface ProjectCardProps {
+  sections: ProjectSections;
   project: ClientProjectView;
   fields: string[];
   isCompact: boolean;
   nextMilestone?: string;
 }
 
-const ProjectCard = ({ project, fields, isCompact, nextMilestone }: ProjectCardProps) => {
+const ProjectCard = ({ sections, project, fields, isCompact, nextMilestone }: ProjectCardProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-preview');
   const { token } = theme.useToken();
-  const has = (field: string) => fields.includes(field);
+  const has = (field: string) => fields.includes(field) && (project.progress !== null || !PROGRESS_CARD_FIELDS.includes(field));
   const dash = '—';
 
   const rows: Array<[string, ReactNode]> = [];
@@ -924,10 +945,14 @@ const ProjectCard = ({ project, fields, isCompact, nextMilestone }: ProjectCardP
     ]);
   }
   if (has('sharedCounts')) {
-    rows.push([
-      t('dashboard.sharedLabel', { defaultValue: 'Shared milestones / tasks / files' }),
-      `${project.shared_counts.milestones} / ${project.shared_counts.tasks} / ${project.shared_counts.files}`,
-    ]);
+    const { milestones, tasks, files } = project.shared_counts;
+    if (sections.progress && sections.tasks && sections.files) {
+      rows.push([t('dashboard.sharedLabel', { defaultValue: 'Shared milestones / tasks / files' }), `${milestones} / ${tasks} / ${files}`]);
+    } else {
+      if (sections.progress) rows.push([t('project.milestones', { defaultValue: 'Milestones' }), milestones]);
+      if (sections.tasks) rows.push([t('project.tasks', { defaultValue: 'Tasks' }), tasks]);
+      if (sections.files) rows.push([t('project.files', { defaultValue: 'Files' }), files]);
+    }
   }
 
   return (
@@ -937,7 +962,7 @@ const ProjectCard = ({ project, fields, isCompact, nextMilestone }: ProjectCardP
         {has('status') && <ClientProjectStatusTag status={project.status} />}
       </Flex>
       {has('progress') && (
-        <Progress percent={project.progress} strokeColor={project.color ?? undefined} style={{ margin: isCompact ? '4px 0' : '12px 0' }} />
+        <Progress percent={project.progress ?? 0} strokeColor={project.color ?? undefined} style={{ margin: isCompact ? '4px 0' : '12px 0' }} />
       )}
       {rows.map(([label, value]) => (
         <Flex key={label} justify="space-between" gap={12} style={{ padding: '3px 0', fontSize: token.fontSizeSM }}>
@@ -1005,7 +1030,7 @@ const ProjectProgressChart = ({ projects }: { projects: ClientProjectView[] }) =
           labels: projects.map(project => decodeHtmlEntities(project.name)),
           datasets: [
             {
-              data: projects.map(project => project.progress),
+              data: projects.map(project => project.progress ?? 0),
               backgroundColor: projects.map(project => project.color ?? token.colorPrimary),
               borderRadius: 4,
             },

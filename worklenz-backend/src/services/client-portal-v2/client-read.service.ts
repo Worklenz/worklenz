@@ -4,7 +4,7 @@ import { WORKLENZ_PROGRESS_SQL } from "./projects.service";
 import { assertSubjectProject, changeRequestVisibleSql, fileClientVisibleSql, getSubjectProjectIds, milestoneClientVisibleSql, taskClientVisibleSql } from "./scope";
 import { ClientSubject } from "./subject";
 import { ClientCapability, clientCan } from "../../shared/client-portal-permissions";
-import { getPortalSettingsV2 } from "./settings.service";
+import { getClientSections } from "./client-sections";
 import { Queryable } from "./types";
 
 /**
@@ -31,7 +31,8 @@ export interface ClientProjectDto {
   phase: string | null;
   /** The project's phases in order, when they are its milestones. Otherwise empty: staff never shared their names. */
   phases: string[];
-  progress: number;
+  /** Null when this client does not get progress and milestones. The phase is null then too. */
+  progress: number | null;
   start_date: string | null;
   /** Null renders as "Not set": the portal never invents a date. */
   expected_completion: string | null;
@@ -54,6 +55,7 @@ const idsOrEmpty = async (q: Queryable, subject: ClientSubject): Promise<string[
 export async function listClientProjects(q: Queryable, subject: ClientSubject): Promise<ClientProjectDto[]> {
   const projectIds = await idsOrEmpty(q, subject);
   if (projectIds.length === 0) return [];
+  const sections = await getClientSections(q, subject.teamId, subject.clientId);
 
   const result = await q.query(
     `SELECT p.id, p.name, pcs.client_status, pcs.current_phase,
@@ -97,15 +99,19 @@ export async function listClientProjects(q: Queryable, subject: ClientSubject): 
     id: row.id,
     name: row.name,
     status: row.client_status,
-    phase: row.current_phase ?? null,
-    phases: row.phases ?? [],
-    progress: row.progress ?? 0,
+    phase: sections.progress ? row.current_phase ?? null : null,
+    phases: sections.progress ? row.phases ?? [] : [],
+    progress: sections.progress ? row.progress ?? 0 : null,
     start_date: row.start_date ?? null,
     expected_completion: row.expected_completion ?? null,
     primary_contact: row.contact_name ?? null,
     summary: row.client_summary ?? "",
     latest_update: row.update_body ? { body: row.update_body, published_at: row.update_at } : null,
-    shared_counts: { milestones: row.milestones_shared, tasks: row.tasks_shared, files: row.files_shared },
+    shared_counts: {
+      milestones: sections.progress ? row.milestones_shared : 0,
+      tasks: sections.tasks ? row.tasks_shared : 0,
+      files: sections.files ? row.files_shared : 0,
+    },
     allow_uploads: row.allow_client_uploads === true && clientCan(subject, "upload"),
     open_approvals: row.open_approvals ?? 0,
     open_change_requests: row.open_change_requests ?? 0,
@@ -195,6 +201,8 @@ export async function listClientMilestones(
   projectId: string
 ): Promise<ClientMilestoneDto[]> {
   await assertSubjectProject(q, subject, projectId);
+  const sections = await getClientSections(q, subject.teamId, subject.clientId);
+  if (!sections.progress) return [];
 
   // On WorkLenz milestones the client sees the project's phases with their real dates.
   if ((await getMilestoneSource(q, projectId)) === "worklenz") {
@@ -240,8 +248,8 @@ export async function listClientMilestones(
     completed_at: row.completed_at ?? null,
     completion_note: row.status === "completed" ? row.completion_note : "",
     date_moved: row.status === "delayed",
-    linked_tasks: row.linked_tasks,
-    linked_files: row.linked_files,
+    linked_tasks: sections.tasks ? row.linked_tasks : [],
+    linked_files: sections.files ? row.linked_files : [],
   }));
 }
 
@@ -257,6 +265,8 @@ export interface ClientTaskDto {
 
 export async function listClientTasks(q: Queryable, subject: ClientSubject, projectId: string): Promise<ClientTaskDto[]> {
   await assertSubjectProject(q, subject, projectId);
+  const sections = await getClientSections(q, subject.teamId, subject.clientId);
+  if (!sections.tasks) return [];
 
   const result = await q.query(
     `SELECT t.id, (p.key || '-' || t.task_no::text) AS key,
@@ -285,7 +295,7 @@ export async function listClientTasks(q: Queryable, subject: ClientSubject, proj
     description: row.description ?? "",
     status: TASK_STATUS_CLIENT[row.status as keyof typeof TASK_STATUS_CLIENT],
     due_date: row.due_date ?? null,
-    attachments: row.attachments,
+    attachments: sections.files ? row.attachments : [],
   }));
 }
 
@@ -313,6 +323,7 @@ const formatBytes = (bytes: number): string => {
 
 export async function listClientFiles(q: Queryable, subject: ClientSubject, projectId: string): Promise<ClientFileDto[]> {
   await assertSubjectProject(q, subject, projectId);
+  if (!(await getClientSections(q, subject.teamId, subject.clientId)).files) return [];
 
   const result = await q.query(
     `SELECT pf.id, pf.name, pf.category, pf.current_version, pf.size, pf.uploaded_by_side,
@@ -582,6 +593,9 @@ export async function listRecentActivity(
   projectIds: string[]
 ): Promise<ClientActivityDto[]> {
   if (projectIds.length === 0) return [];
+  const sections = await getClientSections(q, subject.teamId, subject.clientId);
+  // Each list below is newest first and cut, so a hidden section must not take places.
+  const nothing = Promise.resolve({ rows: [] as any[] });
 
   const [updates, files, milestones, approvals, requests] = await Promise.all([
     q.query(
@@ -590,7 +604,7 @@ export async function listRecentActivity(
         WHERE u.project_id = ANY($1::uuid[]) AND u.client_id = $2 ORDER BY u.published_at DESC LIMIT ${ACTIVITY_LIMIT}`,
       [projectIds, subject.clientId]
     ),
-    q.query(
+    !sections.files ? nothing : q.query(
       `SELECT pf.id, pf.project_id, pf.name, pf.current_version,
               COALESCE(lv.created_at, pf.created_at) AS at
          FROM project_files pf
@@ -602,7 +616,7 @@ export async function listRecentActivity(
         ORDER BY COALESCE(lv.created_at, pf.created_at) DESC LIMIT ${ACTIVITY_LIMIT}`,
       [projectIds]
     ),
-    q.query(
+    !sections.progress ? nothing : q.query(
       `SELECT m.id, m.project_id, m.name, m.status, COALESCE(m.completed_at::timestamptz, m.updated_at) AS at
          FROM client_portal_milestones m
         WHERE m.project_id = ANY($1::uuid[]) AND ${milestoneClientVisibleSql("m")} AND m.status IN ('completed', 'delayed')
@@ -695,20 +709,20 @@ async function getUnpaidByCurrency(
  * ones; "Pending actions" counts approvals this user can decide plus change requests waiting on their reply.
  */
 export async function getClientDashboard(q: Queryable, subject: ClientSubject): Promise<ClientDashboardDto> {
-  const [projects, approvals, requests, settings] = await Promise.all([
+  const [projects, approvals, requests, sections] = await Promise.all([
     listClientProjects(q, subject),
     listClientApprovals(q, subject),
     listClientChangeRequests(q, subject),
-    getPortalSettingsV2(q, subject.teamId),
+    getClientSections(q, subject.teamId, subject.clientId),
   ]);
 
   const projectIds = projects.map(project => project.id);
   const [recentActivity, unpaid] = await Promise.all([
     listRecentActivity(q, subject, projectIds),
-    settings.show_invoices && clientCan(subject, "view_billing") ? getUnpaidByCurrency(q, subject) : Promise.resolve(undefined),
+    sections.invoices && clientCan(subject, "view_billing") ? getUnpaidByCurrency(q, subject) : Promise.resolve(undefined),
   ]);
   const milestones =
-    projectIds.length === 0
+    projectIds.length === 0 || !sections.progress
       ? { rows: [] as any[] }
       : await q.query(
           `SELECT m.id, m.name, m.project_id, p.name AS project_name, m.target_date::text AS target_date, m.status
@@ -777,20 +791,23 @@ export interface HiddenSummary {
  */
 export async function getHiddenSummary(q: Queryable, subject: ClientSubject): Promise<HiddenSummary> {
   const projectIds = await idsOrEmpty(q, subject);
+  const sections = await getClientSections(q, subject.teamId, subject.clientId);
   if (projectIds.length === 0) return { milestones: 0, tasks: 0, files: 0, draft_approvals: 0 };
 
   const result = await q.query(
     `SELECT
-       (SELECT COUNT(*)::int FROM client_portal_milestones m
-         WHERE m.project_id = ANY($1::uuid[]) AND m.visibility <> 'client') AS milestones,
+       (SELECT COUNT(*)::int FROM ${EFFECTIVE_MILESTONES_SQL} m
+         WHERE m.project_id = ANY($1::uuid[]) AND (NOT $2::boolean OR m.visibility <> 'client')) AS milestones,
        (SELECT COUNT(*)::int FROM tasks t
          WHERE t.project_id = ANY($1::uuid[]) AND t.archived IS FALSE
-           AND NOT EXISTS (SELECT 1 FROM client_portal_task_settings cts WHERE cts.task_id = t.id AND cts.visibility = 'client')) AS tasks,
+           AND (NOT $3::boolean OR NOT EXISTS (
+                 SELECT 1 FROM client_portal_task_settings cts WHERE cts.task_id = t.id AND cts.visibility = 'client'))) AS tasks,
        (SELECT COUNT(*)::int FROM project_files pf
-         WHERE pf.project_id = ANY($1::uuid[]) AND pf.status = 'active' AND pf.portal_visibility <> 'client') AS files,
+         WHERE pf.project_id = ANY($1::uuid[]) AND pf.status = 'active'
+           AND (NOT $4::boolean OR pf.portal_visibility <> 'client')) AS files,
        (SELECT COUNT(*)::int FROM client_portal_approvals a
          WHERE a.project_id = ANY($1::uuid[]) AND a.status = 'draft') AS draft_approvals`,
-    [projectIds]
+    [projectIds, sections.progress, sections.tasks, sections.files]
   );
   const row = result.rows[0] ?? {};
   return {
