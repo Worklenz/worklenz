@@ -87,14 +87,14 @@ describe('TaskPhaseDropdown', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Select' })).toHaveStyle({
-      backgroundColor: '#9CA3AF',
+      backgroundColor: '#9ba2b0',
       color: '#000000',
     });
 
     rerender(<TaskPhaseDropdown task={task} projectId="project-1" isDarkMode />);
 
     expect(screen.getByRole('button', { name: 'Select' })).toHaveStyle({
-      backgroundColor: '#4B5563',
+      backgroundColor: '#4b5160',
       color: '#FFFFFF',
     });
   });

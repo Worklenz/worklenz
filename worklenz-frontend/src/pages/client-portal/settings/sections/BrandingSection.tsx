@@ -282,12 +282,12 @@ export const BrandingSection: React.FC<BrandingSectionProps> = ({
             </div>
           </div>
         </div>
-        <div style={{ padding: 16, background: isDarkPreview ? '#111318' : '#fff' }}>
+        <div style={{ padding: 16, background: isDarkPreview ? '#141414' : '#fff' }}>
           <div
             style={{
               padding: 12,
               borderRadius: 8,
-              background: isDarkPreview ? '#191b21' : '#f5f6f8',
+              background: isDarkPreview ? '#1f1f1f' : '#f5f5f5',
               marginBottom: 10,
             }}
           >
