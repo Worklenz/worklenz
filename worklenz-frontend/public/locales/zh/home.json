@@ -272,7 +272,14 @@
     "columnDate": "日期",
     "openTask": "打开任务",
     "rowsPerPage": "每页行数：",
-    "addExpense": "添加费用"
+    "addExpense": "添加费用",
+    "columnActions": "??",
+    "editExpense": "??",
+    "deleteExpense": "??",
+    "deleteSuccess": "???????",
+    "deleteError": "??????",
+    "deleteConfirmTitle": "?????",
+    "deleteConfirmDescription": "???????????????"
   },
   "addExpense": {
     "modalTitle": "添加费用",

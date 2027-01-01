@@ -272,7 +272,14 @@
     "columnDate": "Date de saisie",
     "openTask": "Ouvrir la tâche",
     "rowsPerPage": "Lignes par page :",
-    "addExpense": "Ajouter une dépense"
+    "addExpense": "Ajouter une dépense",
+    "columnActions": "Actions",
+    "editExpense": "Modifier",
+    "deleteExpense": "Supprimer",
+    "deleteSuccess": "D?pense supprim?e avec succ?s",
+    "deleteError": "?chec de la suppression de la d?pense",
+    "deleteConfirmTitle": "Supprimer la d?pense ?",
+    "deleteConfirmDescription": "Cela effacera le co?t fixe total de cette t?che."
   },
   "addExpense": {
     "modalTitle": "Ajouter une dépense",

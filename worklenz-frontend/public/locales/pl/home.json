@@ -272,7 +272,14 @@
     "columnDate": "Data",
     "openTask": "Otwórz zadanie",
     "rowsPerPage": "Wiersze na stronę:",
-    "addExpense": "Dodaj wydatek"
+    "addExpense": "Dodaj wydatek",
+    "columnActions": "Akcje",
+    "editExpense": "Edytuj",
+    "deleteExpense": "Usu?",
+    "deleteSuccess": "Wydatek zosta? usuni?ty",
+    "deleteError": "Nie uda?o si? usun?? wydatku",
+    "deleteConfirmTitle": "Usun?? wydatek?",
+    "deleteConfirmDescription": "Spowoduje to wyzerowanie ca?kowitego kosztu sta?ego tego zadania."
   },
   "addExpense": {
     "modalTitle": "Dodaj wydatek",

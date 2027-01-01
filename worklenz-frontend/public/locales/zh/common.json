@@ -255,5 +255,6 @@
       "billableTime": "可计费工时与费率卡",
       "permissions": "高级角色与权限"
     }
-  }
+  },
+  "delete": "??"
 }

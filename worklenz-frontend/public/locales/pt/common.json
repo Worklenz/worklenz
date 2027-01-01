@@ -255,5 +255,6 @@
       "billableTime": "Horas faturáveis e tabelas de preços",
       "permissions": "Funções e permissões avançadas"
     }
-  }
+  },
+  "delete": "Excluir"
 }

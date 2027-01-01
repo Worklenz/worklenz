@@ -10,16 +10,30 @@ import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
 import { showUpgradePrompt } from '@/features/admin-center/admin-center.slice';
+import { ITeamFixedCostItem } from '@/api/finance-overview/finance-overview.api.service';
 
 interface AddExpenseModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  mode?: 'add' | 'edit';
+  expense?: ITeamFixedCostItem;
 }
 
-export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ open, onClose, onSuccess }) => {
+export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
+  open,
+  onClose,
+  onSuccess,
+  mode = 'add',
+  expense,
+}) => {
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
+  const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
+  const [isEditExpenseOpen, setIsEditExpenseOpen] = useState(false);
+  const [selectedExpense, setSelectedExpense] = useState<ITeamFixedCostItem | undefined>(
+    undefined
+  );
   const authService = useAuthService();
   const hasBusinessAccess = canUseFeature(authService.getCurrentSession(), 'finance_module');
   const { t } = useTranslation('home');
@@ -38,12 +52,41 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ open, onClose,
 
   useEffect(() => {
     if (!open) return;
+
     setSelProjectId(undefined);
     setSelTaskId(undefined);
     setTasks([]);
     setCurrency(undefined);
     setAmount('');
-  }, [open]);
+
+    if (mode === 'edit' && expense) {
+      setSelProjectId(expense.project_id);
+      setAmount(String(expense.fixed_cost));
+      setTasksLoading(true);
+
+      projectFinanceApiService
+        .getProjectTasks(expense.project_id, 'status', 'all')
+        .then(res => {
+          if (res.done) {
+            const leafTasks = (res.body.groups || [])
+              .flatMap(g => g.tasks)
+              .filter(task => !task.sub_tasks_count);
+
+            setTasks(leafTasks);
+            setCurrency(res.body.project?.currency || expense.currency || 'usd');
+            setSelTaskId(expense.task_id);
+          }
+        })
+        .catch(() => {
+          appMessage.error(
+            t('addExpense.loadTasksError', {
+              defaultValue: 'Unable to load tasks and currency for this project.',
+            })
+          );
+        })
+        .finally(() => setTasksLoading(false));
+    }
+  }, [open, mode, expense, t]);
 
   const handleProjectChange = (projectId: string) => {
     setSelProjectId(projectId);
@@ -75,10 +118,19 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ open, onClose,
   const taskOptions = tasks.map(task => ({ value: task.id, label: task.name }));
 
   const handleSubmit = async () => {
-    const amt = parseFloat(amount);
+    const amt = Number(amount);
     const project = projects.find((p: IProject) => p.id === selProjectId);
     const task = tasks.find(t => t.id === selTaskId);
-    if (!project || !task || !amt || amt <= 0) return;
+
+    if (
+      !project ||
+      !task ||
+      !amount.trim() ||
+      !Number.isFinite(amt) ||
+      amt <= 0
+    ) {
+      return;
+    }
 
     if (!hasBusinessAccess) {
       dispatch(
@@ -95,20 +147,29 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ open, onClose,
 
     setSubmitting(true);
     try {
-      // The fixed-cost API sets an absolute value on the task, so we add this
-      // expense's amount on top of whatever fixed cost the task already has.
-      // task.fixed_cost is a snapshot from when the project was selected in
-      // this modal — re-fetch the task's current value right before computing
-      // the new total so a concurrent edit elsewhere (another tab, another
-      // user, Project Finance's inline editor) in the meantime isn't silently
-      // clobbered by a stale base. This narrows the race window rather than
-      // eliminating it outright — doing that properly would need an atomic
-      // increment endpoint, which is out of scope here.
-      const breakdown = await projectFinanceApiService.getTaskBreakdown(task.id);
-      const currentFixedCost = breakdown.done ? breakdown.body.task.fixed_cost || 0 : task.fixed_cost || 0;
-      const newFixedCost = currentFixedCost + amt;
-      await projectFinanceApiService.updateTaskFixedCost(task.id, newFixedCost);
-      appMessage.success(te('successMessage', 'Fixed cost added to task'));
+      if (mode === 'edit') {
+        // Edit replaces the task's current fixed-cost total.
+        await projectFinanceApiService.updateTaskFixedCost(task.id, amt);
+
+        appMessage.success(
+          te('updateSuccessMessage', 'Expense updated successfully')
+        );
+      } else {
+        // Add increases the task's current fixed-cost total.
+        const breakdown = await projectFinanceApiService.getTaskBreakdown(task.id);
+
+        const currentFixedCost = breakdown.done
+          ? breakdown.body.task.fixed_cost || 0
+          : task.fixed_cost || 0;
+
+        await projectFinanceApiService.updateTaskFixedCost(
+          task.id,
+          currentFixedCost + amt
+        );
+
+        appMessage.success(te('successMessage', 'Fixed cost added to task'));
+      }
+
       document.dispatchEvent(new CustomEvent(TASK_FIXED_COST_CHANGED_EVENT));
       onSuccess();
       onClose();
@@ -128,11 +189,16 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ open, onClose,
   };
 
   return (
-    <Modal open={open} onCancel={onClose} title={te('modalTitle', 'Add Expense')} footer={null} width={440} destroyOnHidden>
+    <Modal open={open} onCancel={onClose} title={
+      mode === 'edit'
+        ? te('editModalTitle', 'Edit Expense')
+        : te('modalTitle', 'Add Expense')
+    } footer={null} width={440} destroyOnHidden>
       <div style={{ marginBottom: 14 }}>
         <label style={fldLbl}>{te('projectLabel', 'Project')}</label>
         <Select
           showSearch
+          disabled={mode === 'edit'}
           style={{ width: '100%' }}
           placeholder={te('projectPlaceholder', 'Select project…')}
           optionFilterProp="label"
@@ -148,7 +214,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ open, onClose,
           showSearch
           style={{ width: '100%' }}
           placeholder={selProjectId ? te('taskPlaceholderWithProject', 'Search task…') : te('taskPlaceholderNoProject', 'Select a project first')}
-          disabled={!selProjectId}
+          disabled={mode === 'edit' || !selProjectId}
           loading={tasksLoading}
           optionFilterProp="label"
           options={taskOptions}
@@ -177,10 +243,18 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ open, onClose,
         block
         size="large"
         loading={submitting}
-        disabled={!selProjectId || !selTaskId || !amount || parseFloat(amount) <= 0}
+        disabled={
+          !selProjectId ||
+          !selTaskId ||
+          !amount.trim() ||
+          !Number.isFinite(Number(amount)) ||
+          Number(amount) <= 0
+        }
         onClick={handleSubmit}
       >
-        {te('submitButton', 'Add Task Expense')}
+        {mode === 'edit'
+          ? te('updateButton', 'Update Expense')
+          : te('submitButton', 'Add Task Expense')}
       </Button>
     </Modal>
   );

@@ -272,7 +272,14 @@
     "columnDate": "Data",
     "openTask": "Abrir a tarefa",
     "rowsPerPage": "Linhas por página:",
-    "addExpense": "Adicionar despesa"
+    "addExpense": "Adicionar despesa",
+    "columnActions": "A??es",
+    "editExpense": "Editar",
+    "deleteExpense": "Excluir",
+    "deleteSuccess": "Despesa exclu?da com sucesso",
+    "deleteError": "Falha ao excluir a despesa",
+    "deleteConfirmTitle": "Excluir despesa?",
+    "deleteConfirmDescription": "Isto ir? limpar o custo fixo total desta tarefa."
   },
   "addExpense": {
     "modalTitle": "Adicionar despesa",

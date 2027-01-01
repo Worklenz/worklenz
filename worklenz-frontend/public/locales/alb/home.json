@@ -272,7 +272,14 @@
     "columnDate": "Të dhënat",
     "openTask": "Hap detyrën",
     "rowsPerPage": "Rreshta për faqe:",
-    "addExpense": "Shto Shpenzim"
+    "addExpense": "Shto Shpenzim",
+    "columnActions": "Veprimet",
+    "editExpense": "Ndrysho",
+    "deleteExpense": "Fshi",
+    "deleteSuccess": "Shpenzimi u fshi me sukses",
+    "deleteError": "Fshirja e shpenzimit d?shtoi",
+    "deleteConfirmTitle": "T? fshihet shpenzimi?",
+    "deleteConfirmDescription": "Kjo do t? pastroj? t? gjith? koston fikse p?r k?t? detyr?."
   },
   "addExpense": {
     "modalTitle": "Shto Shpenzim",

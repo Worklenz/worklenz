@@ -9,8 +9,11 @@ import {
   theme,
   message,
   Tooltip,
+  Dropdown,
+  Popconfirm,
   ExpandAltOutlined,
   PlusOutlined,
+  MoreOutlined,
 } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
@@ -35,12 +38,18 @@ import { useTaskNameRealtimeSync } from '@/hooks/useTaskNameRealtimeSync';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { projectFinanceApiService } from '@/api/project-finance-ratecard/project-finance.api.service';
 
 const FinanceExpensesPage: React.FC = () => {
   const { token } = theme.useToken();
   const { t } = useTranslation('home');
   const dispatch = useAppDispatch();
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
+
+  const [isEditExpenseOpen, setIsEditExpenseOpen] = useState(false);
+  const [selectedExpense, setSelectedExpense] = useState<ITeamFixedCostItem | undefined>(
+    undefined
+  );
 
   // Lists every task across the active team that currently has a fixed cost
   // set (see financeOverviewApiService.getTeamFixedCosts). Each row is a
@@ -162,6 +171,22 @@ const FinanceExpensesPage: React.FC = () => {
     [dispatch]
   );
 
+  const handleEditExpense = (expense: ITeamFixedCostItem) => {
+    setSelectedExpense(expense);
+    setIsEditExpenseOpen(true);
+  };
+
+  const handleDeleteExpense = async (expense: ITeamFixedCostItem) => {
+    try {
+      await projectFinanceApiService.updateTaskFixedCost(expense.task_id, 0);
+
+      message.success(t('expenses.deleteSuccess', 'Expense deleted successfully'));
+
+      document.dispatchEvent(new CustomEvent(TASK_FIXED_COST_CHANGED_EVENT));
+    } catch {
+      message.error(t('expenses.deleteError', 'Failed to delete expense'));
+    }
+  };
   // Mirrors the Home > Overview "Priority" table (TasksList.tsx): plain task
   // name text (not a link) with a hover-only expand icon that opens the task
   // drawer, same font scale, and the same row/column layout conventions.
@@ -237,6 +262,50 @@ const FinanceExpensesPage: React.FC = () => {
       width: '18%',
       render: (_, record) => dayjs(record.updated_at).format('MMM DD'),
     },
+    {
+      key: 'actions',
+      title: t('expenses.columnActions', 'Actions'),
+      width: '10%',
+      align: 'center',
+      render: (_, record) => (
+        <Dropdown
+          trigger={['click']}
+          menu={{
+            items: [
+              {
+                key: 'edit',
+                label: t('expenses.editExpense', 'Edit'),
+                onClick: () => handleEditExpense(record),
+              },
+              {
+                key: 'delete',
+                label: (
+                  <Popconfirm
+                    title={t('expenses.deleteConfirmTitle', 'Delete expense?')}
+                    description={t(
+                      'expenses.deleteConfirmDescription',
+                      'This will clear the entire fixed cost for this task.'
+                    )}
+                    okText={t('common:delete', 'Delete')}
+                    cancelText={t('common:cancel', 'Cancel')}
+                    okButtonProps={{ danger: true }}
+                    onConfirm={() => handleDeleteExpense(record)}
+                  >
+                    <span>{t('expenses.deleteExpense', 'Delete')}</span>
+                  </Popconfirm>
+                ),
+              },
+            ],
+          }}
+        >
+          <Button
+            type="text"
+            icon={<MoreOutlined />}
+            onClick={event => event.stopPropagation()}
+          />
+        </Dropdown>
+      ),
+    },
   ];
 
 
@@ -277,6 +346,22 @@ const FinanceExpensesPage: React.FC = () => {
         onClose={() => setIsAddExpenseOpen(false)}
         onSuccess={() => {
           setIsAddExpenseOpen(false);
+          setPage(1);
+          fetchRecentExpenses(1, pageSize);
+        }}
+      />
+      {/* Edit Expense Modal */}
+      <AddExpenseModal
+        open={isEditExpenseOpen}
+        mode="edit"
+        expense={selectedExpense}
+        onClose={() => {
+          setIsEditExpenseOpen(false);
+          setSelectedExpense(undefined);
+        }}
+        onSuccess={() => {
+          setIsEditExpenseOpen(false);
+          setSelectedExpense(undefined);
           setPage(1);
           fetchRecentExpenses(1, pageSize);
         }}
