@@ -1,5 +1,6 @@
 import {
   buildTimeLogMembersQuery,
+  buildTimeLogsChangesQuery,
   buildTimeLogsGroupsQuery,
   buildTimeLogsRowsQuery,
   buildTimeLogsTotalsQuery,
@@ -15,6 +16,7 @@ import {
 } from "../controllers/reporting/time-logs-query-builder";
 
 const TEAM = "11111111-1111-4111-8111-111111111111";
+const VIEWER = "22222222-2222-4222-8222-222222222222";
 const USER_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const USER_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const PROJECT = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
@@ -461,6 +463,29 @@ describe("buildTimeLogsTotalsQuery", () => {
   });
 });
 
+describe("archived projects", () => {
+  const filters: ITimeLogsFilters = { ...base, hideArchivedBy: VIEWER };
+  const queriesFor = (f: ITimeLogsFilters) => [
+    buildTimeLogsRowsQuery(f),
+    buildTimeLogsRowsQuery(f, { view: "task" }),
+    buildTimeLogsTotalsQuery(f),
+    buildTimeLogsGroupsQuery(f, "project"),
+    buildTimeLogsChangesQuery(f, "10:10:"),
+  ];
+
+  it("count by default", () => {
+    for (const q of queriesFor(base)) expect(q.text).not.toContain("archived_projects");
+  });
+
+  it("are left out of every query, for that viewer only, when hidden", () => {
+    for (const q of queriesFor(filters)) {
+      expect(q.text).toMatch(/NOT EXISTS \(SELECT 1 FROM archived_projects ap WHERE ap\.project_id = p\.id AND ap\.user_id = \$\d+::uuid\)/);
+      expect(q.values).toContain(VIEWER);
+      expectNoOrphanParams(q);
+    }
+  });
+});
+
 describe("buildTimeLogMembersQuery", () => {
   it("lists active members plus deactivated/removed users who logged time", () => {
     const q = buildTimeLogMembersQuery({ ...base, dateFrom: "2026-09-01", dateTo: "2026-09-30" });
@@ -501,7 +526,7 @@ describe("parseIdList", () => {
       CLIENT,
     ]);
     expect(() => parseIdList([NO_CLIENT_FILTER_ID], "client")).toThrow("Invalid client id");
-    expect(() => parseTimeLogsFilters({ client_ids: ["nope"] }, { teamId: TEAM, timezone: TZ })).toThrow(
+    expect(() => parseTimeLogsFilters({ client_ids: ["nope"] }, { teamId: TEAM, timezone: TZ, viewerId: VIEWER })).toThrow(
       "Invalid client id"
     );
   });
@@ -513,7 +538,7 @@ describe("parseIdList", () => {
 });
 
 describe("parseTimeLogsFilters", () => {
-  const ctx = { teamId: TEAM, timezone: TZ };
+  const ctx = { teamId: TEAM, timezone: TZ, viewerId: VIEWER };
 
   it("parses a POST body", () => {
     const f = parseTimeLogsFilters(
@@ -561,11 +586,22 @@ describe("parseTimeLogsFilters", () => {
         practice_ids: [PRACTICE],
         billable: { billable: true, nonBillable: false },
         search: "x",
+        archived: "false",
       },
       ctx,
       "all"
     );
-    expect(f).toEqual({ ...ctx, dateFrom: "2026-09-01", dateTo: "2026-09-30" });
+    expect(f).toEqual({ teamId: TEAM, timezone: TZ, dateFrom: "2026-09-01", dateTo: "2026-09-30" });
+  });
+
+  it.each([
+    [undefined, null],
+    [true, null],
+    ["true", null],
+    [false, VIEWER],
+    ["false", VIEWER],
+  ])("with archived=%j hides the projects archived by %j", (archived, hideArchivedBy) => {
+    expect(parseTimeLogsFilters({ archived }, ctx).hideArchivedBy).toBe(hideArchivedBy);
   });
 
   it("rejects malformed, half-open and inverted date ranges", () => {

@@ -1,5 +1,6 @@
 import moment from "moment";
 import { changedSince, removedSince } from "./reporting-change-tracking";
+import { includeArchivedProjects } from "./reporting-rules";
 
 /**
  * Query building for the Reports > Time Logs page (list, totals, member
@@ -55,6 +56,8 @@ export interface ITimeLogsFilters {
   clientIds?: string[];
   billable?: ITimeLogsBillable | null;
   search?: string | null;
+  /** Leaves out the projects this user has archived. Unset, archived projects count. */
+  hideArchivedBy?: string | null;
 }
 
 export interface ITimeLogsQueryOptions {
@@ -197,6 +200,12 @@ const buildWhere = (bag: ParamBag, filters: ITimeLogsFilters): string => {
   const { billable, nonBillable } = filters.billable ?? { billable: true, nonBillable: true };
   if (billable && !nonBillable) where += " AND t.billable IS TRUE";
   else if (nonBillable && !billable) where += " AND t.billable IS NOT TRUE";
+
+  // Archiving is per user, so this is the same rule the other time reports apply.
+  if (filters.hideArchivedBy) {
+    where += " AND NOT EXISTS (SELECT 1 FROM archived_projects ap"
+      + ` WHERE ap.project_id = p.id AND ap.user_id = ${bag.add(filters.hideArchivedBy)}::uuid)`;
+  }
 
   const search = filters.search?.trim();
   if (search) {
@@ -542,7 +551,7 @@ const parseBillable = (value: unknown): ITimeLogsBillable | null => {
  */
 export const parseTimeLogsFilters = (
   raw: Record<string, unknown>,
-  context: { teamId: string; timezone: string },
+  context: { teamId: string; timezone: string; viewerId: string },
   mode: TimeLogsExportMode = "filtered"
 ): ITimeLogsFilters => {
   const dateFrom = parseDate(raw.date_from, "start");
@@ -554,7 +563,8 @@ export const parseTimeLogsFilters = (
     throw new TimeLogsFilterError("Start date must not be after end date");
   }
 
-  const base: ITimeLogsFilters = { ...context, dateFrom, dateTo };
+  const { teamId, timezone, viewerId } = context;
+  const base: ITimeLogsFilters = { teamId, timezone, dateFrom, dateTo };
   if (mode === "all") return base;
 
   const search = typeof raw.search === "string" ? raw.search.trim().slice(0, MAX_SEARCH_LENGTH) : "";
@@ -566,6 +576,7 @@ export const parseTimeLogsFilters = (
     clientIds: parseIdList(raw.client_ids, "client", [NO_CLIENT_FILTER_ID]),
     billable: parseBillable(raw.billable),
     search: search || null,
+    hideArchivedBy: includeArchivedProjects(raw.archived) ? null : viewerId,
   };
 };
 

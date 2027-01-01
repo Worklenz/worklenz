@@ -65,6 +65,7 @@ export const buildTimeLogsExportUrl = ({
     if (filters.client_ids?.length) params.set('client_ids', filters.client_ids.join(','));
     if (filters.billable) params.set('billable', JSON.stringify(filters.billable));
     if (filters.search) params.set('search', filters.search);
+    if (filters.archived === false) params.set('archived', 'false');
     if (sortField) {
       params.set('sort_field', sortField);
       if (sortOrder) params.set('sort_order', sortOrder);

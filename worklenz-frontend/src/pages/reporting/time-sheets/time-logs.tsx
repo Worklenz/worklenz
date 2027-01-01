@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Flex, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { reportingTimeLogsApiService } from '@/api/reporting/reporting-time-logs.api.service';
+import { useAppSelector } from '@/hooks/useAppSelector';
 import { useSessionPersistedState } from '@/hooks/useSessionPersistedState';
 import { getUserSession } from '@/utils/session-helper';
 import {
@@ -76,6 +77,9 @@ const TimeLogsPage: React.FC = () => {
     parseTableView(searchParams.get(VIEW_PARAM))
   );
 
+  // Shared with the other time reports, so they all count the same projects.
+  const includeArchived = useAppSelector(state => state.timeReportsOverviewReducer.archived);
+
   const isGrouped = groupBy !== 'none';
 
   const { datePreset, customRange } = filters;
@@ -85,8 +89,8 @@ const TimeLogsPage: React.FC = () => {
   );
 
   const filterRequest = useMemo(
-    () => toFilterRequest(filters, search, range),
-    [filters, search, range]
+    () => toFilterRequest(filters, search, range, includeArchived),
+    [filters, search, range, includeArchived]
   );
 
   const request = useMemo<ITimeLogsListRequest>(
@@ -137,6 +141,8 @@ const TimeLogsPage: React.FC = () => {
     setFilters(prev => (areFiltersEqual(prev, next) ? prev : next));
     setPage(1);
   }, []);
+
+  const handleArchivedChange = useCallback(() => setPage(1), []);
 
   const handleSearch = useCallback((value: string) => {
     setSearch(value);
@@ -220,6 +226,7 @@ const TimeLogsPage: React.FC = () => {
           onSearch={handleSearch}
           filters={filters}
           onApplyFilters={handleApplyFilters}
+          onArchivedChange={handleArchivedChange}
           projects={projects}
           practices={practices}
           clients={clients}

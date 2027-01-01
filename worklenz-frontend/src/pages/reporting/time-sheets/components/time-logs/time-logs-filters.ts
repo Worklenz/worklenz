@@ -85,7 +85,8 @@ export const toBillableRequest = (
 export const toFilterRequest = (
   state: ITimeLogsFilterState,
   search: string,
-  range: IResolvedDateRange | null
+  range: IResolvedDateRange | null,
+  includeArchived = true
 ): ITimeLogsFilterRequest => {
   const request: ITimeLogsFilterRequest = {};
   if (range) {
@@ -100,6 +101,7 @@ export const toFilterRequest = (
   if (billable) request.billable = billable;
   const trimmed = search.trim();
   if (trimmed) request.search = trimmed;
+  if (!includeArchived) request.archived = false;
   return request;
 };
 

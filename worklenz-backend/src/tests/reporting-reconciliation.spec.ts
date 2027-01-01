@@ -64,7 +64,7 @@ const enabled = process.env.RECONCILIATION_DB === "1";
         await insert("team_members", { id: memberId, team_id: teamId, user_id: userId, role_id: randomUUID(), active });
       }
       for (const [projectId, teamId, key] of [[id.p1, id.team1, "P1"], [id.p2, id.team1, "P2"], [id.p3, id.team2, "P3"]]) {
-        await insert("projects", { id: projectId, team_id: teamId, name: key, key, owner_id: id.viewer, status_id: randomUUID() });
+        await insert("projects", { id: projectId, team_id: teamId, name: key, key, owner_id: id.viewer, status_id: randomUUID(), priority_id: randomUUID() });
       }
       await insert("archived_projects", { user_id: id.viewer, project_id: id.p2 });
       const tasks: [string, string, boolean | null, boolean][] = [
@@ -159,6 +159,15 @@ const enabled = process.env.RECONCILIATION_DB === "1";
     const { totals } = await timeSheet({}, { archived: "false" });
 
     expect(totals.total_time_logs).toBe("4.00");
+  });
+
+  it.each([true, false])("agrees with Time Logs when archived projects are included: %s", async archived => {
+    const sheet = await timeSheet({ teams: [id.team1] }, { archived: String(archived) });
+    const logs = await timeLogs({ archived });
+    const expected = archived ? 18000 : 10800;
+
+    expect(Number(logs.total_seconds)).toBe(expected);
+    expect(Number(sheet.totals.total_time_logs) * 3600).toBe(expected);
   });
 
   it("treats a task with no billable flag as non-billable in both reports", async () => {

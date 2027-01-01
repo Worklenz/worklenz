@@ -53,8 +53,9 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
   ): Promise<ITimeLogsFilters> {
     const teamId = req.user?.team_id;
     if (!teamId) throw new TimeLogsFilterError(NO_TEAM_MESSAGE);
-    const timezone = await this.getUserTimezone(req.user?.id as string);
-    return parseTimeLogsFilters(raw, { teamId, timezone }, mode);
+    const viewerId = req.user?.id as string;
+    const timezone = await this.getUserTimezone(viewerId);
+    return parseTimeLogsFilters(raw, { teamId, timezone, viewerId }, mode);
   }
 
   /**
@@ -216,7 +217,7 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
   /**
    * `GET /reporting/time-logs/projects` — the Project filter's options: every
    * project of the viewer's team, archived ones included, because their
-   * entries still appear in the table.
+   * entries appear in the table unless the viewer leaves them out.
    */
   @HandleExceptions()
   public static async getTimeLogProjects(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
