@@ -29,6 +29,8 @@ import {
 } from '@/api/tasks/task-time-logs.api.service';
 import { projectsApiService } from '@/api/projects/projects.api.service';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { getUserSession } from '@/utils/session-helper';
+import { canUseTimeLogging } from '@/utils/subscription-utils';
 
 const { TextArea } = Input;
 
@@ -66,6 +68,16 @@ export const LogTimeModal: React.FC<LogTimeModalProps> = ({ open, onClose, onSuc
   }>({});
 
   const taskSearchTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const authUser = useAppSelector(state => state.auth?.user);
+
+  // Session verification refreshes auth.user and the stored session together; subscribing to
+  // auth.user lets an already-open modal react when a plan change removes time logging.
+  React.useEffect(() => {
+    const session = authUser ?? getUserSession();
+    if (open && !canUseTimeLogging(session)) {
+      onClose();
+    }
+  }, [open, authUser, onClose]);
 
   React.useEffect(() => {
     if (!open) return;

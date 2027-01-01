@@ -22,6 +22,9 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { useAuthService } from '@/hooks/useAuth';
+import { canUseTimeLogging } from '@/utils/subscription-utils';
+import { openUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useGetProjectsByTeamQuery } from '@/api/home-page/home-page.api.service';
 import {
   taskTimeLogsApiService,
@@ -134,6 +137,18 @@ const HomeLogTime: React.FC = () => {
   const dispatch = useAppDispatch();
   const { socket } = useSocket();
   const { isDesktop } = useResponsive();
+  const authService = useAuthService();
+  const canAccessTimeLogging = canUseTimeLogging(authService.getCurrentSession());
+
+  // Users without time-logging access cannot use this page — show the upgrade modal and
+  // send them directly to the eligible home overview (not the preference-driven index).
+  useEffect(() => {
+    if (!canAccessTimeLogging) {
+      dispatch(openUpgradeModal());
+      navigate('/worklenz/home/overview', { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canAccessTimeLogging]);
 
   const formatLogDate = (createdAt: string): string => {
     const date = dayjs(createdAt);

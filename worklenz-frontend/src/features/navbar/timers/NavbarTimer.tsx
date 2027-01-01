@@ -9,6 +9,9 @@ import { Modal } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { updateTaskTimeTracking } from '@/features/tasks/tasks.slice';
+import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
+import { useAuthService } from '@/hooks/useAuth';
+import { canUseLiveTimer } from '@/utils/subscription-utils';
 
 interface NavbarTimerProps {
   taskId: string;
@@ -28,6 +31,7 @@ const NavbarTimer: React.FC<NavbarTimerProps> = ({
   const dispatch = useAppDispatch();
   const { socket } = useSocket();
   const { t } = useTranslation('navbar');
+  const authService = useAuthService();
 
   // Calculate elapsed time
   const calculateElapsedTime = useCallback(() => {
@@ -69,6 +73,11 @@ const NavbarTimer: React.FC<NavbarTimerProps> = ({
   }, [isRunning]);
 
   const handleStartTimer = async () => {
+    if (!canUseLiveTimer(authService.getCurrentSession())) {
+      dispatch(toggleUpgradeModal());
+      return;
+    }
+
     try {
       const startTimestamp = Date.now();
       // Check for conflicting timers

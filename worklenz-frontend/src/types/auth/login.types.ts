@@ -24,7 +24,7 @@ export interface IAuthorizeResponse {
 }
 
 export interface IAuthState {
-  user: IUser | null;
+  user: ILocalSession | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
