@@ -66,13 +66,18 @@ const subject: ClientSubject = {
 };
 
 const GATE = /FROM projects p\s+JOIN project_client_settings/;
+/** The lookup of the stored object, once a file may be opened. */
+const STORED_FILE = /SELECT id, name, type, project_id, team_id, current_version/;
 const WRITES = /^\s*(INSERT|UPDATE|DELETE)/i;
 
 /** Answers just enough for each function to reach the project gate, then refuses at the gate. */
-const answer = async (sql: string) => {
+const answer = async (sql: string, params: unknown[] = []) => {
   const text = String(sql);
   if (GATE.test(text)) return createQueryResult([]); // closed: unassigned, or Client Portal switched off
-  if (/FROM project_files f\s+WHERE f\.id = \$1 AND pf\.team_id = \$2/.test(text)) {
+  if (/FROM project_files f\s+WHERE f\.id = \$1 AND f\.team_id = \$2/.test(text)) {
+    // Like the real query, finds the file only in a project the gate let through.
+    expect(text).toContain("f.project_id = ANY($6::uuid[])");
+    if (!(params[5] as string[]).includes(PROJECT)) return createQueryResult([]);
     return createQueryResult([{ id: FILE, project_id: PROJECT, current_version: 1 }]);
   }
   if (/FROM client_portal_thread_messages m\s+JOIN client_portal_threads/.test(text)) {
@@ -124,6 +129,15 @@ describe("client write routes refuse once project access is gone (unassigned, or
     await expect(run()).rejects.toMatchObject({ status: 404 });
     // Nothing was written, and nothing audited or notified.
     expect(allSql().filter(sql => WRITES.test(sql))).toEqual([]);
+    expect(allSql().filter(sql => STORED_FILE.test(sql))).toEqual([]);
+  });
+
+  it("finds the file while the project is still open to them", async () => {
+    mockedQuery.mockImplementation(async (sql: string, params: unknown[]) =>
+      GATE.test(String(sql)) ? createQueryResult([{ id: PROJECT }]) : answer(sql, params)
+    );
+    await accessClientFile(subject, { fileId: FILE, action: "download" }).catch(() => undefined);
+    expect(allSql().some(sql => STORED_FILE.test(sql))).toBe(true);
   });
 
   it.each(writeRoutes)("asks the project gate about this contact, client and team when they try to %s", async (_name, run) => {

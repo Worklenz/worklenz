@@ -66,7 +66,9 @@ export const ProjectsPage: React.FC = () => {
   const [size, setSize] = useState(10);
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
-  const [phaseFilter, setPhaseFilter] = useState<string[]>([]);
+  const [chosenPhases, setPhaseFilter] = useState<string[]>([]);
+  // Without progress there is no phase to filter on, nor a control to clear it.
+  const phaseFilter = useMemo(() => (sections.progress ? chosenPhases : []), [sections.progress, chosenPhases]);
   const [intent, setIntent] = useState<ProjectModalIntent | undefined>();
   const sorting = usePortalSort();
   const columnVisibility = useColumnVisibility(HIDDEN_COLUMNS_KEY);

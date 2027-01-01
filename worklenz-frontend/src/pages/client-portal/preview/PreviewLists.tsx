@@ -86,7 +86,9 @@ export const PreviewProjects = ({ projects, sections = ALL_SECTIONS, contactId, 
   const { t, i18n } = useTranslation('client-portal-v2-preview');
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
-  const [phaseFilter, setPhaseFilter] = useState<string[]>([]);
+  const [chosenPhases, setPhaseFilter] = useState<string[]>([]);
+  // Without progress there is no phase to filter on, nor a control to clear it.
+  const phaseFilter = useMemo(() => (sections.progress ? chosenPhases : []), [sections.progress, chosenPhases]);
   const columnVisibility = useHiddenColumns();
   const open = projects.find(project => project.id === openProjectId);
 

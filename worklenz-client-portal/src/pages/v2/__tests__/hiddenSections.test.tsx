@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { clientPortalV2Api } from '@/store/api-v2';
+import { setScenario } from '@/test/fakeApi/scenario';
 import { renderPortal } from '@/test/renderPortal';
 import { ProjectCard } from '@/features/dashboard/widgets';
 import ApprovalsPage from '../ApprovalsPage';
@@ -53,6 +55,18 @@ describe('parts of a project the client does not get', () => {
     for (const text of ['Next milestone', 'Current phase']) expect(screen.queryByText(text)).not.toBeInTheDocument();
     expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
     expect(screen.getAllByText('Expected completion').length).toBeGreaterThan(0);
+  });
+
+  it('do not leave a phase filter behind that empties the list', async () => {
+    const { store } = renderPortal(<ProjectsPage />, { path: '/projects', route: '/projects' });
+    await screen.findByText('Brandbase Q3 Content Refresh');
+    await userEvent.click(screen.getByRole('button', { name: /Filter$/ }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Development' }));
+    await waitFor(() => expect(screen.queryByText('Brandbase Q3 Content Refresh')).not.toBeInTheDocument());
+
+    setScenario({ hiddenSections: ['progress'] });
+    act(() => void store.dispatch(clientPortalV2Api.util.invalidateTags(['V2Me', 'V2Projects'])));
+    expect(await screen.findByText('Brandbase Q3 Content Refresh')).toBeInTheDocument();
   });
 
   it('are not counted on a project card', async () => {

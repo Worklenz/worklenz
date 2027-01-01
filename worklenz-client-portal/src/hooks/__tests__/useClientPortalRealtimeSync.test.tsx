@@ -12,7 +12,10 @@ vi.mock('react-redux', async original => ({ ...(await original<object>()), useDi
 vi.mock('@/hooks/useAppSelector', () => ({ useAppSelector: () => 'token' }));
 
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 it.each([
   ['the settings change', CLIENT_PORTAL_SOCKET.DATA_UPDATED, { type: 'settings' }],
