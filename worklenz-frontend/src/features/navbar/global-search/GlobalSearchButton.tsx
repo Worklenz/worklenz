@@ -19,7 +19,6 @@ import { teamMembersApiService } from '@/api/team-members/teamMembers.api.servic
 import { tasksApiService } from '@/api/tasks/tasks.api.service';
 import { useTooltipTheme } from '@/hooks/useTooltipTheme';
 import { useTranslation } from 'react-i18next';
-import '@/features/navbar/navbar-icon-hover.css';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
 const { useToken } = theme;
@@ -156,8 +155,16 @@ const GlobalSearchButton: React.FC = () => {
   return (
     <>
       <Tooltip title={t('searchAnything', { defaultValue: 'Search anything' })} {...tooltipProps}>
-        <button className="navbar-icon-hover" onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          className="wl-search-trigger"
+          aria-label={t('searchAnything', { defaultValue: 'Search anything' })}
+          onClick={() => setOpen(true)}
+        >
           <SearchOutlined style={{ fontSize: 16 }} />
+          <span className="wl-search-trigger-text">
+            {t('searchAnything', { defaultValue: 'Search anything' })}
+          </span>
         </button>
       </Tooltip>
 
@@ -168,7 +175,7 @@ const GlobalSearchButton: React.FC = () => {
         closable={false}
         width={560}
         style={{ top: 80 }}
-        styles={{ body: { padding: 16 } }}
+        styles={{ content: { padding: 12 }, body: { padding: 0 } }}
         afterOpenChange={visible => {
           if (visible) inputRef.current?.focus();
         }}
@@ -177,6 +184,7 @@ const GlobalSearchButton: React.FC = () => {
           ref={inputRef}
           autoFocus
           size="large"
+          variant="borderless"
           allowClear
           prefix={<SearchOutlined style={{ color: token.colorTextTertiary }} />}
           placeholder={t('globalSearchPlaceholder', { defaultValue: 'Search tasks, projects, clients, members…' })}
@@ -191,42 +199,29 @@ const GlobalSearchButton: React.FC = () => {
         )}
 
         {!loading && results.length > 0 && (
-          <div style={{ marginTop: 12 }}>
+          <div style={{ marginTop: 8, maxHeight: '56vh', overflowY: 'auto' }}>
             {results.map(r => (
-              <div
+              <button
                 key={`${r.type}-${r.id}`}
+                type="button"
+                className="wl-menu-item"
                 onClick={() => handleResultClick(r)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  padding: '8px 8px',
-                  cursor: 'pointer',
-                  borderRadius: 6,
-                  lineHeight: 'normal',
-                }}
-                onMouseEnter={e =>
-                  ((e.currentTarget as HTMLDivElement).style.background = token.colorFillTertiary)
-                }
-                onMouseLeave={e => ((e.currentTarget as HTMLDivElement).style.background = 'transparent')}
               >
-                <span style={{ color: token.colorTextSecondary }}>{TYPE_ICON[r.type]}</span>
-                <span style={{ fontSize: 13 }}>
-                  <span style={{ opacity: 0.45, fontSize: 11 }}>{r.type} · </span>
+                {TYPE_ICON[r.type]}
+                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {r.type === 'Project' ? decodeHtmlEntities(r.name) : r.name}
                 </span>
-                {r.sub && (
-                  <span style={{ marginLeft: 'auto', fontSize: 11, opacity: 0.45 }}>
-                    {r.type === 'Task' ? decodeHtmlEntities(r.sub) : r.sub}
-                  </span>
-                )}
-              </div>
+                <span style={{ flex: 'none', fontSize: 12, color: token.colorTextTertiary }}>
+                  {r.sub && r.sub !== r.type ? `${r.type === 'Task' ? decodeHtmlEntities(r.sub) : r.sub} · ` : ''}
+                  {r.type}
+                </span>
+              </button>
             ))}
           </div>
         )}
 
         {!loading && query.trim().length > 1 && results.length === 0 && (
-          <div style={{ textAlign: 'center', padding: 20, opacity: 0.45, fontSize: 13 }}>
+          <div style={{ textAlign: 'center', padding: 20, color: token.colorTextSecondary, fontSize: 13 }}>
              {t('noResultsFor', { defaultValue: 'No results for "{{query}}"', query: query.trim() })}
           </div>
         )}

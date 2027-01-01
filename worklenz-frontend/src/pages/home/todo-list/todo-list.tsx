@@ -475,7 +475,7 @@ const TodoList = () => {
   };
 
   return (
-    <div className="w-full" style={{ width: '100%', height: 'calc(100vh - 52px)', display: 'flex', flexDirection: 'column' }}>
+    <div className="w-full" style={{ width: '100%', height: 'var(--wl-pane-h)', display: 'flex', flexDirection: 'column' }}>
       {/* ── Page header — spans the full width, above both columns below.
           Matches the Home > Log Time page's title/subtitle styling. ── */}
       <div style={{ padding: '24px 24px 12px', flexShrink: 0 }}>

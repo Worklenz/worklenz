@@ -1,7 +1,6 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { theme } from '@/shared/antd-imports';
 
 import NavRail from '@/components/nav-rail/NavRail';
 import { useAppSelector } from '../hooks/useAppSelector';
@@ -10,8 +9,6 @@ import {
   NAV_RAIL_BG_DARK,
   NAV_RAIL_BG_LIGHT,
   NAV_RAIL_COLLAPSED_WIDTH,
-  NAV_RAIL_DIVIDER_DARK,
-  NAV_RAIL_DIVIDER_LIGHT,
   NAV_RAIL_EXPANDED_WIDTH,
 } from '@/components/nav-rail/nav-rail-constants';
 import type { NavItem, SurfaceKey } from '@/features/navigation/nav-registry.types';
@@ -35,7 +32,6 @@ interface SimpleRailLayoutProps {
 const SimpleRailLayout: React.FC<SimpleRailLayoutProps> = memo(({ surfaceKey, contentOverride }) => {
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const isDark = themeMode === 'dark';
-  const { token } = theme.useToken();
   const location = useLocation();
   const navigate = useNavigate();
   const { surface, resolved, pin, unpin, isPinned, reorder, toggleCollapsed } =
@@ -68,7 +64,6 @@ const SimpleRailLayout: React.FC<SimpleRailLayoutProps> = memo(({ surfaceKey, co
   );
 
   const railBg = isDark ? NAV_RAIL_BG_DARK : NAV_RAIL_BG_LIGHT;
-  const railDividerColor = isDark ? NAV_RAIL_DIVIDER_DARK : NAV_RAIL_DIVIDER_LIGHT;
   const sidebarWidth = resolved.collapsed ? NAV_RAIL_COLLAPSED_WIDTH : NAV_RAIL_EXPANDED_WIDTH;
 
   const basePath = `/worklenz/${surfaceKey}`;
@@ -90,7 +85,7 @@ const SimpleRailLayout: React.FC<SimpleRailLayoutProps> = memo(({ surfaceKey, co
   );
 
   return (
-    <div style={{ display: 'flex', height: 'calc(100vh - 52px)', overflow: 'hidden', background: railBg }}>
+    <div className="wl-frame">
       <div
         className="nav-rail-width-transition"
         style={{
@@ -116,18 +111,7 @@ const SimpleRailLayout: React.FC<SimpleRailLayoutProps> = memo(({ surfaceKey, co
         />
       </div>
 
-      <div
-        style={{
-          flex: 1,
-          minWidth: 0,
-          overflow: 'auto',
-          padding: 24,
-          background: token.colorBgContainer,
-          borderTopLeftRadius: 12,
-          borderTop: `1px solid ${railDividerColor}`,
-          borderLeft: `1px solid ${railDividerColor}`,
-        }}
-      >
+      <div className="wl-frame-pane wl-frame-pane-padded">
         {contentOverride ?? <Outlet />}
       </div>
     </div>

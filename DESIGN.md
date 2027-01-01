@@ -52,6 +52,9 @@ Icons come from `@/shared/icons` (one outline set, 1.75 stroke). Saved colors (s
 - Follow an 8px rhythm where practical (`4/8/12/16/24/32`).
 - Prefer consistent gutter/padding values within a screen.
 - Keep table/filter/action bars sticky only when it solves a real navigation problem.
+- Pages with a side menu use the shared frame from `src/styles/app-shell.css`: `wl-frame` outside and `wl-frame-pane` for the page. The top bar and side menu sit on the canvas color, the page sits on one rounded white sheet.
+- Inside the frame, use `var(--wl-pane-h)` for full height content, not `calc(100vh - 52px)`.
+- Side menu links use `wl-side-link`, top bar menus use `wl-menu-panel` and `wl-menu-item`, sign in forms use `wl-auth-card`.
 
 ## 5. Component Rules
 

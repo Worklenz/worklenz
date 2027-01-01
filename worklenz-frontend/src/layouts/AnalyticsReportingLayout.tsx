@@ -1,6 +1,5 @@
 import { ConfigProvider } from '@/shared/antd-imports';
 import { Outlet, useLocation } from 'react-router-dom';
-import { useAppSelector } from '@/hooks/useAppSelector';
 import { AnalyticsSidebar } from '@/components/reporting/analytics/AnalyticsSidebar';
 import GlobalUpgradeModal from '@/components/upgrade/GlobalUpgradeModal';
 import { ANALYTICS_BASE_PATH } from '@/lib/reporting/analytics-nav';
@@ -11,39 +10,19 @@ import './analytics-reporting-layout.css';
  * not the shared NavRail used by classic reporting.
  */
 const AnalyticsReportingLayout = () => {
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
-  const isDark = themeMode === 'dark';
   const location = useLocation();
-  const shellBg = isDark ? '#111318' : '#f7f7f8';
-  const borderColor = isDark ? '#272a32' : '#eff0f2';
   const isHubIndex =
     location.pathname === ANALYTICS_BASE_PATH ||
     location.pathname === `${ANALYTICS_BASE_PATH}/`;
-  const contentBg = isHubIndex ? shellBg : isDark ? '#191b21' : '#ffffff';
 
   return (
     <ConfigProvider wave={{ disabled: true }}>
-      <div
-        style={{
-          display: 'flex',
-          height: 'calc(100vh - 52px)',
-          overflow: 'hidden',
-          background: shellBg,
-        }}
-      >
+      <div className="wl-frame">
         <AnalyticsSidebar />
 
         <div
-          style={{
-            flex: 1,
-            minWidth: 0,
-            overflow: 'auto',
-            padding: 24,
-            background: contentBg,
-            borderTopLeftRadius: 12,
-            borderTop: `1px solid ${borderColor}`,
-            borderLeft: `1px solid ${borderColor}`,
-          }}
+          className="wl-frame-pane wl-frame-pane-padded"
+          style={isHubIndex ? { background: 'var(--wl-canvas)' } : undefined}
         >
           <Outlet />
         </div>

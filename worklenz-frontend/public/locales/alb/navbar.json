@@ -46,6 +46,7 @@
     "markAllAsRead": "Shëno të gjitha si të lexuara",
     "clientActivity": "Aktiviteti i klientit"
   },
+  "menu": "Menyja",
   "searchAnything": "Kërko gjithçka",
   "globalSearchPlaceholder": "Kërko detyra, projekte, klientë, anëtarë…",
   "noResultsFor": "Nuk ka rezultate për \"{{query}}\"",

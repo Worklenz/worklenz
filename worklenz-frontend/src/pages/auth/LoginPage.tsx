@@ -388,7 +388,7 @@ const LoginPage: React.FC = () => {
                 href="https://worklenz.com/terms/"
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ fontWeight: 700, textDecoration: 'underline' }}
+                style={{ color: 'inherit', fontWeight: 600, textDecoration: 'underline' }}
               >
                 {t('termsOfServiceLink')}
               </a>{' '}
@@ -397,7 +397,7 @@ const LoginPage: React.FC = () => {
                 href="https://worklenz.com/privacy/"
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ fontWeight: 700, textDecoration: 'underline' }}
+                style={{ color: 'inherit', fontWeight: 600, textDecoration: 'underline' }}
               >
                 {t('privacyPolicyLink')}
               </a>

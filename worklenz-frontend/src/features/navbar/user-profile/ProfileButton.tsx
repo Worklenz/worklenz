@@ -6,15 +6,12 @@ import {
   CreditCardOutlined,
 } from '@/shared/antd-imports';
 import {
-  Card,
   Dropdown,
   Flex,
-  MenuProps,
   Tooltip,
   Typography,
   MoonOutlined,
   SunOutlined,
-  theme,
 } from '@/shared/antd-imports';
 import { MobileOutlined } from '@/shared/icons';
 
@@ -34,14 +31,11 @@ import { RoleName } from '@/types/roles/role.types';
 import { useAuthService } from '@/hooks/useAuth';
 import { isSessionGuest } from '@/utils/guest-session';
 
-import './profile-dropdown.css';
 import './profile-button.css';
 import SingleAvatar from '@/components/common/single-avatar/single-avatar';
 import { useAuthStatus } from '@/hooks/useAuthStatus';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { useTooltipTheme } from '@/hooks/useTooltipTheme';
-
-const { useToken } = theme;
 
 interface ProfileButtonProps {
   isOwnerOrAdmin: boolean;
@@ -57,7 +51,6 @@ const ProfileButton = ({ isOwnerOrAdmin }: ProfileButtonProps) => {
   const { isLicenseExpired } = useAuthStatus();
   const { trackMixpanelEvent } = useMixpanelTracking();
   const dispatch = useAppDispatch();
-  const { token } = useToken();
 
   const role = getRole();
 
@@ -85,199 +78,109 @@ const ProfileButton = ({ isOwnerOrAdmin }: ProfileButtonProps) => {
   const [mobileModalOpen, setMobileModalOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
-  const itemStyle = {
-    color: token.colorText,
-  };
-
-  const iconStyle = {
-    display: 'flex',
-    alignItems: 'center',
-    fontSize: 14,
-    color: token.colorTextSecondary,
-  } as const;
-
-  const handleItemMouseEnter = (e: { currentTarget: HTMLElement }) => {
-    e.currentTarget.style.background = token.colorFillTertiary;
-  };
-
-  const handleItemMouseLeave = (e: { currentTarget: HTMLElement }) => {
-    e.currentTarget.style.background = 'transparent';
-  };
-
-  const profile: MenuProps['items'] = [
-    {
-      key: '1',
-      label: (
-        <Card
-          className={`profile-card ${themeMode === 'dark' ? 'dark' : ''}`}
-          title={
-            <div style={{ paddingBlock: '12px' }}>
-              <Typography.Text
-                style={{ fontSize: 12, fontWeight: 500, color: token.colorTextSecondary }}
-              >
-                {t('account', { defaultValue: 'Account' })}
-              </Typography.Text>
-              <Flex gap={8} align="center" justify="flex-start" style={{ width: '100%' }}>
-                <SingleAvatar
-                  avatarUrl={currentSession?.avatar_url}
-                  name={currentSession?.name}
-                  email={currentSession?.email}
-                />
-                <Flex vertical style={{ flex: 1, minWidth: 0 }}>
-                  <Typography.Text
-                    ellipsis={{ tooltip: currentSession?.name }} // Show tooltip on hover
-                    style={{
-                      width: '100%',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {currentSession?.name}
-                  </Typography.Text>
-                  <Typography.Text
-                    ellipsis={{ tooltip: currentSession?.email }} // Show tooltip on hover
-                    style={{
-                      fontSize: 12,
-                      width: '100%',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {currentSession?.email}
-                  </Typography.Text>
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    ({profileRole})
-                  </Typography.Text>
-                </Flex>
-              </Flex>
-            </div>
-          }
-          variant="borderless"
-          style={{ width: 230 }}
-        >
-          {isOwnerOrAdmin && (
-            <Link
-              to="/worklenz/admin-center/overview"
-              style={itemStyle}
-              onMouseEnter={handleItemMouseEnter}
-              onMouseLeave={handleItemMouseLeave}
+  const profileMenu = (
+    <div className="wl-menu-panel" style={{ width: 248 }}>
+      <Flex gap={10} align="center" style={{ padding: '8px 8px 10px' }}>
+        <SingleAvatar
+          avatarUrl={currentSession?.avatar_url}
+          name={currentSession?.name}
+          email={currentSession?.email}
+          size={36}
+          marginRight={0}
+        />
+        <Flex vertical style={{ flex: 1, minWidth: 0 }}>
+          <Flex align="center" gap={6} style={{ minWidth: 0 }}>
+            <Typography.Text
+              ellipsis={{ tooltip: currentSession?.name }} // Show tooltip on hover
+              style={{ fontWeight: 600 }}
             >
-              <span style={iconStyle}>
-                <DashboardOutlined />
-              </span>
-              {t('adminCenter', { defaultValue: 'Admin Center' })}
-            </Link>
-          )}
-          {isOwnerOrAdmin && (
-            <Link
-              to="/worklenz/admin-center/billing"
-              style={itemStyle}
-              onMouseEnter={handleItemMouseEnter}
-              onMouseLeave={handleItemMouseLeave}
-              onClick={() => {
-                trackMixpanelEvent('billing_profile_dropdown_click', {
-                  user_type: currentSession?.subscription_type?.toLowerCase(),
-                  is_owner_or_admin: true,
-                });
-              }}
-            >
-              <span style={iconStyle}>
-                <CreditCardOutlined />
-              </span>
-              {t('billing', { defaultValue: 'Billing' })}
-            </Link>
-          )}
-          <Link
-            to="/worklenz/settings/profile"
-            style={itemStyle}
-            onMouseEnter={handleItemMouseEnter}
-            onMouseLeave={handleItemMouseLeave}
+              {currentSession?.name}
+            </Typography.Text>
+            <span className="profile-role">{profileRole}</span>
+          </Flex>
+          <Typography.Text
+            type="secondary"
+            ellipsis={{ tooltip: currentSession?.email }} // Show tooltip on hover
+            style={{ fontSize: 12 }}
           >
-            <span style={iconStyle}>
-              <SettingOutlined />
-            </span>
-            {t('settings', { defaultValue: 'Settings' })}
+            {currentSession?.email}
+          </Typography.Text>
+        </Flex>
+      </Flex>
+      <div className="wl-menu-divider" />
+
+      {/* Any choice closes the menu. */}
+      <div onClick={() => setDropdownOpen(false)}>
+        {isOwnerOrAdmin && (
+          <Link to="/worklenz/admin-center/overview" className="wl-menu-item">
+            <DashboardOutlined />
+            {t('adminCenter', { defaultValue: 'Admin Center' })}
           </Link>
-          {!isLicenseExpired && !isSelfHostedSession(authSession) && (
-            <div
-              onClick={() => { setMobileModalOpen(true); setDropdownOpen(false); }}
-              onMouseEnter={handleItemMouseEnter}
-              onMouseLeave={handleItemMouseLeave}
-              style={{ ...itemStyle, cursor: 'pointer', fontWeight: 600 }}
-            >
-              <span style={iconStyle}>
-                <MobileOutlined />
-              </span>
-              {t('getMobileApp', { defaultValue: 'Get Mobile App' })}
-            </div>
-          )}
-          <div
-            onClick={() => toggleThemeWithTransition(dispatch)}
-            onMouseEnter={handleItemMouseEnter}
-            onMouseLeave={handleItemMouseLeave}
-            style={{
-              ...itemStyle,
-              cursor: 'pointer',
-              justifyContent: 'space-between',
+        )}
+        {isOwnerOrAdmin && (
+          <Link
+            to="/worklenz/admin-center/billing"
+            className="wl-menu-item"
+            onClick={() => {
+              trackMixpanelEvent('billing_profile_dropdown_click', {
+                user_type: currentSession?.subscription_type?.toLowerCase(),
+                is_owner_or_admin: true,
+              });
             }}
           >
-            <Flex gap={8} align="center">
-              <span style={iconStyle}>{isDark ? <SunOutlined /> : <MoonOutlined />}</span>
-              <span>{isDark ? t('lightMode', { defaultValue: 'Light Mode' }) : t('darkMode', { defaultValue: 'Dark Mode' })}</span>
-            </Flex>
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 500,
-                padding: '2px 8px',
-                borderRadius: 10,
-                background: isDark ? token.colorPrimary : token.colorFillSecondary,
-                color: isDark ? token.colorWhite ?? '#fff' : token.colorTextSecondary,
-              }}
-            >
-              {isDark ? t('themeToggleOn', { defaultValue: 'ON' }) : t('themeToggleOff', { defaultValue: 'OFF' })}
-            </span>
-          </div>
-          <Link
-            to="/auth/logging-out"
-            style={itemStyle}
-            onMouseEnter={handleItemMouseEnter}
-            onMouseLeave={handleItemMouseLeave}
-          >
-            <span style={iconStyle}>
-              <LogoutOutlined />
-            </span>
-            {t('logOut', { defaultValue: 'Log Out' })}
+            <CreditCardOutlined />
+            {t('billing', { defaultValue: 'Billing' })}
           </Link>
-        </Card>
-      ),
-    },
-  ];
+        )}
+        <Link to="/worklenz/settings/profile" className="wl-menu-item">
+          <SettingOutlined />
+          {t('settings', { defaultValue: 'Settings' })}
+        </Link>
+        {!isLicenseExpired && !isSelfHostedSession(authSession) && (
+          <button type="button" className="wl-menu-item" onClick={() => setMobileModalOpen(true)}>
+            <MobileOutlined />
+            {t('getMobileApp', { defaultValue: 'Get Mobile App' })}
+          </button>
+        )}
+        <button
+          type="button"
+          className="wl-menu-item"
+          onClick={() => toggleThemeWithTransition(dispatch)}
+        >
+          {isDark ? <SunOutlined /> : <MoonOutlined />}
+          {isDark
+            ? t('lightMode', { defaultValue: 'Light Mode' })
+            : t('darkMode', { defaultValue: 'Dark Mode' })}
+        </button>
+        <div className="wl-menu-divider" />
+        <Link to="/auth/logging-out" className="wl-menu-item">
+          <LogoutOutlined />
+          {t('logOut', { defaultValue: 'Log Out' })}
+        </Link>
+      </div>
+    </div>
+  );
 
   return (
     <>
       <Dropdown
-        overlayClassName="profile-dropdown"
-        overlayStyle={{
-          border: `1px solid ${token.colorBorderSecondary}`,
-          borderRadius: 8,
-          overflow: 'hidden',
-        }}
-        menu={{ items: profile }}
+        popupRender={() => profileMenu}
         placement="bottomRight"
         trigger={['click']}
         open={dropdownOpen}
         onOpenChange={setDropdownOpen}
       >
-        <Tooltip title={t('profileTooltip', { defaultValue: 'Profile' })} {...tooltipProps}>
-          <button className="profile-button">
+        <Tooltip title={t('profileTooltip', { defaultValue: 'Profile' })} open={dropdownOpen ? false : undefined} {...tooltipProps}>
+          <button
+            type="button"
+            className="profile-button"
+            aria-label={t('profileTooltip', { defaultValue: 'Profile' })}
+          >
             <SingleAvatar
               avatarUrl={currentSession?.avatar_url}
               name={currentSession?.name}
               email={currentSession?.email}
-              size={32}
+              size={28}
               marginRight={0}
             />
           </button>

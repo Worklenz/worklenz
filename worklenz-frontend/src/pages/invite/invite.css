@@ -43,12 +43,28 @@
 }
 
 .invite-body-inner {
-  flex: 1;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  flex: none;
+  max-width: 480px;
+  margin: auto;
   text-align: center;
+}
+
+/* The invitation sits on a card, the same as the sign in pages. */
+.invite-body-inner {
+  padding: 32px;
+  border: 1px solid var(--wl-line);
+  border-radius: 12px;
+  background: var(--wl-surface);
+  box-shadow: var(--wl-shadow-md);
+}
+
+@media (max-width: 639px) {
+  .invite-body-inner {
+    padding: 0 20px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
 }
 
 /* Pinned to the bottom of the scrollable body, just above the footer's

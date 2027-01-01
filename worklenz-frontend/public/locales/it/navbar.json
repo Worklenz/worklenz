@@ -46,6 +46,7 @@
     "markAllAsRead": "Segna tutte come lette",
     "clientActivity": "Attività dei clienti"
   },
+  "menu": "Menu",
   "searchAnything": "Cerca ovunque",
   "globalSearchPlaceholder": "Cerca attività, progetti, clienti, membri…",
   "noResultsFor": "Nessun risultato per \"{{query}}\"",

@@ -62,7 +62,7 @@ const AuthLayout = () => {
           }}
         />
       )}
-      <div style={{ maxWidth: 400, width: '100%' }}>
+      <div className={showFixedLogo ? 'wl-auth-card' : 'wl-auth-plain'}>
         <Outlet />
       </div>
     </Layout>

@@ -3,7 +3,6 @@ import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { useAppSelector } from '../hooks/useAppSelector';
 import { useResponsive } from '../hooks/useResponsive';
 import ClientPortalSidebar from '../pages/client-portal/sidebar/client-portal-sidebar';
-import { themeWiseColor } from '../utils/themeWiseColor';
 import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
@@ -13,8 +12,6 @@ import {
   NAV_RAIL_BG_DARK,
   NAV_RAIL_BG_LIGHT,
   NAV_RAIL_COLLAPSED_WIDTH,
-  NAV_RAIL_DIVIDER_DARK,
-  NAV_RAIL_DIVIDER_LIGHT,
   NAV_RAIL_EXPANDED_WIDTH,
 } from '@/components/nav-rail/nav-rail-constants';
 import '@/components/nav-rail/nav-rail.css';
@@ -72,17 +69,9 @@ const ClientPortalLayout = () => {
   const sidebarWidth = sidebarCollapsed ? NAV_RAIL_COLLAPSED_WIDTH : NAV_RAIL_EXPANDED_WIDTH;
   const contentPadding = 24;
   const railBg = themeMode === 'dark' ? NAV_RAIL_BG_DARK : NAV_RAIL_BG_LIGHT;
-  const railDividerColor = themeMode === 'dark' ? NAV_RAIL_DIVIDER_DARK : NAV_RAIL_DIVIDER_LIGHT;
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        height: 'calc(100vh - 52px)',
-        overflow: 'hidden',
-        background: railBg,
-      }}
-    >
+    <div className="wl-frame">
       {/* Sidebar - a floating button + Drawer on mobile (rendered by
           ClientPortalSidebar itself), fixed-width rail otherwise */}
       {isMobile ? (
@@ -104,22 +93,7 @@ const ClientPortalLayout = () => {
       )}
 
       {/* Main Content */}
-      <div
-        className="nav-rail-width-transition"
-        style={{
-          flex: 1,
-          minWidth: 0,
-          overflow: 'auto',
-          background: themeWiseColor(NAV_RAIL_BG_LIGHT, '#191b21', themeMode),
-          ...(isMobile
-            ? {}
-            : {
-                borderTopLeftRadius: 12,
-                borderTop: `1px solid ${railDividerColor}`,
-                borderLeft: `1px solid ${railDividerColor}`,
-              }),
-        }}
-      >
+      <div className="wl-frame-pane nav-rail-width-transition">
         <div
           style={{
             padding: contentPadding,

@@ -89,6 +89,8 @@ const MainLayout = memo(() => {
     () =>
       isHomePage ||
       isPlannerPage ||
+      isSettingsPage ||
+      location.pathname.startsWith('/worklenz/admin-center') ||
       location.pathname === '/worklenz/projects' ||
       (location.pathname.endsWith('/projects') && !location.pathname.includes('/admin-center/')) ||
       isProjectsSubRoute ||
@@ -97,13 +99,13 @@ const MainLayout = memo(() => {
       location.pathname === '/worklenz/finance' ||
       location.pathname.endsWith('/finance') ||
       isFinanceSubRoute,
-    [location.pathname, isHomePage, isPlannerPage, isProjectsSubRoute, isFinanceSubRoute]
+    [location.pathname, isHomePage, isPlannerPage, isSettingsPage, isProjectsSubRoute, isFinanceSubRoute]
   );
 
   const contentClassName = [
     hasSideRail ? 'w-full' : 'px-4 sm:px-8 lg:px-12 xl:px-16 mx-auto w-full',
     !isProjectView && !isHomePage && !hasSideRail
-      ? `overflow-x-clip ${isSettingsPage ? 'max-w-[1600px]' : 'max-w-[1400px]'}`
+      ? 'overflow-x-clip max-w-[1400px]'
       : '',
     isProjectListView && !hasSideRail ? 'overflow-x-clip max-w-[1600px]' : '',
   ]

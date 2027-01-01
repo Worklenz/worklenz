@@ -41,17 +41,10 @@
    fill in both themes instead. */
 .wiz-footer .ant-btn-primary[disabled],
 .wiz-footer .ant-btn-primary.ant-btn-disabled {
-  background-color: #dfe1e6 !important;
-  border-color: #dfe1e6 !important;
-  color: rgba(0, 0, 0, 0.35) !important;
+  background-color: var(--wl-border) !important;
+  border-color: var(--wl-border) !important;
+  color: var(--wl-text-3) !important;
   opacity: 1 !important;
-}
-
-[data-theme='dark'] .wiz-footer .ant-btn-primary[disabled],
-[data-theme='dark'] .wiz-footer .ant-btn-primary.ant-btn-disabled {
-  background-color: #353943 !important;
-  border-color: #353943 !important;
-  color: rgba(255, 255, 255, 0.45) !important;
 }
 
 /* ── Wizard shell ─────────────────────────────────── */
@@ -119,9 +112,28 @@
   padding: 40px 0 32px;
 }
 
+/* The step sits on a card, the same as the sign in pages. */
+.wiz-body > .wiz-page-wrap {
+  padding: 32px;
+  border: 1px solid var(--wl-line);
+  border-radius: 12px;
+  background: var(--wl-surface);
+  box-shadow: var(--wl-shadow-md);
+}
+
+@media (max-width: 639px) {
+  .wiz-body > .wiz-page-wrap {
+    padding: 0 20px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
 .wiz-h2 {
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   margin-bottom: 4px;
 }
 
@@ -218,7 +230,7 @@
   justify-content: center;
   font-size: 12px;
   font-weight: 600;
-  border-width: 2px;
+  border-width: 1.5px;
   border-style: solid;
   transition: all 0.2s;
   z-index: 1;
@@ -238,7 +250,7 @@
   top: 12px;
   left: calc(50% + 13px);
   width: calc(100% - 26px);
-  height: 2px;
+  height: 1px;
   z-index: 0;
 }
 
@@ -250,10 +262,8 @@
 .wiz-field-label {
   display: block;
   font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 8px;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
+  font-weight: 500;
+  margin-bottom: 6px;
 }
 
 .wiz-input-row {
@@ -315,10 +325,10 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border-width: 1.5px;
+  border-width: 1px;
   border-style: solid;
-  border-radius: 16px;
-  padding: 6px 13px;
+  border-radius: 6px;
+  padding: 5px 10px;
   font-size: 13px;
   cursor: pointer;
   transition: all 0.15s;
@@ -413,8 +423,9 @@
   }
 }
 
-/* Theme transitions */
-* {
+/* Theme transitions, kept to this page so the rest of the app is not slowed down */
+.wiz-shell,
+.wiz-shell * {
   transition:
     background-color 0.3s ease,
     color 0.3s ease,

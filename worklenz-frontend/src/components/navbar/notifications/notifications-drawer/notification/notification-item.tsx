@@ -1,6 +1,6 @@
 import { IWorklenzNotification } from '@/types/notifications/notifications.types';
 import { BankOutlined } from '@/shared/antd-imports';
-import { Button, Tag, Typography, theme } from '@/shared/antd-imports';
+import { Button, Tag, Typography } from '@/shared/antd-imports';
 import DOMPurify from 'dompurify';
 import React, { useState } from 'react';
 import { fromNow } from '@/utils/dateUtils';
@@ -24,14 +24,9 @@ const NotificationItem = ({
   markNotificationAsRead,
   goToUrl,
 }: NotificationItemProps) => {
-  const { token } = theme.useToken();
   const { t } = useTranslation('navbar');
   const { t: tNotifications } = useTranslation('notifications');
   const [loading, setLoading] = useState(false);
-  const isDarkMode =
-    token.colorBgContainer === '#111318' ||
-    token.colorBgContainer.includes('dark') ||
-    document.documentElement.getAttribute('data-theme') === 'dark';
 
   const handleNotificationClick = async (e: React.MouseEvent) => {
     await goToUrl?.(e, notification);
@@ -60,33 +55,10 @@ const NotificationItem = ({
   // the row stores the user's current team_id.
   const showTeamName = Boolean(notification.team) && !notification.release_id;
 
-  const getTagBackground = (color?: string) => {
-    if (!color) return {};
-
-    // Create a more transparent version of the color for the background
-    // This is equivalent to the color + '4d' in the Angular template
-    const bgColor = `${color}4d`;
-
-    // For dark mode, we might need to adjust the text color for better contrast
-    if (isDarkMode) {
-      return {
-        backgroundColor: bgColor,
-        color: '#ffffff',
-        borderColor: 'transparent',
-      };
-    }
-
-    return {
-      backgroundColor: bgColor,
-      borderColor: 'transparent',
-    };
-  };
-
   return (
     <div
       style={{
         width: 'auto',
-        border: notification.color ? `2px solid ${notification.color}4d` : undefined,
         cursor: notification.url || notification.release_id ? 'pointer' : 'default',
       }}
       onClick={handleNotificationClick}
@@ -109,7 +81,7 @@ const NotificationItem = ({
           {/* Project tag */}
           {notification.project && (
             <div>
-              <Tag style={getTagBackground(notification.color)}>{decodeHtmlEntities(notification.project)}</Tag>
+              <Tag color={notification.color || undefined}>{decodeHtmlEntities(notification.project)}</Tag>
             </div>
           )}
         </div>
@@ -124,7 +96,7 @@ const NotificationItem = ({
               className="p-0"
               onClick={e => handleMarkAsRead(e)}
             >
-              <u>{t('notificationsDrawer.markAsRead', { defaultValue: 'Mark as read' })}</u>
+              {t('notificationsDrawer.markAsRead', { defaultValue: 'Mark as read' })}
             </Button>
           )}
           <Text type="secondary" className="small">

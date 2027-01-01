@@ -1,6 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { theme } from '@/shared/antd-imports';
 import { createPortal } from 'react-dom';
 
 import { ProjectSettingsModal } from '@/components/projects/project-settings-modal/ProjectSettingsModal';
@@ -8,15 +7,8 @@ import HomeLeftSidebar, { HomeView } from './home-left-sidebar/HomeLeftSidebar';
 
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
-import { useAppSelector } from '@/hooks/useAppSelector';
 import { useNavPreferences } from '@/features/navigation/useNavPreferences';
 import { useTaskSocketHandlers } from '@/hooks/useTaskSocketHandlers';
-import {
-  NAV_RAIL_BG_DARK,
-  NAV_RAIL_BG_LIGHT,
-  NAV_RAIL_DIVIDER_DARK,
-  NAV_RAIL_DIVIDER_LIGHT,
-} from '@/components/nav-rail/nav-rail-constants';
 
 import { fetchProjectStatuses } from '@/features/projects/lookups/projectStatuses/projectStatusesSlice';
 import { fetchProjectCategories } from '@/features/projects/lookups/projectCategories/projectCategoriesSlice';
@@ -39,16 +31,6 @@ const HomeLayout = memo(() => {
   const dispatch = useAppDispatch();
   const location = useLocation();
   const navigate = useNavigate();
-  const { token } = theme.useToken();
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
-  // Matches HomeLeftSidebar.tsx's own dividerColor exactly, so the sidebar's
-  // border-right and the content's rounded top-left corner read as one
-  // continuous line rather than two adjacent colors.
-  const RAIL_DIVIDER_COLOR = themeMode === 'dark' ? NAV_RAIL_DIVIDER_DARK : NAV_RAIL_DIVIDER_LIGHT;
-  // Backs the small area the content pane's rounded corner cuts away — must
-  // match the rail's own background (not the content's), or that cutout
-  // exposes a mismatched patch right at the curve instead of a clean seam.
-  const railPanelBg = themeMode === 'dark' ? NAV_RAIL_BG_DARK : NAV_RAIL_BG_LIGHT;
   const { resolved: homeNavResolved } = useNavPreferences('home');
 
   useDocumentTitle('Home');
@@ -96,25 +78,11 @@ const HomeLayout = memo(() => {
 
   return (
     <>
-      <div style={{ display: 'flex', height: 'calc(100vh - 52px)', overflow: 'hidden', background: railPanelBg }}>
+      <div className="wl-frame">
         {/* Left sidebar */}
         <HomeLeftSidebar activeView={activeView} onViewChange={handleViewChange} />
 
-        {/* Main content — the rounded top-left corner + matching border is the
-            other half of the curve started by the sidebar's border-right;
-            together they read as one continuous line bending around the
-            corner, instead of two straight lines crossing at a hard angle. */}
-        <div
-          style={{
-            flex: 1,
-            minWidth: 0,
-            overflow: 'auto',
-            background: token.colorBgContainer,
-            borderTopLeftRadius: 12,
-            borderTop: `1px solid ${RAIL_DIVIDER_COLOR}`,
-            borderLeft: `1px solid ${RAIL_DIVIDER_COLOR}`,
-          }}
-        >
+        <div className="wl-frame-pane">
           <Outlet />
         </div>
       </div>

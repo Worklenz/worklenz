@@ -321,7 +321,7 @@ const Navbar = () => {
         width: '100%',
         display: 'flex',
         flexDirection: 'column',
-        paddingInline: isDesktop ? 24 : 16,
+        paddingInline: 16,
         gap: 8,
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -345,27 +345,13 @@ const Navbar = () => {
           style={{ width: '100%' }}
         >
           {isDesktop && (
-            <ConfigProvider
-              theme={{
-                components: {
-                  Menu: {
-                    fontSize: 13,
-                    itemHeight: 32,
-                    itemPaddingInline: 12,
-                    itemMarginInline: 1,
-                    itemBorderRadius: 6,
-                  },
-                },
-              }}
-            >
-              <Menu
-                selectedKeys={[current]}
-                mode="horizontal"
-                style={{ flex: 10, maxWidth: 720, minWidth: 0, border: 'none', lineHeight: '32px' }}
-                items={visibleRoutes}
-                onClick={handleMenuClick}
-              />
-            </ConfigProvider>
+            <Menu
+              selectedKeys={[current]}
+              mode="horizontal"
+              className="wl-primary-nav"
+              items={visibleRoutes}
+              onClick={handleMenuClick}
+            />
           )}
 
           <Flex gap={12} align="center">
@@ -379,6 +365,7 @@ const Navbar = () => {
                     <ConnectionStatusIndicator />
                     <Flex align="center" gap={6}>
                       <WhatsNewTag />
+                      <GlobalSearchButton />
                       <QuickActionButton
                         canInviteMembers={canInviteMembers}
                         isInviteRestricted={Boolean(currentSession?.is_expired)}
@@ -386,7 +373,7 @@ const Navbar = () => {
                       />
                       {!isGuest && <TimerButton />}
                       <NotificationButton />
-                      <GlobalSearchButton />
+                      <span className="wl-navbar-divider" aria-hidden="true" />
                       <SwitchTeamButton />
                       {/* <HelpButton /> */}
                       <ProfileButton isOwnerOrAdmin={isOwnerOrAdmin} />

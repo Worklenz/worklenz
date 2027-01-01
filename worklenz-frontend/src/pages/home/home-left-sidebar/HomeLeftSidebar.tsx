@@ -151,8 +151,7 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
         display: 'flex',
         flexDirection: 'column',
         background: bgColor,
-        /* fixed height = viewport minus top navbar (52px) */
-        height: 'calc(100vh - 52px)',
+        height: '100%',
         overflow: 'hidden',
       }}
     >

@@ -46,6 +46,7 @@
     "markAllAsRead": "Mark all as read",
     "clientActivity": "Client activity"
   },
+  "menu": "Menu",
   "searchAnything": "Search anything",
   "globalSearchPlaceholder": "Search tasks, projects, clients, members…",
   "noResultsFor": "No results for \"{{query}}\"",

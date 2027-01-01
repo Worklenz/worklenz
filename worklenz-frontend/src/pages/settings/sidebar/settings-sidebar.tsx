@@ -9,7 +9,6 @@ import {
   Typography,
 } from '@/shared/antd-imports';
 import { Link, useLocation } from 'react-router-dom';
-import { colors } from '@/styles/colors';
 import { useTranslation } from 'react-i18next';
 import { settingsItems, getAccessibleSettings } from '@/lib/settings/settings-constants';
 import { useAuthService } from '@/hooks/useAuth';
@@ -136,11 +135,8 @@ const SettingSidebar: React.FC = () => {
     >
       <Flex
         vertical
-        gap={16}
-        style={{
-          width: '100%',
-          paddingRight: 8,
-        }}
+        gap={12}
+        style={{ width: '100%' }}
       >
         <Input
           allowClear
@@ -153,6 +149,7 @@ const SettingSidebar: React.FC = () => {
 
         <Collapse
           ghost
+          className="wl-side-groups"
           activeKey={visibleExpandedKeys}
           onChange={keys => setExpandedGroupKeys(Array.isArray(keys) ? keys : [keys])}
           expandIcon={({ isActive }) => (
@@ -170,8 +167,6 @@ const SettingSidebar: React.FC = () => {
             label: (
               <Typography.Text
                 style={{
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.08em',
                   fontSize: 12,
                   fontWeight: 600,
                   color: group.isDangerous ? token.colorError : token.colorTextSecondary,
@@ -180,12 +175,8 @@ const SettingSidebar: React.FC = () => {
                 {group.label}
               </Typography.Text>
             ),
-            style: {
-              marginBottom: 4,
-              borderBottom: `1px solid ${token.colorBorderSecondary}`,
-            },
             children: (
-              <Flex vertical gap={4}>
+              <Flex vertical gap={2}>
                 {group.items.map(item => {
                   const isActive = activeKey === item.key;
 
@@ -194,41 +185,12 @@ const SettingSidebar: React.FC = () => {
                       key={item.key}
                       to={`/worklenz/settings/${item.endpoint}`}
                       aria-current={isActive ? 'page' : undefined}
-                      style={{
-                        textDecoration: 'none',
-                        color: item.isDangerous ? token.colorError : token.colorText,
-                        background: isActive ? token.colorPrimaryBg : colors.transparent,
-                        borderRadius: token.borderRadius,
-                        padding: '6px 10px',
-                      }}
+                      className={`wl-side-link${item.isDangerous ? ' wl-side-link-danger' : ''}`}
                     >
-                      <Flex gap={10} align="center">
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            color: item.isDangerous
-                              ? token.colorError
-                              : isActive
-                                ? token.colorPrimary
-                                : token.colorTextSecondary,
-                          }}
-                        >
-                          {item.icon}
-                        </span>
-                        <Typography.Text
-                          style={{
-                            margin: 0,
-                            color: item.isDangerous
-                              ? token.colorError
-                              : isActive
-                                ? token.colorPrimary
-                                : token.colorText,
-                            fontWeight: isActive ? 600 : 400,
-                          }}
-                        >
-                          {t(item.name, { defaultValue: item.defaultValue })}
-                        </Typography.Text>
-                      </Flex>
+                      <span className="wl-side-link-icon" aria-hidden="true">
+                        {item.icon}
+                      </span>
+                      {t(item.name, { defaultValue: item.defaultValue })}
                     </Link>
                   );
                 })}

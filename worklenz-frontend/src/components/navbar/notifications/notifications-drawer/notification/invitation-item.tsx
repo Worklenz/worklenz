@@ -1,4 +1,5 @@
 import { teamsApiService } from '@/api/teams/teams.api.service';
+import { Button } from '@/shared/antd-imports';
 import { verifyAuthentication } from '@/features/auth/authSlice';
 import { setActiveTeam } from '@/features/teams/teamSlice';
 import { setUser } from '@/features/user/userSlice';
@@ -99,31 +100,23 @@ const InvitationItem: React.FC<InvitationItemProps> = ({ item, isUnreadNotificat
         {isUnreadNotifications && (
           <div
             className="mt-2"
-            style={{ display: 'flex', gap: '8px', justifyContent: 'space-between' }}
+            style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}
           >
-            <button
+            <Button
+              size="small"
               onClick={() => acceptInvite(true)}
               disabled={inProgress()}
-              className="p-0"
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: inProgress() ? 'not-allowed' : 'pointer',
-              }}
             >
-              {item.accepting ? t('notificationsDrawer.loading', { defaultValue: 'Loading...' }) : <u>{t('notificationsDrawer.markAsRead', { defaultValue: 'Mark as read' })}</u>}
-            </button>
-            <button
+              {item.accepting ? t('notificationsDrawer.loading', { defaultValue: 'Loading...' }) : t('notificationsDrawer.markAsRead', { defaultValue: 'Mark as read' })}
+            </Button>
+            <Button
+              size="small"
+              type="primary"
               onClick={() => acceptAndJoin()}
               disabled={inProgress()}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: inProgress() ? 'not-allowed' : 'pointer',
-              }}
             >
-              {item.joining ? t('notificationsDrawer.loading', { defaultValue: 'Loading...' }) : <u>{t('notificationsDrawer.readAndJoin', { defaultValue: 'Read & Join' })}</u>}
-            </button>
+              {item.joining ? t('notificationsDrawer.loading', { defaultValue: 'Loading...' }) : t('notificationsDrawer.readAndJoin', { defaultValue: 'Read & Join' })}
+            </Button>
           </div>
         )}
       </div>

@@ -595,7 +595,7 @@ const HomeMyTasksView: React.FC = () => {
         position: isDesktop ? 'sticky' : 'static',
         top: 0,
         alignSelf: isDesktop ? 'flex-start' : undefined,
-        height: isDesktop ? 'calc(100vh - 52px)' : 'auto',
+        height: isDesktop ? 'var(--wl-pane-h)' : 'auto',
       }}>
         <div style={{
           fontSize: 11,

@@ -116,7 +116,7 @@ const OrganizationInvitePage: React.FC = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#f7f7f8',
+        backgroundColor: 'var(--wl-canvas)',
         padding: '20px',
       }}
     >
@@ -124,7 +124,8 @@ const OrganizationInvitePage: React.FC = () => {
         style={{
           maxWidth: 600,
           width: '100%',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+          borderRadius: 12,
+          boxShadow: 'var(--wl-shadow-md)',
         }}
       >
         {renderContent()}

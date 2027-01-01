@@ -10,7 +10,6 @@ import {
   UsergroupAddOutlined,
   CalendarOutlined,
 } from '@/shared/icons';
-import { theme } from '@/shared/antd-imports';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAuthService } from '@/hooks/useAuth';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
@@ -40,8 +39,6 @@ interface QuickActionItem {
   disabled?: boolean;
 }
 
-const { useToken } = theme;
-
 interface QuickActionButtonProps {
   canInviteMembers?: boolean;
   isInviteRestricted?: boolean;
@@ -59,7 +56,6 @@ const QuickActionButton: React.FC<QuickActionButtonProps> = ({
   const { trackMixpanelEvent } = useMixpanelTracking();
   const isOwnerOrAdmin = authService.isOwnerOrAdmin();
   const isProjectManager = useIsProjectManager();
-  const { token } = useToken();
 
   const [open, setOpen] = useState(false);
   const [logTimeOpen, setLogTimeOpen] = useState(false);
@@ -169,92 +165,36 @@ const QuickActionButton: React.FC<QuickActionButtonProps> = ({
     : items;
 
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={ref} style={{ position: 'relative', display: 'flex' }}>
       <button
+        type="button"
+        className="wl-new-button"
+        aria-haspopup="true"
+        aria-expanded={open}
         onClick={() => setOpen(v => !v)}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-          height: 30,
-          padding: '0 12px 0 10px',
-          borderRadius: 6,
-          cursor: 'pointer',
-          border: 'none',
-          background: 'var(--wl-solid)',
-          fontSize: 13,
-          fontWeight: 500,
-          color: '#ffffff',
-          transition: 'background .15s',
-        }}
-        onMouseEnter={e => {
-          const el = e.currentTarget as HTMLButtonElement;
-          el.style.background = 'var(--wl-solid-hover)';
-        }}
-        onMouseLeave={e => {
-          const el = e.currentTarget as HTMLButtonElement;
-          el.style.background = 'var(--wl-solid)';
-        }}
       >
-        <PlusOutlined style={{ fontSize: 14 }} />
+        <PlusOutlined style={{ fontSize: 15 }} />
         {t('quickActions.new', { defaultValue: 'New' })}
       </button>
 
       {open && (
         <div
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 8px)',
-            right: 0,
-            background: token.colorBgElevated,
-            border: `1px solid ${token.colorBorderSecondary}`,
-            borderRadius: 8,
-            boxShadow: token.boxShadowSecondary,
-            minWidth: 180,
-            zIndex: 9999,
-            padding: 4,
-            lineHeight: 'normal',
-          }}
+          className="wl-menu-panel"
+          style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, minWidth: 196, zIndex: 9999 }}
         >
-          {allItems.map((item, index) => (
-            <div
-              key={item.key}
-              onClick={() => !item.disabled && handleAction(item.key)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '6px 12px',
-                lineHeight: '20px',
-                cursor: item.disabled ? 'not-allowed' : 'pointer',
-                fontSize: 13,
-                borderRadius: 5,
-                transition: 'background .1s',
-                whiteSpace: 'nowrap',
-                color: item.disabled ? token.colorTextDisabled : token.colorText,
-                marginTop: item.key === 'invite-member' ? 4 : 0,
-                borderTop:
-                  item.key === 'invite-member' ? `1px solid ${token.colorBorderSecondary}` : 'none',
-                paddingTop: item.key === 'invite-member' ? 10 : 6,
-              }}
-              onMouseEnter={e =>
-                !item.disabled &&
-                ((e.currentTarget as HTMLDivElement).style.background = token.colorFillTertiary)
-              }
-              onMouseLeave={e => ((e.currentTarget as HTMLDivElement).style.background = 'transparent')}
-            >
-              <span
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  fontSize: 14,
-                  color: item.disabled ? token.colorTextDisabled : token.colorTextSecondary,
-                }}
+          {allItems.map(item => (
+            <React.Fragment key={item.key}>
+              {item.key === 'invite-member' && <div className="wl-menu-divider" />}
+              <button
+                type="button"
+                className="wl-menu-item"
+                disabled={item.disabled}
+                onClick={() => handleAction(item.key)}
               >
                 {item.icon}
-              </span>
-               {t(item.label)}
-            </div>
+                {t(item.label)}
+              </button>
+            </React.Fragment>
           ))}
         </div>
       )}

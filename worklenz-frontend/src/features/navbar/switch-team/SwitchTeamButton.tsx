@@ -1,15 +1,13 @@
 // Ant Design Icons
 import {
-  BankOutlined,
   CaretDownFilled,
-  CheckCircleFilled,
+  CheckOutlined,
   SearchOutlined,
 } from '@/shared/antd-imports';
 
 // Ant Design Components
 import {
   Card,
-  Divider,
   Dropdown,
   Flex,
   Input,
@@ -42,7 +40,6 @@ import CustomAvatar from '@/components/CustomAvatar';
 import { ITeamGetResponse } from '@/types/teams/team.type';
 
 // Styles
-import { colors } from '@/styles/colors';
 import './switchTeam.css';
 import { useEffect, memo, useMemo, useRef, useState } from 'react';
 import { useTooltipTheme } from '@/hooks/useTooltipTheme';
@@ -61,7 +58,6 @@ const SwitchTeamButton = () => {
 
   // Selectors
   const teamsList = useAppSelector(state => state.teamReducer.teamsList);
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
 
   const filteredTeams = useMemo(() => {
     const list = teamsList ?? [];
@@ -103,32 +99,6 @@ const SwitchTeamButton = () => {
     }
   };
 
-  const getRoleBadgeStyle = (role?: string, isDark?: boolean) => {
-    const normalized = role?.toLowerCase().trim();
-
-    if (normalized === 'owner') {
-      return {
-        backgroundColor: isDark ? 'rgba(212, 136, 6, 0.2)' : '#fdf7e9',
-        color: isDark ? '#edb041' : '#874d00',
-        border: `1px solid ${isDark ? '#874d00' : '#f6dca2'}`,
-      };
-    }
-
-    if (normalized === 'admin') {
-      return {
-        backgroundColor: isDark ? 'rgba(31, 101, 224, 0.2)' : '#ebf3ff',
-        color: isDark ? '#85b4fb' : '#1a51b8',
-        border: `1px solid ${isDark ? '#003a8c' : '#98c0fd'}`,
-      };
-    }
-
-    return {
-      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f7f7f8',
-      color: isDark ? '#dfe1e6' : '#5a5e69',
-      border: `1px solid ${isDark ? '#353943' : '#dfe1e6'}`,
-    };
-  };
-
   const handleTeamSelect = async (id: string) => {
     if (!id || isSwitchingRef.current) return;
     if (session?.team_id === id) {
@@ -163,11 +133,10 @@ const SwitchTeamButton = () => {
     if (!open) setSearchQuery('');
   };
 
-  const renderTeamCard = (team: ITeamGetResponse, index: number, total: number) => {
+  const renderTeamCard = (team: ITeamGetResponse) => {
     const rawRole = team.owner ? 'Owner' : team.role_name;
     const roleLabel = getRoleLabel(rawRole);
     const active = isActiveTeam(team.id ?? '');
-    const isDark = themeMode === 'dark';
 
     return (
       <Card
@@ -180,7 +149,7 @@ const SwitchTeamButton = () => {
             gap={12}
             align="center"
             justify="space-between"
-            style={{ padding: '6px 12px' }}
+            style={{ padding: '6px 8px' }}
           >
             <Flex gap={10} align="center" style={{ minWidth: 0, flex: 1 }}>
               <CustomAvatar
@@ -195,8 +164,8 @@ const SwitchTeamButton = () => {
                     strong
                     ellipsis={{ tooltip: team.name }}
                     style={{
-                      fontSize: 14,
-                      fontWeight: 600,
+                      fontSize: 13,
+                      fontWeight: 500,
                       lineHeight: '20px',
                     }}
                   >
@@ -204,10 +173,7 @@ const SwitchTeamButton = () => {
                   </Typography.Text>
 
                   {roleLabel && (
-                    <span
-                      className="team-role-pill"
-                      style={getRoleBadgeStyle(rawRole, isDark)}
-                    >
+                    <span className="team-role-pill">
                       {roleLabel}
                     </span>
                   )}
@@ -224,24 +190,19 @@ const SwitchTeamButton = () => {
               </Flex>
             </Flex>
 
-            <CheckCircleFilled
-              style={{
-                fontSize: 16,
-                flexShrink: 0,
-                color: active ? colors.limeGreen : colors.lightGray,
-              }}
-            />
+            {active && (
+              <CheckOutlined style={{ fontSize: 16, flexShrink: 0, color: 'var(--wl-primary)' }} />
+            )}
           </Flex>
 
-          {index < total - 1 && <Divider style={{ margin: 0 }} />}
         </Flex>
       </Card>
     );
   };
 
-  const dropdownItems = filteredTeams.map((team, index) => ({
+  const dropdownItems = filteredTeams.map(team => ({
     key: team.id || '',
-    label: renderTeamCard(team, index, filteredTeams.length),
+    label: renderTeamCard(team),
     type: 'item' as const,
     onClick: () => {
       if (team.id) void handleTeamSelect(team.id);
@@ -254,9 +215,9 @@ const SwitchTeamButton = () => {
         <Input
           ref={searchInputRef}
           autoFocus
-          size="small"
+          variant="borderless"
           allowClear
-          prefix={<SearchOutlined style={{ opacity: 0.45 }} />}
+          prefix={<SearchOutlined style={{ color: 'var(--wl-text-3)' }} />}
           placeholder={t('searchTeams', { defaultValue: 'Search teams...' })}
           value={searchQuery}
           onChange={event => setSearchQuery(event.target.value)}
@@ -301,27 +262,13 @@ const SwitchTeamButton = () => {
         open={isOpen ? false : undefined}
         {...tooltipProps}
       >
-        <Flex
-          gap={8}
-          align="center"
-          justify="center"
-          style={{
-            color: 'var(--wl-text)',
-            backgroundColor: 'transparent',
-            border: '1px solid var(--wl-border)',
-            fontWeight: 500,
-            borderRadius: 6,
-            padding: '0 10px',
-            height: 30,
-            cursor: 'pointer',
-          }}
-        >
-          <BankOutlined />
-          <Typography.Text style={{ fontWeight: 500, color: 'inherit', cursor: 'pointer' }}>
-            {session?.team_name}
-          </Typography.Text>
+        <button type="button" className="wl-workspace-trigger" aria-expanded={isOpen}>
+          <span className="wl-workspace-mark" aria-hidden="true">
+            {(session?.team_name ?? '').trim().charAt(0).toUpperCase()}
+          </span>
+          <span className="wl-workspace-name">{session?.team_name}</span>
           <CaretDownFilled />
-        </Flex>
+        </button>
       </Tooltip>
     </Dropdown>
   );

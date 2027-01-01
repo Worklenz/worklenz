@@ -58,7 +58,6 @@ const AnalyticsSidebarLink: React.FC<{
   onBusinessLockedClick,
 }) => {
   const { t } = useTranslation('reporting-analytics');
-  const { token } = theme.useToken();
   const to = analyticsPath(item.path);
   const label = labelOverride ?? t(item.labelKey, { defaultValue: item.defaultLabel });
   const isComingSoon = item.enabled === false && !businessLocked;
@@ -66,11 +65,11 @@ const AnalyticsSidebarLink: React.FC<{
   const businessLabel = t('businessPlanBadge', { defaultValue: 'Business' });
 
   const cssVars = {
-    '--analytics-sider-active-bg': isDark ? 'rgba(31, 101, 224, 0.18)' : 'rgba(31, 101, 224, 0.1)',
-    '--analytics-sider-active-color': token.colorPrimary,
-    '--analytics-sider-hover-bg': isDark ? 'rgba(31, 101, 224, 0.12)' : 'rgba(31, 101, 224, 0.08)',
-    '--analytics-sider-hover-color': token.colorPrimary,
-    '--analytics-sider-text': isDark ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.65)',
+    '--analytics-sider-active-bg': 'var(--wl-active)',
+    '--analytics-sider-active-color': 'var(--wl-text)',
+    '--analytics-sider-hover-bg': 'var(--wl-hover)',
+    '--analytics-sider-hover-color': 'var(--wl-text)',
+    '--analytics-sider-text': 'var(--wl-text-2)',
   } as React.CSSProperties;
 
   const content = (
@@ -235,14 +234,13 @@ export const AnalyticsSidebar: React.FC = () => {
       className={`analytics-sider${collapsed ? ' is-collapsed' : ''}`}
       aria-label={t('analyticsNavAria', { defaultValue: 'Reports navigation' })}
       style={{
-        background: isDark ? '#111318' : '#fafafb',
-        borderRightColor: isDark ? '#272a32' : '#eff0f2',
+        background: 'var(--wl-canvas)',
         color: token.colorText,
       }}
     >
       <div className="analytics-sider-toolbar">
         {!collapsed && (
-          <span className="analytics-sider-toolbar-title" style={{ color: token.colorTextSecondary }}>
+          <span className="analytics-sider-toolbar-title" style={{ color: token.colorText }}>
             {t('reportsTitle', { defaultValue: 'Reports' })}
           </span>
         )}
@@ -274,7 +272,7 @@ export const AnalyticsSidebar: React.FC = () => {
             {!collapsed && (
               <h4
                 className="analytics-sider-group-label"
-                style={{ color: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)' }}
+                style={{ color: 'var(--wl-text-3)' }}
               >
                 {t(group.labelKey, { defaultValue: group.defaultLabel })}
               </h4>

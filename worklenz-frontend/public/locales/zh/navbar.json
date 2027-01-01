@@ -46,6 +46,7 @@
     "markAllAsRead": "全部标记为已读",
     "clientActivity": "客户活动"
   },
+  "menu": "菜单",
   "searchAnything": "搜索任何内容",
   "globalSearchPlaceholder": "搜索任务、项目、客户、成员…",
   "noResultsFor": "没有找到 \"{{query}}\" 的结果",

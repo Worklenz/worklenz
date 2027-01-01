@@ -1,0 +1,485 @@
+/* Worklenz app shell: top bar, side rails, page frame, menus and sign in.
+   Colors come from the --wl-* variables in design-system.css, so every rule
+   here works in both themes. */
+
+:root {
+  --wl-navbar-h: 52px;
+  /* Space a page has inside the frame: viewport minus top bar, gap and lines. */
+  --wl-pane-h: calc(100vh - 62px);
+}
+
+/* ── Page frame ───────────────────────────────────────────────────────────
+   The top bar and side menu share the canvas color. The page sits on top of
+   it as one rounded sheet. */
+.wl-frame {
+  display: flex;
+  height: calc(100vh - var(--wl-navbar-h));
+  overflow: hidden;
+  background: var(--wl-canvas);
+}
+
+.wl-frame-pane {
+  flex: 1;
+  min-width: 0;
+  margin: 0 8px 8px 0;
+  overflow: auto;
+  border: 1px solid var(--wl-line);
+  border-radius: 10px;
+  background: var(--wl-surface);
+  box-shadow: var(--wl-shadow-sm);
+}
+
+.wl-frame-pane-padded {
+  padding: 24px;
+}
+
+.wl-frame-side {
+  flex: none;
+  width: 248px;
+  padding: 16px 12px;
+  overflow-y: auto;
+}
+
+.wl-frame-side-title {
+  margin: 0 0 12px;
+  padding-inline: 10px;
+  color: var(--wl-text);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 24px;
+}
+
+@media (max-width: 767px) {
+  /* Section menus go above the page when there is no room beside it. */
+  .wl-frame-stacked {
+    display: block;
+    height: auto;
+    min-height: calc(100vh - var(--wl-navbar-h));
+    overflow: visible;
+  }
+
+  .wl-frame-stacked > .wl-frame-side {
+    width: 100%;
+  }
+
+  .wl-frame-stacked > .wl-frame-pane {
+    margin: 0;
+    border-width: 1px 0 0;
+    border-radius: 12px 12px 0 0;
+  }
+}
+
+@media (max-width: 576px) {
+  :root {
+    --wl-pane-h: calc(100vh - 53px);
+  }
+
+  .wl-frame-pane {
+    margin: 0;
+    border-width: 1px 0 0 1px;
+    border-radius: 12px 0 0 0;
+  }
+
+  .wl-frame-pane-padded {
+    padding: 16px;
+  }
+}
+
+/* ── Top bar ──────────────────────────────────────────────────────────── */
+html .wl-primary-nav.ant-menu-horizontal {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 760px;
+  margin-inline-start: 8px;
+  border: none;
+  background: transparent;
+  line-height: 30px;
+}
+
+html .wl-primary-nav.ant-menu-horizontal > .ant-menu-item,
+html .wl-primary-nav.ant-menu-horizontal > .ant-menu-submenu {
+  top: 0;
+  margin: 0 2px 0 0;
+  padding-inline: 10px;
+  border-radius: 6px;
+  color: var(--wl-text-2);
+  transition:
+    background-color 0.12s var(--wl-ease),
+    color 0.12s var(--wl-ease);
+}
+
+html .wl-primary-nav.ant-menu-horizontal > .ant-menu-item::after,
+html .wl-primary-nav.ant-menu-horizontal > .ant-menu-submenu::after {
+  display: none;
+}
+
+html .wl-primary-nav.ant-menu-horizontal > .ant-menu-item:hover {
+  background: var(--wl-hover);
+  color: var(--wl-text);
+}
+
+html .wl-primary-nav.ant-menu-horizontal > .ant-menu-item-selected,
+html .wl-primary-nav.ant-menu-horizontal > .ant-menu-item-selected:hover {
+  background: var(--wl-active);
+  color: var(--wl-text);
+}
+
+html .wl-primary-nav.ant-menu-horizontal > .ant-menu-item a,
+html .wl-primary-nav.ant-menu-horizontal > .ant-menu-item a:hover {
+  color: inherit;
+}
+
+/* Search is drawn as a field, the place to find anything. */
+.wl-search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 200px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--wl-border);
+  border-radius: 6px;
+  background: var(--wl-surface);
+  color: var(--wl-text-3);
+  font-size: 13px;
+  line-height: 1;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.12s var(--wl-ease),
+    color 0.12s var(--wl-ease);
+}
+
+.wl-search-trigger:hover {
+  border-color: var(--wl-border-strong);
+  color: var(--wl-text-2);
+}
+
+.wl-search-trigger-text {
+  overflow: hidden;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1365px) {
+  .wl-search-trigger {
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--wl-text-2);
+  }
+
+  .wl-search-trigger:hover {
+    border-color: transparent;
+    background: var(--wl-hover);
+    color: var(--wl-text);
+  }
+
+  .wl-search-trigger-text {
+    display: none;
+  }
+}
+
+.wl-new-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 9px;
+  border: none;
+  border-radius: 6px;
+  background: var(--wl-solid);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.12s var(--wl-ease);
+}
+
+.wl-new-button:hover {
+  background: var(--wl-solid-hover);
+}
+
+/* Workspace switcher */
+.wl-workspace-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  max-width: 200px;
+  padding: 0 8px 0 5px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wl-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.12s var(--wl-ease);
+}
+
+.wl-workspace-trigger:hover,
+.wl-workspace-trigger[aria-expanded='true'] {
+  background: var(--wl-hover);
+}
+
+.wl-workspace-trigger > .anticon {
+  color: var(--wl-text-3);
+  font-size: 12px;
+}
+
+.wl-workspace-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: var(--wl-text);
+  color: var(--wl-surface);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.wl-workspace-name {
+  overflow: hidden;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wl-navbar-divider {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin-inline: 4px;
+  background: var(--wl-border);
+}
+
+.wl-search-trigger:focus-visible,
+.wl-new-button:focus-visible,
+.wl-workspace-trigger:focus-visible,
+.wl-side-link:focus-visible,
+.wl-menu-item:focus-visible,
+.profile-button:focus-visible {
+  outline: 2px solid var(--wl-ring);
+  outline-offset: 1px;
+}
+
+/* ── Side menus: settings, admin center, reports ──────────────────────── */
+.wl-side-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  color: var(--wl-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
+  transition:
+    background-color 0.12s var(--wl-ease),
+    color 0.12s var(--wl-ease);
+}
+
+.wl-side-link-icon {
+  display: inline-flex;
+  flex: none;
+  font-size: 15px;
+}
+
+.wl-side-link:hover {
+  background: var(--wl-hover);
+  color: var(--wl-text);
+}
+
+.wl-side-link[aria-current='page'],
+.wl-side-link[aria-current='page']:hover {
+  background: var(--wl-active);
+  color: var(--wl-text);
+}
+
+.wl-side-link[aria-current='page'] .wl-side-link-icon {
+  color: var(--wl-primary);
+}
+
+.wl-side-link-danger,
+.wl-side-link-danger:hover,
+.wl-side-link-danger[aria-current='page'],
+.wl-side-link-danger[aria-current='page'] .wl-side-link-icon {
+  color: var(--ant-color-error);
+}
+
+html .wl-side-groups.ant-collapse > .ant-collapse-item > .ant-collapse-header {
+  align-items: center;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+
+html .wl-side-groups.ant-collapse > .ant-collapse-item > .ant-collapse-header:hover {
+  background: var(--wl-hover);
+}
+
+html .wl-side-groups.ant-collapse > .ant-collapse-item > .ant-collapse-header .ant-collapse-expand-icon {
+  padding-inline-end: 8px;
+}
+
+html .wl-side-groups.ant-collapse > .ant-collapse-item > .ant-collapse-content > .ant-collapse-content-box {
+  padding: 2px 0 8px;
+}
+
+/* ── Dropdown menus opened from the top bar ───────────────────────────── */
+.wl-menu-panel {
+  box-sizing: border-box;
+  padding: 4px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--wl-raised);
+  box-shadow: var(--wl-shadow-lg);
+  color: var(--wl-text);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.wl-menu-item {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wl-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.1s var(--wl-ease);
+}
+
+.wl-menu-item > .anticon {
+  flex: none;
+  color: var(--wl-text-2);
+  font-size: 15px;
+}
+
+.wl-menu-item:hover,
+.wl-menu-item.active {
+  background: var(--wl-hover);
+  color: var(--wl-text);
+}
+
+.wl-menu-item.active > .anticon {
+  color: var(--wl-primary);
+}
+
+.wl-menu-item:disabled {
+  color: var(--wl-text-3);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.wl-menu-divider {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--wl-line);
+}
+
+/* ── Sign in, sign up and password pages ──────────────────────────────── */
+.wl-auth-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 424px;
+  padding: 36px 40px;
+  border: 1px solid var(--wl-line);
+  border-radius: 12px;
+  background: var(--wl-surface);
+  box-shadow: var(--wl-shadow-md);
+}
+
+/* Pages that only show a loader or a message sit directly on the canvas. */
+.wl-auth-plain {
+  width: 100%;
+  max-width: 480px;
+}
+
+.wl-auth-title {
+  margin: 0 0 6px;
+  color: var(--wl-text);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  line-height: 30px;
+}
+
+.wl-auth-card .ant-result {
+  padding: 8px 0;
+}
+
+@media (max-width: 575px) {
+  .wl-auth-card {
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+/* ── Cookie choice ────────────────────────────────────────────────────── */
+.wl-cookie-card {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  z-index: 9999;
+  box-sizing: border-box;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  padding: 16px;
+  border: 1px solid var(--wl-line);
+  border-radius: 10px;
+  background: var(--wl-raised);
+  box-shadow: var(--wl-shadow-lg);
+  color: var(--wl-text);
+}
+
+.wl-cookie-card h3 {
+  margin: 0 0 4px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.wl-cookie-card p {
+  margin: 0 0 12px;
+  color: var(--wl-text-2);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.wl-cookie-card a {
+  color: var(--wl-primary);
+}
+
+.wl-cookie-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.wl-cookie-actions > .ant-btn {
+  flex: 1;
+}

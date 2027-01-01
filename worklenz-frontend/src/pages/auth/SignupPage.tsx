@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Form, Input, Flex, Button, Typography, Divider, message } from '@/shared/antd-imports';
-import { CheckCircleTwoTone, CloseCircleTwoTone } from '@/shared/antd-imports';
+import { CheckCircleOutlined, CloseCircleOutlined } from '@/shared/antd-imports';
 import { Rule } from 'antd/es/form';
 
 import googleIcon from '@/assets/images/google-icon.png';
@@ -12,7 +12,6 @@ import PageHeader from '@components/AuthPageHeader';
 import { authApiService } from '@/api/auth/auth.api.service';
 import { IUserSignUpRequest } from '@/types/auth/signup.types';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
-import { useAppSelector } from '@/hooks/useAppSelector';
 import { signUp } from '@/features/auth/authSlice';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import {
@@ -57,7 +56,6 @@ const SignupPage = () => {
     teamMemberId: '',
     projectId: '',
   });
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
   const [passwordValue, setPasswordValue] = useState('');
   const [passwordActive, setPasswordActive] = useState(false);
 
@@ -450,21 +448,13 @@ const SignupPage = () => {
               <div style={{ marginTop: 8, marginBottom: 4 }}>
                 {passwordChecklistItems.map(item => {
                   const passed = item.test(passwordValue);
-                  const color = passed
-                    ? themeMode === 'dark'
-                      ? '#2b9a66'
-                      : '#218358'
-                    : themeMode === 'dark'
-                      ? '#b0b3b8'
-                      : '#c1c4cc';
+                  const color = passed ? 'var(--ant-color-success)' : 'var(--wl-text-3)';
                   return (
                     <Flex key={item.key} align="center" gap={8} style={{ color, fontSize: 13 }}>
                       {passed ? (
-                        <CheckCircleTwoTone twoToneColor="#2b9a66" />
+                        <CheckCircleOutlined />
                       ) : (
-                        <CloseCircleTwoTone
-                          twoToneColor={themeMode === 'dark' ? '#b0b3b8' : '#c1c4cc'}
-                        />
+                        <CloseCircleOutlined />
                       )}
                       <span>{item.label}</span>
                     </Flex>
@@ -495,7 +485,7 @@ const SignupPage = () => {
             href="https://worklenz.com/terms/"
             target="_blank"
             rel="noopener noreferrer"
-            style={{ color: 'inherit', fontWeight: 700, textDecoration: 'underline' }}
+            style={{ color: 'inherit', fontWeight: 600, textDecoration: 'underline' }}
           >
             {t('termsOfUseLink')}
           </a>{' '}
@@ -504,7 +494,7 @@ const SignupPage = () => {
             href="https://worklenz.com/privacy/"
             target="_blank"
             rel="noopener noreferrer"
-            style={{ color: 'inherit', fontWeight: 700, textDecoration: 'underline' }}
+            style={{ color: 'inherit', fontWeight: 600, textDecoration: 'underline' }}
           >
             {t('privacyPolicyLink')}
           </a>

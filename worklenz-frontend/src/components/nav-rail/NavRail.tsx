@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { shallowEqual } from 'react-redux';
 import {
   DndContext,
@@ -53,6 +54,10 @@ const NavRail: React.FC<NavRailProps> = ({
   renderGroupLabel = defaultRenderGroupLabel,
 }) => {
   const { groups, collapsed } = resolved;
+  const { t } = useTranslation('reporting-sidebar');
+  const collapseLabel = collapsed
+    ? t('expandSidebar', { defaultValue: 'Expand sidebar' })
+    : t('collapseSidebar', { defaultValue: 'Collapse sidebar' });
 
   const badgeValues = useAppSelector(state => {
     const values: Record<string, number> = {};
@@ -107,29 +112,22 @@ const NavRail: React.FC<NavRailProps> = ({
   };
 
   // Spacing unit for the gap between items themselves.
-  const RAIL_ITEM_GAP = 12;
+  const RAIL_ITEM_GAP = 6;
   // Toggle-to-first-item gap is intentionally larger (~3x a single item's
   // own vertical padding) so the collapse control reads as separate from
   // the nav items below it, rather than the tight item-to-item rhythm.
-  const RAIL_TOGGLE_BOTTOM_GAP = 12;
+  const RAIL_TOGGLE_BOTTOM_GAP = 4;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <div style={{ padding: `${RAIL_ITEM_GAP}px 8px ${RAIL_TOGGLE_BOTTOM_GAP}px`, display: 'flex', justifyContent: 'center' }}>
         <button
           onClick={onToggleCollapse}
-          title={collapsed ? 'Expand' : 'Collapse'}
-          style={{
-            border: 'none',
-            background: 'transparent',
-            padding: 0,
-            fontSize: 18,
-            color: isDark ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.45)',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          type="button"
+          className="nav-rail-toggle"
+          title={collapseLabel}
+          aria-label={collapseLabel}
+          aria-expanded={!collapsed}
         >
           {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
         </button>
@@ -144,7 +142,7 @@ const NavRail: React.FC<NavRailProps> = ({
             display: 'flex',
             flexDirection: 'column',
             gap: RAIL_ITEM_GAP,
-            paddingTop: RAIL_ITEM_GAP,
+            paddingTop: 4,
           }}
         >
           {groups.map((group, groupIndex) => {
@@ -160,14 +158,14 @@ const NavRail: React.FC<NavRailProps> = ({
                           fontWeight: 600,
                           letterSpacing: 0.4,
                           textTransform: 'uppercase',
-                          color: isDark ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.35)',
+                          color: 'var(--wl-text-3)',
                           padding: '6px 4px 4px',
                         }}
                       >
                         {renderGroupLabel(group.label)}
                       </div>
                     )}
-                    <div style={{ height: 1, background: isDark ? '#272a32' : '#ebecef' }} />
+                    <div style={{ height: 1, background: 'var(--wl-line)' }} />
                   </div>
                 )}
                 <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>

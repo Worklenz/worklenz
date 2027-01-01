@@ -1,22 +1,13 @@
 .switch-team-dropdown-panel {
-  border-radius: 12px;
+  border-radius: 8px;
   overflow: hidden;
-  background-color: #ffffff;
-  box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12),
-    0 9px 28px 8px rgba(0, 0, 0, 0.05);
-}
-
-[data-theme='dark'] .switch-team-dropdown-panel {
-  background-color: #191b21;
+  background-color: var(--wl-raised);
+  box-shadow: var(--wl-shadow-lg);
 }
 
 .switch-team-search {
-  padding: 8px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-}
-
-[data-theme='dark'] .switch-team-search {
-  border-bottom-color: rgba(255, 255, 255, 0.12);
+  padding: 4px;
+  border-bottom: 1px solid var(--wl-line);
 }
 
 .switch-team-empty {
@@ -30,7 +21,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+  scrollbar-color: var(--wl-scroll) transparent;
+  padding: 4px;
 }
 
 .switch-team-menu-scroll::-webkit-scrollbar {
@@ -38,16 +30,8 @@
 }
 
 .switch-team-menu-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 0, 0, 0.2);
+  background-color: var(--wl-scroll);
   border-radius: 3px;
-}
-
-[data-theme='dark'] .switch-team-menu-scroll {
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
-}
-
-[data-theme='dark'] .switch-team-menu-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.2);
 }
 
 /*
@@ -100,46 +84,24 @@
   background-color: transparent !important;
 }
 
-/* 2. Light Mode Hover (covers entire item) */
-.navbar-switch-team-dropdown .switch-team-menu .ant-dropdown-menu-item:hover .switch-team-card,
-.navbar-switch-team-dropdown.theme-light .switch-team-menu .ant-dropdown-menu-item:hover .switch-team-card {
-  background-color: rgba(31, 101, 224, 0.15) !important;
-}
-
-/* 3. Dark Mode Hover (covers entire item with visible translucent light tint) */
-[data-theme='dark'] .navbar-switch-team-dropdown .switch-team-menu .ant-dropdown-menu-item:hover .switch-team-card,
-.navbar-switch-team-dropdown.theme-dark .switch-team-menu .ant-dropdown-menu-item:hover .switch-team-card {
-  background-color: rgba(255, 255, 255, 0.12) !important;
-}
-
-/* Dark mode panel background override for the portal */
-.navbar-switch-team-dropdown.theme-dark .switch-team-dropdown-panel {
-  background-color: #191b21;
-}
-
-.navbar-switch-team-dropdown.theme-dark .switch-team-search {
-  border-bottom-color: rgba(255, 255, 255, 0.12);
-}
-
-.switch-team-trigger {
-  transition: background-color 0.2s ease;
+.navbar-switch-team-dropdown .switch-team-menu .ant-dropdown-menu-item:hover .switch-team-card {
+  background-color: var(--wl-hover) !important;
 }
 
 /* Team role badge */
 .team-role-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 16px;
-  white-space: nowrap;
   flex-shrink: 0;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--wl-active);
+  color: var(--wl-text-2);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
 }
 
 /* Team row styling */
 .switch-team-card {
-  border-radius: 8px;
-  transition: background-color 0.15s ease;
+  border-radius: 6px !important;
 }

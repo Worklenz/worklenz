@@ -46,6 +46,7 @@
     "markAllAsRead": "Marcar tudo como lido",
     "clientActivity": "Atividade do cliente"
   },
+  "menu": "Menu",
   "searchAnything": "Pesquisar qualquer coisa",
   "globalSearchPlaceholder": "Pesquisar tarefas, projetos, clientes, membros…",
   "noResultsFor": "Sem resultados para \"{{query}}\"",

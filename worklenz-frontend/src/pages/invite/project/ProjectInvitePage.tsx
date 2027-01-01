@@ -184,7 +184,7 @@ const ProjectInvitePage: React.FC = () => {
                 form={form}
                 onFinish={handleSubmit}
                 layout="vertical"
-                style={{ textAlign: 'left', maxWidth: 380, margin: '0 auto' }}
+                style={{ textAlign: 'left', margin: 0 }}
               >
                 <Form.Item
                   name="name"
@@ -310,8 +310,7 @@ const ProjectInvitePage: React.FC = () => {
                 type="text"
                 onClick={handleSkipInvitation}
                 style={{
-                  color: AUTH_PRIMARY_BUTTON_COLOR,
-                  fontSize: 12,
+                  color: 'var(--wl-primary)',
                   paddingInline: 12,
                   marginLeft: -12,
                 }}
@@ -324,7 +323,6 @@ const ProjectInvitePage: React.FC = () => {
               loading={submitting}
               onClick={handleJoinClick}
               style={{
-                fontSize: 12,
                 padding: '0 20px',
                 backgroundColor: AUTH_PRIMARY_BUTTON_COLOR,
                 borderColor: AUTH_PRIMARY_BUTTON_COLOR,

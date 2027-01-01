@@ -1,6 +1,5 @@
 import { ConfigProvider } from '@/shared/antd-imports';
 import { useEffect } from 'react';
-import { useAppSelector } from '../hooks/useAppSelector';
 import { useAppDispatch } from '../hooks/useAppDispatch';
 import ReportingSider from '../pages/reporting/sidebar/reporting-sider';
 import { Outlet } from 'react-router-dom';
@@ -16,11 +15,6 @@ import logger from '@/utils/errorLogger';
  */
 const ReportingLayout = () => {
   const dispatch = useAppDispatch();
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
-  const isDark = themeMode === 'dark';
-  const shellBg = isDark ? '#111318' : '#f7f7f8';
-  const borderColor = isDark ? '#272a32' : '#eff0f2';
-  const contentBg = isDark ? '#191b21' : '#ffffff';
 
   const fetchCurrentOrganization = async () => {
     try {
@@ -40,28 +34,10 @@ const ReportingLayout = () => {
 
   return (
     <ConfigProvider wave={{ disabled: true }}>
-      <div
-        style={{
-          display: 'flex',
-          height: 'calc(100vh - 52px)',
-          overflow: 'hidden',
-          background: shellBg,
-        }}
-      >
+      <div className="wl-frame">
         <ReportingSider />
 
-        <div
-          style={{
-            flex: 1,
-            minWidth: 0,
-            overflow: 'auto',
-            padding: 24,
-            background: contentBg,
-            borderTopLeftRadius: 12,
-            borderTop: `1px solid ${borderColor}`,
-            borderLeft: `1px solid ${borderColor}`,
-          }}
-        >
+        <div className="wl-frame-pane wl-frame-pane-padded">
           <Outlet />
         </div>
       </div>

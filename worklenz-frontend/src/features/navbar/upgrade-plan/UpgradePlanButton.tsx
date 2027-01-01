@@ -166,7 +166,6 @@ const UpgradePlanButton: React.FC<UpgradePlanButtonProps> = ({
       gap: '6px',
       transition: 'all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1)',
       border: 'none',
-      boxShadow: isDark ? '0 2px 4px rgba(0,0,0,0.2)' : '0 2px 4px rgba(0,0,0,0.05)',
     };
 
     if (isAppSumoUser) {
@@ -289,16 +288,6 @@ const UpgradePlanButton: React.FC<UpgradePlanButtonProps> = ({
         } else if (redirectToBilling) {
           navigate('/worklenz/admin-center/billing');
         }
-      }}
-      onMouseEnter={e => {
-        e.currentTarget.style.transform = 'translateY(-2px)';
-        e.currentTarget.style.boxShadow =
-          themeMode === 'dark' ? '0 4px 8px rgba(0,0,0,0.3)' : '0 4px 8px rgba(0,0,0,0.1)';
-      }}
-      onMouseLeave={e => {
-        e.currentTarget.style.transform = 'translateY(0)';
-        e.currentTarget.style.boxShadow =
-          themeMode === 'dark' ? '0 2px 4px rgba(0,0,0,0.2)' : '0 2px 4px rgba(0,0,0,0.05)';
       }}
     >
       {!isOwnerOrAdmin

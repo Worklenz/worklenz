@@ -12,14 +12,7 @@ import { useTaskSocketHandlers } from '@/hooks/useTaskSocketHandlers';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { setShowTaskDrawer } from '@/features/task-drawer/task-drawer.slice';
-import { themeWiseColor } from '@/utils/themeWiseColor';
 import { useNavPreferences } from '@/features/navigation/useNavPreferences';
-import {
-  NAV_RAIL_BG_DARK,
-  NAV_RAIL_BG_LIGHT,
-  NAV_RAIL_DIVIDER_DARK,
-  NAV_RAIL_DIVIDER_LIGHT,
-} from '@/components/nav-rail/nav-rail-constants';
 import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
 import FeatureUpgradePreview from '@/components/upgrade/FeatureUpgradePreview';
@@ -43,7 +36,6 @@ const PLANNER_FEATURE_KEYS = ['planner_schedule', 'planner_timeline', 'planner_w
 // handleViewChange since it wouldn't otherwise unmount on its own.
 const PlannerLayout: React.FC = () => {
   const { trackMixpanelEvent } = useMixpanelTracking();
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
   const showTaskDrawer = useAppSelector(state => state.taskDrawerReducer.showTaskDrawer);
   const dispatch = useAppDispatch();
   const location = useLocation();
@@ -104,16 +96,6 @@ const PlannerLayout: React.FC = () => {
     trackMixpanelEvent(evt_schedule_page_visit);
   }, [trackMixpanelEvent]);
 
-  const contentBg = themeWiseColor('#fff', '#191b21', themeMode);
-  // Backs the small area the content pane's rounded corner cuts away — must
-  // match the rail's own background (not the content's), or that cutout
-  // exposes a mismatched patch right at the curve instead of a clean seam.
-  const railPanelBg = themeWiseColor(NAV_RAIL_BG_LIGHT, NAV_RAIL_BG_DARK, themeMode);
-  // Matches PlannerLeftSidebar.tsx's own dividerColor exactly, so the
-  // sidebar's border-right and the content's rounded top-left corner read as
-  // one continuous line rather than two adjacent colors.
-  const railDividerColor = themeWiseColor(NAV_RAIL_DIVIDER_LIGHT, NAV_RAIL_DIVIDER_DARK, themeMode);
-
   const activeView = useMemo(() => {
     const rest = location.pathname.startsWith(PLANNER_BASE_PATH)
       ? location.pathname.slice(PLANNER_BASE_PATH.length).replace(/^\//, '')
@@ -141,29 +123,16 @@ const PlannerLayout: React.FC = () => {
   );
 
   return (
-    <div style={{ display: 'flex', height: 'calc(100vh - 52px)', overflow: 'hidden', background: railPanelBg }}>
+    <div className="wl-frame">
       <PlannerLeftSidebar activeView={activeView} onViewChange={handleViewChange} />
 
-      <div
-        style={{
-          flex: 1,
-          minWidth: 0,
-          overflow: 'hidden',
-          paddingLeft: 24,
-          paddingRight: 24,
-          paddingBottom: 24,
-          background: contentBg,
-          borderTopLeftRadius: 12,
-          borderTop: `1px solid ${railDividerColor}`,
-          borderLeft: `1px solid ${railDividerColor}`,
-        }}
-      >
+      <div className="wl-frame-pane" style={{ overflow: 'hidden', padding: '0 24px 24px' }}>
         {hasViewAccess ? (
           <Outlet />
         ) : (
           // Real Schedule/Timeline/Workload views add their own 16px top
           // inset via paddingTop on their root (this content pane itself has
-          // no paddingTop — see comment above `railPanelBg`); horizontal
+          // no paddingTop); horizontal
           // inset comes entirely from this pane's own paddingLeft/Right
           // above. Match the top inset here so the locked preview doesn't
           // start flush against the top edge.

@@ -10,9 +10,37 @@
   }
 }
 
+.nav-rail-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--wl-text-3);
+  font-size: 16px;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.nav-rail-toggle:hover {
+  background: var(--wl-hover);
+  color: var(--wl-text);
+}
+
+.nav-rail-toggle:focus-visible,
+.nav-rail-item-wrapper [role='button']:focus-visible {
+  border-radius: 7px;
+  outline: 2px solid var(--wl-ring);
+  outline-offset: -2px;
+}
+
 /* ── Main nav icon and label: a small tile behind the icon marks the state ── */
 .nav-rail-item-icon {
-  width: 36px;
+  width: 38px;
   height: 28px;
   border-radius: 7px;
   font-size: 16px;
@@ -51,7 +79,8 @@
 
 /* ── Pin affordance ────────────────────────────────────────────────────────
    Always in DOM for accessibility. Shown when:
-   - item is active or pinned (.nav-rail-pin-visible)
+   - item is pinned (.nav-rail-pin-visible)
+   - item is active on a touch screen, where there is no hover (.nav-rail-pin-active)
    - item is hovered or focused (.nav-rail-item-wrapper:hover / :focus-within)
 */
 .nav-rail-pin-affordance {
@@ -67,6 +96,13 @@
 .nav-rail-pin-affordance.nav-rail-pin-visible {
   opacity: 1;
   pointer-events: auto;
+}
+
+@media (hover: none) {
+  .nav-rail-pin-affordance.nav-rail-pin-active {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .nav-rail-pin-affordance:hover .anticon,

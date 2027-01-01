@@ -55,6 +55,9 @@ const AppShellLayout = memo(() => {
       (location.pathname.endsWith('/projects') && !location.pathname.includes('/admin-center/')) ||
       isProjectsSubRoute ||
       location.pathname.includes('/worklenz/team-lead-reports') ||
+      location.pathname === '/worklenz/docs' ||
+      location.pathname.startsWith('/worklenz/settings') ||
+      location.pathname.startsWith('/worklenz/admin-center') ||
       location.pathname === '/worklenz/finance' ||
       location.pathname.endsWith('/finance') ||
       isFinanceSubRoute,

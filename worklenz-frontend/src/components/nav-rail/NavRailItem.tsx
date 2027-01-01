@@ -61,9 +61,7 @@ const NavRailItem: React.FC<NavRailItemProps> = ({
     !!item.newUntil && !item.soon && Date.parse(item.newUntil) > Date.now();
 
   const tooltipTitle = isPinned ? `${label} (Pinned)` : label;
-  const iconColor = active
-    ? token.colorPrimary
-    : 'var(--wl-text-2)';
+  const iconColor = active ? 'var(--wl-primary)' : 'var(--wl-text-2)';
 
   // ─── Memoized styles ────────────────────────────────────────────────────────
 
@@ -203,7 +201,7 @@ const NavRailItem: React.FC<NavRailItemProps> = ({
         tabIndex={0}
         aria-label={isPinned ? 'Unpin this view' : 'Pin as default view'}
         title={isPinned ? 'Pinned as default' : 'Pin as default view'}
-        className={`nav-rail-pin-affordance ${active || isPinned ? 'nav-rail-pin-visible' : ''}`}
+        className={`nav-rail-pin-affordance ${isPinned ? 'nav-rail-pin-visible' : ''} ${active ? 'nav-rail-pin-active' : ''}`}
         onClick={handlePinClick}
         onKeyDown={handlePinKeyDown}
         onPointerDown={handlePinPointerDown}
@@ -341,7 +339,7 @@ const NavRailItem: React.FC<NavRailItemProps> = ({
               className="nav-rail-item-label"
               style={{
                 fontWeight: active ? 600 : 500,
-                color: iconColor,
+                color: active ? 'var(--wl-text)' : 'var(--wl-text-2)',
               }}
             >
               {label}

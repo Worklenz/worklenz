@@ -455,25 +455,6 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
   color: rgba(255, 255, 255, 0.85);
 }
 
-.dark .ant-btn {
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.dark .ant-btn:hover {
-  background-color: #2b2d33;
-  border-color: #484d58;
-}
-
-.dark .ant-btn-primary {
-  background-color: #1f65e0;
-  border-color: #1f65e0;
-}
-
-.dark .ant-btn-primary:hover {
-  background-color: #5693f5;
-  border-color: #5693f5;
-}
-
 .dark .ant-dropdown-menu {
   background-color: #191b21;
   border-color: #272a32;

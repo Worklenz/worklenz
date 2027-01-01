@@ -6,7 +6,7 @@ export const NAV_RAIL_COLLAPSED_WIDTH = 56;
 // Client Portal) and the shared header above them — must stay identical
 // across all of them so the header and rail read as one seamless panel
 // instead of two adjacent surfaces of slightly different shades.
-export const NAV_RAIL_BG_LIGHT = '#ffffff';
+export const NAV_RAIL_BG_LIGHT = '#f7f7f8';
 export const NAV_RAIL_BG_DARK = '#111318';
 
 // Shared divider color for the border that separates a rail from its content
@@ -14,5 +14,5 @@ export const NAV_RAIL_BG_DARK = '#111318';
 // antd's own `colorBorderSecondary` token because that token doesn't match
 // this exact shade in light mode, which previously made the divider line
 // read as a different color depending on which page you were on.
-export const NAV_RAIL_DIVIDER_LIGHT = '#e6e8ec';
-export const NAV_RAIL_DIVIDER_DARK = '#2b2e38';
+export const NAV_RAIL_DIVIDER_LIGHT = '#ebecef';
+export const NAV_RAIL_DIVIDER_DARK = '#272a32';

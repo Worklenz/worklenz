@@ -109,7 +109,6 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
   const { token } = theme.useToken();
   const isDark = themeMode === 'dark';
   const dividerColor = isDark ? NAV_RAIL_DIVIDER_DARK : NAV_RAIL_DIVIDER_LIGHT;
-  const borderColor = isDark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.08)';
   const bgColor = isDark ? NAV_RAIL_BG_DARK : NAV_RAIL_BG_LIGHT;
   const iconColor = isDark ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.45)';
   // antd's default Tooltip renders a dark chip regardless of app theme, which read as a
@@ -177,7 +176,6 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
           flexShrink: 0,
           width: '100%',
           padding: '8px 8px 16px',
-          borderTop: `1px solid ${borderColor}`,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',

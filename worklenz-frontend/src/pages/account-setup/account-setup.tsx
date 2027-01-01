@@ -488,8 +488,8 @@ const AccountSetup: React.FC = () => {
                 }
               : isActive
                 ? {
-                    borderColor: AUTH_PRIMARY_BUTTON_COLOR,
-                    color: AUTH_PRIMARY_BUTTON_COLOR,
+                    borderColor: 'var(--wl-primary)',
+                    color: 'var(--wl-primary)',
                     background: token.colorBgLayout,
                     boxShadow: '0 0 0 3px rgba(31, 101, 224, 0.15)',
                   }
@@ -501,7 +501,7 @@ const AccountSetup: React.FC = () => {
             const labelStyle: React.CSSProperties = isDone
               ? { color: token.colorTextSecondary }
               : isActive
-                ? { color: AUTH_PRIMARY_BUTTON_COLOR, fontWeight: 600 }
+                ? { color: 'var(--wl-primary)', fontWeight: 600 }
                 : { color: token.colorTextTertiary };
             const lineStyle: React.CSSProperties = {
               background: isDone ? AUTH_PRIMARY_BUTTON_COLOR : token.colorBorder,
@@ -548,8 +548,7 @@ const AccountSetup: React.FC = () => {
                 disabled={isSubmitting}
                 onClick={goBack}
                 style={{
-                  color: AUTH_PRIMARY_BUTTON_COLOR,
-                  fontSize: 12,
+                  color: 'var(--wl-primary)',
                   paddingInline: 12,
                   marginLeft: -12,
                 }}
@@ -566,7 +565,7 @@ const AccountSetup: React.FC = () => {
                 onClick={handleSkipMembers}
                 loading={isSkipping}
                 disabled={isSkipping || isSubmitting}
-                style={{ color: AUTH_PRIMARY_BUTTON_COLOR, fontSize: 12 }}
+                style={{ color: 'var(--wl-primary)' }}
               >
                 {isSkipping ? t('skipping') : t('skipForNow')}
               </Button>
@@ -578,9 +577,8 @@ const AccountSetup: React.FC = () => {
               onClick={nextStep}
               style={
                 isContinueDisabled()
-                  ? { fontSize: 12, padding: '0 20px' }
+                  ? { padding: '0 20px' }
                   : {
-                      fontSize: 12,
                       padding: '0 20px',
                       backgroundColor: AUTH_PRIMARY_BUTTON_COLOR,
                       borderColor: AUTH_PRIMARY_BUTTON_COLOR,

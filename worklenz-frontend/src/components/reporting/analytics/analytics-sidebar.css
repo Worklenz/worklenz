@@ -4,7 +4,6 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid;
   padding: 12px 8px;
   box-sizing: border-box;
   transition: width 0.2s ease, min-width 0.2s ease;
@@ -31,12 +30,11 @@
 }
 
 .analytics-sider-toolbar-title {
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  line-height: 1.2;
-  padding-left: 8px;
+  letter-spacing: -0.012em;
+  line-height: 24px;
+  padding-left: 6px;
 }
 
 .analytics-sider-toggle {
@@ -67,11 +65,9 @@
 }
 
 .analytics-sider-group-label {
-  margin: 16px 12px 6px;
-  font-size: 11px;
+  margin: 16px 10px 6px;
+  font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   line-height: 1.2;
 }
 
@@ -85,14 +81,16 @@
 .analytics-sider-link {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
+  gap: 10px;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 5px 10px;
   border-radius: 6px;
   color: var(--analytics-sider-text);
   font-size: 13px;
+  font-weight: 500;
   text-decoration: none;
   position: relative;
-  border-left: 3px solid transparent;
   margin-left: 0;
   transition: background 0.15s ease, color 0.15s ease, padding 0.15s ease;
 }
@@ -100,7 +98,6 @@
 .analytics-sider-link.is-collapsed {
   justify-content: center;
   padding: 9px 8px;
-  border-left-color: transparent;
 }
 
 .analytics-sider-link:hover {
@@ -128,7 +125,6 @@ button.analytics-sider-link {
   width: 100%;
   background: none;
   border: 0;
-  border-left: 3px solid transparent;
   cursor: pointer;
   text-align: left;
   font: inherit;
@@ -141,20 +137,12 @@ button.analytics-sider-link {
 .analytics-sider-link.is-active {
   background: var(--analytics-sider-active-bg);
   color: var(--analytics-sider-active-color);
-  font-weight: 600;
-  border-left-color: var(--analytics-sider-active-color);
-}
-
-.analytics-sider-link.is-collapsed.is-active {
-  border-left-color: transparent;
-  box-shadow: inset 3px 0 0 var(--analytics-sider-active-color);
 }
 
 .analytics-sider-link-icon {
   display: inline-flex;
-  font-size: 14px;
+  font-size: 15px;
   flex-shrink: 0;
-  opacity: 0.9;
 }
 
 .analytics-sider-link.is-collapsed .analytics-sider-link-icon {
@@ -178,4 +166,8 @@ button.analytics-sider-link {
   padding: 1px 5px;
   flex-shrink: 0;
   white-space: nowrap;
+}
+
+.analytics-sider-link.is-active .analytics-sider-link-icon {
+  color: var(--wl-primary);
 }

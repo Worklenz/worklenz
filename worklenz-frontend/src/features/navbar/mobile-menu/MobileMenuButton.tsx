@@ -11,8 +11,8 @@ import {
   ProjectOutlined,
   ReadOutlined,
 } from '@/shared/antd-imports';
-import { Card, Dropdown, Flex, MenuProps, Space, theme, Typography } from '@/shared/antd-imports';
-import React, { memo, ReactNode } from 'react';
+import { Dropdown, Flex } from '@/shared/antd-imports';
+import React, { memo, ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router-dom';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -21,9 +21,7 @@ import UpgradePlanButton from '../upgrade-plan/UpgradePlanButton';
 import InviteButton from '../invite/InviteButton';
 import SwitchTeamButton from '../switch-team/SwitchTeamButton';
 import { isRouteGatedForFreePlan, NavRoutesType } from '../navRoutes';
-// custom css
-import './mobileMenu.css';
-import { Button } from 'antd';
+import '../navbar-icon-hover.css';
 
 // Keyed by NavRoutesType['name'] — mirrors every entry in navRoutes.ts so the
 // mobile menu always has an icon for whatever the desktop nav currently shows.
@@ -49,79 +47,70 @@ const MobileMenuButton = ({ routes, isFreePlan, showUpgrade }: MobileMenuButtonP
   // localization
   const { t } = useTranslation('navbar');
   const dispatch = useAppDispatch();
-  const { token } = theme.useToken();
 
-  const mobileMenu: MenuProps['items'] = [
-    {
-      key: '1',
-      label: (
-        <Card className="mobile-menu-card" bordered={false} style={{ width: 230 }}>
-          {routes.map((route, index) => {
-            const gated = isRouteGatedForFreePlan(route, isFreePlan);
-            const content = (
-              <Typography.Text strong style={{ color: token.colorText }}>
-                <Space>
-                  {ROUTE_ICONS[route.name] ?? DEFAULT_ROUTE_ICON}
-                  {t(route.name, { defaultValue: route.defaultLabel ?? route.name })}
-                  {gated && (
-                    <CrownOutlined style={{ fontSize: '14px', color: '#e09a17' }} />
-                  )}
-                </Space>
-              </Typography.Text>
-            );
+  const [isOpen, setIsOpen] = useState(false);
+  const close = () => setIsOpen(false);
 
-            // Free-plan users tapping a gated route open the same upgrade
-            // modal desktop's handleMenuClick opens — never navigate them
-            // straight to a paid route.
-            return gated ? (
-              <a
-                key={index}
-                role="button"
-                tabIndex={0}
-                onClick={() => dispatch(toggleUpgradeModal('mobile_menu_button'))}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    dispatch(toggleUpgradeModal('mobile_menu_button'));
-                  }
-                }}
-                style={{ cursor: 'pointer' }}
-              >
-                {content}
-              </a>
-            ) : (
-              <NavLink key={index} to={route.path}>
-                {content}
-              </NavLink>
-            );
-          })}
+  const mobileMenu = (
+    <div className="wl-menu-panel" style={{ width: 260 }}>
+      <nav>
+        {routes.map(route => {
+          const gated = isRouteGatedForFreePlan(route, isFreePlan);
+          const content = (
+            <>
+              {ROUTE_ICONS[route.name] ?? DEFAULT_ROUTE_ICON}
+              {t(route.name, { defaultValue: route.defaultLabel ?? route.name })}
+              {gated && <CrownOutlined style={{ marginInlineStart: 'auto', color: '#e09a17' }} />}
+            </>
+          );
 
-          <Flex
-            vertical
-            gap={12}
-            style={{
-              width: '90%',
-              marginInlineStart: 12,
-              marginBlock: 6,
-            }}
-          >
-            {showUpgrade && <UpgradePlanButton showModal redirectToBilling={false} />}
-            <InviteButton />
-            <SwitchTeamButton />
-          </Flex>
-        </Card>
-      ),
-    },
-  ];
+          // Free-plan users tapping a gated route open the same upgrade
+          // modal desktop's handleMenuClick opens, and never navigate
+          // straight to a paid route.
+          return gated ? (
+            <button
+              key={route.path}
+              type="button"
+              className="wl-menu-item"
+              onClick={() => {
+                close();
+                dispatch(toggleUpgradeModal('mobile_menu_button'));
+              }}
+            >
+              {content}
+            </button>
+          ) : (
+            <NavLink key={route.path} to={route.path} className="wl-menu-item" onClick={close}>
+              {content}
+            </NavLink>
+          );
+        })}
+      </nav>
+      <div className="wl-menu-divider" />
+      <Flex vertical gap={8} style={{ padding: 4 }}>
+        <SwitchTeamButton />
+        {showUpgrade && <UpgradePlanButton showModal redirectToBilling={false} />}
+        <InviteButton />
+      </Flex>
+    </div>
+  );
 
   return (
     <Dropdown
-      overlayClassName="mobile-menu-dropdown"
-      menu={{ items: mobileMenu }}
+      popupRender={() => mobileMenu}
       placement="bottomRight"
       trigger={['click']}
+      open={isOpen}
+      onOpenChange={setIsOpen}
     >
-      <Button className="borderless-icon-btn" icon={<MenuOutlined style={{ fontSize: 16 }} />} />
+      <button
+        type="button"
+        className="navbar-icon-hover"
+        aria-label={t('menu', { defaultValue: 'Menu' })}
+        aria-expanded={isOpen}
+      >
+        <MenuOutlined style={{ fontSize: 18 }} />
+      </button>
     </Dropdown>
   );
 };

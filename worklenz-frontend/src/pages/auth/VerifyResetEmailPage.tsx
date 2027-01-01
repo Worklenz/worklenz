@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Form, Input, Flex, Button, Result } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
-import { CheckCircleTwoTone, CloseCircleTwoTone } from '@/shared/antd-imports';
-import { useAppSelector } from '@/hooks/useAppSelector';
+import { CheckCircleOutlined, CloseCircleOutlined } from '@/shared/antd-imports';
 
 import PageHeader from '@components/AuthPageHeader';
 
@@ -35,7 +34,6 @@ const VerifyResetEmailPage = () => {
 
   const { t } = useTranslation('auth/verify-reset-email');
 
-  const themeMode = useAppSelector(state => state.themeReducer.mode);
   const [passwordValue, setPasswordValue] = useState('');
   const [passwordTouched, setPasswordTouched] = useState(false);
   const passwordChecklistItems = [
@@ -137,21 +135,13 @@ const VerifyResetEmailPage = () => {
             <div style={{ marginTop: 8, marginBottom: 4 }}>
               {passwordChecklistItems.map(item => {
                 const passed = item.test(passwordValue);
-                const color = passed
-                  ? themeMode === 'dark'
-                    ? '#52c41a'
-                    : '#389e0d'
-                  : themeMode === 'dark'
-                    ? '#b0b3b8'
-                    : '#bfbfbf';
+                const color = passed ? 'var(--ant-color-success)' : 'var(--wl-text-3)';
                 return (
                   <Flex key={item.key} align="center" gap={8} style={{ color, fontSize: 13 }}>
                     {passed ? (
-                      <CheckCircleTwoTone twoToneColor="#52c41a" />
+                      <CheckCircleOutlined />
                     ) : (
-                      <CloseCircleTwoTone
-                        twoToneColor={themeMode === 'dark' ? '#b0b3b8' : '#bfbfbf'}
-                      />
+                      <CloseCircleOutlined />
                     )}
                     <span>{item.label}</span>
                   </Flex>
